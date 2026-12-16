@@ -113,10 +113,10 @@
     - Проверка: Тесты подтверждают порядок групп, направления сортировки и воспроизводимость при равных значениях.
     - Выполнено: Созданы `internal/query/sort.go` и `sort_test.go`. Добавлены SortField/SortSpec, копирующая стабильная сортировка всех полей с ascending ID tie-breaker, GroupField/GroupOptions/Group, default priority bands и детерминированный порядок групп. Тесты relevance, priority, title, created, dependencies, descending, неизменности входа и parent/kind/state/priority групп прошли вместе с полным набором и vet.
 
-18. [ ] **Реализовать сервис `PickWork`**
+18. [x] **Реализовать сервис `PickWork`**
     - Детали: Отбирать готовые задачи без активных потомков, подзадачи и баги. Поддержать `ancestor_id`, типы, `limit`, исключения, альтернативы, причины выбора и заблокированных кандидатов.
     - Проверка: Тесты проверяют приоритет, транзитивную и прямую разблокировку, дату создания, ID tie-breaker, пустой результат и неизменность хранилища.
-    - Выполнено:
+    - Выполнено: Созданы `internal/service/work.go` и `work_test.go`. Реализованы чистая функция и метод Service, DTO с JSON tags, готовность и доступные предки, фильтры, ranking по пяти правилам, alternatives, WorkReason и BlockedCandidate. Проверены приоритет, 3 transitive/2 direct unblock, filters, empty/blocked results, creation/ID tie-breakers и байтовая неизменность файла. Полный тест, race service и vet прошли.
 
 19. [ ] **Проверить готовность второго этапа**
     - Детали: Прогнать сценарии зависимостей, циклов, fuzzy-поиска, фильтров, сортировки и `PickWork` на едином наборе данных, включая повреждённые связи.

@@ -1,21 +1,32 @@
 package main
 
 import (
+	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
+
+	"github.com/alexript/tasking/internal/storage"
 )
 
 var version = "dev"
 
-const storageSchemaVersion = 1
+const storageSchemaVersion = storage.SchemaVersion
+
+var errInvalidStorage = errors.New("storage validation failed")
 
 func main() {
-	if err := run(os.Args[1:], os.Stdout); err != nil {
-		fmt.Fprintln(os.Stderr, "tasking:", err)
-		os.Exit(1)
+	os.Exit(execute(os.Args[1:], os.Stdout, os.Stderr))
+}
+
+func execute(args []string, stdout, stderr io.Writer) int {
+	if err := run(args, stdout); err != nil {
+		fmt.Fprintln(stderr, "tasking:", err)
+		return 1
 	}
+	return 0
 }
 
 func run(args []string, stdout io.Writer) error {
@@ -30,20 +41,77 @@ func run(args []string, stdout io.Writer) error {
 	if flags.NArg() > 0 {
 		command = flags.Arg(0)
 	}
+	if command == "version" {
+		_, err := fmt.Fprintf(stdout, "tasking %s (storage schema %d)\n", version, storageSchemaVersion)
+		return err
+	}
+	projectRoot, err := resolveRoot(*root)
+	if err != nil {
+		return fmt.Errorf("%w; run 'tasking init' in a project directory", err)
+	}
 
 	switch command {
 	case "tui":
-		return fmt.Errorf("TUI is not implemented for root %q", *root)
+		if _, err := storage.LoadProject(projectRoot); err != nil {
+			return fmt.Errorf("%w; run 'tasking init'", err)
+		}
+		return fmt.Errorf("TUI is not implemented for root %q", projectRoot)
 	case "init":
-		return fmt.Errorf("init is not implemented for root %q", *root)
-	case "mcp":
-		return fmt.Errorf("MCP is not implemented for root %q", *root)
-	case "doctor":
-		return fmt.Errorf("doctor is not implemented for root %q", *root)
-	case "version":
-		_, err := fmt.Fprintf(stdout, "tasking %s (storage schema %d)\n", version, storageSchemaVersion)
+		created, err := storage.Initialize(projectRoot)
+		if err != nil {
+			return err
+		}
+		if created {
+			_, err = fmt.Fprintf(stdout, "Initialized tasking storage at %s\n", projectRoot)
+		} else {
+			_, err = fmt.Fprintf(stdout, "Tasking storage already initialized at %s\n", projectRoot)
+		}
 		return err
+	case "mcp":
+		return fmt.Errorf("MCP is not implemented for root %q", projectRoot)
+	case "doctor":
+		return runDoctor(projectRoot, stdout)
 	default:
 		return fmt.Errorf("unknown command %q", command)
 	}
+}
+
+func resolveRoot(explicit string) (string, error) {
+	workingDirectory, err := os.Getwd()
+	if err != nil {
+		return "", err
+	}
+	return storage.ResolveRoot(explicit, workingDirectory)
+}
+
+type doctorReport struct {
+	Root     string          `json:"root"`
+	Valid    bool            `json:"valid"`
+	Entities int             `json:"entities"`
+	Issues   []storage.Issue `json:"issues"`
+}
+
+func runDoctor(root string, stdout io.Writer) error {
+	project, err := storage.LoadProject(root)
+	if err != nil && !errors.Is(err, storage.ErrNotInitialized) {
+		return err
+	}
+	report := doctorReport{Root: root, Issues: []storage.Issue{}}
+	if project != nil {
+		report.Valid = project.Valid()
+		report.Entities = len(project.Entities)
+		if project.Issues != nil {
+			report.Issues = project.Issues
+		}
+	} else {
+		report.Issues = append(report.Issues, storage.Issue{Code: "not_initialized", Message: err.Error()})
+	}
+	encoder := json.NewEncoder(stdout)
+	if err := encoder.Encode(report); err != nil {
+		return err
+	}
+	if !report.Valid {
+		return errInvalidStorage
+	}
+	return nil
 }

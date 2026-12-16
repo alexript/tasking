@@ -16,8 +16,8 @@ import (
 var ErrVersionConflict = errors.New("file version conflict")
 
 type Version struct {
-	Digest string
-	Exists bool
+	Digest string `json:"digest"`
+	Exists bool   `json:"exists"`
 }
 
 func FileVersion(path string) (Version, error) {

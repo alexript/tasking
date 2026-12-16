@@ -183,6 +183,12 @@ func (s *Service) Move(ctx context.Context, id, parentID domain.ID) error {
 	})
 }
 
+func (s *Service) SetDependencies(ctx context.Context, id domain.ID, dependencies []domain.ID) error {
+	return s.mutate(ctx, id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+		return domain.SetDependencies(entities, id, dependencies, s.now())
+	})
+}
+
 func (s *Service) AddDependencies(ctx context.Context, id domain.ID, dependencies []domain.ID) error {
 	return s.mutate(ctx, id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		return domain.AddDependencies(entities, id, dependencies, s.now())

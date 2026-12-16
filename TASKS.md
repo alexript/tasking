@@ -192,10 +192,10 @@
     - Проверка: Реальный клиент вызывает каждый tool; ответы соответствуют сервисным результатам и схемам.
     - Выполнено: Добавлены `internal/mcpserver/read_tools.go`, `read_tools_test.go`. Реализованы SearchInput с фильтрами, SearchMatch/GroupView, get/tree/ready/validate DTO и handlers через mcp.AddTool с inferred schemas. Для рекурсивного NodeView добавлена явная JSON Schema с `$defs/node`. Реальный клиент проверил schemas, fuzzy search/group, get Markdown, tree depth, ready и validate; полный набор и vet прошли.
 
-33. [ ] **Реализовать изменяющие MCP tools**
+33. [x] **Реализовать изменяющие MCP tools**
     - Детали: Добавить create, update, move, set dependencies, complete, reopen, delete и restore через общий сервис без прямого доступа к хранилищу.
     - Проверка: End-to-end тест создаёт и изменяет сущность через MCP, затем проверяет Markdown и чтение через сервис.
-    - Выполнено:
+    - Выполнено: Добавлены `internal/mcpserver/write_tools.go`, `write_tools_test.go`, Service.SetDependencies и JSON tags Version. Восемь tools используют только Service и возвращают MutationOutput/EntityView; update принимает expected_version, create регистрирует resource. Реальный stdio сценарий прошёл create/update/move/set dependencies/complete/reopen/delete/restore, проверил фактический Markdown и повторное service.Open чтение. Полный набор и vet прошли.
 
 34. [ ] **Реализовать `tasking_pick_work`**
     - Детали: Добавить JSON Schema для фильтров, основной результат, альтернативы, объяснение ранжирования и заблокированных кандидатов с блокирующими зависимостями.

@@ -21,6 +21,7 @@ func New(entityService *service.Service, version string) *Server {
 	}
 	server.registerResources()
 	server.registerReadTools()
+	server.registerWriteTools()
 	return server
 }
 

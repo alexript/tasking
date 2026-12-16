@@ -1,0 +1,124 @@
+package mcpserver
+
+import (
+	"context"
+
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/service"
+	"github.com/alexript/tasking/internal/storage"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+type CreateEntityInput struct {
+	Kind        domain.Kind `json:"kind"`
+	Title       string      `json:"title"`
+	Description string      `json:"description,omitempty"`
+	Priority    *int64      `json:"priority,omitempty"`
+	ParentID    domain.ID   `json:"parent_id,omitempty"`
+}
+
+type UpdateEntityInput struct {
+	ID              domain.ID        `json:"id"`
+	Title           *string          `json:"title,omitempty"`
+	Description     *string          `json:"description,omitempty"`
+	Priority        *int64           `json:"priority,omitempty"`
+	ExpectedVersion *storage.Version `json:"expected_version,omitempty"`
+}
+
+type MoveEntityInput struct {
+	ID       domain.ID `json:"id"`
+	ParentID domain.ID `json:"parent_id"`
+}
+
+type SetDependenciesInput struct {
+	ID           domain.ID   `json:"id"`
+	Dependencies []domain.ID `json:"dependencies"`
+}
+
+type EntityIDInput struct {
+	ID domain.ID `json:"id"`
+}
+type MutationOutput struct {
+	Entity EntityView `json:"entity"`
+}
+
+func (s *Server) registerWriteTools() {
+	mcp.AddTool(s.MCP, &mcp.Tool{Name: "tasking_create", Description: "Create an entity"}, s.createTool)
+	mcp.AddTool(s.MCP, &mcp.Tool{Name: "tasking_update", Description: "Update entity fields"}, s.updateTool)
+	mcp.AddTool(s.MCP, &mcp.Tool{Name: "tasking_move", Description: "Move an entity to another parent"}, s.moveTool)
+	mcp.AddTool(s.MCP, &mcp.Tool{Name: "tasking_set_dependencies", Description: "Replace entity dependencies"}, s.setDependenciesTool)
+	mcp.AddTool(s.MCP, &mcp.Tool{Name: "tasking_complete", Description: "Complete a leaf entity"}, s.completeTool)
+	mcp.AddTool(s.MCP, &mcp.Tool{Name: "tasking_reopen", Description: "Reopen an entity"}, s.reopenTool)
+	mcp.AddTool(s.MCP, &mcp.Tool{Name: "tasking_delete", Description: "Soft-delete an entity"}, s.deleteTool)
+	mcp.AddTool(s.MCP, &mcp.Tool{Name: "tasking_restore", Description: "Restore a soft-deleted entity"}, s.restoreTool)
+}
+
+func (s *Server) createTool(ctx context.Context, _ *mcp.CallToolRequest, input CreateEntityInput) (*mcp.CallToolResult, MutationOutput, error) {
+	entity, err := s.Service.Create(ctx, service.CreateInput{
+		Kind: input.Kind, Title: input.Title, Description: input.Description, Priority: input.Priority, ParentID: input.ParentID,
+	})
+	if err != nil {
+		return nil, MutationOutput{}, err
+	}
+	s.registerEntityResource(entity.ID)
+	return nil, MutationOutput{Entity: s.entityView(entity, true)}, nil
+}
+
+func (s *Server) updateTool(ctx context.Context, _ *mcp.CallToolRequest, input UpdateEntityInput) (*mcp.CallToolResult, MutationOutput, error) {
+	if err := s.Service.Update(ctx, input.ID, service.UpdateInput{
+		Title: input.Title, Description: input.Description, Priority: input.Priority, ExpectedVersion: input.ExpectedVersion,
+	}); err != nil {
+		return nil, MutationOutput{}, err
+	}
+	return s.mutationOutput(input.ID)
+}
+
+func (s *Server) moveTool(ctx context.Context, _ *mcp.CallToolRequest, input MoveEntityInput) (*mcp.CallToolResult, MutationOutput, error) {
+	if err := s.Service.Move(ctx, input.ID, input.ParentID); err != nil {
+		return nil, MutationOutput{}, err
+	}
+	return s.mutationOutput(input.ID)
+}
+
+func (s *Server) setDependenciesTool(ctx context.Context, _ *mcp.CallToolRequest, input SetDependenciesInput) (*mcp.CallToolResult, MutationOutput, error) {
+	if err := s.Service.SetDependencies(ctx, input.ID, input.Dependencies); err != nil {
+		return nil, MutationOutput{}, err
+	}
+	return s.mutationOutput(input.ID)
+}
+
+func (s *Server) completeTool(ctx context.Context, _ *mcp.CallToolRequest, input EntityIDInput) (*mcp.CallToolResult, MutationOutput, error) {
+	if err := s.Service.Complete(ctx, input.ID); err != nil {
+		return nil, MutationOutput{}, err
+	}
+	return s.mutationOutput(input.ID)
+}
+
+func (s *Server) reopenTool(ctx context.Context, _ *mcp.CallToolRequest, input EntityIDInput) (*mcp.CallToolResult, MutationOutput, error) {
+	if err := s.Service.Reopen(ctx, input.ID); err != nil {
+		return nil, MutationOutput{}, err
+	}
+	return s.mutationOutput(input.ID)
+}
+
+func (s *Server) deleteTool(ctx context.Context, _ *mcp.CallToolRequest, input EntityIDInput) (*mcp.CallToolResult, MutationOutput, error) {
+	if err := s.Service.Delete(ctx, input.ID); err != nil {
+		return nil, MutationOutput{}, err
+	}
+	return s.mutationOutput(input.ID)
+}
+
+func (s *Server) restoreTool(ctx context.Context, _ *mcp.CallToolRequest, input EntityIDInput) (*mcp.CallToolResult, MutationOutput, error) {
+	if err := s.Service.Restore(ctx, input.ID); err != nil {
+		return nil, MutationOutput{}, err
+	}
+	return s.mutationOutput(input.ID)
+}
+
+func (s *Server) mutationOutput(id domain.ID) (*mcp.CallToolResult, MutationOutput, error) {
+	entity, err := s.Service.Get(id)
+	if err != nil {
+		return nil, MutationOutput{}, err
+	}
+	return nil, MutationOutput{Entity: s.entityView(entity, true)}, nil
+}

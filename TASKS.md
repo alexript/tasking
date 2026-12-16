@@ -219,10 +219,10 @@
     - Проверка: Тестовый агент запускается, инициализируется и завершается без оставшихся процессов; проектные настройки переопределяют пользовательские.
     - Выполнено: Зафиксирован coder/acp-go-sdk v0.20.0. Добавлены AgentConfig/AgentsFromConfig, base Handler, Start/Close процесса и тестовый ACP agent. Поддержаны command/args/cwd/env с `${VAR}`, permission flags и ClientSideConnection.Initialize. Close закрывает stdin, ждёт и kill-ит зависший процесс, идемпотентен. Тест user→project override, env expansion, initialize AgentInfo, WorkingDir и ProcessState.Exited прошёл вместе с полным набором и vet.
 
-38. [ ] **Реализовать ACP-сессии и обмен сообщениями**
+38. [x] **Реализовать ACP-сессии и обмен сообщениями**
     - Детали: Добавить initialize, new session, prompt, cancel, обработку ответов, ошибок протокола и повторное подключение.
     - Проверка: Protocol integration-тесты покрывают успешный prompt, cancel, disconnect и повторное подключение.
-    - Выполнено:
+    - Выполнено: Добавлены `internal/acpclient/session.go`, `session_test.go`; расширен тестовый агент. Реализованы Session/NewSession с cwd/McpServers, Prompt TextBlock, Cancel и Manager Connect/Reconnect/Close. Реальные ACP-кадры проверили streaming SessionNotification, `end_turn`, ожидание wait-prompt и `cancelled`, управляемый disconnect и новую успешную сессию после Reconnect. Полный набор и vet прошли.
 
 39. [ ] **Добавить ACP-экран с потоковым выводом в TUI**
     - Детали: Реализовать открытие проекта или сущности, ввод prompt, streaming messages и tool calls, отмену и закрытие сессии вне UI-потока.

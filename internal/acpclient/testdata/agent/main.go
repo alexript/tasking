@@ -7,7 +7,9 @@ import (
 	acp "github.com/coder/acp-go-sdk"
 )
 
-type testAgent struct{}
+type testAgent struct {
+	connection *acp.AgentSideConnection
+}
 
 func (testAgent) Initialize(_ context.Context, params acp.InitializeRequest) (acp.InitializeResponse, error) {
 	return acp.InitializeResponse{
@@ -32,11 +34,24 @@ func (testAgent) DeleteSession(context.Context, acp.DeleteSessionRequest) (acp.D
 func (testAgent) ListSessions(context.Context, acp.ListSessionsRequest) (acp.ListSessionsResponse, error) {
 	return acp.ListSessionsResponse{}, acp.NewMethodNotFound("not_implemented")
 }
-func (testAgent) NewSession(context.Context, acp.NewSessionRequest) (acp.NewSessionResponse, error) {
-	return acp.NewSessionResponse{}, acp.NewMethodNotFound("not_implemented")
+func (a testAgent) NewSession(context.Context, acp.NewSessionRequest) (acp.NewSessionResponse, error) {
+	return acp.NewSessionResponse{SessionId: "session-1"}, nil
 }
-func (testAgent) Prompt(context.Context, acp.PromptRequest) (acp.PromptResponse, error) {
-	return acp.PromptResponse{}, acp.NewMethodNotFound("not_implemented")
+func (a testAgent) Prompt(ctx context.Context, params acp.PromptRequest) (acp.PromptResponse, error) {
+	text := params.Prompt[0].Text.Text
+	if text == "disconnect" {
+		os.Exit(2)
+	}
+	if err := a.connection.SessionUpdate(ctx, acp.SessionNotification{
+		SessionId: params.SessionId, Update: acp.UpdateAgentMessageText(text),
+	}); err != nil {
+		return acp.PromptResponse{}, err
+	}
+	if text == "wait" {
+		<-ctx.Done()
+		return acp.PromptResponse{StopReason: acp.StopReasonCancelled}, nil
+	}
+	return acp.PromptResponse{StopReason: acp.StopReasonEndTurn}, nil
 }
 func (testAgent) ResumeSession(context.Context, acp.ResumeSessionRequest) (acp.ResumeSessionResponse, error) {
 	return acp.ResumeSessionResponse{}, acp.NewMethodNotFound("not_implemented")
@@ -49,6 +64,8 @@ func (testAgent) SetSessionMode(context.Context, acp.SetSessionModeRequest) (acp
 }
 
 func main() {
-	connection := acp.NewAgentSideConnection(testAgent{}, os.Stdout, os.Stdin)
+	agent := testAgent{}
+	connection := acp.NewAgentSideConnection(&agent, os.Stdout, os.Stdin)
+	agent.connection = connection
 	<-connection.Done()
 }

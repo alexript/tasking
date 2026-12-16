@@ -187,10 +187,10 @@
     - Проверка: MCP integration-тесты выполняют list/read resources и проверяют содержимое и ошибку неизвестного ID.
     - Выполнено: Добавлены `internal/mcpserver/resources.go`, `resources_test.go`. Зарегистрированы project/tree/ready, текущие entity resources и URI template для ID. EntityView/NodeView содержат state/depends_on/blocks/timestamps/Markdown; ответы JSON application/json, unknown URI возвращает ResourceNotFoundError. Реальный MCP client проверил list resources/templates, чтение всех ресурсов и ошибку неизвестного ID; полный набор и vet прошли.
 
-32. [ ] **Реализовать MCP tools только для чтения**
+32. [x] **Реализовать MCP tools только для чтения**
     - Детали: Добавить `tasking_search`, `tasking_get`, `tasking_tree`, `tasking_ready`, `tasking_validate` и типизированные JSON Schema входа и выхода.
     - Проверка: Реальный клиент вызывает каждый tool; ответы соответствуют сервисным результатам и схемам.
-    - Выполнено:
+    - Выполнено: Добавлены `internal/mcpserver/read_tools.go`, `read_tools_test.go`. Реализованы SearchInput с фильтрами, SearchMatch/GroupView, get/tree/ready/validate DTO и handlers через mcp.AddTool с inferred schemas. Для рекурсивного NodeView добавлена явная JSON Schema с `$defs/node`. Реальный клиент проверил schemas, fuzzy search/group, get Markdown, tree depth, ready и validate; полный набор и vet прошли.
 
 33. [ ] **Реализовать изменяющие MCP tools**
     - Детали: Добавить create, update, move, set dependencies, complete, reopen, delete и restore через общий сервис без прямого доступа к хранилищу.

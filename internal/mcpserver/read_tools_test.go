@@ -1,0 +1,85 @@
+package mcpserver_test
+
+import (
+	"context"
+	"encoding/json"
+	"testing"
+
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/mcpserver"
+	"github.com/alexript/tasking/internal/service"
+	"github.com/alexript/tasking/internal/storage"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+func TestReadOnlyTools(t *testing.T) {
+	root := t.TempDir()
+	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	entityService, _ := service.Open(root)
+	epic, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindEpic, Title: "Read epic"})
+	story, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindStory, Title: "Read story", ParentID: epic.ID})
+	task, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: "Read fuzzy task", ParentID: story.ID, Priority: int64Ptr(0)})
+	session := connectTestServer(t, root)
+	defer session.Close()
+	tools, err := session.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registered := map[string]*mcp.Tool{}
+	for _, tool := range tools.Tools {
+		registered[tool.Name] = tool
+	}
+	for _, name := range []string{"tasking_search", "tasking_get", "tasking_tree", "tasking_ready", "tasking_validate"} {
+		tool := registered[name]
+		if tool == nil || tool.InputSchema == nil || tool.OutputSchema == nil {
+			t.Fatalf("tool %s or schemas missing: %#v", name, tool)
+		}
+	}
+	var search mcpserver.SearchOutput
+	callTestTool(t, session, "tasking_search", map[string]any{"pattern": "fuzzy", "kinds": []string{"task"}, "group": "kind"}, &search)
+	if len(search.Results) != 1 || search.Results[0].Entity.ID != task.ID || len(search.Groups) == 0 {
+		t.Fatalf("search output = %#v", search)
+	}
+	var get mcpserver.EntityView
+	callTestTool(t, session, "tasking_get", map[string]any{"id": task.ID}, &get)
+	if get.ID != task.ID || get.Markdown == "" {
+		t.Fatalf("get output = %#v", get)
+	}
+	var tree mcpserver.TreeOutput
+	callTestTool(t, session, "tasking_tree", map[string]any{"depth": 1}, &tree)
+	if len(tree.Nodes) != 1 || len(tree.Nodes[0].Children) != 0 {
+		t.Fatalf("tree output = %#v", tree)
+	}
+	var ready mcpserver.ReadyOutput
+	callTestTool(t, session, "tasking_ready", map[string]any{}, &ready)
+	if len(ready.Entities) != 1 || ready.Entities[0].ID != task.ID {
+		t.Fatalf("ready output = %#v", ready)
+	}
+	var validation mcpserver.ValidateOutput
+	callTestTool(t, session, "tasking_validate", map[string]any{}, &validation)
+	if !validation.Valid || len(validation.Issues) != 0 {
+		t.Fatalf("validation output = %#v", validation)
+	}
+}
+
+func callTestTool(t *testing.T, session *mcp.ClientSession, name string, arguments map[string]any, output any) {
+	t.Helper()
+	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: name, Arguments: arguments})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.IsError {
+		t.Fatalf("tool %s returned error: %#v", name, result.Content)
+	}
+	data, err := json.Marshal(result.StructuredContent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(data, output); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func int64Ptr(value int64) *int64 { return &value }

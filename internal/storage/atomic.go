@@ -1,0 +1,103 @@
+package storage
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+
+	"github.com/alexript/tasking/internal/domain"
+)
+
+var ErrVersionConflict = errors.New("file version conflict")
+
+type Version struct {
+	Digest string
+	Exists bool
+}
+
+func FileVersion(path string) (Version, error) {
+	file, err := os.Open(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return Version{}, nil
+	}
+	if err != nil {
+		return Version{}, fmt.Errorf("open %s: %w", path, err)
+	}
+	defer file.Close()
+	hash := sha256.New()
+	if _, err := io.Copy(hash, file); err != nil {
+		return Version{}, fmt.Errorf("hash %s: %w", path, err)
+	}
+	return Version{Digest: hex.EncodeToString(hash.Sum(nil)), Exists: true}, nil
+}
+
+func WriteFileAtomic(path string, data []byte, expected *Version) (bool, error) {
+	current, err := FileVersion(path)
+	if err != nil {
+		return false, err
+	}
+	if expected != nil && current != *expected {
+		return false, fmt.Errorf("%w: %s", ErrVersionConflict, path)
+	}
+	if current.Exists {
+		existing, err := os.ReadFile(path)
+		if err != nil {
+			return false, err
+		}
+		if bytes.Equal(existing, data) {
+			return false, nil
+		}
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return false, fmt.Errorf("create parent directory: %w", err)
+	}
+
+	temporary, err := os.CreateTemp(filepath.Dir(path), ".tasking-*.tmp")
+	if err != nil {
+		return false, fmt.Errorf("create temporary file: %w", err)
+	}
+	temporaryPath := temporary.Name()
+	defer os.Remove(temporaryPath)
+	if err := temporary.Chmod(0o644); err != nil {
+		temporary.Close()
+		return false, err
+	}
+	if _, err := temporary.Write(data); err != nil {
+		temporary.Close()
+		return false, fmt.Errorf("write temporary file: %w", err)
+	}
+	if err := temporary.Sync(); err != nil {
+		temporary.Close()
+		return false, fmt.Errorf("sync temporary file: %w", err)
+	}
+	if err := temporary.Close(); err != nil {
+		return false, fmt.Errorf("close temporary file: %w", err)
+	}
+	if err := os.Rename(temporaryPath, path); err != nil {
+		return false, fmt.Errorf("replace %s: %w", path, err)
+	}
+	if directory, err := os.Open(filepath.Dir(path)); err == nil {
+		err = directory.Sync()
+		closeErr := directory.Close()
+		if err != nil {
+			return false, fmt.Errorf("sync parent directory: %w", err)
+		}
+		if closeErr != nil {
+			return false, closeErr
+		}
+	}
+	return true, nil
+}
+
+func WriteEntityAtomic(projectRoot string, entity *domain.Entity, expected *Version) (bool, error) {
+	data, err := MarshalEntity(entity)
+	if err != nil {
+		return false, err
+	}
+	return WriteFileAtomic(EntityPath(projectRoot, entity.ID), data, expected)
+}

@@ -197,10 +197,10 @@
     - Проверка: End-to-end тест создаёт и изменяет сущность через MCP, затем проверяет Markdown и чтение через сервис.
     - Выполнено: Добавлены `internal/mcpserver/write_tools.go`, `write_tools_test.go`, Service.SetDependencies и JSON tags Version. Восемь tools используют только Service и возвращают MutationOutput/EntityView; update принимает expected_version, create регистрирует resource. Реальный stdio сценарий прошёл create/update/move/set dependencies/complete/reopen/delete/restore, проверил фактический Markdown и повторное service.Open чтение. Полный набор и vet прошли.
 
-34. [ ] **Реализовать `tasking_pick_work`**
+34. [x] **Реализовать `tasking_pick_work`**
     - Детали: Добавить JSON Schema для фильтров, основной результат, альтернативы, объяснение ранжирования и заблокированных кандидатов с блокирующими зависимостями.
     - Проверка: MCP-тесты подтверждают детерминированный выбор, фильтры, пустой результат и отсутствие скрытого fuzzy-ранжирования.
-    - Выполнено:
+    - Выполнено: Добавлены `internal/mcpserver/work.go`, `work_test.go`. Tool использует Service.PickWork и строгие PickWorkInput filters, возвращает EntityView selected/alternatives, WorkReason и BlockedWorkView. Никакого fuzzy входа или скрытого текстового ranking нет. Реальный клиент подтвердил priority/unblock reason, ancestor/kinds/limit, alternatives, DeepEqual повторного вызова, empty selected с blocked candidate и schemas. Полный набор и vet прошли.
 
 35. [ ] **Добавить структурированные ошибки и безопасное журналирование MCP**
     - Детали: Возвращать код, сообщение, ID и нарушенные правила. Зарезервировать stdout для JSON-RPC; направлять журналы в stderr или файл.

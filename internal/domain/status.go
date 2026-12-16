@@ -1,0 +1,145 @@
+package domain
+
+import (
+	"errors"
+	"fmt"
+	"time"
+)
+
+type State string
+
+const (
+	StateOpen    State = "open"
+	StateReady   State = "ready"
+	StateBlocked State = "blocked"
+	StateDone    State = "done"
+	StateDeleted State = "deleted"
+)
+
+var ErrNotManuallyCompletable = errors.New("entity is not manually completable")
+var ErrEntityBlocked = errors.New("entity has unfinished dependencies")
+
+func EntityState(entities map[ID]*Entity, id ID) State {
+	entity := entities[id]
+	if entity == nil {
+		return StateDeleted
+	}
+	if IsHidden(id, entities) {
+		return StateDeleted
+	}
+	if IsDone(entities, id) {
+		return StateDone
+	}
+	if len(BlockedDependencies(entities, id)) > 0 {
+		return StateBlocked
+	}
+	if len(entity.DependsOn) == 0 {
+		return StateOpen
+	}
+	return StateReady
+}
+
+func IsDone(entities map[ID]*Entity, id ID) bool {
+	return isDone(entities, id, map[ID]bool{}, map[ID]bool{})
+}
+
+func isDone(entities map[ID]*Entity, id ID, visiting, memo map[ID]bool) bool {
+	if value, ok := memo[id]; ok {
+		return value
+	}
+	entity := entities[id]
+	if entity == nil {
+		return false
+	}
+	if entity.DeletedAt != nil {
+		return true
+	}
+	if visiting[id] {
+		return false
+	}
+	visiting[id] = true
+	children := ActiveChildren(entities, id)
+	var done bool
+	if len(children) == 0 {
+		done = entity.Kind != KindEpic && entity.Kind != KindStory && entity.CompletedAt != nil
+	} else {
+		done = true
+		for _, child := range children {
+			if !isDone(entities, child.ID, visiting, memo) {
+				done = false
+				break
+			}
+		}
+	}
+	visiting[id] = false
+	memo[id] = done
+	return done
+}
+
+func ActiveChildren(entities map[ID]*Entity, id ID) []*Entity {
+	var children []*Entity
+	for _, candidate := range entities {
+		if candidate.ParentID == id && candidate.DeletedAt == nil {
+			children = append(children, candidate)
+		}
+	}
+	return children
+}
+
+func BlockedDependencies(entities map[ID]*Entity, id ID) []ID {
+	entity := entities[id]
+	if entity == nil {
+		return nil
+	}
+	var blocked []ID
+	for _, dependencyID := range entity.DependsOn {
+		dependency := entities[dependencyID]
+		if dependency == nil {
+			blocked = append(blocked, dependencyID)
+			continue
+		}
+		if IsHidden(dependencyID, entities) {
+			continue
+		}
+		if !IsDone(entities, dependencyID) {
+			blocked = append(blocked, dependencyID)
+		}
+	}
+	return blocked
+}
+
+func Complete(entities map[ID]*Entity, id ID, now time.Time) error {
+	entity := entities[id]
+	if entity == nil {
+		return fmt.Errorf("%w: %s", ErrEntityNotFound, id)
+	}
+	if IsHidden(id, entities) {
+		return fmt.Errorf("%w: %s is deleted", ErrNotManuallyCompletable, id)
+	}
+	if entity.Kind == KindEpic || entity.Kind == KindStory || len(ActiveChildren(entities, id)) > 0 {
+		return fmt.Errorf("%w: %s", ErrNotManuallyCompletable, id)
+	}
+	if blocked := BlockedDependencies(entities, id); len(blocked) > 0 {
+		return fmt.Errorf("%w: %v", ErrEntityBlocked, blocked)
+	}
+	if entity.CompletedAt != nil {
+		return nil
+	}
+	now = now.UTC()
+	entity.CompletedAt = &now
+	entity.UpdatedAt = now
+	return nil
+}
+
+func Reopen(entities map[ID]*Entity, id ID, now time.Time) error {
+	entity := entities[id]
+	if entity == nil {
+		return fmt.Errorf("%w: %s", ErrEntityNotFound, id)
+	}
+	if entity.CompletedAt == nil {
+		return nil
+	}
+	entity.CompletedAt = nil
+	entity.UpdatedAt = now.UTC()
+	return nil
+}

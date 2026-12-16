@@ -135,7 +135,9 @@ Default actions on the main tree:
 | `/` | Open fuzzy search |
 | `s` | Open settings |
 | `v` | Open storage diagnostics; `r` revalidates |
-| `A` | Open the first configured ACP agent |
+| `A` | Open an ACP session for the selected entity |
+| `P` | Open an ACP session for the whole project without entity context |
+| `W` | Pick recommended work and open its ACP session with the selection reason |
 | `?` | Open help and active bindings |
 | `q` | Quit |
 
@@ -227,7 +229,7 @@ error: "#f08090"
 
 Nerd Font modes are `auto`, `never`, and `always`; `auto` enables icons when `NERDFONT=1`.
 
-Key overrides accept a single character, a tcell key name such as `Delete`, or a list of either. Every action must retain at least one binding, and conflicting keys are rejected. The configurable action IDs are `application.quit`, `navigation.parent`, `navigation.child`, `navigation.dependency`, `navigation.blocked`, `entity.create`, `entity.edit`, `entity.move`, `entity.dependencies`, `entity.toggle-complete`, `entity.delete`, `entity.trash`, `search.open`, `settings.open`, `diagnostics.open`, `help.open`, and `agent.open`.
+Key overrides accept a single character, a tcell key name such as `Delete`, or a list of either. Every action must retain at least one binding, and conflicting keys are rejected. The configurable action IDs are `application.quit`, `navigation.parent`, `navigation.child`, `navigation.dependency`, `navigation.blocked`, `entity.create`, `entity.edit`, `entity.move`, `entity.dependencies`, `entity.toggle-complete`, `entity.delete`, `entity.trash`, `search.open`, `settings.open`, `diagnostics.open`, `help.open`, `agent.open`, `agent.project`, and `agent.pick-work`.
 
 Do not put credentials or tokens in `.tasking/config.yaml`. Project keys whose names suggest secrets are rejected; keep sensitive environment values in the user configuration or the parent process environment. Command-line and session changes are not written to configuration files.
 

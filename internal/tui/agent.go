@@ -9,12 +9,18 @@ import (
 	"sync"
 
 	"github.com/alexript/tasking/internal/acpclient"
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/service"
 	acp "github.com/coder/acp-go-sdk"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
 
-const ActionAgent ActionID = "agent.open"
+const (
+	ActionAgent        ActionID = "agent.open"
+	ActionProjectAgent ActionID = "agent.project"
+	ActionPickWork     ActionID = "agent.pick-work"
+)
 
 type promptSession interface {
 	Prompt(context.Context, string) (acp.PromptResponse, error)
@@ -39,28 +45,78 @@ type AgentScreen struct {
 }
 
 func (a *App) registerAgentAction() {
-	if err := a.Actions.Register(Action{ID: ActionAgent, Label: "agent", Keys: []KeyBinding{runeBinding('A')}, Run: func() {
-		agents, err := acpclient.AgentsFromConfig(a.Config)
-		if err != nil || len(agents) == 0 {
-			if err == nil {
-				err = fmt.Errorf("no ACP agents configured")
+	actions := []Action{
+		{ID: ActionAgent, Label: "agent for entity", Keys: []KeyBinding{runeBinding('A')}, Run: func() {
+			if config, ok := a.configuredAgent(); ok {
+				a.ShowAgent(config)
 			}
-			a.setError(err)
-			return
+		}},
+		{ID: ActionProjectAgent, Label: "agent for project", Keys: []KeyBinding{runeBinding('P')}, Run: func() {
+			if config, ok := a.configuredAgent(); ok {
+				a.ShowProjectAgent(config)
+			}
+		}},
+		{ID: ActionPickWork, Label: "agent for recommended work", Keys: []KeyBinding{runeBinding('W')}, Run: func() {
+			if config, ok := a.configuredAgent(); ok {
+				a.showRecommendedAgent(config)
+			}
+		}},
+	}
+	for _, action := range actions {
+		if err := a.Actions.Register(action); err != nil {
+			panic(err)
 		}
-		names := make([]string, 0, len(agents))
-		for name := range agents {
-			names = append(names, name)
-		}
-		sort.Strings(names)
-		a.ShowAgent(agents[names[0]])
-	}}); err != nil {
-		panic(err)
 	}
 }
 
+func (a *App) configuredAgent() (acpclient.AgentConfig, bool) {
+	agents, err := acpclient.AgentsFromConfig(a.Config)
+	if err != nil || len(agents) == 0 {
+		if err == nil {
+			err = fmt.Errorf("no ACP agents configured")
+		}
+		a.setError(err)
+		return acpclient.AgentConfig{}, false
+	}
+	names := make([]string, 0, len(agents))
+	for name := range agents {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return agents[names[0]], true
+}
+
 func (a *App) ShowAgent(config acpclient.AgentConfig) *AgentScreen {
-	return a.showAgentStart(func(ctx context.Context) (promptSession, <-chan acp.SessionNotification, func() error, error) {
+	return a.showAgentForEntity(config, a.selected)
+}
+
+func (a *App) ShowProjectAgent(config acpclient.AgentConfig) *AgentScreen {
+	return a.showAgentForEntity(config, "")
+}
+
+func (a *App) showAgentForEntity(config acpclient.AgentConfig, id domain.ID) *AgentScreen {
+	return a.showAgentStart(a.agentFactory(config, id))
+}
+
+func (a *App) showRecommendedAgent(config acpclient.AgentConfig) {
+	recommendation, err := a.Service.PickWork(service.PickWorkInput{})
+	if err != nil {
+		a.setError(err)
+		return
+	}
+	if recommendation.Selected == nil {
+		a.Status.SetText(fmt.Sprintf("No ready work candidates; %d blocked candidates", len(recommendation.BlockedCandidates)))
+		return
+	}
+	selected := recommendation.Selected
+	screen := a.showAgentForEntity(config, selected.ID)
+	screen.append(fmt.Sprintf("Recommended %s %s: priority %d, no blocking dependencies, unblocks %d entities (%d directly)\n",
+		selected.ID, selected.Title, recommendation.Reason.Priority,
+		recommendation.Reason.TransitivelyUnblockedCount, recommendation.Reason.DirectlyUnblockedCount))
+}
+
+func (a *App) startAgentSession(config acpclient.AgentConfig, id domain.ID) agentStart {
+	return func(ctx context.Context) (promptSession, <-chan acp.SessionNotification, func() error, error) {
 		agent, err := acpclient.StartSecure(ctx, config, a.Service.Root(), a.authorizeAgent)
 		if err != nil {
 			return nil, nil, nil, err
@@ -74,9 +130,16 @@ func (a *App) ShowAgent(config acpclient.AgentConfig) *AgentScreen {
 			agent.Close()
 			return nil, nil, nil, err
 		}
-		contextText, _ := acpclient.EntityContext(a.Service, a.selected, false)
+		contextText := ""
+		if id != "" {
+			contextText, err = acpclient.EntityContext(a.Service, id, false)
+			if err != nil {
+				agent.Close()
+				return nil, nil, nil, err
+			}
+		}
 		return &contextPromptSession{Session: session, context: contextText}, agent.Handler.Updates(), agent.Close, nil
-	})
+	}
 }
 
 func (a *App) showAgentStart(start agentStart) *AgentScreen {

@@ -6,8 +6,8 @@ title: Добавить явные TUI-сценарии ACP для проект�
 priority: 20
 parent: STO-01MA076RHCET9X43G5S15WTKKX
 created_at: 2026-12-16T20:04:17.953114632Z
-updated_at: 2026-12-16T20:04:17.953114632Z
-completed_at: null
+updated_at: 2026-12-16T22:26:06.631943Z
+completed_at: 2026-12-16T22:26:06.631943Z
 deleted_at: null
 ---
 

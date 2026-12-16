@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/alexript/tasking/internal/acpclient"
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/query"
@@ -39,6 +40,7 @@ type App struct {
 	activeDiagnostics  *DiagnosticsScreen
 	activeAgent        *AgentScreen
 	queueUpdate        func(func())
+	agentFactory       func(acpclient.AgentConfig, domain.ID) agentStart
 	defaultBindings    map[ActionID][]KeyBinding
 	layout             *tview.Flex
 	nodes              map[domain.ID]*tview.TreeNode
@@ -85,6 +87,7 @@ func New(service *service.Service) *App {
 		nodes:        map[domain.ID]*tview.TreeNode{},
 	}
 	app.queueUpdate = func(update func()) { app.Application.QueueUpdateDraw(update) }
+	app.agentFactory = app.startAgentSession
 	app.Header.SetText("tasking · " + service.Root()).SetTextColor(tcell.ColorAqua)
 	app.Tree.SetBorder(true).SetTitle(" Entities ")
 	app.Details.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(" Details ")

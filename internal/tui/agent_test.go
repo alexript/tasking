@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alexript/tasking/internal/acpclient"
+	"github.com/alexript/tasking/internal/domain"
 	acp "github.com/coder/acp-go-sdk"
 	"github.com/gdamore/tcell/v2"
 )
@@ -64,6 +66,64 @@ func TestAgentScreenStreamingCancelAndClose(t *testing.T) {
 	if app.activeAgent != nil {
 		t.Fatal("agent screen was not closed")
 	}
+}
+
+func TestProjectAndRecommendedAgentActions(t *testing.T) {
+	t.Run("project", func(t *testing.T) {
+		app, _, selected, _ := newFakeAgentAction(t)
+		app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'P', tcell.ModNone))
+		screen := app.activeAgent
+		if screen == nil {
+			t.Fatal("project agent did not open")
+		}
+		<-screen.ready
+		if *selected != "" {
+			t.Fatalf("project entity ID = %s", *selected)
+		}
+		screen.Close()
+	})
+	t.Run("recommended work", func(t *testing.T) {
+		app, task, selected, _ := newFakeAgentAction(t)
+		app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'W', tcell.ModNone))
+		screen := app.activeAgent
+		if screen == nil {
+			t.Fatal("recommended agent did not open")
+		}
+		<-screen.ready
+		if *selected != task.ID {
+			t.Fatalf("recommended entity ID = %s, want %s", *selected, task.ID)
+		}
+		waitForAgentOutput(t, screen, "Recommended "+string(task.ID))
+		waitForAgentOutput(t, screen, "no blocking dependencies")
+		screen.Close()
+	})
+	t.Run("no ready candidates", func(t *testing.T) {
+		app, task, _, _ := newFakeAgentAction(t)
+		if err := app.Service.Complete(t.Context(), task.ID); err != nil {
+			t.Fatal(err)
+		}
+		app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'W', tcell.ModNone))
+		if app.activeAgent != nil || !strings.Contains(app.Status.GetText(true), "No ready work candidates") {
+			t.Fatalf("status = %q", app.Status.GetText(true))
+		}
+	})
+}
+
+func newFakeAgentAction(t *testing.T) (*App, *domain.Entity, *domain.ID, *fakeAgentSession) {
+	t.Helper()
+	app, task := newTestApp(t)
+	var ui sync.Mutex
+	app.queueUpdate = func(update func()) { ui.Lock(); defer ui.Unlock(); update() }
+	app.Config.Values["agents"] = map[string]any{"test": map[string]any{"command": "fake"}}
+	fake := &fakeAgentSession{updates: make(chan acp.SessionNotification, 10), cancelled: make(chan struct{})}
+	selected := domain.ID("")
+	app.agentFactory = func(_ acpclient.AgentConfig, id domain.ID) agentStart {
+		selected = id
+		return func(context.Context) (promptSession, <-chan acp.SessionNotification, func() error, error) {
+			return fake, fake.updates, func() error { return nil }, nil
+		}
+	}
+	return app, task, &selected, fake
 }
 
 func waitForAgentOutput(t *testing.T, screen *AgentScreen, text string) {

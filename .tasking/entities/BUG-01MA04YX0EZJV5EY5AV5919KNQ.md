@@ -6,8 +6,8 @@ title: Список клавиш управления в подсказке сн
 priority: 15
 parent: TSK-01MA01YHE4XVRV0J6X5GBYMVMS
 created_at: 2026-12-16T19:23:40.430987109Z
-updated_at: 2026-12-16T19:23:40.430987109Z
-completed_at: null
+updated_at: 2026-12-16T19:41:05.409900915Z
+completed_at: 2026-12-16T19:41:05.409900915Z
 deleted_at: null
 ---
 

@@ -25,7 +25,7 @@ type App struct {
 	Tree               *TreeView
 	Details            *tview.TextView
 	Dependencies       *tview.TextView
-	Status             *tview.TextView
+	Status             *StatusView
 	Spinner            *tvxwidgets.Spinner
 	Actions            *ActionRegistry
 	Pages              *tview.Pages
@@ -78,7 +78,7 @@ func New(service *service.Service) *App {
 		Tree:         NewTreeView(),
 		Details:      tview.NewTextView(),
 		Dependencies: tview.NewTextView(),
-		Status:       tview.NewTextView(),
+		Status:       NewStatusView(),
 		Spinner:      tvxwidgets.NewSpinner(),
 		Actions:      NewActionRegistry(),
 		nodes:        map[domain.ID]*tview.TreeNode{},
@@ -121,7 +121,7 @@ func New(service *service.Service) *App {
 	app.registerAgentAction()
 	app.registerHelpAction()
 	app.defaultBindings = app.Actions.Bindings()
-	app.Status.SetText(" " + app.Actions.Hints() + " ")
+	app.Status.SetHints(app.Actions.Hints())
 	app.Application.SetInputCapture(app.handleKey)
 	app.Pages = tview.NewPages().AddPage("main", app.layout, true, true)
 	app.Application.SetRoot(app.Pages, true)

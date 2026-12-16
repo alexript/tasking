@@ -1,0 +1,70 @@
+package tui
+
+import (
+	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
+)
+
+const moreKeysHint = " … ? all keys "
+
+type StatusView struct {
+	*tview.TextView
+	text  string
+	hints bool
+}
+
+func NewStatusView() *StatusView {
+	return &StatusView{TextView: tview.NewTextView()}
+}
+
+func (s *StatusView) SetText(text string) *StatusView {
+	s.text = text
+	s.hints = false
+	s.TextView.SetText(text)
+	return s
+}
+
+func (s *StatusView) SetHints(hints string) {
+	s.text = " " + hints + " "
+	s.hints = true
+	s.TextView.SetText(s.text)
+}
+
+func (s *StatusView) Draw(screen tcell.Screen) {
+	if s.hints {
+		_, _, width, _ := s.GetInnerRect()
+		s.TextView.SetText(fitHints(s.text, width))
+	}
+	s.TextView.Draw(screen)
+}
+
+func fitHints(text string, width int) string {
+	if width <= 0 {
+		return ""
+	}
+	if tview.TaggedStringWidth(text) <= width {
+		return text
+	}
+	suffixWidth := tview.TaggedStringWidth(moreKeysHint)
+	if suffixWidth >= width {
+		return truncateText(moreKeysHint, width)
+	}
+	return truncateText(text, width-suffixWidth) + moreKeysHint
+}
+
+func truncateText(text string, width int) string {
+	if width <= 0 {
+		return ""
+	}
+	result := make([]rune, 0, len([]rune(text)))
+	used := 0
+	for _, char := range []rune(text) {
+		charWidth := tview.TaggedStringWidth(string(char))
+		if used+charWidth > width {
+			break
+		}
+		result = append(result, char)
+		used += charWidth
+	}
+	return string(result)
+}

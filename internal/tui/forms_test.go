@@ -1,0 +1,107 @@
+package tui
+
+import (
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/service"
+	"github.com/alexript/tasking/internal/storage"
+)
+
+func TestCreateEditMoveAndCancelForms(t *testing.T) {
+	app, task := newTestApp(t)
+	epicNode := app.Service.Tree("")[0]
+	storyNode := epicNode.Children[0]
+	before := len(app.Service.Entities())
+	created := app.ShowCreate(domain.KindStory, epicNode.Entity.ID)
+	created.title.SetText("Created story")
+	created.description.SetText("Created body", true)
+	created.priority.SetText("15")
+	if err := created.save(); err != nil {
+		t.Fatal(err)
+	}
+	if len(app.Service.Entities()) != before+1 || app.activeForm != nil {
+		t.Fatal("create form did not save and close")
+	}
+
+	cancelled := app.ShowCreate(domain.KindTask, storyNode.Entity.ID)
+	cancelled.title.SetText("Discarded")
+	cancelled.cancel()
+	if len(app.Service.Entities()) != before+1 {
+		t.Fatal("cancel wrote an entity")
+	}
+
+	edited := app.ShowEdit(task.ID)
+	edited.title.SetText("Edited task")
+	edited.description.SetText("Edited body", true)
+	edited.priority.SetText("7")
+	if err := edited.save(); err != nil {
+		t.Fatal(err)
+	}
+	entity, _ := app.Service.Get(task.ID)
+	if entity.Title != "Edited task" || entity.Description != "Edited body\n" || entity.Priority != 7 {
+		t.Fatalf("edited entity = %#v", entity)
+	}
+
+	secondStory, err := app.Service.Create(t.Context(), service.CreateInput{
+		Kind: domain.KindStory, Title: "Second story", ParentID: epicNode.Entity.ID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	moved := app.ShowMove(task.ID)
+	selectParent(t, moved, secondStory.ID)
+	if err := moved.save(); err != nil {
+		t.Fatal(err)
+	}
+	entity, _ = app.Service.Get(task.ID)
+	if entity.ParentID != secondStory.ID {
+		t.Fatalf("parent = %s", entity.ParentID)
+	}
+}
+
+func TestFormValidationAndConflict(t *testing.T) {
+	app, task := newTestApp(t)
+	form := app.ShowEdit(task.ID)
+	form.priority.SetText("invalid")
+	if err := form.save(); err == nil {
+		t.Fatal("invalid priority accepted")
+	}
+	form.priority.SetText("1")
+	form.title.SetText(" ")
+	if err := form.save(); err == nil {
+		t.Fatal("empty title accepted")
+	}
+	form.cancel()
+
+	conflicted := app.ShowEdit(task.ID)
+	title := "External update"
+	if err := app.Service.Update(t.Context(), task.ID, service.UpdateInput{Title: &title}); err != nil {
+		t.Fatal(err)
+	}
+	conflicted.title.SetText("Local update")
+	if err := conflicted.save(); !errors.Is(err, storage.ErrVersionConflict) {
+		t.Fatalf("conflict error = %v", err)
+	}
+	if app.activeForm == nil || !strings.Contains(app.Status.GetText(true), "conflict") {
+		t.Fatal("conflict did not keep form open with an error")
+	}
+	conflicted.cancel()
+	entity, _ := app.Service.Get(task.ID)
+	if entity.Title != "External update" {
+		t.Fatalf("external value was overwritten: %q", entity.Title)
+	}
+}
+
+func selectParent(t *testing.T, form *EntityForm, id domain.ID) {
+	t.Helper()
+	for index, candidate := range form.parentIDs {
+		if candidate == id {
+			form.parent.SetCurrentOption(index)
+			return
+		}
+	}
+	t.Fatalf("parent %s not found in %#v", id, form.parentIDs)
+}

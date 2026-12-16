@@ -95,13 +95,17 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*domain.Entity
 	if _, err := storage.WriteEntityAtomic(s.root, entity, &storage.Version{}); err != nil {
 		return nil, err
 	}
+	stored, err := storage.ReadEntityFile(storage.EntityPath(s.root, entity.ID))
+	if err != nil {
+		return nil, err
+	}
 	version, err := storage.FileVersion(storage.EntityPath(s.root, entity.ID))
 	if err != nil {
 		return nil, err
 	}
-	s.project.Entities[entity.ID] = entity
+	s.project.Entities[entity.ID] = stored
 	s.project.Versions[entity.ID] = version
-	return entity.Clone(), nil
+	return stored.Clone(), nil
 }
 
 func (s *Service) Get(id domain.ID) (*domain.Entity, error) {
@@ -324,6 +328,11 @@ func (s *Service) mutate(ctx context.Context, id domain.ID, expected *storage.Ve
 	if _, err := storage.WriteEntityAtomic(s.root, entity, &version); err != nil {
 		return err
 	}
+	stored, err := storage.ReadEntityFile(storage.EntityPath(s.root, id))
+	if err != nil {
+		return err
+	}
+	entities[id] = stored
 	newVersion, err := storage.FileVersion(storage.EntityPath(s.root, id))
 	if err != nil {
 		return err

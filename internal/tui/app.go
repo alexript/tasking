@@ -21,6 +21,8 @@ type App struct {
 	Status       *tview.TextView
 	Spinner      *tvxwidgets.Spinner
 	Actions      *ActionRegistry
+	Pages        *tview.Pages
+	activeForm   *EntityForm
 	layout       *tview.Flex
 	nodes        map[domain.ID]*tview.TreeNode
 	selected     domain.ID
@@ -68,9 +70,11 @@ func New(service *service.Service) *App {
 		}
 	})
 	app.registerDefaultActions()
+	app.registerFormActions()
 	app.Status.SetText(" " + app.Actions.Hints() + " ")
 	app.Application.SetInputCapture(app.handleKey)
-	app.Application.SetRoot(app.layout, true)
+	app.Pages = tview.NewPages().AddPage("main", app.layout, true, true)
+	app.Application.SetRoot(app.Pages, true)
 	app.Refresh()
 	return app
 }

@@ -51,7 +51,7 @@ func TestIndexIncrementalUpdatesMatchRebuild(t *testing.T) {
 	completed.CompletedAt = &now
 	index.Apply(completed)
 	assertMatchesRebuild(t, index)
-	if got := index.StateIDs(domain.StateDone); !containsID(got, bug.ID) {
+	if got := index.StateIDs(domain.StateDone); !hasID(got, bug.ID) {
 		t.Fatalf("done IDs = %#v", got)
 	}
 
@@ -100,7 +100,7 @@ func assertMatchesRebuild(t *testing.T, index *Index) {
 	}
 }
 
-func containsID(ids []domain.ID, wanted domain.ID) bool {
+func hasID(ids []domain.ID, wanted domain.ID) bool {
 	for _, id := range ids {
 		if id == wanted {
 			return true

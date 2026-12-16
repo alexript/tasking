@@ -6,8 +6,8 @@ title: Доработать поддержку тем/стилей оформл�
 priority: 10
 parent: TSK-01MA01YHE4XVRV0J6X5GBYMVMS
 created_at: 2026-12-16T18:36:59.713193494Z
-updated_at: 2026-12-16T18:37:19.584109387Z
-completed_at: null
+updated_at: 2026-12-16T19:09:17.426087479Z
+completed_at: 2026-12-16T19:09:17.426087479Z
 deleted_at: null
 ---
 

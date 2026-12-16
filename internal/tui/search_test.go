@@ -6,6 +6,7 @@ import (
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/service"
+	"github.com/alexript/tasking/internal/theme"
 	"github.com/gdamore/tcell/v2"
 )
 
@@ -31,7 +32,7 @@ func TestSearchScreenFiltersNavigationAndPreview(t *testing.T) {
 	if len(search.result.Results) != 1 || search.result.Results[0].Entity.ID != second.ID {
 		t.Fatalf("search results = %#v", search.result.Results)
 	}
-	if highlighted := highlightTitle(search.result.Results[0]); !strings.Contains(highlighted, "[yellow]") {
+	if highlighted := highlightTitle(search.result.Results[0], tcell.ColorYellow); !strings.Contains(highlighted, "["+theme.ColorTag(tcell.ColorYellow)+"]") {
 		t.Fatalf("highlighted title = %q", highlighted)
 	}
 	search.kind.SetCurrentOption(5)

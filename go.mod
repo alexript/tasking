@@ -5,6 +5,7 @@ go 1.25.6
 require gopkg.in/yaml.v3 v3.0.1
 
 require (
+	github.com/catppuccin/go v0.3.0
 	github.com/coder/acp-go-sdk v0.20.0
 	github.com/fsnotify/fsnotify v1.9.0
 	github.com/gdamore/tcell/v2 v2.13.10

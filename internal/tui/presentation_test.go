@@ -32,7 +32,7 @@ func TestThemesNerdFontHelpAndKeyOverrides(t *testing.T) {
 
 	settings := app.ShowSettings()
 	settings.Scope.SetCurrentOption(0)
-	settings.Theme.SetText("light")
+	selectSettingsTheme(t, settings, "light")
 	settings.NerdFont.SetCurrentOption(1)
 	settings.Keys.SetText("navigation.parent: [p]\n", true)
 	if err := settings.Save(); err != nil {

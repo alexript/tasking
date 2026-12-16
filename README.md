@@ -186,7 +186,37 @@ agents:
         allow_terminal: false
 ```
 
-Themes are `default`, `dark`, and `light`. Nerd Font modes are `auto`, `never`, and `always`; `auto` enables icons when `NERDFONT=1`.
+### Color themes
+
+The settings screen provides a drop-down with display labels for all available themes. Built-in names are `default`, `dark`, `light`, `catppuccin-latte`, `catppuccin-frappe`, `catppuccin-macchiato`, and `catppuccin-mocha`. Selecting a theme applies its complete tview palette and semantic colors immediately; the selected name is saved in the chosen user or project configuration layer.
+
+User themes are loaded from every `tasking/themes` directory in the XDG configuration paths, including `$XDG_CONFIG_HOME/tasking/themes` and each `XDG_CONFIG_DIRS/tasking/themes`. Any number of `.yaml` and `.yml` files is supported, with one theme per file. A theme with the same `name` overrides one from a lower-priority XDG directory. Built-in names are reserved.
+
+Example `~/.config/tasking/themes/personal.yaml`:
+
+```yaml
+name: personal
+label: Personal Night
+primitive-background: "#101018"
+contrast-background: "#242438"
+more-contrast-background: "#383858"
+border: "#8080a0"
+title: "#c0a0ff"
+graphics: "#80d0f0"
+primary-text: "#e0e0f0"
+secondary-text: "#f0d080"
+tertiary-text: "#9090a8"
+inverse-text: "#101018"
+contrast-secondary-text: "#b0b0c8"
+accent: "#80d0f0"
+muted: "#9090a8"
+highlight: "#f0d080"
+error: "#f08090"
+```
+
+`name` is required and is the value saved in `theme`; `label` is optional display text. Colors accept `#rrggbb` values and color names supported by tcell. Omitted fields inherit the corresponding `default` value. The first eleven fields map to `tview.Theme`; `accent`, `muted`, `highlight`, and `error` control headings and groups, secondary dependency text, status and search highlighting, and error messages respectively.
+
+Nerd Font modes are `auto`, `never`, and `always`; `auto` enables icons when `NERDFONT=1`.
 
 Key overrides accept a single character, a tcell key name such as `Delete`, or a list of either. Every action must retain at least one binding, and conflicting keys are rejected. The configurable action IDs are `application.quit`, `navigation.parent`, `navigation.child`, `navigation.dependency`, `navigation.blocked`, `entity.create`, `entity.edit`, `entity.move`, `entity.dependencies`, `entity.toggle-complete`, `entity.delete`, `entity.trash`, `search.open`, `settings.open`, `help.open`, and `agent.open`.
 

@@ -1,10 +1,16 @@
 package tui
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/alexript/tasking/internal/config"
+	"github.com/alexript/tasking/internal/service"
+	"github.com/alexript/tasking/internal/theme"
+	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
 )
 
 func TestSettingsScopesSourcesAndReset(t *testing.T) {
@@ -14,7 +20,7 @@ func TestSettingsScopesSourcesAndReset(t *testing.T) {
 	app, _ := newTestApp(t)
 	settings := app.ShowSettings()
 	settings.Scope.SetCurrentOption(0)
-	settings.Theme.SetText("user-theme")
+	selectSettingsTheme(t, settings, "dark")
 	settings.SearchSort.SetText("priority")
 	if err := settings.Save(); err != nil {
 		t.Fatal(err)
@@ -23,19 +29,19 @@ func TestSettingsScopesSourcesAndReset(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if loaded.String("theme") != "user-theme" || loaded.Source("theme") != "user" {
+	if loaded.String("theme") != "dark" || loaded.Source("theme") != "user" {
 		t.Fatalf("user settings = %#v", loaded.Values)
 	}
 
 	settings.Scope.SetCurrentOption(1)
-	settings.Theme.SetText("project-theme")
+	selectSettingsTheme(t, settings, "catppuccin-mocha")
 	settings.SearchGroup.SetText("kind")
 	settings.Agents.SetText("test:\n  command: agent\n  args: [run]\n", true)
 	if err := settings.Save(); err != nil {
 		t.Fatal(err)
 	}
 	loaded, _ = config.Load(config.LoadOptions{ProjectRoot: app.Service.Root()})
-	if loaded.String("theme") != "project-theme" || loaded.Source("theme") != "project" || loaded.String("search.sort") != "priority" {
+	if loaded.String("theme") != "catppuccin-mocha" || loaded.Source("theme") != "project" || loaded.String("search.sort") != "priority" {
 		t.Fatalf("project settings = %#v", loaded.Values)
 	}
 	if !strings.Contains(settings.Sources.GetText(true), "source: project") {
@@ -46,7 +52,7 @@ func TestSettingsScopesSourcesAndReset(t *testing.T) {
 		t.Fatal(err)
 	}
 	loaded, _ = config.Load(config.LoadOptions{ProjectRoot: app.Service.Root()})
-	if loaded.String("theme") != "user-theme" || loaded.String("search.group") != "kind" {
+	if loaded.String("theme") != "dark" || loaded.String("search.group") != "kind" {
 		t.Fatalf("settings after reset = %#v", loaded.Values)
 	}
 	settings.Close()
@@ -63,4 +69,77 @@ func TestSettingsRejectsInvalidAgentsYAML(t *testing.T) {
 		t.Fatal("invalid agents YAML accepted")
 	}
 	settings.Close()
+}
+
+func TestCustomThemeSelectionPersistsAcrossRuns(t *testing.T) {
+	previousStyles := tview.Styles
+	t.Cleanup(func() { tview.Styles = previousStyles })
+	app, _ := newTestApp(t)
+	path := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "tasking", "themes", "personal.yaml")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	definition := "name: personal\nlabel: Personal [night]\nprimitive-background: '#010203'\naccent: '#a1b2c3'\nhighlight: '#112233'\n"
+	if err := os.WriteFile(path, []byte(definition), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	registry, err := theme.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.Themes = registry
+	app.ApplyPreferences()
+	settings := app.ShowSettings()
+	if settings.Theme.GetOptionCount() != 8 {
+		t.Fatalf("theme option count = %d", settings.Theme.GetOptionCount())
+	}
+	selectSettingsTheme(t, settings, "personal")
+	_, label := settings.Theme.GetCurrentOption()
+	if !strings.Contains(label, "Personal") {
+		t.Fatalf("selected label = %q", label)
+	}
+
+	simulation := tcell.NewSimulationScreen("UTF-8")
+	if err := simulation.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer simulation.Fini()
+	simulation.SetSize(140, 40)
+	settings.Layout.SetRect(0, 0, 140, 40)
+	settings.Layout.Draw(simulation)
+	simulation.Show()
+	if content := simulationText(simulation, 140, 40); !strings.Contains(content, "Personal") || !strings.Contains(content, "Theme:") {
+		t.Fatalf("settings screen does not show theme selection:\n%s", content)
+	}
+	if err := settings.Save(); err != nil {
+		t.Fatal(err)
+	}
+	if app.Config.String("theme") != "personal" || app.ColorTheme.Accent != tcell.GetColor("#a1b2c3") || tview.Styles.PrimitiveBackgroundColor != tcell.GetColor("#010203") {
+		t.Fatalf("custom theme was not applied: %#v", app.ColorTheme)
+	}
+	loaded, err := config.Load(config.LoadOptions{ProjectRoot: app.Service.Root()})
+	if err != nil || loaded.String("theme") != "personal" || loaded.Source("theme") != "user" {
+		t.Fatalf("saved theme = %#v, error = %v", loaded.Values, err)
+	}
+	settings.Close()
+
+	reopenedService, err := service.Open(app.Service.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened := New(reopenedService)
+	if reopened.Config.String("theme") != "personal" || reopened.ColorTheme.Accent != tcell.GetColor("#a1b2c3") || reopened.ColorTheme.Highlight != tcell.GetColor("#112233") {
+		t.Fatalf("reopened theme = %#v", reopened.ColorTheme)
+	}
+}
+
+func selectSettingsTheme(t *testing.T, settings *SettingsScreen, name string) {
+	t.Helper()
+	for index, available := range settings.themes {
+		if available.Name == name {
+			settings.Theme.SetCurrentOption(index)
+			return
+		}
+	}
+	t.Fatalf("theme %q is not available", name)
 }

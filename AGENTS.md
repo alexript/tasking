@@ -28,11 +28,12 @@ Apply configuration in this order, from lowest to highest priority:
 5. Command-line flags.
 6. Temporary session changes.
 
-Keep session state in the XDG state directory. Project entities and project configuration must remain suitable for version control.
+Keep session state in the XDG state directory. Project entities and project configuration must remain suitable for version control. Built-in and custom themes are managed by `internal/theme`; load custom `tasking/themes/*.yaml` and `*.yml` files using the same XDG system-to-user priority as configuration.
 
 ## Interfaces
 
 - Build the TUI with `tcell`, `tview`, and `tvxwidgets`.
+- Apply the selected `tview.Styles` before creating widgets and use semantic theme colors for interface accents and highlights.
 - Update TUI primitives through the tview UI event loop.
 - Reserve stdout exclusively for JSON-RPC in MCP mode; send logs to stderr or a log file.
 - Use the official MCP Go SDK and typed input/output schemas for tools.
@@ -41,7 +42,7 @@ Keep session state in the XDG state directory. Project entities and project conf
 
 ## Code organization
 
-Follow the package boundaries in `PLAN.md`: domain, storage, query, service, config, TUI, MCP, ACP, and user state. Keep interface-specific code out of domain and storage packages.
+Follow the package boundaries in `PLAN.md`: domain, storage, query, service, config, theme, TUI, MCP, ACP, and user state. Keep interface-specific code out of domain and storage packages.
 
 Use deterministic serialization and ordering. Preserve stable file diffs by avoiding unrelated rewrites.
 

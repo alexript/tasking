@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/alexript/tasking/internal/config"
+	"github.com/alexript/tasking/internal/theme"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 	"gopkg.in/yaml.v3"
@@ -17,7 +18,7 @@ type SettingsScreen struct {
 	Layout      *tview.Flex
 	Form        *tview.Form
 	Scope       *tview.DropDown
-	Theme       *tview.InputField
+	Theme       *tview.DropDown
 	NerdFont    *tview.DropDown
 	Scrollbars  *tview.Checkbox
 	SearchSort  *tview.InputField
@@ -26,6 +27,7 @@ type SettingsScreen struct {
 	Keys        *tview.TextArea
 	ResetKey    *tview.DropDown
 	Sources     *tview.TextView
+	themes      []theme.Theme
 }
 
 func (a *App) registerSettingsAction() {
@@ -37,14 +39,24 @@ func (a *App) registerSettingsAction() {
 }
 
 func (a *App) ShowSettings() *SettingsScreen {
+	availableThemes := a.Themes.List()
+	themeLabels := make([]string, len(availableThemes))
+	currentTheme := 0
+	for index, available := range availableThemes {
+		themeLabels[index] = tview.Escape(available.DisplayName())
+		if available.Name == a.Config.String("theme") {
+			currentTheme = index
+		}
+	}
 	screen := &SettingsScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), Form: tview.NewForm(),
-		Scope: tview.NewDropDown(), Theme: tview.NewInputField(), NerdFont: tview.NewDropDown(),
+		Scope: tview.NewDropDown(), Theme: tview.NewDropDown(), NerdFont: tview.NewDropDown(),
 		Scrollbars: tview.NewCheckbox(), SearchSort: tview.NewInputField(), SearchGroup: tview.NewInputField(),
 		Agents: tview.NewTextArea(), Keys: tview.NewTextArea(), ResetKey: tview.NewDropDown(), Sources: tview.NewTextView(),
+		themes: availableThemes,
 	}
 	screen.Scope.SetLabel("Save scope: ").SetOptions([]string{"user", "project"}, nil)
-	screen.Theme.SetLabel("Theme: ").SetText(a.Config.String("theme"))
+	screen.Theme.SetLabel("Theme: ").SetOptions(themeLabels, nil).SetCurrentOption(currentTheme)
 	screen.NerdFont.SetLabel("Nerd Font: ").SetOptions([]string{"auto", "never", "always"}, nil)
 	screen.NerdFont.SetCurrentOption(max(indexOf([]string{"auto", "never", "always"}, a.Config.String("nerdfont")), 0))
 	screen.Scrollbars.SetLabel("Scrollbars: ").SetChecked(a.Config.Bool("scrollbars"))
@@ -90,6 +102,10 @@ func (a *App) ShowSettings() *SettingsScreen {
 }
 
 func (s *SettingsScreen) Save() error {
+	themeIndex, _ := s.Theme.GetCurrentOption()
+	if themeIndex < 0 || themeIndex >= len(s.themes) {
+		return fmt.Errorf("select a valid theme")
+	}
 	agents := map[string]any{}
 	if err := yaml.Unmarshal([]byte(s.Agents.GetText()), &agents); err != nil {
 		return fmt.Errorf("decode agents YAML: %w", err)
@@ -99,7 +115,7 @@ func (s *SettingsScreen) Save() error {
 		return fmt.Errorf("decode keys YAML: %w", err)
 	}
 	patch := map[string]any{
-		"theme":      strings.TrimSpace(s.Theme.GetText()),
+		"theme":      s.themes[themeIndex].Name,
 		"nerdfont":   []string{"auto", "never", "always"}[max(currentKindIndex(s.NerdFont), 0)],
 		"scrollbars": s.Scrollbars.IsChecked(),
 		"search":     map[string]any{"sort": strings.TrimSpace(s.SearchSort.GetText()), "group": strings.TrimSpace(s.SearchGroup.GetText())},
@@ -138,6 +154,7 @@ func (s *SettingsScreen) reload() error {
 		return err
 	}
 	s.app.ApplyPreferences()
+	s.selectTheme(s.app.Config.String("theme"))
 	s.refreshSources()
 	s.app.Status.SetText("Settings saved")
 	return nil
@@ -150,6 +167,15 @@ func (s *SettingsScreen) refreshSources() {
 		fmt.Fprintf(&text, "%s\n  value: %v\n  source: %s\n", key, value, s.app.Config.Source(key))
 	}
 	s.Sources.SetText(text.String())
+}
+
+func (s *SettingsScreen) selectTheme(name string) {
+	for index, available := range s.themes {
+		if available.Name == name {
+			s.Theme.SetCurrentOption(index)
+			return
+		}
+	}
 }
 
 func (s *SettingsScreen) Close() {

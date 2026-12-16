@@ -9,6 +9,7 @@ import (
 	"github.com/alexript/tasking/internal/query"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/state"
+	"github.com/alexript/tasking/internal/theme"
 	"github.com/gdamore/tcell/v2"
 	"github.com/navidys/tvxwidgets"
 	"github.com/rivo/tview"
@@ -17,6 +18,8 @@ import (
 type App struct {
 	Service            *service.Service
 	Config             *config.Config
+	Themes             *theme.Registry
+	ColorTheme         theme.Theme
 	Application        *tview.Application
 	Header             *tview.TextView
 	Tree               *tview.TreeView
@@ -46,6 +49,18 @@ func New(service *service.Service) *App {
 	if configErr != nil {
 		loadedConfig = config.Default()
 	}
+	themeRegistry, themeErr := theme.Load()
+	if themeErr != nil {
+		themeRegistry = theme.Builtins()
+	}
+	selectedTheme, themeExists := themeRegistry.Get(loadedConfig.String("theme"))
+	if !themeExists {
+		if themeErr == nil {
+			themeErr = fmt.Errorf("unknown theme %q", loadedConfig.String("theme"))
+		}
+		selectedTheme = theme.Default()
+	}
+	tview.Styles = selectedTheme.Styles
 	session, sessionErr := state.Load(service.Root())
 	if sessionErr != nil {
 		session = state.DefaultSession()
@@ -53,6 +68,8 @@ func New(service *service.Service) *App {
 	app := &App{
 		Service:      service,
 		Config:       loadedConfig,
+		Themes:       themeRegistry,
+		ColorTheme:   selectedTheme,
 		Session:      session,
 		Index:        query.NewIndex(service.Entities()),
 		selected:     domain.ID(session.Selected),
@@ -117,6 +134,9 @@ func New(service *service.Service) *App {
 	}
 	if configErr != nil {
 		app.setError(configErr)
+	}
+	if themeErr != nil {
+		app.setError(themeErr)
 	}
 	return app
 }

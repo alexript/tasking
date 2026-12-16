@@ -91,7 +91,7 @@ func TestStageThreeKeyboardEndToEnd(t *testing.T) {
 	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 's', tcell.ModNone))
 	settings := app.activeSettings
 	settings.Scope.SetCurrentOption(1)
-	settings.Theme.SetText("dark")
+	selectSettingsTheme(t, settings, "dark")
 	if err := settings.Save(); err != nil {
 		t.Fatal(err)
 	}

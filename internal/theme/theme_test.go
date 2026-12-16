@@ -1,0 +1,122 @@
+package theme
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	catppuccin "github.com/catppuccin/go"
+	"github.com/gdamore/tcell/v2"
+)
+
+func useThemeDirectories(t *testing.T, home string, directories ...string) {
+	t.Helper()
+	t.Setenv("XDG_CONFIG_HOME", home)
+	t.Setenv("XDG_CONFIG_DIRS", strings.Join(directories, string(os.PathListSeparator)))
+}
+
+func writeTheme(t *testing.T, directory, name, contents string) {
+	t.Helper()
+	path := filepath.Join(directory, themesDirectory, name)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestBuiltins(t *testing.T) {
+	registry := Builtins()
+	if len(registry.List()) != 7 {
+		t.Fatalf("built-in theme count = %d", len(registry.List()))
+	}
+	for _, name := range []string{"default", "dark", "light", "catppuccin-latte", "catppuccin-frappe", "catppuccin-macchiato", "catppuccin-mocha"} {
+		if _, ok := registry.Get(name); !ok {
+			t.Errorf("built-in theme %q was not found", name)
+		}
+	}
+	mocha, _ := registry.Get("catppuccin-mocha")
+	if got, want := mocha.Styles.PrimitiveBackgroundColor, catppuccinColor(catppuccin.Mocha.Base()); got != want {
+		t.Fatalf("Mocha background = %v, want %v", got, want)
+	}
+	if got, want := Default().Styles, defaultStyles; got != want {
+		t.Fatalf("default styles = %#v, want %#v", got, want)
+	}
+	if got := ColorTag(tcell.ColorDefault); got != "-" {
+		t.Fatalf("ColorTag(default) = %q", got)
+	}
+	if got := ColorTag(tcell.GetColor("#12abef")); got != "#12abef" {
+		t.Fatalf("ColorTag(RGB) = %q", got)
+	}
+}
+
+func TestLoadCustomThemesAndXDGPriority(t *testing.T) {
+	low := t.TempDir()
+	high := t.TempDir()
+	user := t.TempDir()
+	useThemeDirectories(t, user, high, low)
+	writeTheme(t, low, "shared.yaml", "name: shared\nlabel: Low\naccent: '#010203'\n")
+	writeTheme(t, low, "alpha.yml", "name: alpha\nlabel: Alpha\n")
+	writeTheme(t, high, "shared.yaml", "name: shared\nlabel: High\nprimary-text: '#112233'\n")
+	writeTheme(t, user, "shared.yaml", "name: shared\nlabel: User shared\nmuted: '#445566'\n")
+	writeTheme(t, user, "zeta.yaml", "name: zeta\nlabel: Zeta\n")
+	if err := os.WriteFile(filepath.Join(user, themesDirectory, "ignored.txt"), []byte("name: ignored"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	registry, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(registry.List()) != 10 {
+		t.Fatalf("theme count = %d, want 10", len(registry.List()))
+	}
+	shared, ok := registry.Get("shared")
+	if !ok || shared.Label != "User shared" || shared.Muted != tcell.GetColor("#445566") {
+		t.Fatalf("shared theme = %#v", shared)
+	}
+	if shared.Styles.PrimaryTextColor != Default().Styles.PrimaryTextColor {
+		t.Fatal("partial custom theme did not inherit default colors")
+	}
+	themes := registry.List()
+	if themes[7].Name != "alpha" || themes[8].Name != "shared" || themes[9].Name != "zeta" {
+		t.Fatalf("custom theme order = %#v", themes[7:])
+	}
+}
+
+func TestLoadCustomThemeErrors(t *testing.T) {
+	tests := []struct {
+		name     string
+		contents string
+		message  string
+	}{
+		{name: "missing name", contents: "label: Missing\n", message: "has no name"},
+		{name: "invalid color", contents: "name: bad\naccent: not-a-color\n", message: "invalid color"},
+		{name: "malformed YAML", contents: "name: [\n", message: "load theme"},
+		{name: "unknown field", contents: "name: bad\nunknown: value\n", message: "field unknown not found"},
+		{name: "built-in conflict", contents: "name: default\n", message: "conflicts with a built-in"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			directory := t.TempDir()
+			useThemeDirectories(t, directory)
+			writeTheme(t, directory, "theme.yaml", test.contents)
+			if _, err := Load(); err == nil || !strings.Contains(err.Error(), test.message) {
+				t.Fatalf("Load() error = %v, want containing %q", err, test.message)
+			}
+		})
+	}
+
+	t.Run("non-regular file", func(t *testing.T) {
+		directory := t.TempDir()
+		useThemeDirectories(t, directory)
+		if err := os.MkdirAll(filepath.Join(directory, themesDirectory, "bad.yaml"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Load(); err == nil || !strings.Contains(err.Error(), "not a regular file") {
+			t.Fatalf("Load() error = %v", err)
+		}
+	})
+}

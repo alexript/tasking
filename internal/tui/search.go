@@ -8,6 +8,7 @@ import (
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/query"
 	"github.com/alexript/tasking/internal/service"
+	"github.com/alexript/tasking/internal/theme"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
@@ -122,21 +123,21 @@ func (s *SearchScreen) renderResults() {
 	s.Results.Clear()
 	s.rowResults = map[int]int{}
 	for column, title := range []string{"Kind", "Title", "Priority", "State", "ID"} {
-		s.Results.SetCell(0, column, tview.NewTableCell(title).SetTextColor(tcell.ColorYellow).SetSelectable(false))
+		s.Results.SetCell(0, column, tview.NewTableCell(title).SetTextColor(s.app.ColorTheme.Highlight).SetSelectable(false))
 	}
 	entities := s.app.Service.Entities()
 	row := 1
 	flatIndex := 0
 	for _, group := range s.result.Groups {
 		if len(s.result.Groups) > 1 || group.Key != "" {
-			s.Results.SetCell(row, 0, tview.NewTableCell("["+group.Key+"]").SetTextColor(tcell.ColorAqua).SetSelectable(false))
+			s.Results.SetCell(row, 0, tview.NewTableCell("["+group.Key+"]").SetTextColor(s.app.ColorTheme.Accent).SetSelectable(false))
 			row++
 		}
 		for _, result := range group.Results {
 			entity := result.Entity
 			state := domain.EntityState(entities, entity.ID)
 			s.Results.SetCellSimple(row, 0, string(entity.Kind))
-			s.Results.SetCellSimple(row, 1, highlightTitle(result))
+			s.Results.SetCellSimple(row, 1, highlightTitle(result, s.app.ColorTheme.Highlight))
 			s.Results.SetCellSimple(row, 2, strconv.FormatInt(entity.Priority, 10))
 			s.Results.SetCellSimple(row, 3, string(state))
 			s.Results.SetCellSimple(row, 4, string(entity.ID))
@@ -210,16 +211,17 @@ func parsePriorityFilter(value string) *int64 {
 	return &priority
 }
 
-func highlightTitle(result query.Result) string {
+func highlightTitle(result query.Result, highlight tcell.Color) string {
 	indexes := map[int]bool{}
 	for _, index := range result.Highlights[query.MatchTitle] {
 		indexes[index] = true
 	}
+	colorTag := theme.ColorTag(highlight)
 	var output strings.Builder
 	for index, char := range []rune(result.Entity.Title) {
 		text := tview.Escape(string(char))
 		if indexes[index] {
-			output.WriteString("[yellow]")
+			output.WriteString("[" + colorTag + "]")
 			output.WriteString(text)
 			output.WriteString("[-]")
 		} else {

@@ -7,39 +7,23 @@ import (
 	"strings"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/theme"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
 
 const ActionHelp ActionID = "help.open"
 
-type Theme struct {
-	Background tcell.Color
-	Border     tcell.Color
-	Title      tcell.Color
-	Primary    tcell.Color
-	Secondary  tcell.Color
-	Accent     tcell.Color
-}
-
-var themes = map[string]Theme{
-	"default": {Background: tcell.ColorDefault, Border: tcell.ColorDefault, Title: tcell.ColorWhite, Primary: tcell.ColorWhite, Secondary: tcell.ColorGray, Accent: tcell.ColorAqua},
-	"dark":    {Background: tcell.ColorBlack, Border: tcell.ColorBlue, Title: tcell.ColorAqua, Primary: tcell.ColorWhite, Secondary: tcell.ColorGray, Accent: tcell.ColorYellow},
-	"light":   {Background: tcell.ColorWhite, Border: tcell.ColorBlue, Title: tcell.ColorDarkBlue, Primary: tcell.ColorBlack, Secondary: tcell.ColorDarkGray, Accent: tcell.ColorPurple},
-}
-
 func (a *App) ApplyPreferences() {
-	theme := themes[a.Config.String("theme")]
-	if theme.Background == tcell.ColorDefault && a.Config.String("theme") != "default" {
-		theme = themes["default"]
+	selected, ok := a.Themes.Get(a.Config.String("theme"))
+	if !ok {
+		selected = theme.Default()
 	}
-	tview.Styles.PrimitiveBackgroundColor = theme.Background
-	tview.Styles.BorderColor = theme.Border
-	tview.Styles.TitleColor = theme.Title
-	tview.Styles.PrimaryTextColor = theme.Primary
-	tview.Styles.SecondaryTextColor = theme.Secondary
-	a.Header.SetTextColor(theme.Accent)
-	a.Status.SetTextColor(theme.Accent)
+	a.ColorTheme = selected
+	tview.Styles = selected.Styles
+	a.Header.SetTextColor(selected.Accent)
+	a.Status.SetTextColor(selected.Highlight)
+	a.Dependencies.SetTextColor(selected.Muted)
 	a.Refresh()
 }
 

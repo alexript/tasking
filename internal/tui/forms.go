@@ -298,5 +298,6 @@ func kindIndex(kind domain.Kind) int {
 }
 
 func (a *App) setError(err error) {
+	a.Status.SetTextColor(a.ColorTheme.Error)
 	a.Status.SetText("Error: " + err.Error())
 }

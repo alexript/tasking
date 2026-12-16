@@ -28,9 +28,21 @@ type Filter struct {
 }
 
 func FilterEntities(entities map[domain.ID]*domain.Entity, filter Filter) map[domain.ID]*domain.Entity {
+	ids := make([]domain.ID, 0, len(entities))
+	for id := range entities {
+		ids = append(ids, id)
+	}
+	return FilterEntityIDs(entities, ids, filter)
+}
+
+func FilterEntityIDs(entities map[domain.ID]*domain.Entity, ids []domain.ID, filter Filter) map[domain.ID]*domain.Entity {
 	includeDeleted := filter.IncludeDeleted || containsState(filter.States, domain.StateDeleted)
 	result := map[domain.ID]*domain.Entity{}
-	for id, entity := range entities {
+	for _, id := range ids {
+		entity := entities[id]
+		if entity == nil {
+			continue
+		}
 		if !includeDeleted && domain.IsHidden(id, entities) {
 			continue
 		}

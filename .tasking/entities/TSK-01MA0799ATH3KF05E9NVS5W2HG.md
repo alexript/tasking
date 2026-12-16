@@ -6,8 +6,8 @@ title: Подключить индексы к сервисным операци�
 priority: 20
 parent: STO-01MA076RGA19AQZ0R8HXAZB624
 created_at: 2026-12-16T20:04:17.882767864Z
-updated_at: 2026-12-16T20:04:17.882767864Z
-completed_at: null
+updated_at: 2026-12-16T21:55:34.1655131Z
+completed_at: 2026-12-16T21:55:34.1655131Z
 deleted_at: null
 ---
 

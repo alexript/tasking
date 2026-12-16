@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"os"
+	"reflect"
 	"testing"
 	"time"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/query"
 	"github.com/alexript/tasking/internal/storage"
 )
 
@@ -100,6 +102,129 @@ func TestServiceLifecycle(t *testing.T) {
 	}
 	if roots := service.Tree(""); len(roots) != 1 || roots[0].Entity.ID != epic.ID {
 		t.Fatalf("roots = %#v", roots)
+	}
+}
+
+func TestServiceIndexMatchesAfterEveryMutation(t *testing.T) {
+	service := newTestService(t)
+	assertIndex := func() { assertServiceIndexMatches(t, service) }
+	epic, err := service.Create(t.Context(), CreateInput{Kind: domain.KindEpic, Title: "Epic"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertIndex()
+	story, err := service.Create(t.Context(), CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertIndex()
+	task, err := service.Create(t.Context(), CreateInput{Kind: domain.KindTask, Title: "Task", ParentID: story.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertIndex()
+	title := "Updated"
+	if err := service.Update(t.Context(), task.ID, UpdateInput{Title: &title}); err != nil {
+		t.Fatal(err)
+	}
+	assertIndex()
+	secondStory, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindStory, Title: "Second story", ParentID: epic.ID})
+	if err := service.Move(t.Context(), task.ID, secondStory.ID); err != nil {
+		t.Fatal(err)
+	}
+	assertIndex()
+	secondTask, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindTask, Title: "Second task", ParentID: secondStory.ID})
+	if err := service.SetDependencies(t.Context(), secondTask.ID, []domain.ID{task.ID}); err != nil {
+		t.Fatal(err)
+	}
+	assertIndex()
+	if err := service.Complete(t.Context(), task.ID); err != nil {
+		t.Fatal(err)
+	}
+	assertIndex()
+	if err := service.Reopen(t.Context(), task.ID); err != nil {
+		t.Fatal(err)
+	}
+	assertIndex()
+	if err := service.Delete(t.Context(), secondTask.ID); err != nil {
+		t.Fatal(err)
+	}
+	assertIndex()
+	if err := service.Restore(t.Context(), secondTask.ID); err != nil {
+		t.Fatal(err)
+	}
+	assertIndex()
+
+	external, err := service.Get(secondTask.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	external.Title = "External title"
+	if _, err := storage.WriteEntityAtomic(service.Root(), external, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.Reload(); err != nil {
+		t.Fatal(err)
+	}
+	assertIndex()
+	results := service.Search(SearchInput{Pattern: "External", Filter: query.Filter{Kinds: []domain.Kind{domain.KindTask}}})
+	if len(results.Results) != 1 || results.Results[0].Entity.ID != secondTask.ID {
+		t.Fatalf("external search = %#v", results.Results)
+	}
+	external.Title = "Watched title"
+	service.ApplyExternal(storage.WatchEvent{Entity: external})
+	assertIndex()
+	service.ApplyExternal(storage.WatchEvent{Path: storage.EntityPath(service.Root(), secondTask.ID), Removed: true})
+	assertIndex()
+	if _, err := service.Get(secondTask.ID); !errors.Is(err, domain.ErrEntityNotFound) {
+		t.Fatalf("removed entity error = %v", err)
+	}
+}
+
+func TestServiceIndexedSearchMatchesFullScan(t *testing.T) {
+	service := newTestService(t)
+	epic, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindEpic, Title: "Epic"})
+	story, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID})
+	first, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindTask, Title: "First fuzzy", ParentID: story.ID})
+	second, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindTask, Title: "Second", ParentID: story.ID})
+	if err := service.SetDependencies(t.Context(), second.ID, []domain.ID{first.ID}); err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name    string
+		filter  query.Filter
+		pattern string
+	}{
+		{name: "all"},
+		{name: "kind and parent", filter: query.Filter{Kinds: []domain.Kind{domain.KindTask}, ParentID: story.ID}},
+		{name: "ready state", filter: query.Filter{States: []domain.State{domain.StateReady}}},
+		{name: "depends on", filter: query.Filter{DependsOn: first.ID}},
+		{name: "blocks", filter: query.Filter{Blocks: second.ID}},
+		{name: "text", filter: query.Filter{Kinds: []domain.Kind{domain.KindTask}}, pattern: "fuzzy"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			entities := service.Entities()
+			expected := query.SortResults(query.Search(entities, test.filter, test.pattern), entities, query.SortSpec{Field: query.SortRelevance})
+			actual := service.Search(SearchInput{Pattern: test.pattern, Filter: test.filter, Sort: query.SortSpec{Field: query.SortRelevance}})
+			if !reflect.DeepEqual(actual.Results, expected) {
+				t.Fatalf("service search = %#v, full scan = %#v", actual.Results, expected)
+			}
+		})
+	}
+}
+
+func assertServiceIndexMatches(t *testing.T, service *Service) {
+	t.Helper()
+	rebuilt := query.NewIndex(service.project.Entities)
+	if !reflect.DeepEqual(service.index.Snapshot(), rebuilt.Snapshot()) ||
+		!reflect.DeepEqual(service.index.ByParent, rebuilt.ByParent) ||
+		!reflect.DeepEqual(service.index.ByKind, rebuilt.ByKind) ||
+		!reflect.DeepEqual(service.index.ByDependency, rebuilt.ByDependency) ||
+		!reflect.DeepEqual(service.index.Blocks, rebuilt.Blocks) ||
+		!reflect.DeepEqual(service.index.ByState, rebuilt.ByState) ||
+		!reflect.DeepEqual(service.index.NormalizedText, rebuilt.NormalizedText) {
+		t.Fatal("service index differs from rebuild")
 	}
 }
 

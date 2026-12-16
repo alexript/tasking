@@ -64,6 +64,34 @@ func TestIndexIncrementalUpdatesMatchRebuild(t *testing.T) {
 	assertMatchesRebuild(t, index)
 }
 
+func TestIndexSearchMatchesFullScan(t *testing.T) {
+	entities, ids := filterFixture(t)
+	index := NewIndex(entities)
+	tests := []struct {
+		name    string
+		filter  Filter
+		pattern string
+	}{
+		{name: "all"},
+		{name: "text", pattern: "needle"},
+		{name: "parent", filter: Filter{ParentID: ids["story"].ID}},
+		{name: "kind", filter: Filter{Kinds: []domain.Kind{domain.KindTask}}},
+		{name: "state", filter: Filter{States: []domain.State{domain.StateReady, domain.StateBlocked}}},
+		{name: "depends on", filter: Filter{DependsOn: ids["done"].ID}},
+		{name: "blocks", filter: Filter{Blocks: ids["blocked"].ID}},
+		{name: "composite", filter: Filter{ParentID: ids["story"].ID, Kinds: []domain.Kind{domain.KindTask}}, pattern: "needle"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			expected := Search(entities, test.filter, test.pattern)
+			actual := index.Search(test.filter, test.pattern)
+			if !reflect.DeepEqual(actual, expected) {
+				t.Fatalf("indexed search = %#v, full scan = %#v", actual, expected)
+			}
+		})
+	}
+}
+
 func TestIndexLookupsAreSortedAndDetached(t *testing.T) {
 	now := time.Now()
 	epic, _ := domain.NewEntity(domain.KindEpic, "Epic", "", now)

@@ -37,6 +37,23 @@ func BenchmarkFuzzySearch(b *testing.B) {
 	}
 }
 
+func BenchmarkServiceSearch(b *testing.B) {
+	entities := benchmarkEntities(1000)
+	service := &Service{
+		project: &storage.Project{Entities: entities},
+		index:   query.NewIndex(entities),
+	}
+	input := SearchInput{
+		Pattern: "task 900",
+		Filter:  query.Filter{Kinds: []domain.Kind{domain.KindTask}},
+		Sort:    query.SortSpec{Field: query.SortRelevance},
+	}
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		service.Search(input)
+	}
+}
+
 func BenchmarkPickWork(b *testing.B) {
 	entities := benchmarkEntities(1000)
 	b.ResetTimer()

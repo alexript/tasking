@@ -15,10 +15,11 @@ type SearchResult struct {
 }
 
 func (s *Service) Search(input SearchInput) SearchResult {
-	entities := s.Entities()
-	results := query.SortResults(query.Search(entities, input.Filter, input.Pattern), entities, input.Sort)
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	results := query.SortResults(s.index.Search(input.Filter, input.Pattern), s.index.ByID, input.Sort)
 	return SearchResult{
 		Results: results,
-		Groups:  query.GroupResults(results, entities, input.Group),
+		Groups:  query.GroupResults(results, s.index.ByID, input.Group),
 	}
 }

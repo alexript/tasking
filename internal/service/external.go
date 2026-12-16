@@ -9,9 +9,11 @@ func (s *Service) ApplyExternal(event storage.WatchEvent) {
 	if event.Removed {
 		delete(s.project.Entities, id)
 		delete(s.project.Versions, id)
+		s.index.Remove(id)
 	} else if event.Entity != nil {
 		s.project.Entities[event.Entity.ID] = event.Entity.Clone()
 		s.project.Versions[event.Entity.ID] = event.Version
+		s.index.Apply(event.Entity)
 	}
 	s.project.Issues = storage.ValidateEntities(s.project.Entities)
 }

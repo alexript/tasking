@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/query"
 	"github.com/alexript/tasking/internal/storage"
 )
 
@@ -19,6 +20,7 @@ type Service struct {
 	now     func() time.Time
 	mu      sync.RWMutex
 	project *storage.Project
+	index   *query.Index
 }
 
 type CreateInput struct {
@@ -47,7 +49,7 @@ func Open(root string) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Service{root: root, now: time.Now, project: project}, nil
+	return &Service{root: root, now: time.Now, project: project, index: query.NewIndex(project.Entities)}, nil
 }
 
 func (s *Service) Root() string { return s.root }
@@ -64,6 +66,7 @@ func (s *Service) reloadLocked() error {
 		return err
 	}
 	s.project = project
+	s.index.Rebuild(project.Entities)
 	return nil
 }
 
@@ -105,17 +108,18 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*domain.Entity
 	}
 	s.project.Entities[entity.ID] = stored
 	s.project.Versions[entity.ID] = version
+	s.index.Apply(stored)
 	return stored.Clone(), nil
 }
 
 func (s *Service) Get(id domain.ID) (*domain.Entity, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	entity := s.project.Entities[id]
-	if entity == nil {
+	entity, ok := s.index.Entity(id)
+	if !ok {
 		return nil, fmt.Errorf("%w: %s", domain.ErrEntityNotFound, id)
 	}
-	return entity.Clone(), nil
+	return entity, nil
 }
 
 func (s *Service) Version(id domain.ID) (storage.Version, error) {
@@ -131,11 +135,7 @@ func (s *Service) Version(id domain.ID) (storage.Version, error) {
 func (s *Service) Entities() map[domain.ID]*domain.Entity {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	entities := make(map[domain.ID]*domain.Entity, len(s.project.Entities))
-	for id, entity := range s.project.Entities {
-		entities[id] = entity.Clone()
-	}
-	return entities
+	return s.index.Snapshot()
 }
 
 func (s *Service) Update(ctx context.Context, id domain.ID, input UpdateInput) error {
@@ -276,17 +276,12 @@ func (s *Service) Ready() []*domain.Entity {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	var ready []*domain.Entity
-	for id, entity := range s.project.Entities {
-		if domain.IsHidden(id, s.project.Entities) || domain.IsDone(s.project.Entities, id) {
-			continue
-		}
+	for _, id := range s.index.StateIDs(domain.StateReady) {
+		entity, _ := s.index.Entity(id)
 		if entity.Kind != domain.KindTask && entity.Kind != domain.KindSubtask && entity.Kind != domain.KindBug {
 			continue
 		}
-		if len(domain.ActiveChildren(s.project.Entities, id)) > 0 || len(domain.BlockedDependencies(s.project.Entities, id)) > 0 {
-			continue
-		}
-		ready = append(ready, entity.Clone())
+		ready = append(ready, entity)
 	}
 	sort.Slice(ready, func(i, j int) bool {
 		if ready[i].Priority != ready[j].Priority {
@@ -345,6 +340,7 @@ func (s *Service) mutate(ctx context.Context, id domain.ID, expected *storage.Ve
 	}
 	s.project.Entities = entities
 	s.project.Versions[id] = newVersion
+	s.index.Apply(stored)
 	return nil
 }
 

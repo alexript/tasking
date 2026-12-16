@@ -120,6 +120,96 @@ func (i *Index) Snapshot() map[domain.ID]*domain.Entity {
 	return cloneEntities(i.entities)
 }
 
+func (i *Index) Search(filter Filter, pattern string) []Result {
+	i.mu.RLock()
+	defer i.mu.RUnlock()
+	ids := i.candidateIDs(filter, pattern)
+	return Fuzzy(FilterEntityIDs(i.entities, ids, filter), pattern)
+}
+
+func (i *Index) candidateIDs(filter Filter, pattern string) []domain.ID {
+	var candidates idSet
+	consider := func(ids idSet) {
+		if candidates == nil {
+			candidates = idSet{}
+			for id := range ids {
+				candidates[id] = struct{}{}
+			}
+			return
+		}
+		for id := range candidates {
+			if _, ok := ids[id]; !ok {
+				delete(candidates, id)
+			}
+		}
+	}
+	if filter.ParentID != "" {
+		consider(i.ByParent[filter.ParentID])
+	}
+	if len(filter.Kinds) > 0 {
+		consider(i.kindSet(filter.Kinds))
+	}
+	if len(filter.States) > 0 {
+		consider(i.stateSet(filter.States))
+	}
+	if filter.DependsOn != "" {
+		consider(i.Blocks[filter.DependsOn])
+	}
+	if filter.Blocks != "" {
+		consider(i.ByDependency[filter.Blocks])
+	}
+	if candidates == nil {
+		candidates = idSet{}
+		for id := range i.entities {
+			candidates[id] = struct{}{}
+		}
+	}
+	normalizedPattern := strings.ToLower(pattern)
+	ids := make([]domain.ID, 0, len(candidates))
+	for id := range candidates {
+		if normalizedPattern != "" && !hasSubsequence(i.NormalizedText[id], normalizedPattern) {
+			continue
+		}
+		ids = append(ids, id)
+	}
+	sort.Slice(ids, func(left, right int) bool { return ids[left] < ids[right] })
+	return ids
+}
+
+func (i *Index) kindSet(kinds []domain.Kind) idSet {
+	ids := idSet{}
+	for _, kind := range kinds {
+		for id := range i.ByKind[kind] {
+			ids[id] = struct{}{}
+		}
+	}
+	return ids
+}
+
+func (i *Index) stateSet(states []domain.State) idSet {
+	ids := idSet{}
+	for _, state := range states {
+		for id := range i.ByState[state] {
+			ids[id] = struct{}{}
+		}
+	}
+	return ids
+}
+
+func hasSubsequence(text, pattern string) bool {
+	wanted := []rune(pattern)
+	position := 0
+	for _, char := range []rune(text) {
+		if char == wanted[position] {
+			position++
+			if position == len(wanted) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func (i *Index) addRelations(entity *domain.Entity) {
 	addToSet(i.ByParent, entity.ParentID, entity.ID)
 	addToSet(i.ByKind, entity.Kind, entity.ID)

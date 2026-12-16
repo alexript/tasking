@@ -207,10 +207,10 @@
     - Проверка: Тесты ошибок валидации и записи подтверждают структуру ответа и отсутствие посторонних байтов в stdout.
     - Выполнено: Добавлены `internal/mcpserver/errors.go`, `errors_test.go`; все tools зарегистрированы через общий generic addTool wrapper. ErrorOutput содержит code/message/entity_id/violations, Content и StructuredContent JSON; классифицируются not_found/cycle/invalid dependency/conflict/blocked/parent/project. SDK slog направлен в os.Stderr. Реальный клиент проверил ошибки get/update/dependencies/create и успешный validate после них, подтвердив целостность stdout JSON-RPC. Полный набор и vet прошли.
 
-36. [ ] **Проверить совместную работу MCP и TUI**
+36. [x] **Проверить совместную работу MCP и TUI**
     - Детали: Запустить оба интерфейса на одном проекте, выполнить изменения через MCP и наблюдать обновление TUI; проверить блокировки и конфликты.
     - Проверка: Рекомендация и изменения MCP видны в TUI; конкурентные тесты и полный MCP stdio-сценарий проходят.
-    - Выполнено:
+    - Выполнено: Добавлен `internal/mcpserver/integration_test.go`. Реальный TUI event loop на SimulationScreen и MCP stdio-процесс работали на одном root: pick_work выбрал task, MCP update появился в Service/Details через watcher, 5 MCP и 5 независимых service updates выполнились параллельно без повреждений, LoadProject и validate подтвердили валидность. Чтение Details в тесте выполнено через QueueUpdateDraw; race integration, полный набор и vet прошли.
 
 ## Этап 5. ACP
 

@@ -1,0 +1,228 @@
+package tui
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/query"
+	"github.com/alexript/tasking/internal/service"
+	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
+)
+
+const ActionSearch ActionID = "search.open"
+
+type SearchScreen struct {
+	app            *App
+	Layout         *tview.Flex
+	Query          *tview.InputField
+	Controls       *tview.Form
+	kind           *tview.DropDown
+	state          *tview.DropDown
+	parent         *tview.InputField
+	minPriority    *tview.InputField
+	maxPriority    *tview.InputField
+	group          *tview.DropDown
+	sort           *tview.DropDown
+	descending     *tview.Checkbox
+	includeDeleted *tview.Checkbox
+	Results        *tview.Table
+	Preview        *tview.TextView
+	result         service.SearchResult
+	rowResults     map[int]int
+}
+
+func (a *App) registerSearchAction() {
+	if err := a.Actions.Register(Action{
+		ID: ActionSearch, Label: "search", Keys: []KeyBinding{runeBinding('/')}, Run: func() { a.ShowSearch() },
+	}); err != nil {
+		panic(err)
+	}
+}
+
+func (a *App) ShowSearch() *SearchScreen {
+	screen := &SearchScreen{
+		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
+		Query: tview.NewInputField(), Controls: tview.NewForm(), kind: tview.NewDropDown(),
+		state: tview.NewDropDown(), parent: tview.NewInputField(), minPriority: tview.NewInputField(),
+		maxPriority: tview.NewInputField(), group: tview.NewDropDown(), sort: tview.NewDropDown(),
+		descending: tview.NewCheckbox(), includeDeleted: tview.NewCheckbox(),
+		Results: tview.NewTable(), Preview: tview.NewTextView(),
+	}
+	screen.Query.SetLabel("Fuzzy: ").SetChangedFunc(func(string) { screen.Refresh() })
+	refresh := func(string, int) { screen.Refresh() }
+	screen.kind.SetLabel("Kind: ").SetOptions([]string{"all", "epic", "story", "task", "subtask", "bug"}, refresh)
+	screen.state.SetLabel("State: ").SetOptions([]string{"all", "open", "ready", "blocked", "done", "deleted"}, refresh)
+	screen.parent.SetLabel("Parent ID: ").SetChangedFunc(func(string) { screen.Refresh() })
+	screen.minPriority.SetLabel("Min priority: ").SetChangedFunc(func(string) { screen.Refresh() })
+	screen.maxPriority.SetLabel("Max priority: ").SetChangedFunc(func(string) { screen.Refresh() })
+	screen.group.SetLabel("Group: ").SetOptions([]string{"none", "parent", "kind", "state", "priority"}, refresh)
+	screen.sort.SetLabel("Sort: ").SetOptions([]string{"relevance", "priority", "title", "id", "created", "updated", "dependencies"}, refresh)
+	screen.descending.SetLabel("Descending: ").SetChangedFunc(func(bool) { screen.Refresh() })
+	screen.includeDeleted.SetLabel("Include deleted: ").SetChangedFunc(func(bool) { screen.Refresh() })
+	for _, item := range []tview.FormItem{screen.kind, screen.state, screen.parent, screen.minPriority, screen.maxPriority, screen.group, screen.sort, screen.descending, screen.includeDeleted} {
+		screen.Controls.AddFormItem(item)
+	}
+	screen.Controls.SetBorder(true).SetTitle(" Filters and view ")
+	screen.Results.SetBorder(true)
+	screen.Results.SetTitle(" Results ")
+	screen.Results.SetSelectable(true, false)
+	screen.Results.SetFixed(1, 0)
+	screen.Results.SetSelectionChangedFunc(func(row, _ int) { screen.preview(row) })
+	screen.Results.SetSelectedFunc(func(row, _ int) { screen.OpenRow(row) })
+	screen.Preview.SetBorder(true)
+	screen.Preview.SetTitle(" Preview ")
+	screen.Preview.SetWrap(true)
+	body := tview.NewFlex().
+		AddItem(screen.Controls, 45, 0, true).
+		AddItem(screen.Results, 0, 1, false).
+		AddItem(screen.Preview, 0, 1, false)
+	screen.Layout.AddItem(screen.Query, 1, 0, true).AddItem(body, 0, 1, false).
+		AddItem(tview.NewTextView().SetText(" Enter open · Esc close "), 1, 0, false)
+	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEscape {
+			screen.Close()
+			return nil
+		}
+		return event
+	})
+	a.Pages.AddAndSwitchToPage("search", screen.Layout, true)
+	a.Application.SetFocus(screen.Query)
+	screen.Refresh()
+	return screen
+}
+
+func (s *SearchScreen) Refresh() {
+	filter := query.Filter{ParentID: domain.ID(strings.TrimSpace(s.parent.GetText())), IncludeDeleted: s.includeDeleted.IsChecked()}
+	if index, _ := s.kind.GetCurrentOption(); index > 0 {
+		filter.Kinds = []domain.Kind{domain.Kind([]string{"epic", "story", "task", "subtask", "bug"}[index-1])}
+	}
+	if index, _ := s.state.GetCurrentOption(); index > 0 {
+		filter.States = []domain.State{domain.State([]string{"open", "ready", "blocked", "done", "deleted"}[index-1])}
+	}
+	filter.MinPriority = parsePriorityFilter(s.minPriority.GetText())
+	filter.MaxPriority = parsePriorityFilter(s.maxPriority.GetText())
+	groupIndex, _ := s.group.GetCurrentOption()
+	sortIndex, _ := s.sort.GetCurrentOption()
+	s.result = s.app.Service.Search(service.SearchInput{
+		Pattern: s.Query.GetText(), Filter: filter,
+		Sort: query.SortSpec{
+			Field:      []query.SortField{query.SortRelevance, query.SortPriority, query.SortTitle, query.SortID, query.SortCreated, query.SortUpdated, query.SortDependencies}[max(sortIndex, 0)],
+			Descending: s.descending.IsChecked(),
+		},
+		Group: query.GroupOptions{Field: []query.GroupField{query.GroupNone, query.GroupParent, query.GroupKind, query.GroupState, query.GroupPriority}[max(groupIndex, 0)]},
+	})
+	s.renderResults()
+}
+
+func (s *SearchScreen) renderResults() {
+	s.Results.Clear()
+	s.rowResults = map[int]int{}
+	for column, title := range []string{"Kind", "Title", "Priority", "State", "ID"} {
+		s.Results.SetCell(0, column, tview.NewTableCell(title).SetTextColor(tcell.ColorYellow).SetSelectable(false))
+	}
+	entities := s.app.Service.Entities()
+	row := 1
+	flatIndex := 0
+	for _, group := range s.result.Groups {
+		if len(s.result.Groups) > 1 || group.Key != "" {
+			s.Results.SetCell(row, 0, tview.NewTableCell("["+group.Key+"]").SetTextColor(tcell.ColorAqua).SetSelectable(false))
+			row++
+		}
+		for _, result := range group.Results {
+			entity := result.Entity
+			state := domain.EntityState(entities, entity.ID)
+			s.Results.SetCellSimple(row, 0, string(entity.Kind))
+			s.Results.SetCellSimple(row, 1, highlightTitle(result))
+			s.Results.SetCellSimple(row, 2, strconv.FormatInt(entity.Priority, 10))
+			s.Results.SetCellSimple(row, 3, string(state))
+			s.Results.SetCellSimple(row, 4, string(entity.ID))
+			s.rowResults[row] = flatIndex
+			row++
+			flatIndex++
+		}
+	}
+	if row > 1 {
+		s.Results.Select(1, 0)
+		s.preview(1)
+	} else {
+		s.Preview.SetText("No results")
+	}
+}
+
+func (s *SearchScreen) preview(row int) {
+	index, ok := s.rowResults[row]
+	if !ok {
+		return
+	}
+	result := s.flattenedResult(index)
+	if result == nil {
+		return
+	}
+	entity := result.Entity
+	s.Preview.SetText(fmt.Sprintf("%s\n\n%s · %s · priority %d\n\n%s", entity.Title, entity.ID, entity.Kind, entity.Priority, entity.Description))
+}
+
+func (s *SearchScreen) OpenRow(row int) {
+	index, ok := s.rowResults[row]
+	if !ok {
+		return
+	}
+	result := s.flattenedResult(index)
+	if result == nil {
+		return
+	}
+	id := result.Entity.ID
+	s.Close()
+	s.app.Refresh()
+	s.app.selectNode(id)
+}
+
+func (s *SearchScreen) flattenedResult(index int) *query.Result {
+	for _, group := range s.result.Groups {
+		if index < len(group.Results) {
+			return &group.Results[index]
+		}
+		index -= len(group.Results)
+	}
+	return nil
+}
+
+func (s *SearchScreen) Close() {
+	s.app.Pages.RemovePage("search")
+	s.app.Pages.SwitchToPage("main")
+	s.app.Application.SetFocus(s.app.Tree)
+}
+
+func parsePriorityFilter(value string) *int64 {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return nil
+	}
+	priority, err := strconv.ParseInt(value, 10, 64)
+	if err != nil || priority < 0 {
+		return nil
+	}
+	return &priority
+}
+
+func highlightTitle(result query.Result) string {
+	indexes := map[int]bool{}
+	for _, index := range result.Highlights[query.MatchTitle] {
+		indexes[index] = true
+	}
+	var output strings.Builder
+	for index, char := range []rune(result.Entity.Title) {
+		text := tview.Escape(string(char))
+		if indexes[index] {
+			output.WriteString("[yellow]")
+			output.WriteString(text)
+			output.WriteString("[-]")
+		} else {
+			output.WriteString(text)
+		}
+	}
+	return output.String()
+}

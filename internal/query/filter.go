@@ -58,8 +58,11 @@ func FilterEntities(entities map[domain.ID]*domain.Entity, filter Filter) map[do
 		if filter.DependsOn != "" && !containsID(entity.DependsOn, filter.DependsOn) {
 			continue
 		}
-		if filter.Blocks != "" && !containsID(entity.DependsOn, filter.Blocks) {
-			continue
+		if filter.Blocks != "" {
+			blocked := entities[filter.Blocks]
+			if blocked == nil || !containsID(blocked.DependsOn, id) {
+				continue
+			}
 		}
 		if !inDateRange(entity.CreatedAt, filter.Created) || !inDateRange(entity.UpdatedAt, filter.Updated) {
 			continue

@@ -64,6 +64,20 @@ func TestWriteToolsEndToEnd(t *testing.T) {
 	if len(secondTask.Entity.DependsOn) != 1 || secondTask.Entity.State != domain.StateBlocked {
 		t.Fatalf("dependent task = %#v", secondTask.Entity)
 	}
+	var blockedBy mcpserver.SearchOutput
+	callTestTool(t, session, "tasking_search", map[string]any{"pattern": "", "depends_on": task.Entity.ID}, &blockedBy)
+	if len(blockedBy.Results) != 1 || blockedBy.Results[0].Entity.ID != secondTask.Entity.ID {
+		t.Fatalf("depends_on search = %#v", blockedBy)
+	}
+	var blockers mcpserver.SearchOutput
+	callTestTool(t, session, "tasking_search", map[string]any{"pattern": "", "blocks": secondTask.Entity.ID}, &blockers)
+	if len(blockers.Results) != 1 || blockers.Results[0].Entity.ID != task.Entity.ID {
+		t.Fatalf("blocks search = %#v", blockers)
+	}
+	callTestTool(t, session, "tasking_search", map[string]any{"pattern": "", "blocks": task.Entity.ID}, &blockers)
+	if len(blockers.Results) != 0 {
+		t.Fatalf("reverse blocks search = %#v", blockers)
+	}
 	callTestTool(t, session, "tasking_complete", map[string]any{"id": task.Entity.ID}, &task)
 	callTestTool(t, session, "tasking_complete", map[string]any{"id": secondTask.Entity.ID}, &secondTask)
 	if secondTask.Entity.State != domain.StateDone {

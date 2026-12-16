@@ -27,7 +27,8 @@ func TestFilterEntities(t *testing.T) {
 		{"priority inclusive", Filter{MinPriority: &minPriority, MaxPriority: &maxPriority}, []string{"needle blocked"}},
 		{"has dependencies", Filter{HasDependencies: &hasDependencies}, []string{"needle blocked"}},
 		{"depends on", Filter{DependsOn: ids["done"].ID}, []string{"needle blocked"}},
-		{"blocks", Filter{Blocks: ids["done"].ID}, []string{"needle blocked"}},
+		{"blocks", Filter{Blocks: ids["blocked"].ID}, []string{"done", "bug"}},
+		{"blocks reverse direction", Filter{Blocks: ids["done"].ID}, nil},
 		{"created boundary", Filter{Created: DateRange{From: &createdFrom, To: &createdFrom}}, []string{"needle blocked"}},
 		{"composite", Filter{Kinds: []domain.Kind{domain.KindTask}, States: []domain.State{domain.StateBlocked}, MaxPriority: &minPriority}, []string{"needle blocked"}},
 	}

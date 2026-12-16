@@ -6,8 +6,8 @@ title: Исправить направление фильтра blocks
 priority: 10
 parent: TSK-01MA07999JBAVTDTN3M8H93KBV
 created_at: 2026-12-16T20:05:57.499531125Z
-updated_at: 2026-12-16T20:05:57.499531125Z
-completed_at: null
+updated_at: 2026-12-16T21:13:25.3500223Z
+completed_at: 2026-12-16T21:13:25.3500223Z
 deleted_at: null
 ---
 

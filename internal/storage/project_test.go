@@ -1,0 +1,144 @@
+package storage
+
+import (
+	"bytes"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/alexript/tasking/internal/domain"
+)
+
+func TestLoadProjectValid(t *testing.T) {
+	root := t.TempDir()
+	epic, story, task := validHierarchy(t, root)
+	project, err := LoadProject(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !project.Valid() || len(project.Entities) != 3 {
+		t.Fatalf("issues = %#v, entities = %d", project.Issues, len(project.Entities))
+	}
+	for _, id := range []domain.ID{epic.ID, story.ID, task.ID} {
+		if !project.Versions[id].Exists {
+			t.Fatalf("version for %s is missing", id)
+		}
+	}
+}
+
+func TestLoadProjectDiagnostics(t *testing.T) {
+	tests := []struct {
+		name    string
+		code    string
+		prepare func(t *testing.T, root string)
+	}{
+		{"duplicate ID", "duplicate_id", func(t *testing.T, root string) {
+			epic, _, _ := validHierarchy(t, root)
+			data, _ := MarshalEntity(epic)
+			if err := os.WriteFile(filepath.Join(root, ".tasking", "entities", "duplicate.md"), data, 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{"missing parent", "missing_parent", func(t *testing.T, root string) {
+			story, _ := domain.NewEntity(domain.KindStory, "Story", "EPI-01JEXAMPLE0000000000000", time.Now())
+			writeEntity(t, root, story)
+		}},
+		{"wrong parent type", "invalid_parent", func(t *testing.T, root string) {
+			epic, _, _ := validHierarchy(t, root)
+			task, _ := domain.NewEntity(domain.KindTask, "Wrong", epic.ID, time.Now())
+			writeEntity(t, root, task)
+		}},
+		{"missing dependency", "missing_dependency", func(t *testing.T, root string) {
+			_, _, task := validHierarchy(t, root)
+			task.DependsOn = []domain.ID{"BUG-01JEXAMPLE0000000000000"}
+			writeEntity(t, root, task)
+		}},
+		{"dependency cycle", "dependency_cycle", func(t *testing.T, root string) {
+			_, story, first := validHierarchy(t, root)
+			second, _ := domain.NewEntity(domain.KindTask, "Second", story.ID, time.Now())
+			first.DependsOn = []domain.ID{second.ID}
+			second.DependsOn = []domain.ID{first.ID}
+			writeEntity(t, root, first)
+			writeEntity(t, root, second)
+		}},
+		{"invalid YAML", "parse", func(t *testing.T, root string) {
+			path := filepath.Join(root, ".tasking", "entities", "broken.md")
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte("not markdown"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			root := t.TempDir()
+			test.prepare(t, root)
+			project, err := LoadProject(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if project.Valid() {
+				t.Fatal("project unexpectedly valid")
+			}
+			found := false
+			for _, issue := range project.Issues {
+				if issue.Code == test.code {
+					found = true
+				}
+			}
+			if !found {
+				t.Fatalf("issues = %#v, want code %s", project.Issues, test.code)
+			}
+		})
+	}
+}
+
+func TestLoadProjectNotInitialized(t *testing.T) {
+	_, err := LoadProject(t.TempDir())
+	if !errors.Is(err, ErrNotInitialized) {
+		t.Fatalf("error = %v", err)
+	}
+}
+
+func TestMigrator(t *testing.T) {
+	migrator := NewMigrator()
+	if err := migrator.Register(MigrationFunc{From: 1, Func: func(data []byte) ([]byte, error) {
+		return bytes.ReplaceAll(data, []byte("schema: 1"), []byte("schema: 2")), nil
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := migrator.Register(MigrationFunc{From: 1, Func: func(data []byte) ([]byte, error) { return data, nil }}); err == nil {
+		t.Fatal("expected duplicate migration error")
+	}
+	data, err := migrator.Migrate([]byte("schema: 1"), 1, 2)
+	if err != nil || string(data) != "schema: 2" {
+		t.Fatalf("data = %q, error = %v", data, err)
+	}
+	if _, err := migrator.Migrate(data, 2, 3); err == nil || !strings.Contains(err.Error(), "not registered") {
+		t.Fatalf("error = %v", err)
+	}
+}
+
+func validHierarchy(t *testing.T, root string) (*domain.Entity, *domain.Entity, *domain.Entity) {
+	t.Helper()
+	now := time.Now()
+	epic, _ := domain.NewEntity(domain.KindEpic, "Epic", "", now)
+	story, _ := domain.NewEntity(domain.KindStory, "Story", epic.ID, now)
+	task, _ := domain.NewEntity(domain.KindTask, "Task", story.ID, now)
+	writeEntity(t, root, epic)
+	writeEntity(t, root, story)
+	writeEntity(t, root, task)
+	return epic, story, task
+}
+
+func writeEntity(t *testing.T, root string, entity *domain.Entity) {
+	t.Helper()
+	if _, err := WriteEntityAtomic(root, entity, nil); err != nil {
+		t.Fatal(err)
+	}
+}

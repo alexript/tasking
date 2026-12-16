@@ -1,0 +1,352 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sort"
+	"sync"
+	"time"
+
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/storage"
+)
+
+var ErrInvalidProject = errors.New("project has validation errors")
+
+type Service struct {
+	root    string
+	now     func() time.Time
+	mu      sync.RWMutex
+	project *storage.Project
+}
+
+type CreateInput struct {
+	Kind        domain.Kind
+	Title       string
+	Description string
+	Priority    *int64
+	ParentID    domain.ID
+}
+
+type UpdateInput struct {
+	Title           *string
+	Description     *string
+	Priority        *int64
+	ExpectedVersion *storage.Version
+}
+
+type Node struct {
+	Entity   *domain.Entity
+	State    domain.State
+	Children []*Node
+}
+
+func Open(root string) (*Service, error) {
+	project, err := storage.LoadProject(root)
+	if err != nil {
+		return nil, err
+	}
+	return &Service{root: root, now: time.Now, project: project}, nil
+}
+
+func (s *Service) Root() string { return s.root }
+
+func (s *Service) Reload() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.reloadLocked()
+}
+
+func (s *Service) reloadLocked() error {
+	project, err := storage.LoadProject(s.root)
+	if err != nil {
+		return err
+	}
+	s.project = project
+	return nil
+}
+
+func (s *Service) Create(ctx context.Context, input CreateInput) (*domain.Entity, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	lock, err := storage.LockProject(ctx, s.root)
+	if err != nil {
+		return nil, err
+	}
+	defer lock.Unlock()
+	if err := s.reloadForWrite(); err != nil {
+		return nil, err
+	}
+	entity, err := domain.NewEntity(input.Kind, input.Title, input.ParentID, s.now())
+	if err != nil {
+		return nil, err
+	}
+	entity.Description = input.Description
+	if input.Priority != nil {
+		entity.Priority = *input.Priority
+	}
+	if err := entity.Validate(); err != nil {
+		return nil, err
+	}
+	if err := domain.ValidateParent(entity, s.project.Entities[input.ParentID]); err != nil {
+		return nil, err
+	}
+	if _, err := storage.WriteEntityAtomic(s.root, entity, &storage.Version{}); err != nil {
+		return nil, err
+	}
+	version, err := storage.FileVersion(storage.EntityPath(s.root, entity.ID))
+	if err != nil {
+		return nil, err
+	}
+	s.project.Entities[entity.ID] = entity
+	s.project.Versions[entity.ID] = version
+	return entity.Clone(), nil
+}
+
+func (s *Service) Get(id domain.ID) (*domain.Entity, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	entity := s.project.Entities[id]
+	if entity == nil {
+		return nil, fmt.Errorf("%w: %s", domain.ErrEntityNotFound, id)
+	}
+	return entity.Clone(), nil
+}
+
+func (s *Service) Version(id domain.ID) (storage.Version, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	version, ok := s.project.Versions[id]
+	if !ok {
+		return storage.Version{}, fmt.Errorf("%w: %s", domain.ErrEntityNotFound, id)
+	}
+	return version, nil
+}
+
+func (s *Service) Entities() map[domain.ID]*domain.Entity {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	entities := make(map[domain.ID]*domain.Entity, len(s.project.Entities))
+	for id, entity := range s.project.Entities {
+		entities[id] = entity.Clone()
+	}
+	return entities
+}
+
+func (s *Service) Update(ctx context.Context, id domain.ID, input UpdateInput) error {
+	return s.mutate(ctx, id, input.ExpectedVersion, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+		changed := false
+		if input.Title != nil && *input.Title != entity.Title {
+			if err := entity.Rename(*input.Title); err != nil {
+				return false, err
+			}
+			changed = true
+		}
+		if input.Description != nil && *input.Description != entity.Description {
+			entity.Description = *input.Description
+			changed = true
+		}
+		if input.Priority != nil {
+			entity.Priority = *input.Priority
+			if err := entity.Validate(); err != nil {
+				return false, err
+			}
+			changed = true
+		}
+		if changed {
+			entity.UpdatedAt = s.now().UTC()
+		}
+		return changed, nil
+	})
+}
+
+func (s *Service) Move(ctx context.Context, id, parentID domain.ID) error {
+	return s.mutate(ctx, id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+		if entity.ParentID == parentID {
+			return false, nil
+		}
+		candidate := entity.Clone()
+		if err := candidate.Move(parentID); err != nil {
+			return false, err
+		}
+		if err := domain.ValidateParent(candidate, entities[parentID]); err != nil {
+			return false, err
+		}
+		entity.ParentID = parentID
+		entity.UpdatedAt = s.now().UTC()
+		return true, nil
+	})
+}
+
+func (s *Service) AddDependencies(ctx context.Context, id domain.ID, dependencies []domain.ID) error {
+	return s.mutate(ctx, id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+		return domain.AddDependencies(entities, id, dependencies, s.now())
+	})
+}
+
+func (s *Service) RemoveDependencies(ctx context.Context, id domain.ID, dependencies []domain.ID) error {
+	return s.mutate(ctx, id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+		return domain.RemoveDependencies(entities, id, dependencies, s.now())
+	})
+}
+
+func (s *Service) Complete(ctx context.Context, id domain.ID) error {
+	return s.mutate(ctx, id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+		if entity.CompletedAt != nil {
+			return false, nil
+		}
+		return true, domain.Complete(entities, id, s.now())
+	})
+}
+
+func (s *Service) Reopen(ctx context.Context, id domain.ID) error {
+	return s.mutate(ctx, id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+		if entity.CompletedAt == nil {
+			return false, nil
+		}
+		return true, domain.Reopen(entities, id, s.now())
+	})
+}
+
+func (s *Service) Delete(ctx context.Context, id domain.ID) error {
+	return s.mutate(ctx, id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+		return entity.SoftDelete(s.now()), nil
+	})
+}
+
+func (s *Service) Restore(ctx context.Context, id domain.ID) error {
+	return s.mutate(ctx, id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+		return entity.Restore(s.now()), nil
+	})
+}
+
+func (s *Service) Tree(rootID domain.ID) []*Node {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	entities := s.project.Entities
+	var build func(*domain.Entity) *Node
+	build = func(entity *domain.Entity) *Node {
+		node := &Node{Entity: entity.Clone(), State: domain.EntityState(entities, entity.ID)}
+		children := domain.ActiveChildren(entities, entity.ID)
+		sort.Slice(children, func(i, j int) bool {
+			if children[i].Priority != children[j].Priority {
+				return children[i].Priority < children[j].Priority
+			}
+			return children[i].ID < children[j].ID
+		})
+		for _, child := range children {
+			if !domain.IsHidden(child.ID, entities) {
+				node.Children = append(node.Children, build(child))
+			}
+		}
+		return node
+	}
+	if rootID != "" {
+		if entity := entities[rootID]; entity != nil && !domain.IsHidden(rootID, entities) {
+			return []*Node{build(entity)}
+		}
+		return nil
+	}
+	var roots []*domain.Entity
+	for _, entity := range entities {
+		if entity.ParentID == "" && !domain.IsHidden(entity.ID, entities) {
+			roots = append(roots, entity)
+		}
+	}
+	sort.Slice(roots, func(i, j int) bool { return roots[i].ID < roots[j].ID })
+	nodes := make([]*Node, 0, len(roots))
+	for _, root := range roots {
+		nodes = append(nodes, build(root))
+	}
+	return nodes
+}
+
+func (s *Service) Ready() []*domain.Entity {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	var ready []*domain.Entity
+	for id, entity := range s.project.Entities {
+		if domain.IsHidden(id, s.project.Entities) || domain.IsDone(s.project.Entities, id) {
+			continue
+		}
+		if entity.Kind != domain.KindTask && entity.Kind != domain.KindSubtask && entity.Kind != domain.KindBug {
+			continue
+		}
+		if len(domain.ActiveChildren(s.project.Entities, id)) > 0 || len(domain.BlockedDependencies(s.project.Entities, id)) > 0 {
+			continue
+		}
+		ready = append(ready, entity.Clone())
+	}
+	sort.Slice(ready, func(i, j int) bool {
+		if ready[i].Priority != ready[j].Priority {
+			return ready[i].Priority < ready[j].Priority
+		}
+		return ready[i].ID < ready[j].ID
+	})
+	return ready
+}
+
+func (s *Service) Validate() ([]storage.Issue, error) {
+	if err := s.Reload(); err != nil {
+		return nil, err
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return append([]storage.Issue(nil), s.project.Issues...), nil
+}
+
+func (s *Service) mutate(ctx context.Context, id domain.ID, expected *storage.Version, change func(map[domain.ID]*domain.Entity, *domain.Entity) (bool, error)) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	lock, err := storage.LockProject(ctx, s.root)
+	if err != nil {
+		return err
+	}
+	defer lock.Unlock()
+	if err := s.reloadForWrite(); err != nil {
+		return err
+	}
+	current := s.project.Entities[id]
+	if current == nil {
+		return fmt.Errorf("%w: %s", domain.ErrEntityNotFound, id)
+	}
+	version := s.project.Versions[id]
+	if expected != nil && version != *expected {
+		return fmt.Errorf("%w: %s", storage.ErrVersionConflict, id)
+	}
+	entities := cloneEntities(s.project.Entities)
+	entity := entities[id]
+	changed, err := change(entities, entity)
+	if err != nil || !changed {
+		return err
+	}
+	if _, err := storage.WriteEntityAtomic(s.root, entity, &version); err != nil {
+		return err
+	}
+	newVersion, err := storage.FileVersion(storage.EntityPath(s.root, id))
+	if err != nil {
+		return err
+	}
+	s.project.Entities = entities
+	s.project.Versions[id] = newVersion
+	return nil
+}
+
+func (s *Service) reloadForWrite() error {
+	if err := s.reloadLocked(); err != nil {
+		return err
+	}
+	if !s.project.Valid() {
+		return fmt.Errorf("%w: %v", ErrInvalidProject, s.project.Issues)
+	}
+	return nil
+}
+
+func cloneEntities(source map[domain.ID]*domain.Entity) map[domain.ID]*domain.Entity {
+	result := make(map[domain.ID]*domain.Entity, len(source))
+	for id, entity := range source {
+		result[id] = entity.Clone()
+	}
+	return result
+}

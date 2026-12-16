@@ -202,10 +202,10 @@
     - Проверка: MCP-тесты подтверждают детерминированный выбор, фильтры, пустой результат и отсутствие скрытого fuzzy-ранжирования.
     - Выполнено: Добавлены `internal/mcpserver/work.go`, `work_test.go`. Tool использует Service.PickWork и строгие PickWorkInput filters, возвращает EntityView selected/alternatives, WorkReason и BlockedWorkView. Никакого fuzzy входа или скрытого текстового ranking нет. Реальный клиент подтвердил priority/unblock reason, ancestor/kinds/limit, alternatives, DeepEqual повторного вызова, empty selected с blocked candidate и schemas. Полный набор и vet прошли.
 
-35. [ ] **Добавить структурированные ошибки и безопасное журналирование MCP**
+35. [x] **Добавить структурированные ошибки и безопасное журналирование MCP**
     - Детали: Возвращать код, сообщение, ID и нарушенные правила. Зарезервировать stdout для JSON-RPC; направлять журналы в stderr или файл.
     - Проверка: Тесты ошибок валидации и записи подтверждают структуру ответа и отсутствие посторонних байтов в stdout.
-    - Выполнено:
+    - Выполнено: Добавлены `internal/mcpserver/errors.go`, `errors_test.go`; все tools зарегистрированы через общий generic addTool wrapper. ErrorOutput содержит code/message/entity_id/violations, Content и StructuredContent JSON; классифицируются not_found/cycle/invalid dependency/conflict/blocked/parent/project. SDK slog направлен в os.Stderr. Реальный клиент проверил ошибки get/update/dependencies/create и успешный validate после них, подтвердив целостность stdout JSON-RPC. Полный набор и vet прошли.
 
 36. [ ] **Проверить совместную работу MCP и TUI**
     - Детали: Запустить оба интерфейса на одном проекте, выполнить изменения через MCP и наблюдать обновление TUI; проверить блокировки и конфликты.

@@ -2,6 +2,8 @@ package mcpserver
 
 import (
 	"context"
+	"log/slog"
+	"os"
 
 	"github.com/alexript/tasking/internal/service"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -17,6 +19,7 @@ func New(entityService *service.Service, version string) *Server {
 		Service: entityService,
 		MCP: mcp.NewServer(&mcp.Implementation{Name: "tasking", Version: version}, &mcp.ServerOptions{
 			Instructions: "Manage project epics, stories, tasks, subtasks, and bugs stored in .tasking.",
+			Logger:       slog.New(slog.NewTextHandler(os.Stderr, nil)),
 		}),
 	}
 	server.registerResources()

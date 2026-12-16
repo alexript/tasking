@@ -64,11 +64,11 @@ type ValidateOutput struct {
 }
 
 func (s *Server) registerReadTools() {
-	mcp.AddTool(s.MCP, &mcp.Tool{Name: "tasking_search", Description: "Fuzzy search with filters, grouping, and sorting"}, s.searchTool)
-	mcp.AddTool(s.MCP, &mcp.Tool{Name: "tasking_get", Description: "Get an entity by ID"}, s.getTool)
-	mcp.AddTool(s.MCP, &mcp.Tool{Name: "tasking_tree", Description: "Get the entity hierarchy", OutputSchema: treeOutputSchema()}, s.treeTool)
-	mcp.AddTool(s.MCP, &mcp.Tool{Name: "tasking_ready", Description: "List entities ready for work"}, s.readyTool)
-	mcp.AddTool(s.MCP, &mcp.Tool{Name: "tasking_validate", Description: "Validate project storage"}, s.validateTool)
+	addTool(s.MCP, &mcp.Tool{Name: "tasking_search", Description: "Fuzzy search with filters, grouping, and sorting"}, s.searchTool)
+	addTool(s.MCP, &mcp.Tool{Name: "tasking_get", Description: "Get an entity by ID"}, s.getTool)
+	addTool(s.MCP, &mcp.Tool{Name: "tasking_tree", Description: "Get the entity hierarchy", OutputSchema: treeOutputSchema()}, s.treeTool)
+	addTool(s.MCP, &mcp.Tool{Name: "tasking_ready", Description: "List entities ready for work"}, s.readyTool)
+	addTool(s.MCP, &mcp.Tool{Name: "tasking_validate", Description: "Validate project storage"}, s.validateTool)
 }
 
 func (s *Server) searchTool(_ context.Context, _ *mcp.CallToolRequest, input SearchInput) (*mcp.CallToolResult, SearchOutput, error) {

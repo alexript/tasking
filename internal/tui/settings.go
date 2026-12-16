@@ -1,0 +1,154 @@
+package tui
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/alexript/tasking/internal/config"
+	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
+	"gopkg.in/yaml.v3"
+)
+
+const ActionSettings ActionID = "settings.open"
+
+type SettingsScreen struct {
+	app         *App
+	Layout      *tview.Flex
+	Form        *tview.Form
+	Scope       *tview.DropDown
+	Theme       *tview.InputField
+	NerdFont    *tview.DropDown
+	Scrollbars  *tview.Checkbox
+	SearchSort  *tview.InputField
+	SearchGroup *tview.InputField
+	Agents      *tview.TextArea
+	ResetKey    *tview.DropDown
+	Sources     *tview.TextView
+}
+
+func (a *App) registerSettingsAction() {
+	if err := a.Actions.Register(Action{
+		ID: ActionSettings, Label: "settings", Keys: []KeyBinding{runeBinding('s')}, Run: func() { a.ShowSettings() },
+	}); err != nil {
+		panic(err)
+	}
+}
+
+func (a *App) ShowSettings() *SettingsScreen {
+	screen := &SettingsScreen{
+		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), Form: tview.NewForm(),
+		Scope: tview.NewDropDown(), Theme: tview.NewInputField(), NerdFont: tview.NewDropDown(),
+		Scrollbars: tview.NewCheckbox(), SearchSort: tview.NewInputField(), SearchGroup: tview.NewInputField(),
+		Agents: tview.NewTextArea(), ResetKey: tview.NewDropDown(), Sources: tview.NewTextView(),
+	}
+	screen.Scope.SetLabel("Save scope: ").SetOptions([]string{"user", "project"}, nil)
+	screen.Theme.SetLabel("Theme: ").SetText(a.Config.String("theme"))
+	screen.NerdFont.SetLabel("Nerd Font: ").SetOptions([]string{"auto", "never", "always"}, nil)
+	screen.NerdFont.SetCurrentOption(max(indexOf([]string{"auto", "never", "always"}, a.Config.String("nerdfont")), 0))
+	screen.Scrollbars.SetLabel("Scrollbars: ").SetChecked(a.Config.Bool("scrollbars"))
+	screen.SearchSort.SetLabel("Search sort: ").SetText(a.Config.String("search.sort"))
+	screen.SearchGroup.SetLabel("Search group: ").SetText(a.Config.String("search.group"))
+	agents, _ := a.Config.Value("agents")
+	agentData, _ := yaml.Marshal(agents)
+	screen.Agents.SetText(string(agentData), true)
+	screen.ResetKey.SetLabel("Project key to reset: ").SetOptions([]string{"theme", "nerdfont", "scrollbars", "search.sort", "search.group", "agents"}, nil)
+	for _, item := range []tview.FormItem{screen.Scope, screen.Theme, screen.NerdFont, screen.Scrollbars, screen.SearchSort, screen.SearchGroup, screen.Agents, screen.ResetKey} {
+		screen.Form.AddFormItem(item)
+	}
+	screen.Form.AddButton("Save", func() {
+		if err := screen.Save(); err != nil {
+			a.setError(err)
+		}
+	}).AddButton("Reset project key", func() {
+		if err := screen.Reset(); err != nil {
+			a.setError(err)
+		}
+	}).AddButton("Cancel", screen.Close)
+	screen.Form.SetBorder(true)
+	screen.Form.SetTitle(" Settings ")
+	screen.Sources.SetBorder(true)
+	screen.Sources.SetTitle(" Effective values and sources ")
+	body := tview.NewFlex().AddItem(screen.Form, 0, 1, true).AddItem(screen.Sources, 55, 0, false)
+	screen.Layout.AddItem(body, 0, 1, true).AddItem(tview.NewTextView().SetText(" Esc cancel "), 1, 0, false)
+	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEscape {
+			screen.Close()
+			return nil
+		}
+		return event
+	})
+	screen.refreshSources()
+	a.Pages.AddAndSwitchToPage("settings", screen.Layout, true)
+	a.Application.SetFocus(screen.Form)
+	return screen
+}
+
+func (s *SettingsScreen) Save() error {
+	agents := map[string]any{}
+	if err := yaml.Unmarshal([]byte(s.Agents.GetText()), &agents); err != nil {
+		return fmt.Errorf("decode agents YAML: %w", err)
+	}
+	patch := map[string]any{
+		"theme":      strings.TrimSpace(s.Theme.GetText()),
+		"nerdfont":   []string{"auto", "never", "always"}[max(currentKindIndex(s.NerdFont), 0)],
+		"scrollbars": s.Scrollbars.IsChecked(),
+		"search":     map[string]any{"sort": strings.TrimSpace(s.SearchSort.GetText()), "group": strings.TrimSpace(s.SearchGroup.GetText())},
+		"agents":     agents,
+	}
+	scope := config.ScopeUser
+	if index, _ := s.Scope.GetCurrentOption(); index == 1 {
+		scope = config.ScopeProject
+	}
+	if _, err := config.Save(scope, s.app.Service.Root(), patch); err != nil {
+		return err
+	}
+	return s.reload()
+}
+
+func (s *SettingsScreen) Reset() error {
+	index, _ := s.ResetKey.GetCurrentOption()
+	keys := []string{"theme", "nerdfont", "scrollbars", "search.sort", "search.group", "agents"}
+	if index < 0 || index >= len(keys) {
+		return nil
+	}
+	if err := config.ResetProjectOverride(s.app.Service.Root(), keys[index]); err != nil {
+		return err
+	}
+	return s.reload()
+}
+
+func (s *SettingsScreen) reload() error {
+	loaded, err := config.Load(config.LoadOptions{ProjectRoot: s.app.Service.Root()})
+	if err != nil {
+		return err
+	}
+	s.app.Config = loaded
+	s.refreshSources()
+	s.app.Status.SetText("Settings saved")
+	return nil
+}
+
+func (s *SettingsScreen) refreshSources() {
+	var text strings.Builder
+	for _, key := range []string{"theme", "nerdfont", "scrollbars", "search.sort", "search.group", "agents"} {
+		value, _ := s.app.Config.Value(key)
+		fmt.Fprintf(&text, "%s\n  value: %v\n  source: %s\n", key, value, s.app.Config.Source(key))
+	}
+	s.Sources.SetText(text.String())
+}
+
+func (s *SettingsScreen) Close() {
+	s.app.Pages.RemovePage("settings")
+	s.app.Pages.SwitchToPage("main")
+	s.app.Application.SetFocus(s.app.Tree)
+}
+
+func indexOf(values []string, wanted string) int {
+	for index, value := range values {
+		if value == wanted {
+			return index
+		}
+	}
+	return 0
+}

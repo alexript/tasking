@@ -45,6 +45,12 @@ func DefaultValues() map[string]any {
 	}
 }
 
+func Default() *Config {
+	config := &Config{Values: map[string]any{}, Sources: map[string]string{}}
+	config.apply(DefaultValues(), "default")
+	return config
+}
+
 func Load(options LoadOptions) (*Config, error) {
 	config := &Config{Values: map[string]any{}, Sources: map[string]string{}}
 	config.apply(DefaultValues(), "default")

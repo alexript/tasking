@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/gdamore/tcell/v2"
@@ -13,6 +14,7 @@ import (
 
 type App struct {
 	Service      *service.Service
+	Config       *config.Config
 	Application  *tview.Application
 	Header       *tview.TextView
 	Tree         *tview.TreeView
@@ -29,8 +31,13 @@ type App struct {
 }
 
 func New(service *service.Service) *App {
+	loadedConfig, configErr := config.Load(config.LoadOptions{ProjectRoot: service.Root()})
+	if configErr != nil {
+		loadedConfig = config.Default()
+	}
 	app := &App{
 		Service:      service,
+		Config:       loadedConfig,
 		Application:  tview.NewApplication(),
 		Header:       tview.NewTextView(),
 		Tree:         tview.NewTreeView(),
@@ -74,11 +81,15 @@ func New(service *service.Service) *App {
 	app.registerDependencyAction()
 	app.registerLifecycleActions()
 	app.registerSearchAction()
+	app.registerSettingsAction()
 	app.Status.SetText(" " + app.Actions.Hints() + " ")
 	app.Application.SetInputCapture(app.handleKey)
 	app.Pages = tview.NewPages().AddPage("main", app.layout, true, true)
 	app.Application.SetRoot(app.Pages, true)
 	app.Refresh()
+	if configErr != nil {
+		app.setError(configErr)
+	}
 	return app
 }
 

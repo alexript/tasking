@@ -16,7 +16,7 @@ type SearchResult struct {
 
 func (s *Service) Search(input SearchInput) SearchResult {
 	entities := s.Entities()
-	results := query.SortResults(query.Search(entities, input.Filter, input.Pattern), input.Sort)
+	results := query.SortResults(query.Search(entities, input.Filter, input.Pattern), entities, input.Sort)
 	return SearchResult{
 		Results: results,
 		Groups:  query.GroupResults(results, entities, input.Group),

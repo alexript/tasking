@@ -51,11 +51,11 @@ type Group struct {
 	Results []Result
 }
 
-func SortResults(results []Result, spec SortSpec) []Result {
+func SortResults(results []Result, entities map[domain.ID]*domain.Entity, spec SortSpec) []Result {
 	sorted := append([]Result(nil), results...)
 	sort.SliceStable(sorted, func(i, j int) bool {
 		left, right := sorted[i], sorted[j]
-		comparison := compareResults(left, right, spec.Field)
+		comparison := compareResults(left, right, entities, spec.Field)
 		if spec.Descending {
 			comparison = -comparison
 		}
@@ -105,7 +105,7 @@ func DefaultPriorityBands() []PriorityBand {
 	}
 }
 
-func compareResults(left, right Result, field SortField) int {
+func compareResults(left, right Result, entities map[domain.ID]*domain.Entity, field SortField) int {
 	switch field {
 	case SortRelevance:
 		if left.Score > right.Score {
@@ -123,7 +123,9 @@ func compareResults(left, right Result, field SortField) int {
 	case SortUpdated:
 		return left.Entity.UpdatedAt.Compare(right.Entity.UpdatedAt)
 	case SortDependencies:
-		return compareInt64(int64(len(left.Entity.DependsOn)), int64(len(right.Entity.DependsOn)))
+		leftBlocked := len(domain.BlockedDependencies(entities, left.Entity.ID))
+		rightBlocked := len(domain.BlockedDependencies(entities, right.Entity.ID))
+		return compareInt64(int64(leftBlocked), int64(rightBlocked))
 	case SortID:
 		return strings.Compare(string(left.Entity.ID), string(right.Entity.ID))
 	}

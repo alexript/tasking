@@ -6,8 +6,8 @@ title: Сортировать по числу активных блокирую�
 priority: 20
 parent: TSK-01MA07999JBAVTDTN3M8H93KBV
 created_at: 2026-12-16T20:05:57.518601391Z
-updated_at: 2026-12-16T20:05:57.518601391Z
-completed_at: null
+updated_at: 2026-12-16T21:18:14.4299159Z
+completed_at: 2026-12-16T21:18:14.4299159Z
 deleted_at: null
 ---
 

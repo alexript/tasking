@@ -2,6 +2,10 @@ package storage
 
 import (
 	"fmt"
+	"os"
+	"strings"
+
+	"gopkg.in/yaml.v3"
 )
 
 type Migration interface {
@@ -36,6 +40,49 @@ func (m *Migrator) Register(migration Migration) error {
 	}
 	m.migrations[migration.FromVersion()] = migration
 	return nil
+}
+
+func MigrateFileAtomic(path string, to int, migrator *Migrator) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	version, err := FileVersion(path)
+	if err != nil {
+		return err
+	}
+	from, err := entitySchema(data)
+	if err != nil {
+		return err
+	}
+	migrated, err := migrator.Migrate(data, from, to)
+	if err != nil {
+		return err
+	}
+	_, err = WriteFileAtomic(path, migrated, &version)
+	return err
+}
+
+func entitySchema(data []byte) (int, error) {
+	normalized := normalizeNewlines(string(data))
+	if !strings.HasPrefix(normalized, "---\n") {
+		return 0, fmt.Errorf("entity front matter is missing")
+	}
+	remainder := strings.TrimPrefix(normalized, "---\n")
+	end := strings.Index(remainder, "\n---")
+	if end < 0 {
+		return 0, fmt.Errorf("entity front matter is not terminated")
+	}
+	var metadata struct {
+		Schema int `yaml:"schema"`
+	}
+	if err := yaml.Unmarshal([]byte(remainder[:end]), &metadata); err != nil {
+		return 0, err
+	}
+	if metadata.Schema < 1 {
+		return 0, fmt.Errorf("invalid entity schema %d", metadata.Schema)
+	}
+	return metadata.Schema, nil
 }
 
 func (m *Migrator) Migrate(data []byte, from, to int) ([]byte, error) {

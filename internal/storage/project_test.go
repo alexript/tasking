@@ -98,6 +98,29 @@ func TestLoadProjectDiagnostics(t *testing.T) {
 	}
 }
 
+func TestMigrateFileAtomicFailurePreservesBytes(t *testing.T) {
+	root := t.TempDir()
+	epic, _, _ := validHierarchy(t, root)
+	path := EntityPath(root, epic.ID)
+	before, _ := os.ReadFile(path)
+	migrator := NewMigrator()
+	if err := migrator.Register(MigrationFunc{From: 1, Func: func([]byte) ([]byte, error) {
+		return nil, errors.New("migration failed")
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := MigrateFileAtomic(path, 2, migrator); err == nil {
+		t.Fatal("expected migration failure")
+	}
+	after, _ := os.ReadFile(path)
+	if !bytes.Equal(before, after) {
+		t.Fatal("failed migration changed entity")
+	}
+	if _, err := entitySchema([]byte("not yaml")); err == nil {
+		t.Fatal("invalid schema document accepted")
+	}
+}
+
 func TestLoadProjectNotInitialized(t *testing.T) {
 	_, err := LoadProject(t.TempDir())
 	if !errors.Is(err, ErrNotInitialized) {

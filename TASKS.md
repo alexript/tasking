@@ -182,10 +182,10 @@
     - Проверка: Реальный MCP-клиент подключается через stdin/stdout, получает capabilities и корректно завершает сессию.
     - Выполнено: Зафиксирован official go-sdk v1.9.1; добавлены `internal/mcpserver/server.go`, `server_test.go` и рабочая команда `tasking mcp`. Server использует общий Service и StdioTransport, TUI не инициализируется. Тест собрал реальный бинарник, подключил mcp.Client через CommandTransport, проверил ServerInfo tasking/dev, ListTools roundtrip, Close и Wait. Полный набор и vet прошли.
 
-31. [ ] **Реализовать MCP resources**
+31. [x] **Реализовать MCP resources**
     - Детали: Добавить `tasking://project`, `tasking://tree`, `tasking://ready`, `tasking://entities/{id}` с метаданными, Markdown, состояниями и связями.
     - Проверка: MCP integration-тесты выполняют list/read resources и проверяют содержимое и ошибку неизвестного ID.
-    - Выполнено:
+    - Выполнено: Добавлены `internal/mcpserver/resources.go`, `resources_test.go`. Зарегистрированы project/tree/ready, текущие entity resources и URI template для ID. EntityView/NodeView содержат state/depends_on/blocks/timestamps/Markdown; ответы JSON application/json, unknown URI возвращает ResourceNotFoundError. Реальный MCP client проверил list resources/templates, чтение всех ресурсов и ошибку неизвестного ID; полный набор и vet прошли.
 
 32. [ ] **Реализовать MCP tools только для чтения**
     - Детали: Добавить `tasking_search`, `tasking_get`, `tasking_tree`, `tasking_ready`, `tasking_validate` и типизированные JSON Schema входа и выхода.

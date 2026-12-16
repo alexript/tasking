@@ -19,6 +19,7 @@ func New(entityService *service.Service, version string) *Server {
 			Instructions: "Manage project epics, stories, tasks, subtasks, and bugs stored in .tasking.",
 		}),
 	}
+	server.registerResources()
 	return server
 }
 

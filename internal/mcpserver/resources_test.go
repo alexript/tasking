@@ -1,0 +1,100 @@
+package mcpserver_test
+
+import (
+	"context"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/service"
+	"github.com/alexript/tasking/internal/storage"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+func TestResources(t *testing.T) {
+	root := t.TempDir()
+	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	entityService, err := service.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	epic, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindEpic, Title: "Resource epic"})
+	story, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindStory, Title: "Resource story", ParentID: epic.ID})
+	task, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: "Resource task", Description: "Markdown body", ParentID: story.ID})
+	session := connectTestServer(t, root)
+	defer session.Close()
+	ctx := context.Background()
+	resources, err := session.ListResources(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	uris := map[string]bool{}
+	for _, resource := range resources.Resources {
+		uris[resource.URI] = true
+	}
+	for _, uri := range []string{"tasking://project", "tasking://tree", "tasking://ready", "tasking://entities/" + string(task.ID)} {
+		if !uris[uri] {
+			t.Fatalf("resource %s missing from %#v", uri, uris)
+		}
+	}
+	templates, err := session.ListResourceTemplates(ctx, nil)
+	if err != nil || len(templates.ResourceTemplates) != 1 {
+		t.Fatalf("templates = %#v, error = %v", templates, err)
+	}
+	projectText := readTestResource(t, session, "tasking://project")
+	if !strings.Contains(projectText, "\"valid\": true") {
+		t.Fatalf("project document = %s", projectText)
+	}
+	for _, uri := range []string{"tasking://tree", "tasking://ready", "tasking://entities/" + string(task.ID)} {
+		text := readTestResource(t, session, uri)
+		if !strings.Contains(text, string(task.ID)) {
+			t.Fatalf("resource %s does not contain task ID: %s", uri, text)
+		}
+	}
+	entityText := readTestResource(t, session, "tasking://entities/"+string(task.ID))
+	if !strings.Contains(entityText, "Markdown body") || !strings.Contains(entityText, "markdown") || !strings.Contains(entityText, "blocks") {
+		t.Fatalf("entity document = %s", entityText)
+	}
+	if _, err := session.ReadResource(ctx, &mcp.ReadResourceParams{URI: "tasking://entities/BUG-01JEXAMPLE0000000000000"}); err == nil {
+		t.Fatal("unknown entity resource did not fail")
+	}
+}
+
+func connectTestServer(t *testing.T, root string) *mcp.ClientSession {
+	t.Helper()
+	moduleRoot, err := filepath.Abs(filepath.Join("..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	binary := filepath.Join(t.TempDir(), "tasking")
+	build := exec.Command("go", "build", "-o", binary, "./cmd/tasking")
+	build.Dir = moduleRoot
+	if output, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build: %v\n%s", err, output)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	t.Cleanup(cancel)
+	client := mcp.NewClient(&mcp.Implementation{Name: "tasking-test-client", Version: "1.0.0"}, nil)
+	session, err := client.Connect(ctx, &mcp.CommandTransport{Command: exec.Command(binary, "--root", root, "mcp")}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return session
+}
+
+func readTestResource(t *testing.T, session *mcp.ClientSession, uri string) string {
+	t.Helper()
+	result, err := session.ReadResource(context.Background(), &mcp.ReadResourceParams{URI: uri})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Contents) != 1 {
+		t.Fatalf("contents = %#v", result.Contents)
+	}
+	return result.Contents[0].Text
+}

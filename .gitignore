@@ -1,0 +1,42 @@
+# Build artifacts
+/tasking
+/tasking.exe
+/bin/
+/dist/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test and profiling artifacts
+*.test
+*.out
+*.prof
+coverage.html
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*~
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Editors and IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Operating systems
+.DS_Store
+Thumbs.db
+
+# Tasking runtime files; project entities and config remain versioned
+.tasking/.lock
+.tasking/cache/
+.tasking/**/*.tmp

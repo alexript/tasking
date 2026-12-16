@@ -1,0 +1,71 @@
+# AGENTS.md
+
+## Project overview
+
+Tasking is a terminal-native operational project management tool written in Go. Epics, stories, tasks, subtasks, and bugs belong to the project and are stored alongside its source code in `.tasking`.
+
+Read `design.txt` for product requirements and `PLAN.md` for the agreed implementation design before changing behavior or architecture.
+
+## Core principles
+
+- Keep project data in human-readable Markdown files with structured front matter.
+- Treat Markdown files as the source of truth; indexes are derived and rebuildable.
+- Keep entity IDs stable across renames and moves.
+- Route TUI, MCP, and ACP operations through the same application service.
+- Enforce hierarchy, dependency, cycle-detection, completion, and readiness rules in the domain layer.
+- Use soft deletion only. Do not add physical deletion or purge operations.
+- Keep writes atomic and protect shared storage against concurrent writers.
+- Do not store credentials or tokens in project configuration.
+
+## Configuration
+
+Apply configuration in this order, from lowest to highest priority:
+
+1. Built-in defaults.
+2. System XDG configuration.
+3. User XDG configuration.
+4. Project `.tasking/config.yaml` overrides.
+5. Command-line flags.
+6. Temporary session changes.
+
+Keep session state in the XDG state directory. Project entities and project configuration must remain suitable for version control.
+
+## Interfaces
+
+- Build the TUI with `tcell`, `tview`, and `tvxwidgets`.
+- Update TUI primitives through the tview UI event loop.
+- Reserve stdout exclusively for JSON-RPC in MCP mode; send logs to stderr or a log file.
+- Use the official MCP Go SDK and typed input/output schemas for tools.
+- Treat Tasking as an ACP client that launches and manages external agents.
+- Route agent requests for filesystem or terminal access through explicit permission handling.
+
+## Code organization
+
+Follow the package boundaries in `PLAN.md`: domain, storage, query, service, config, TUI, MCP, ACP, and user state. Keep interface-specific code out of domain and storage packages.
+
+Use deterministic serialization and ordering. Preserve stable file diffs by avoiding unrelated rewrites.
+
+## Validation
+
+After code changes, run the applicable standard checks:
+
+```bash
+gofmt -w <changed-go-files>
+go test ./...
+go test -race ./...
+go vet ./...
+go build ./cmd/tasking
+```
+
+For coverage validation:
+
+```bash
+go test -covermode=atomic -coverprofile=coverage.out ./...
+go tool cover -func=coverage.out
+```
+
+The required minimum total coverage is 60%, with a target of approximately 80%. Prioritize domain rules, storage, configuration, search, dependencies, and work selection. Exercise MCP and ACP through real protocol interactions and TUI behavior through `tcell.SimulationScreen` where practical.
+
+## Documentation
+
+Update `PLAN.md` when an agreed architectural decision changes. Update `README.md` when user-facing commands, configuration, or capabilities change. Keep this file aligned with the actual development workflow.

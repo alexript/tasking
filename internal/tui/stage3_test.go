@@ -25,7 +25,7 @@ func TestStageThreeKeyboardEndToEnd(t *testing.T) {
 
 	storyID := app.Service.Tree(original.ID)[0].Entity.ParentID
 	app.selectNode(storyID)
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'c', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
 	app.activeForm.title.SetText("Keyboard created")
 	app.activeForm.priority.SetText("4")
 	if err := app.activeForm.save(); err != nil {

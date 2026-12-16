@@ -45,7 +45,7 @@ type EntityForm struct {
 
 func (a *App) registerFormActions() {
 	actions := []Action{
-		{ID: ActionCreate, Label: "create", Keys: []KeyBinding{runeBinding('c')}, Run: func() {
+		{ID: ActionCreate, Label: "create", Keys: []KeyBinding{{Key: tcell.KeyInsert}}, Run: func() {
 			kind, parent := domain.KindEpic, domain.ID("")
 			if entity, err := a.Service.Get(a.selected); err == nil {
 				parent = entity.ID

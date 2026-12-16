@@ -21,7 +21,7 @@ func TestStdioLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	binary := filepath.Join(t.TempDir(), "tasking")
+	binary := filepath.Join(t.TempDir(), testExecutableName("tasking"))
 	build := exec.Command("go", "build", "-o", binary, "./cmd/tasking")
 	build.Dir = moduleRoot
 	if output, err := build.CombinedOutput(); err != nil {

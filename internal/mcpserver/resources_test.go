@@ -4,6 +4,7 @@ import (
 	"context"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -71,7 +72,7 @@ func connectTestServer(t *testing.T, root string) *mcp.ClientSession {
 	if err != nil {
 		t.Fatal(err)
 	}
-	binary := filepath.Join(t.TempDir(), "tasking")
+	binary := filepath.Join(t.TempDir(), testExecutableName("tasking"))
 	build := exec.Command("go", "build", "-o", binary, "./cmd/tasking")
 	build.Dir = moduleRoot
 	if output, err := build.CombinedOutput(); err != nil {
@@ -85,6 +86,13 @@ func connectTestServer(t *testing.T, root string) *mcp.ClientSession {
 		t.Fatal(err)
 	}
 	return session
+}
+
+func testExecutableName(name string) string {
+	if runtime.GOOS == "windows" {
+		return name + ".exe"
+	}
+	return name
 }
 
 func readTestResource(t *testing.T, session *mcp.ClientSession, uri string) string {

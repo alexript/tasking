@@ -4,6 +4,7 @@ import (
 	"context"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -68,11 +69,18 @@ func buildTestAgent(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	binary := filepath.Join(t.TempDir(), "acp-test-agent")
+	binary := filepath.Join(t.TempDir(), testExecutableName("acp-test-agent"))
 	command := exec.Command("go", "build", "-o", binary, "./internal/acpclient/testdata/agent")
 	command.Dir = moduleRoot
 	if output, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("build test agent: %v\n%s", err, output)
 	}
 	return binary
+}
+
+func testExecutableName(name string) string {
+	if runtime.GOOS == "windows" {
+		return name + ".exe"
+	}
+	return name
 }

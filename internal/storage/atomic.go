@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"github.com/alexript/tasking/internal/domain"
 )
@@ -81,14 +82,16 @@ func WriteFileAtomic(path string, data []byte, expected *Version) (bool, error) 
 	if err := os.Rename(temporaryPath, path); err != nil {
 		return false, fmt.Errorf("replace %s: %w", path, err)
 	}
-	if directory, err := os.Open(filepath.Dir(path)); err == nil {
-		err = directory.Sync()
-		closeErr := directory.Close()
-		if err != nil {
-			return false, fmt.Errorf("sync parent directory: %w", err)
-		}
-		if closeErr != nil {
-			return false, closeErr
+	if runtime.GOOS != "windows" {
+		if directory, err := os.Open(filepath.Dir(path)); err == nil {
+			err = directory.Sync()
+			closeErr := directory.Close()
+			if err != nil {
+				return false, fmt.Errorf("sync parent directory: %w", err)
+			}
+			if closeErr != nil {
+				return false, closeErr
+			}
 		}
 	}
 	return true, nil

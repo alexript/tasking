@@ -44,7 +44,7 @@ func TestEntityContextAndAgentMCPIntegration(t *testing.T) {
 		t.Fatal("full project context missing")
 	}
 	moduleRoot, _ := filepath.Abs(filepath.Join("..", ".."))
-	taskingBinary := filepath.Join(t.TempDir(), "tasking")
+	taskingBinary := filepath.Join(t.TempDir(), testExecutableName("tasking"))
 	build := exec.Command("go", "build", "-o", taskingBinary, "./cmd/tasking")
 	build.Dir = moduleRoot
 	if output, err := build.CombinedOutput(); err != nil {

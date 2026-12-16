@@ -3,6 +3,7 @@ package acpclient
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -49,7 +50,7 @@ func TestSecureFilesPermissionsAndRoot(t *testing.T) {
 func TestTerminalOutputKillAndCancellation(t *testing.T) {
 	root := t.TempDir()
 	handler := NewSecureHandler(root, func(context.Context, PermissionRequest) (bool, error) { return true, nil })
-	created, err := handler.CreateTerminal(context.Background(), acp.CreateTerminalRequest{Command: "/bin/sh", Args: []string{"-c", "printf terminal-output"}})
+	created, err := handler.CreateTerminal(context.Background(), terminalHelperRequest("output"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +62,7 @@ func TestTerminalOutputKillAndCancellation(t *testing.T) {
 	if err != nil || output.Output != "terminal-output" || output.ExitStatus == nil {
 		t.Fatalf("output = %#v, error = %v", output, err)
 	}
-	long, err := handler.CreateTerminal(context.Background(), acp.CreateTerminalRequest{Command: "/bin/sh", Args: []string{"-c", "sleep 10"}})
+	long, err := handler.CreateTerminal(context.Background(), terminalHelperRequest("sleep"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,5 +80,25 @@ func TestTerminalOutputKillAndCancellation(t *testing.T) {
 	denied := NewSecureHandler(root, nil)
 	if _, err := denied.CreateTerminal(context.Background(), acp.CreateTerminalRequest{Command: "/bin/true"}); !errors.Is(err, ErrPermissionDenied) {
 		t.Fatalf("terminal permission error = %v", err)
+	}
+}
+
+func TestTerminalHelperProcess(t *testing.T) {
+	if os.Getenv("ACP_TERMINAL_HELPER") != "1" {
+		return
+	}
+	if os.Args[len(os.Args)-1] == "sleep" {
+		time.Sleep(10 * time.Second)
+	} else {
+		fmt.Print("terminal-output")
+	}
+	os.Exit(0)
+}
+
+func terminalHelperRequest(mode string) acp.CreateTerminalRequest {
+	return acp.CreateTerminalRequest{
+		Command: os.Args[0],
+		Args:    []string{"-test.run=^TestTerminalHelperProcess$", "--", mode},
+		Env:     []acp.EnvVariable{{Name: "ACP_TERMINAL_HELPER", Value: "1"}},
 	}
 }

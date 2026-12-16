@@ -117,7 +117,9 @@ func main() {
 	connection := acp.NewAgentSideConnection(&agent, os.Stdout, os.Stdin)
 	agent.connection = connection
 	if os.Getenv("ACP_IGNORE_STDIN") != "" {
-		select {}
+		for {
+			time.Sleep(time.Hour)
+		}
 	}
 	<-connection.Done()
 }

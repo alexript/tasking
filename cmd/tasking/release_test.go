@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -178,6 +179,9 @@ func TestReleaseEndToEnd(t *testing.T) {
 
 func buildReleaseBinary(t *testing.T, moduleRoot, name, packagePath string) string {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
 	binary := filepath.Join(t.TempDir(), name)
 	command := exec.Command("go", "build", "-o", binary, packagePath)
 	command.Dir = moduleRoot

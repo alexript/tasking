@@ -114,6 +114,7 @@ func (a *App) ShowTrash() *TrashView {
 		return event
 	})
 	trash.Refresh()
+	a.activeTrash = trash
 	a.Pages.AddAndSwitchToPage("trash", trash.Layout, true)
 	a.Application.SetFocus(trash.List)
 	return trash
@@ -151,6 +152,7 @@ func (t *TrashView) RestoreSelected() error {
 }
 
 func (t *TrashView) Close() {
+	t.app.activeTrash = nil
 	t.app.Pages.RemovePage("trash")
 	t.app.Pages.SwitchToPage("main")
 	t.app.Application.SetFocus(t.app.Tree)

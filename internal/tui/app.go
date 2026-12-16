@@ -15,25 +15,29 @@ import (
 )
 
 type App struct {
-	Service         *service.Service
-	Config          *config.Config
-	Application     *tview.Application
-	Header          *tview.TextView
-	Tree            *tview.TreeView
-	Details         *tview.TextView
-	Dependencies    *tview.TextView
-	Status          *tview.TextView
-	Spinner         *tvxwidgets.Spinner
-	Actions         *ActionRegistry
-	Pages           *tview.Pages
-	Session         state.Session
-	Index           *query.Index
-	activeForm      *EntityForm
-	queueUpdate     func(func())
-	defaultBindings map[ActionID][]KeyBinding
-	layout          *tview.Flex
-	nodes           map[domain.ID]*tview.TreeNode
-	selected        domain.ID
+	Service            *service.Service
+	Config             *config.Config
+	Application        *tview.Application
+	Header             *tview.TextView
+	Tree               *tview.TreeView
+	Details            *tview.TextView
+	Dependencies       *tview.TextView
+	Status             *tview.TextView
+	Spinner            *tvxwidgets.Spinner
+	Actions            *ActionRegistry
+	Pages              *tview.Pages
+	Session            state.Session
+	Index              *query.Index
+	activeForm         *EntityForm
+	activeDependencies *DependencyEditor
+	activeSearch       *SearchScreen
+	activeSettings     *SettingsScreen
+	activeTrash        *TrashView
+	queueUpdate        func(func())
+	defaultBindings    map[ActionID][]KeyBinding
+	layout             *tview.Flex
+	nodes              map[domain.ID]*tview.TreeNode
+	selected           domain.ID
 }
 
 func New(service *service.Service) *App {

@@ -170,10 +170,10 @@
     - Проверка: Тест подтверждает отображение внешнего изменения без потери текущей несохранённой формы и без data race.
     - Выполнено: Добавлены `internal/storage/watch.go`, `internal/service/external.go`, TUI watch и тест. fsnotify watcher фильтрует .md, объединяет Write/Create/Rename/Remove по debounce, читает затронутый файл и Version. Service.ApplyExternal и query.Index Apply/Remove обновляют память; UI проходит QueueUpdateDraw. Реальный watcher-тест внешнего Update подтвердил Details/Index reload и сохранение Unsaved local title в форме. Полный набор, race TUI/storage и vet прошли.
 
-29. [ ] **Проверить готовность третьего этапа**
+29. [x] **Проверить готовность третьего этапа**
     - Детали: Выполнить основной сценарий только с клавиатуры: создать иерархию, редактировать, связать, найти, завершить, удалить, восстановить и настроить проект.
     - Проверка: Данные и настройки сохраняются после перезапуска; TUI-тесты и `go test -race ./...` проходят.
-    - Выполнено:
+    - Выполнено: Добавлен `internal/tui/stage3_test.go`; через handleKey пройдены e/c/m/D///x/Delete/t/s и формы: edit → create → move → dependency → search → complete → delete → trash restore → project settings. Повторное открытие подтвердило title/parent/dependency/deleted, project theme и session selection. Добавлены active screen references для корректного lifecycle. Полные `go test ./...`, `go test -race ./...` и `go vet ./...` прошли.
 
 ## Этап 4. MCP
 

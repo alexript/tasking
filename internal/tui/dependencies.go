@@ -72,6 +72,7 @@ func (a *App) ShowDependencies(id domain.ID) *DependencyEditor {
 	})
 	editor.refreshCandidates()
 	editor.refreshCurrent()
+	a.activeDependencies = editor
 	a.Pages.AddAndSwitchToPage("dependencies", editor.Layout, true)
 	a.Application.SetFocus(editor.Search)
 	return editor
@@ -109,6 +110,7 @@ func (e *DependencyEditor) RemoveSelected() error {
 }
 
 func (e *DependencyEditor) Close() {
+	e.app.activeDependencies = nil
 	e.app.Pages.RemovePage("dependencies")
 	e.app.Pages.SwitchToPage("main")
 	e.app.Application.SetFocus(e.app.Tree)

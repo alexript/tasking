@@ -83,6 +83,7 @@ func (a *App) ShowSettings() *SettingsScreen {
 		return event
 	})
 	screen.refreshSources()
+	a.activeSettings = screen
 	a.Pages.AddAndSwitchToPage("settings", screen.Layout, true)
 	a.Application.SetFocus(screen.Form)
 	return screen
@@ -152,6 +153,7 @@ func (s *SettingsScreen) refreshSources() {
 }
 
 func (s *SettingsScreen) Close() {
+	s.app.activeSettings = nil
 	s.app.Pages.RemovePage("settings")
 	s.app.Pages.SwitchToPage("main")
 	s.app.Application.SetFocus(s.app.Tree)

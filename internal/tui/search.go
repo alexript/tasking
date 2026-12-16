@@ -88,6 +88,7 @@ func (a *App) ShowSearch() *SearchScreen {
 		}
 		return event
 	})
+	a.activeSearch = screen
 	a.Pages.AddAndSwitchToPage("search", screen.Layout, true)
 	a.Application.SetFocus(screen.Query)
 	screen.Refresh()
@@ -191,6 +192,7 @@ func (s *SearchScreen) flattenedResult(index int) *query.Result {
 }
 
 func (s *SearchScreen) Close() {
+	s.app.activeSearch = nil
 	s.app.Pages.RemovePage("search")
 	s.app.Pages.SwitchToPage("main")
 	s.app.Application.SetFocus(s.app.Tree)

@@ -118,10 +118,10 @@
     - Проверка: Тесты проверяют приоритет, транзитивную и прямую разблокировку, дату создания, ID tie-breaker, пустой результат и неизменность хранилища.
     - Выполнено: Созданы `internal/service/work.go` и `work_test.go`. Реализованы чистая функция и метод Service, DTO с JSON tags, готовность и доступные предки, фильтры, ranking по пяти правилам, alternatives, WorkReason и BlockedCandidate. Проверены приоритет, 3 transitive/2 direct unblock, filters, empty/blocked results, creation/ID tie-breakers и байтовая неизменность файла. Полный тест, race service и vet прошли.
 
-19. [ ] **Проверить готовность второго этапа**
+19. [x] **Проверить готовность второго этапа**
     - Детали: Прогнать сценарии зависимостей, циклов, fuzzy-поиска, фильтров, сортировки и `PickWork` на едином наборе данных, включая повреждённые связи.
     - Проверка: Все сервисные и поисковые тесты проходят; рекомендация `PickWork` воспроизводима и содержит объяснение.
-    - Выполнено:
+    - Выполнено: Добавлены `internal/service/search.go` и `stage2_test.go`. Service.Search объединяет Filter/Fuzzy/Sort/Group. Единый сценарий проверил русскую fuzzy-подсветку, blocked index, цикл, priority grouping, повторяемый PickWork с reason, blocked→ready→done и внешнюю missing dependency диагностику. Полные `go test ./...` и `go vet ./...` прошли.
 
 ## Этап 3. Основной TUI
 

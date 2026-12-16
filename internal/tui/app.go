@@ -1,0 +1,147 @@
+package tui
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/service"
+	"github.com/gdamore/tcell/v2"
+	"github.com/navidys/tvxwidgets"
+	"github.com/rivo/tview"
+)
+
+type App struct {
+	Service      *service.Service
+	Application  *tview.Application
+	Header       *tview.TextView
+	Tree         *tview.TreeView
+	Details      *tview.TextView
+	Dependencies *tview.TextView
+	Status       *tview.TextView
+	Spinner      *tvxwidgets.Spinner
+	layout       *tview.Flex
+	nodes        map[domain.ID]*tview.TreeNode
+	selected     domain.ID
+}
+
+func New(service *service.Service) *App {
+	app := &App{
+		Service:      service,
+		Application:  tview.NewApplication(),
+		Header:       tview.NewTextView(),
+		Tree:         tview.NewTreeView(),
+		Details:      tview.NewTextView(),
+		Dependencies: tview.NewTextView(),
+		Status:       tview.NewTextView(),
+		Spinner:      tvxwidgets.NewSpinner(),
+		nodes:        map[domain.ID]*tview.TreeNode{},
+	}
+	app.Header.SetText("tasking · " + service.Root()).SetTextColor(tcell.ColorAqua)
+	app.Tree.SetBorder(true).SetTitle(" Entities ")
+	app.Details.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(" Details ")
+	app.Dependencies.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(" Dependencies ")
+	app.Status.SetText(" q quit · arrows navigate · Enter select ").SetTextColor(tcell.ColorYellow)
+	right := tview.NewFlex().SetDirection(tview.FlexRow).
+		AddItem(app.Details, 0, 1, false).
+		AddItem(app.Dependencies, 10, 0, false)
+	body := tview.NewFlex().
+		AddItem(app.Tree, 0, 1, true).
+		AddItem(right, 0, 2, false)
+	footer := tview.NewFlex().
+		AddItem(app.Status, 0, 1, false).
+		AddItem(app.Spinner, 2, 0, false)
+	app.layout = tview.NewFlex().SetDirection(tview.FlexRow).
+		AddItem(app.Header, 1, 0, false).
+		AddItem(body, 0, 1, true).
+		AddItem(footer, 1, 0, false)
+	app.Tree.SetChangedFunc(func(node *tview.TreeNode) {
+		if id, ok := node.GetReference().(domain.ID); ok {
+			app.Select(id)
+		}
+	})
+	app.Tree.SetSelectedFunc(func(node *tview.TreeNode) {
+		if id, ok := node.GetReference().(domain.ID); ok {
+			app.Select(id)
+		}
+	})
+	app.Application.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyCtrlC || (event.Key() == tcell.KeyRune && event.Rune() == 'q') {
+			app.Application.Stop()
+			return nil
+		}
+		return event
+	})
+	app.Application.SetRoot(app.layout, true)
+	app.Refresh()
+	return app
+}
+
+func (a *App) Run() error {
+	return a.Application.Run()
+}
+
+func (a *App) Layout() *tview.Flex {
+	return a.layout
+}
+
+func (a *App) Refresh() {
+	a.nodes = map[domain.ID]*tview.TreeNode{}
+	root := tview.NewTreeNode("tasking").SetExpanded(true)
+	a.Tree.SetRoot(root).SetCurrentNode(root)
+	for _, node := range a.Service.Tree("") {
+		root.AddChild(a.treeNode(node))
+	}
+	if a.selected != "" {
+		if node := a.nodes[a.selected]; node != nil {
+			a.Tree.SetCurrentNode(node)
+			a.Select(a.selected)
+			return
+		}
+	}
+	for _, node := range a.nodes {
+		a.Tree.SetCurrentNode(node)
+		a.Select(a.selected)
+		return
+	}
+	a.Details.SetText("No entities")
+	a.Dependencies.SetText("")
+}
+
+func (a *App) Select(id domain.ID) {
+	a.selected = id
+	entity, err := a.Service.Get(id)
+	if err != nil {
+		return
+	}
+	entities := a.Service.Entities()
+	state := domain.EntityState(entities, id)
+	a.Details.SetText(fmt.Sprintf("[::b]%s[::-]\n\nID: %s\nKind: %s\nPriority: %d\nState: %s\n\n%s",
+		tview.Escape(entity.Title), entity.ID, entity.Kind, entity.Priority, state, tview.Escape(entity.Description)))
+	var dependencies strings.Builder
+	dependencies.WriteString("[::b]Depends on[::-]\n")
+	for _, dependencyID := range entity.DependsOn {
+		dependency := entities[dependencyID]
+		if dependency == nil {
+			fmt.Fprintf(&dependencies, "- %s (missing)\n", dependencyID)
+		} else {
+			fmt.Fprintf(&dependencies, "- %s %s [%s]\n", dependencyID, tview.Escape(dependency.Title), domain.EntityState(entities, dependencyID))
+		}
+	}
+	dependencies.WriteString("\n[::b]Blocks[::-]\n")
+	for _, blockedID := range domain.Blocks(entities, id) {
+		blocked := entities[blockedID]
+		fmt.Fprintf(&dependencies, "- %s %s\n", blockedID, tview.Escape(blocked.Title))
+	}
+	a.Dependencies.SetText(dependencies.String())
+}
+
+func (a *App) treeNode(node *service.Node) *tview.TreeNode {
+	label := fmt.Sprintf("%s %s · p%d · %s", node.Entity.Kind, tview.Escape(node.Entity.Title), node.Entity.Priority, node.State)
+	treeNode := tview.NewTreeNode(label).SetReference(node.Entity.ID).SetExpanded(true)
+	a.nodes[node.Entity.ID] = treeNode
+	for _, child := range node.Children {
+		treeNode.AddChild(a.treeNode(child))
+	}
+	return treeNode
+}

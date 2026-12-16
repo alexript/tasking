@@ -1,0 +1,74 @@
+package tui
+
+import (
+	"context"
+	"strings"
+	"testing"
+
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/service"
+	"github.com/alexript/tasking/internal/storage"
+	"github.com/gdamore/tcell/v2"
+)
+
+func TestMainScreenRendersOnSimulationScreen(t *testing.T) {
+	app, task := newTestApp(t)
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	screen.SetSize(120, 40)
+	app.Layout().SetRect(0, 0, 120, 40)
+	app.Layout().Draw(screen)
+	screen.Show()
+	content := simulationText(screen, 120, 40)
+	for _, wanted := range []string{"tasking", "Entities", "Epic title", "Task title", "Details", "Dependencies", "open"} {
+		if !strings.Contains(content, wanted) {
+			t.Fatalf("screen does not contain %q:\n%s", wanted, content)
+		}
+	}
+	app.Select(task.ID)
+	if details := app.Details.GetText(true); !strings.Contains(details, "Task title") || !strings.Contains(details, string(task.ID)) {
+		t.Fatalf("details = %q", details)
+	}
+}
+
+func newTestApp(t *testing.T) (*App, *domain.Entity) {
+	t.Helper()
+	root := t.TempDir()
+	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	entityService, err := service.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	epic, err := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindEpic, Title: "Epic title"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	story, err := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindStory, Title: "Story title", ParentID: epic.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	task, err := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: "Task title", ParentID: story.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := New(entityService)
+	app.Select(task.ID)
+	return app, task
+}
+
+func simulationText(screen tcell.SimulationScreen, width, height int) string {
+	var output strings.Builder
+	for y := 0; y < height; y++ {
+		for x := 0; x < width; x++ {
+			cell, _, _, _ := screen.GetContent(x, y)
+			output.WriteRune(cell)
+		}
+		output.WriteByte('\n')
+	}
+	return output.String()
+}

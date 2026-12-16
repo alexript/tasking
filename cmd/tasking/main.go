@@ -8,7 +8,9 @@ import (
 	"io"
 	"os"
 
+	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
+	"github.com/alexript/tasking/internal/tui"
 )
 
 var version = "dev"
@@ -52,10 +54,11 @@ func run(args []string, stdout io.Writer) error {
 
 	switch command {
 	case "tui":
-		if _, err := storage.LoadProject(projectRoot); err != nil {
+		entityService, err := service.Open(projectRoot)
+		if err != nil {
 			return fmt.Errorf("%w; run 'tasking init'", err)
 		}
-		return fmt.Errorf("TUI is not implemented for root %q", projectRoot)
+		return tui.New(entityService).Run()
 	case "init":
 		created, err := storage.Initialize(projectRoot)
 		if err != nil {

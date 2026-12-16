@@ -1,0 +1,307 @@
+package config
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+
+	"gopkg.in/yaml.v3"
+)
+
+type Scope string
+
+const (
+	ScopeUser    Scope = "user"
+	ScopeProject Scope = "project"
+)
+
+type LoadOptions struct {
+	ProjectRoot string
+	CLI         map[string]any
+	Session     map[string]any
+}
+
+type Config struct {
+	Values  map[string]any
+	Sources map[string]string
+}
+
+func DefaultValues() map[string]any {
+	return map[string]any{
+		"schema_version": 1,
+		"theme":          "default",
+		"nerdfont":       "auto",
+		"scrollbars":     true,
+		"search": map[string]any{
+			"group": "none",
+			"sort":  "relevance",
+			"limit": 100,
+		},
+		"keys":   map[string]any{},
+		"agents": map[string]any{},
+	}
+}
+
+func Load(options LoadOptions) (*Config, error) {
+	config := &Config{Values: map[string]any{}, Sources: map[string]string{}}
+	config.apply(DefaultValues(), "default")
+
+	directories := systemConfigDirectories()
+	for i := len(directories) - 1; i >= 0; i-- {
+		if err := config.applyFile(filepath.Join(directories[i], "tasking", "config.yaml"), "system"); err != nil {
+			return nil, err
+		}
+	}
+	if err := config.applyFile(filepath.Join(userConfigDirectory(), "tasking", "config.yaml"), "user"); err != nil {
+		return nil, err
+	}
+	if options.ProjectRoot != "" {
+		path := filepath.Join(options.ProjectRoot, ".tasking", "config.yaml")
+		if err := config.applyFileChecked(path, "project", true); err != nil {
+			return nil, err
+		}
+	}
+	config.apply(options.CLI, "cli")
+	config.apply(options.Session, "session")
+	return config, nil
+}
+
+func Save(scope Scope, projectRoot string, patch map[string]any) (string, error) {
+	var path string
+	switch scope {
+	case ScopeUser:
+		path = filepath.Join(userConfigDirectory(), "tasking", "config.yaml")
+	case ScopeProject:
+		if projectRoot == "" {
+			return "", errors.New("project root is required")
+		}
+		path = filepath.Join(projectRoot, ".tasking", "config.yaml")
+		if err := validateProjectValues(patch, ""); err != nil {
+			return "", err
+		}
+	default:
+		return "", fmt.Errorf("unknown configuration scope %q", scope)
+	}
+
+	values, err := readFile(path)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return "", err
+	}
+	merge(values, patch)
+	data, err := yaml.Marshal(values)
+	if err != nil {
+		return "", fmt.Errorf("encode %s: %w", path, err)
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		return "", fmt.Errorf("write %s: %w", path, err)
+	}
+	return path, nil
+}
+
+func ResetProjectOverride(projectRoot, key string) error {
+	path := filepath.Join(projectRoot, ".tasking", "config.yaml")
+	values, err := readFile(path)
+	if err != nil {
+		return err
+	}
+	parts := strings.Split(key, ".")
+	deleteNested(values, parts)
+	data, err := yaml.Marshal(values)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, data, 0o644)
+}
+
+func (c *Config) Value(key string) (any, bool) {
+	parts := strings.Split(key, ".")
+	var current any = c.Values
+	for _, part := range parts {
+		values, ok := current.(map[string]any)
+		if !ok {
+			return nil, false
+		}
+		current, ok = values[part]
+		if !ok {
+			return nil, false
+		}
+	}
+	return current, true
+}
+
+func (c *Config) String(key string) string {
+	value, _ := c.Value(key)
+	text, _ := value.(string)
+	return text
+}
+
+func (c *Config) Bool(key string) bool {
+	value, _ := c.Value(key)
+	result, _ := value.(bool)
+	return result
+}
+
+func (c *Config) Int(key string) int {
+	value, _ := c.Value(key)
+	switch number := value.(type) {
+	case int:
+		return number
+	case int64:
+		return int(number)
+	case float64:
+		return int(number)
+	case string:
+		result, _ := strconv.Atoi(number)
+		return result
+	default:
+		return 0
+	}
+}
+
+func (c *Config) Source(key string) string {
+	return c.Sources[key]
+}
+
+func (c *Config) applyFile(path, source string) error {
+	return c.applyFileChecked(path, source, false)
+}
+
+func (c *Config) applyFileChecked(path, source string, project bool) error {
+	values, err := readFile(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		return err
+	}
+	if project {
+		if err := validateProjectValues(values, ""); err != nil {
+			return fmt.Errorf("%s: %w", path, err)
+		}
+	}
+	c.apply(values, source)
+	return nil
+}
+
+func (c *Config) apply(patch map[string]any, source string) {
+	mergeWithSource(c.Values, c.Sources, patch, source, "")
+}
+
+func readFile(path string) (map[string]any, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return map[string]any{}, err
+	}
+	values := map[string]any{}
+	if err := yaml.Unmarshal(data, &values); err != nil {
+		return nil, fmt.Errorf("decode %s: %w", path, err)
+	}
+	return values, nil
+}
+
+func merge(destination, patch map[string]any) {
+	mergeWithSource(destination, nil, patch, "", "")
+}
+
+func mergeWithSource(destination map[string]any, sources map[string]string, patch map[string]any, source, prefix string) {
+	for key, value := range patch {
+		path := key
+		if prefix != "" {
+			path = prefix + "." + key
+		}
+		patchMap, patchIsMap := value.(map[string]any)
+		destinationMap, destinationIsMap := destination[key].(map[string]any)
+		if patchIsMap && destinationIsMap {
+			mergeWithSource(destinationMap, sources, patchMap, source, path)
+			continue
+		}
+		if patchIsMap {
+			destinationMap = map[string]any{}
+			destination[key] = destinationMap
+			mergeWithSource(destinationMap, sources, patchMap, source, path)
+			if len(patchMap) == 0 && sources != nil {
+				sources[path] = source
+			}
+			continue
+		}
+		destination[key] = value
+		if sources != nil {
+			sources[path] = source
+		}
+	}
+}
+
+func deleteNested(values map[string]any, parts []string) bool {
+	if len(parts) == 1 {
+		delete(values, parts[0])
+		return len(values) == 0
+	}
+	child, ok := values[parts[0]].(map[string]any)
+	if !ok {
+		return false
+	}
+	if deleteNested(child, parts[1:]) {
+		delete(values, parts[0])
+	}
+	return len(values) == 0
+}
+
+func validateProjectValues(values map[string]any, prefix string) error {
+	for key, value := range values {
+		path := key
+		if prefix != "" {
+			path = prefix + "." + key
+		}
+		normalized := strings.ToLower(strings.ReplaceAll(key, "-", "_"))
+		if isSecretKey(normalized) && !strings.HasSuffix(normalized, "_env") {
+			return fmt.Errorf("project configuration key %q may contain a secret; use an environment reference", path)
+		}
+		if child, ok := value.(map[string]any); ok {
+			if err := validateProjectValues(child, path); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func isSecretKey(key string) bool {
+	for _, fragment := range []string{"secret", "token", "password", "api_key", "credential"} {
+		if strings.Contains(key, fragment) {
+			return true
+		}
+	}
+	return false
+}
+
+func systemConfigDirectories() []string {
+	value := os.Getenv("XDG_CONFIG_DIRS")
+	if value == "" {
+		return []string{"/etc/xdg"}
+	}
+	parts := filepath.SplitList(value)
+	result := parts[:0]
+	for _, part := range parts {
+		if part != "" {
+			result = append(result, part)
+		}
+	}
+	return result
+}
+
+func userConfigDirectory() string {
+	if value := os.Getenv("XDG_CONFIG_HOME"); value != "" {
+		return value
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return ".config"
+	}
+	return filepath.Join(home, ".config")
+}

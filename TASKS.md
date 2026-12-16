@@ -261,10 +261,10 @@
     - Проверка: Интеграционные тесты конфигурации проходят в изолированных XDG-каталогах и не зависят от настроек машины разработчика.
     - Выполнено: Добавлен внешний `internal/config/integration_test.go`: system → user → project ACP merge → CLI → session, source tracking, inherited scrollbars, args/allow_read, точечный reset agents.test.command с сохранением allow_read, XDG state path и отклонение api_token. Все XDG каталоги временные; полный набор и vet прошли.
 
-46. [ ] **Настроить CI и норматив тестового покрытия**
+46. [x] **Настроить CI и норматив тестового покрытия**
     - Детали: Добавить запуск тестов, race detector, vet, build и coverprofile. Настроить автоматический минимум 60% и отчёт покрытия с целевым уровнем около 80%.
     - Проверка: CI проходит на полном наборе; контрольная проверка порога падает при покрытии ниже 60%; coverage-артефакты не попадают в Git.
-    - Выполнено:
+    - Выполнено: Добавлены `.github/workflows/ci.yml` и `scripts/check-coverage.sh`. GitHub Actions использует Go из `go.mod`, запускает test/race/vet/build/coverage, проверяет минимум 60% и публикует `coverage.out` как CI-артефакт. Фактическое суммарное покрытие 74,0%; обычный порог прошёл, контрольный `COVERAGE_MIN=100` ожидаемо завершился кодом 1. Полные test/race/vet/build прошли; coverage.out и бинарник исключены через `.gitignore`.
 
 47. [ ] **Обновить пользовательскую и разработческую документацию**
     - Детали: Актуализировать README, формат хранилища, команды, горячие клавиши, настройки, MCP resources/tools, `tasking_pick_work`, ACP-конфигурацию и AGENTS.md при изменении workflow.

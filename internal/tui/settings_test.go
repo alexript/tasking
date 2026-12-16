@@ -12,6 +12,7 @@ import (
 	"github.com/alexript/tasking/internal/theme"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
+	"gopkg.in/yaml.v3"
 )
 
 func TestSettingsScopesSourcesAndReset(t *testing.T) {
@@ -57,6 +58,77 @@ func TestSettingsScopesSourcesAndReset(t *testing.T) {
 		t.Fatalf("settings after reset = %#v", loaded.Values)
 	}
 	settings.Close()
+}
+
+func TestProjectSettingsSaveOnlyChangedOverrides(t *testing.T) {
+	app, _ := newTestApp(t)
+	systemDirectory := filepath.Join(os.Getenv("XDG_CONFIG_DIRS"), "tasking")
+	if err := os.MkdirAll(systemDirectory, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	systemData, _ := yaml.Marshal(map[string]any{"nerdfont": "never", "scrollbars": false})
+	if err := os.WriteFile(filepath.Join(systemDirectory, "config.yaml"), systemData, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := config.Save(config.ScopeUser, "", map[string]any{
+		"search":           map[string]any{"sort": "priority"},
+		"default_priority": map[string]any{"task": 7},
+		"agents":           map[string]any{"inherited": map[string]any{"command": "agent"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := config.Load(config.LoadOptions{ProjectRoot: app.Service.Root()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.Config = loaded
+	settings := app.ShowSettings()
+	settings.Scope.SetCurrentOption(1)
+	selectSettingsTheme(t, settings, "dark")
+	if err := settings.Save(); err != nil {
+		t.Fatal(err)
+	}
+	projectPath := filepath.Join(app.Service.Root(), ".tasking", "config.yaml")
+	projectValues := readProjectSettings(t, projectPath)
+	for _, key := range []string{"nerdfont", "scrollbars", "search", "default_priority", "agents", "keys"} {
+		if _, exists := projectValues[key]; exists {
+			t.Fatalf("inherited key %q was written to project config: %#v", key, projectValues)
+		}
+	}
+	loaded, err = config.Load(config.LoadOptions{ProjectRoot: app.Service.Root()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.String("theme") != "dark" || loaded.String("search.sort") != "priority" ||
+		loaded.Int("default_priority.task") != 7 || loaded.Bool("scrollbars") || loaded.Source("scrollbars") != "system" {
+		t.Fatalf("effective settings = %#v, sources = %#v", loaded.Values, loaded.Sources)
+	}
+
+	settings.SearchGroup.SetText("kind")
+	settings.DefaultPriorities[domain.KindBug].SetText("5")
+	if err := settings.Save(); err != nil {
+		t.Fatal(err)
+	}
+	projectValues = readProjectSettings(t, projectPath)
+	search := projectValues["search"].(map[string]any)
+	priorities := projectValues["default_priority"].(map[string]any)
+	if search["group"] != "kind" || search["sort"] != nil || priorities["bug"] != 5 || len(priorities) != 1 {
+		t.Fatalf("nested project overrides = %#v", projectValues)
+	}
+	settings.Close()
+}
+
+func readProjectSettings(t *testing.T, path string) map[string]any {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	values := map[string]any{}
+	if err := yaml.Unmarshal(data, &values); err != nil {
+		t.Fatal(err)
+	}
+	return values
 }
 
 func TestSettingsRejectsInvalidAgentsYAML(t *testing.T) {

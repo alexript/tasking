@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"reflect"
 	"strconv"
 	"strings"
 
@@ -35,6 +36,7 @@ type SettingsScreen struct {
 	ResetKey          *tview.DropDown
 	Sources           *tview.TextView
 	themes            []theme.Theme
+	initial           map[string]any
 }
 
 func (a *App) registerSettingsAction() {
@@ -117,6 +119,7 @@ func (a *App) ShowSettings() *SettingsScreen {
 		return event
 	})
 	screen.refreshSources()
+	screen.initial, _ = screen.values()
 	a.activeSettings = screen
 	a.Pages.AddAndSwitchToPage("settings", screen.Layout, true)
 	a.Application.SetFocus(screen.Form)
@@ -124,27 +127,43 @@ func (a *App) ShowSettings() *SettingsScreen {
 }
 
 func (s *SettingsScreen) Save() error {
+	patch, err := s.values()
+	if err != nil {
+		return err
+	}
+	scope := config.ScopeUser
+	if index, _ := s.Scope.GetCurrentOption(); index == 1 {
+		scope = config.ScopeProject
+		patch = changedValues(patch, s.initial)
+	}
+	if _, err := config.Save(scope, s.app.Service.Root(), patch); err != nil {
+		return err
+	}
+	return s.reload()
+}
+
+func (s *SettingsScreen) values() (map[string]any, error) {
 	themeIndex, _ := s.Theme.GetCurrentOption()
 	if themeIndex < 0 || themeIndex >= len(s.themes) {
-		return fmt.Errorf("select a valid theme")
+		return nil, fmt.Errorf("select a valid theme")
 	}
 	agents := map[string]any{}
 	if err := yaml.Unmarshal([]byte(s.Agents.GetText()), &agents); err != nil {
-		return fmt.Errorf("decode agents YAML: %w", err)
+		return nil, fmt.Errorf("decode agents YAML: %w", err)
 	}
 	keys := map[string]any{}
 	if err := yaml.Unmarshal([]byte(s.Keys.GetText()), &keys); err != nil {
-		return fmt.Errorf("decode keys YAML: %w", err)
+		return nil, fmt.Errorf("decode keys YAML: %w", err)
 	}
 	priorities := map[string]any{}
 	for _, kind := range defaultPriorityKinds {
 		priority, err := strconv.Atoi(strings.TrimSpace(s.DefaultPriorities[kind].GetText()))
 		if err != nil || priority < 0 {
-			return fmt.Errorf("%s default priority must be a non-negative integer", kind)
+			return nil, fmt.Errorf("%s default priority must be a non-negative integer", kind)
 		}
 		priorities[string(kind)] = priority
 	}
-	patch := map[string]any{
+	return map[string]any{
 		"theme":            s.themes[themeIndex].Name,
 		"nerdfont":         []string{"auto", "never", "always"}[max(currentKindIndex(s.NerdFont), 0)],
 		"scrollbars":       s.Scrollbars.IsChecked(),
@@ -152,15 +171,25 @@ func (s *SettingsScreen) Save() error {
 		"search":           map[string]any{"sort": strings.TrimSpace(s.SearchSort.GetText()), "group": strings.TrimSpace(s.SearchGroup.GetText())},
 		"agents":           agents,
 		"keys":             keys,
+	}, nil
+}
+
+func changedValues(current, initial map[string]any) map[string]any {
+	changed := map[string]any{}
+	for key, value := range current {
+		currentMap, currentIsMap := value.(map[string]any)
+		initialMap, initialIsMap := initial[key].(map[string]any)
+		if currentIsMap && initialIsMap {
+			if nested := changedValues(currentMap, initialMap); len(nested) > 0 {
+				changed[key] = nested
+			}
+			continue
+		}
+		if !reflect.DeepEqual(value, initial[key]) {
+			changed[key] = value
+		}
 	}
-	scope := config.ScopeUser
-	if index, _ := s.Scope.GetCurrentOption(); index == 1 {
-		scope = config.ScopeProject
-	}
-	if _, err := config.Save(scope, s.app.Service.Root(), patch); err != nil {
-		return err
-	}
-	return s.reload()
+	return changed
 }
 
 func (s *SettingsScreen) Reset() error {
@@ -191,6 +220,10 @@ func (s *SettingsScreen) reload() error {
 		s.DefaultPriorities[kind].SetText(strconv.Itoa(s.app.Config.Int(key)))
 	}
 	s.refreshSources()
+	s.initial, err = s.values()
+	if err != nil {
+		return err
+	}
 	s.app.Status.SetText("Settings saved")
 	return nil
 }

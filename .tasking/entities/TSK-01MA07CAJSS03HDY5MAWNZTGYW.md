@@ -6,8 +6,8 @@ title: Исправить сохранение явных проектных п�
 priority: 10
 parent: STO-01MA076RGTKEYG4MPB9M3HM37F
 created_at: 2026-12-16T20:05:57.465236068Z
-updated_at: 2026-12-16T20:05:57.465236068Z
-completed_at: null
+updated_at: 2026-12-16T21:26:12.22095Z
+completed_at: 2026-12-16T21:26:12.22095Z
 deleted_at: null
 ---
 

@@ -1,0 +1,83 @@
+package acpclient
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	acp "github.com/coder/acp-go-sdk"
+)
+
+func TestSecureFilesPermissionsAndRoot(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "file.txt")
+	if err := os.WriteFile(path, []byte("one\ntwo\nthree"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var operations []string
+	handler := NewSecureHandler(root, func(_ context.Context, request PermissionRequest) (bool, error) {
+		operations = append(operations, request.Operation)
+		return true, nil
+	})
+	line, limit := int64(2), int64(1)
+	read, err := handler.ReadTextFile(context.Background(), acp.ReadTextFileRequest{Path: path, Line: &line, Limit: &limit})
+	if err != nil || read.Content != "two" {
+		t.Fatalf("read = %#v, error = %v", read, err)
+	}
+	writePath := filepath.Join(root, "written.txt")
+	if _, err := handler.WriteTextFile(context.Background(), acp.WriteTextFileRequest{Path: writePath, Content: "written"}); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(writePath); string(data) != "written" {
+		t.Fatalf("written data = %q", data)
+	}
+	if len(operations) != 2 {
+		t.Fatalf("operations = %#v", operations)
+	}
+	if _, err := handler.ReadTextFile(context.Background(), acp.ReadTextFileRequest{Path: filepath.Join(root, "..", "outside")}); !errors.Is(err, ErrOutsideProject) {
+		t.Fatalf("escape error = %v", err)
+	}
+	denied := NewSecureHandler(root, nil)
+	if _, err := denied.ReadTextFile(context.Background(), acp.ReadTextFileRequest{Path: path}); !errors.Is(err, ErrPermissionDenied) {
+		t.Fatalf("denied error = %v", err)
+	}
+}
+
+func TestTerminalOutputKillAndCancellation(t *testing.T) {
+	root := t.TempDir()
+	handler := NewSecureHandler(root, func(context.Context, PermissionRequest) (bool, error) { return true, nil })
+	created, err := handler.CreateTerminal(context.Background(), acp.CreateTerminalRequest{Command: "/bin/sh", Args: []string{"-c", "printf terminal-output"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	exit, err := handler.WaitForTerminalExit(context.Background(), acp.WaitForTerminalExitRequest{TerminalId: created.TerminalId})
+	if err != nil || exit.ExitCode == nil || *exit.ExitCode != 0 {
+		t.Fatalf("exit = %#v, error = %v", exit, err)
+	}
+	output, err := handler.TerminalOutput(context.Background(), acp.TerminalOutputRequest{TerminalId: created.TerminalId})
+	if err != nil || output.Output != "terminal-output" || output.ExitStatus == nil {
+		t.Fatalf("output = %#v, error = %v", output, err)
+	}
+	long, err := handler.CreateTerminal(context.Background(), acp.CreateTerminalRequest{Command: "/bin/sh", Args: []string{"-c", "sleep 10"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
+	defer cancel()
+	if _, err := handler.WaitForTerminalExit(ctx, acp.WaitForTerminalExitRequest{TerminalId: long.TerminalId}); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("cancellation error = %v", err)
+	}
+	if _, err := handler.KillTerminal(context.Background(), acp.KillTerminalRequest{TerminalId: long.TerminalId}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := handler.ReleaseTerminal(context.Background(), acp.ReleaseTerminalRequest{TerminalId: long.TerminalId}); err != nil {
+		t.Fatal(err)
+	}
+	denied := NewSecureHandler(root, nil)
+	if _, err := denied.CreateTerminal(context.Background(), acp.CreateTerminalRequest{Command: "/bin/true"}); !errors.Is(err, ErrPermissionDenied) {
+		t.Fatalf("terminal permission error = %v", err)
+	}
+}

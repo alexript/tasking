@@ -17,6 +17,7 @@ type Agent struct {
 	Config      AgentConfig
 	Connection  *acp.ClientSideConnection
 	Handler     *Handler
+	Secure      *SecureHandler
 	Initialized acp.InitializeResponse
 	cmd         *exec.Cmd
 	stdin       io.WriteCloser
@@ -27,6 +28,15 @@ type Agent struct {
 }
 
 func Start(ctx context.Context, config AgentConfig) (*Agent, error) {
+	return start(ctx, config, NewHandler(), nil)
+}
+
+func StartSecure(ctx context.Context, config AgentConfig, root string, authorizer Authorizer) (*Agent, error) {
+	secure := NewSecureHandler(root, authorizer)
+	return start(ctx, config, secure.Handler, secure)
+}
+
+func start(ctx context.Context, config AgentConfig, handler *Handler, secure *SecureHandler) (*Agent, error) {
 	if config.Command == "" {
 		return nil, errors.New("agent command is required")
 	}
@@ -48,15 +58,23 @@ func Start(ctx context.Context, config AgentConfig) (*Agent, error) {
 	if err := command.Start(); err != nil {
 		return nil, fmt.Errorf("start ACP agent: %w", err)
 	}
+	client := acp.Client(handler)
+	if secure != nil {
+		client = secure
+	}
 	agent := &Agent{
-		Config: config, Handler: NewHandler(), cmd: command, stdin: stdin, stdout: stdout,
+		Config: config, Handler: handler, Secure: secure, cmd: command, stdin: stdin, stdout: stdout,
 		wait: make(chan error, 1),
 	}
-	agent.Connection = acp.NewClientSideConnection(agent.Handler, stdin, stdout)
+	agent.Connection = acp.NewClientSideConnection(client, stdin, stdout)
 	go func() { agent.wait <- command.Wait() }()
 	initialized, err := agent.Connection.Initialize(ctx, acp.InitializeRequest{
 		ProtocolVersion: acp.ProtocolVersionNumber,
 		ClientInfo:      &acp.Implementation{Name: "tasking", Version: "dev"},
+		ClientCapabilities: acp.ClientCapabilities{
+			Fs:       acp.FileSystemCapabilities{ReadTextFile: config.AllowRead, WriteTextFile: config.AllowWrite},
+			Terminal: config.AllowTerminal,
+		},
 	})
 	if err != nil {
 		agent.Close()

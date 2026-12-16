@@ -60,17 +60,16 @@ func (a *App) registerAgentAction() {
 
 func (a *App) ShowAgent(config acpclient.AgentConfig) *AgentScreen {
 	return a.showAgentStart(func(ctx context.Context) (promptSession, <-chan acp.SessionNotification, func() error, error) {
-		manager := acpclient.NewManager(config)
-		agent, err := manager.Connect(ctx)
+		agent, err := acpclient.StartSecure(ctx, config, a.Service.Root(), a.authorizeAgent)
 		if err != nil {
 			return nil, nil, nil, err
 		}
 		session, err := agent.NewSession(ctx, a.Service.Root(), []acp.McpServer{})
 		if err != nil {
-			manager.Close()
+			agent.Close()
 			return nil, nil, nil, err
 		}
-		return session, agent.Handler.Updates(), manager.Close, nil
+		return session, agent.Handler.Updates(), agent.Close, nil
 	})
 }
 
@@ -185,6 +184,27 @@ func (s *AgentScreen) append(text string) {
 		return
 	}
 	s.app.queueUpdate(func() { s.Output.SetText(s.Output.GetText(true) + text) })
+}
+
+func (a *App) authorizeAgent(ctx context.Context, request acpclient.PermissionRequest) (bool, error) {
+	decision := make(chan bool, 1)
+	a.queueUpdate(func() {
+		text := fmt.Sprintf("Allow %s?\n%s\n%s", request.Operation, request.Path, request.Detail)
+		modal := tview.NewModal().SetText(text).AddButtons([]string{"Allow", "Deny"})
+		modal.SetDoneFunc(func(index int, _ string) {
+			a.Pages.RemovePage("agent-permission")
+			a.Pages.SwitchToPage("agent")
+			decision <- index == 0
+		})
+		a.Pages.AddAndSwitchToPage("agent-permission", modal, true)
+		a.Application.SetFocus(modal)
+	})
+	select {
+	case allowed := <-decision:
+		return allowed, nil
+	case <-ctx.Done():
+		return false, ctx.Err()
+	}
 }
 
 func formatSessionUpdate(update acp.SessionNotification) string {

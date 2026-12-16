@@ -229,10 +229,10 @@
     - Проверка: SimulationScreen-тесты проверяют потоковое обновление, отмену и отсутствие блокировки интерфейса.
     - Выполнено: Добавлены `internal/tui/agent.go`, `agent_test.go`, действие A. AgentScreen асинхронно открывает Manager/Session, принимает prompt, отображает agent/thought/tool updates и stop reasons, Ctrl-X cancel и Esc cleanup в фоне. Все append проходят UI queue. SimulationScreen fake-session тест проверил streaming, end_turn, wait/cancelled и Close; race test с сериализованным UI queue, полный набор и vet прошли.
 
-40. [ ] **Реализовать ACP permissions и ограничение рабочего каталога**
+40. [x] **Реализовать ACP permissions и ограничение рабочего каталога**
     - Детали: Добавить диалоги разрешений для чтения, записи и терминала, ограничить файловые операции корнем проекта и связывать отмену с выполняемыми операциями.
     - Проверка: Тесты покрывают разрешение, отказ, попытку выхода за корень и отмену во время операции.
-    - Выполнено:
+    - Выполнено: Добавлены `internal/acpclient/security.go`, `security_test.go`, StartSecure и TUI authorizeAgent Modal. SecureHandler реализует read/write с line/limit, lexical+symlink root checks, allow/deny authorizer, RequestPermission и terminal create/output/wait/kill/release с bounded UTF-8 output. StartSecure advertises fs/terminal capabilities. Тесты allow, default deny, ../ escape, read/write, terminal output/exit, timeout cancellation и kill прошли; полный набор, race ACP/TUI и vet прошли.
 
 41. [ ] **Передать агенту контекст сущности и MCP `tasking`**
     - Детали: Включать описание, предков, непосредственных потомков и зависимости; полный проект добавлять явно. Настроить команду `tasking mcp --root` и выбор сущности через `tasking_pick_work`.

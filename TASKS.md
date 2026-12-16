@@ -239,10 +239,10 @@
     - Проверка: Тестовый агент подбирает готовую сущность через MCP, получает правильный контекст и создаёт подзадачу через MCP.
     - Выполнено: Добавлены `internal/acpclient/context.go`, `context_test.go`; TUI передаёт TaskingMCPServers и contextPromptSession. EntityContext включает root-first предков, выбранную сущность, детей и зависимости; fullProject добавляет отсортированный проект. Тестовый агент через NewSession McpServers вызвал tasking_pick_work и tasking_create, создав Agent subtask у выбранной готовой задачи. Контекст и Markdown подтверждены; полный набор, race ACP/TUI и vet прошли.
 
-42. [ ] **Проверить устойчивость ACP-интеграции**
+42. [x] **Проверить устойчивость ACP-интеграции**
     - Детали: Обработать зависание, таймаут, неожиданный exit, отмену prompt и ошибки записи в процесс. Освобождать pipes, процессы и goroutines.
     - Проверка: End-to-end тесты отказов проходят под race detector; после сценариев не остаются процессы и заблокированные операции.
-    - Выполнено:
+    - Выполнено: Добавлены `internal/acpclient/failure_test.go` и fault modes тестового агента. Проверены initialize deadline с cleanup, процесс игнорирующий stdin с принудительным kill после 2s, ProcessState reaping и Connection.Done, prompt deadline/cancelled и последующий успешный prompt на живой сессии. Disconnect/reconnect и write errors проверены ранее. Полный `go test -race ./internal/acpclient`, общий набор и vet прошли.
 
 ## Этап 6. Стабилизация и выпуск
 

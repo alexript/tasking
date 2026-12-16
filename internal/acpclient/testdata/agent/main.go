@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"os/exec"
+	"time"
 
 	acp "github.com/coder/acp-go-sdk"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -16,6 +17,9 @@ type testAgent struct {
 }
 
 func (testAgent) Initialize(_ context.Context, params acp.InitializeRequest) (acp.InitializeResponse, error) {
+	if os.Getenv("ACP_DELAY_INIT") != "" {
+		time.Sleep(2 * time.Second)
+	}
 	return acp.InitializeResponse{
 		ProtocolVersion: params.ProtocolVersion,
 		AgentInfo:       &acp.Implementation{Name: "tasking-test-agent", Version: "1.0.0"},
@@ -112,5 +116,8 @@ func main() {
 	agent := testAgent{}
 	connection := acp.NewAgentSideConnection(&agent, os.Stdout, os.Stdin)
 	agent.connection = connection
+	if os.Getenv("ACP_IGNORE_STDIN") != "" {
+		select {}
+	}
 	<-connection.Done()
 }

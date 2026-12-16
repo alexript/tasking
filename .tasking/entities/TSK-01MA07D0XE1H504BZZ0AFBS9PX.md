@@ -6,8 +6,8 @@ title: Исправить создание сущностей bug через tas
 priority: 0
 parent: STO-01MA07CAKAND24QNN3APXQCJ29
 created_at: 2026-12-16T20:06:20.334260941Z
-updated_at: 2026-12-16T20:06:20.334260941Z
-completed_at: null
+updated_at: 2026-12-16T21:01:12.5685826Z
+completed_at: 2026-12-16T21:01:12.5685826Z
 deleted_at: null
 ---
 

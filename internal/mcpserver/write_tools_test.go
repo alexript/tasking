@@ -2,6 +2,8 @@ package mcpserver_test
 
 import (
 	"context"
+	"encoding/json"
+	"path/filepath"
 	"testing"
 
 	"github.com/alexript/tasking/internal/domain"
@@ -17,6 +19,29 @@ func TestWriteToolsEndToEnd(t *testing.T) {
 	}
 	session := connectTestServer(t, root)
 	defer session.Close()
+	tools, err := session.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range tools.Tools {
+		if tool.Name != "tasking_create" {
+			continue
+		}
+		data, err := json.Marshal(tool.OutputSchema)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var schema struct {
+			Required   []string                   `json:"required"`
+			Properties map[string]json.RawMessage `json:"properties"`
+		}
+		if err := json.Unmarshal(data, &schema); err != nil {
+			t.Fatal(err)
+		}
+		if len(schema.Required) != 1 || schema.Required[0] != "entity" || schema.Properties["entity"] == nil {
+			t.Fatalf("create output schema = %s", data)
+		}
+	}
 	var epic, story, task, secondStory, secondTask mcpserver.MutationOutput
 	callTestTool(t, session, "tasking_create", map[string]any{"kind": "epic", "title": "MCP epic"}, &epic)
 	callTestTool(t, session, "tasking_create", map[string]any{"kind": "story", "title": "MCP story", "parent_id": epic.Entity.ID}, &story)
@@ -73,5 +98,55 @@ func TestWriteToolsEndToEnd(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("created entity resource was not registered")
+	}
+
+	var subtask, bug mcpserver.MutationOutput
+	callTestTool(t, session, "tasking_create", map[string]any{"kind": "subtask", "title": "MCP subtask", "parent_id": secondTask.Entity.ID}, &subtask)
+	callTestTool(t, session, "tasking_create", map[string]any{"kind": "bug", "title": "MCP bug", "parent_id": secondTask.Entity.ID}, &bug)
+	created := []struct {
+		id   domain.ID
+		kind domain.Kind
+	}{
+		{epic.Entity.ID, domain.KindEpic},
+		{story.Entity.ID, domain.KindStory},
+		{task.Entity.ID, domain.KindTask},
+		{subtask.Entity.ID, domain.KindSubtask},
+		{bug.Entity.ID, domain.KindBug},
+	}
+	for _, expected := range created {
+		var actual mcpserver.EntityView
+		callTestTool(t, session, "tasking_get", map[string]any{"id": expected.id}, &actual)
+		if actual.ID != expected.id || actual.Kind != expected.kind {
+			t.Fatalf("read back entity = %#v, want %s %s", actual, expected.kind, expected.id)
+		}
+	}
+	filesBefore, err := filepath.Glob(filepath.Join(root, ".tasking", "entities", "*.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resourcesBefore, err := session.ListResources(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	invalid := callRawTool(t, session, "tasking_create", map[string]any{
+		"kind": "bug", "title": "Invalid bug", "parent_id": epic.Entity.ID,
+	})
+	assertToolError(t, invalid, "invalid_parent", "")
+	filesAfter, err := filepath.Glob(filepath.Join(root, ".tasking", "entities", "*.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resourcesAfter, err := session.ListResources(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(filesAfter) != len(filesBefore) || len(resourcesAfter.Resources) != len(resourcesBefore.Resources) {
+		t.Fatalf("failed create left files %d -> %d or resources %d -> %d",
+			len(filesBefore), len(filesAfter), len(resourcesBefore.Resources), len(resourcesAfter.Resources))
+	}
+	var validation mcpserver.ValidateOutput
+	callTestTool(t, session, "tasking_validate", map[string]any{}, &validation)
+	if !validation.Valid {
+		t.Fatalf("validation = %#v", validation)
 	}
 }

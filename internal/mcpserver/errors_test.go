@@ -61,12 +61,14 @@ func assertToolError(t *testing.T, result *mcp.CallToolResult, code, entityID st
 	if !result.IsError {
 		t.Fatalf("expected tool error: %#v", result)
 	}
-	data, err := json.Marshal(result.StructuredContent)
-	if err != nil {
-		t.Fatal(err)
+	if result.StructuredContent != nil {
+		t.Fatalf("error does not match the success output schema: %#v", result.StructuredContent)
+	}
+	if len(result.Content) != 1 {
+		t.Fatalf("error content = %#v", result.Content)
 	}
 	var structured mcpserver.ErrorOutput
-	if err := json.Unmarshal(data, &structured); err != nil {
+	if err := json.Unmarshal([]byte(result.Content[0].(*mcp.TextContent).Text), &structured); err != nil {
 		t.Fatal(err)
 	}
 	if structured.Code != code || structured.Message == "" || structured.EntityID != entityID || len(structured.Violations) == 0 {

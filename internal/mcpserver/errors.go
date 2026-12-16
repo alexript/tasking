@@ -34,9 +34,8 @@ func addTool[In, Out any](server *mcp.Server, tool *mcp.Tool, handler mcp.ToolHa
 		structured := classifyError(err)
 		data, _ := json.Marshal(structured)
 		return &mcp.CallToolResult{
-			IsError:           true,
-			Content:           []mcp.Content{&mcp.TextContent{Text: string(data)}},
-			StructuredContent: structured,
+			IsError: true,
+			Content: []mcp.Content{&mcp.TextContent{Text: string(data)}},
 		}, output, nil
 	})
 }

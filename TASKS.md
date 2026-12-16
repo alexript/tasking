@@ -177,10 +177,10 @@
 
 ## Этап 4. MCP
 
-30. [ ] **Создать MCP-сервер через stdio**
+30. [x] **Создать MCP-сервер через stdio**
     - Детали: Подключить официальный `modelcontextprotocol/go-sdk`, реализовать команду `tasking mcp`, lifecycle initialize/shutdown и запуск без инициализации TUI.
     - Проверка: Реальный MCP-клиент подключается через stdin/stdout, получает capabilities и корректно завершает сессию.
-    - Выполнено:
+    - Выполнено: Зафиксирован official go-sdk v1.9.1; добавлены `internal/mcpserver/server.go`, `server_test.go` и рабочая команда `tasking mcp`. Server использует общий Service и StdioTransport, TUI не инициализируется. Тест собрал реальный бинарник, подключил mcp.Client через CommandTransport, проверил ServerInfo tasking/dev, ListTools roundtrip, Close и Wait. Полный набор и vet прошли.
 
 31. [ ] **Реализовать MCP resources**
     - Детали: Добавить `tasking://project`, `tasking://tree`, `tasking://ready`, `tasking://entities/{id}` с метаданными, Markdown, состояниями и связями.

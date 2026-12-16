@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -8,6 +9,7 @@ import (
 	"io"
 	"os"
 
+	"github.com/alexript/tasking/internal/mcpserver"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/alexript/tasking/internal/tui"
@@ -71,7 +73,11 @@ func run(args []string, stdout io.Writer) error {
 		}
 		return err
 	case "mcp":
-		return fmt.Errorf("MCP is not implemented for root %q", projectRoot)
+		entityService, err := service.Open(projectRoot)
+		if err != nil {
+			return err
+		}
+		return mcpserver.New(entityService, version).Run(context.Background())
 	case "doctor":
 		return runDoctor(projectRoot, stdout)
 	default:

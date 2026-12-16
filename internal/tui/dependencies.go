@@ -1,0 +1,153 @@
+package tui
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/query"
+	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
+)
+
+const ActionDependencies ActionID = "entity.dependencies"
+
+type DependencyEditor struct {
+	app        *App
+	entityID   domain.ID
+	Layout     *tview.Flex
+	Search     *tview.InputField
+	Candidates *tview.List
+	Current    *tview.List
+	Summary    *tview.TextView
+	matches    []query.Result
+	currentIDs []domain.ID
+}
+
+func (a *App) registerDependencyAction() {
+	if err := a.Actions.Register(Action{
+		ID: ActionDependencies, Label: "dependencies", Keys: []KeyBinding{runeBinding('D')},
+		Run: func() {
+			if a.selected != "" {
+				a.ShowDependencies(a.selected)
+			}
+		},
+	}); err != nil {
+		panic(err)
+	}
+}
+
+func (a *App) ShowDependencies(id domain.ID) *DependencyEditor {
+	editor := &DependencyEditor{
+		app: a, entityID: id, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
+		Search: tview.NewInputField(), Candidates: tview.NewList(), Current: tview.NewList(),
+		Summary: tview.NewTextView(),
+	}
+	editor.Search.SetLabel("Fuzzy: ").SetChangedFunc(func(string) { editor.refreshCandidates() })
+	editor.Candidates.SetBorder(true).SetTitle(" Candidates (Enter adds) ")
+	editor.Current.SetBorder(true).SetTitle(" Current dependencies (Enter removes) ")
+	editor.Summary.SetBorder(true).SetTitle(" Relations ")
+	lists := tview.NewFlex().AddItem(editor.Candidates, 0, 1, false).AddItem(editor.Current, 0, 1, false)
+	editor.Layout.AddItem(editor.Search, 1, 0, true).
+		AddItem(lists, 0, 1, false).
+		AddItem(editor.Summary, 8, 0, false).
+		AddItem(tview.NewTextView().SetText(" a add · r remove · Esc close "), 1, 0, false)
+	editor.Candidates.SetSelectedFunc(func(int, string, string, rune) { _ = editor.AddSelected() })
+	editor.Current.SetSelectedFunc(func(int, string, string, rune) { _ = editor.RemoveSelected() })
+	editor.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEscape {
+			editor.Close()
+			return nil
+		}
+		if event.Key() == tcell.KeyRune && event.Rune() == 'a' {
+			_ = editor.AddSelected()
+			return nil
+		}
+		if event.Key() == tcell.KeyRune && event.Rune() == 'r' {
+			_ = editor.RemoveSelected()
+			return nil
+		}
+		return event
+	})
+	editor.refreshCandidates()
+	editor.refreshCurrent()
+	a.Pages.AddAndSwitchToPage("dependencies", editor.Layout, true)
+	a.Application.SetFocus(editor.Search)
+	return editor
+}
+
+func (e *DependencyEditor) AddSelected() error {
+	index := e.Candidates.GetCurrentItem()
+	if index < 0 || index >= len(e.matches) {
+		return nil
+	}
+	id := e.matches[index].Entity.ID
+	if err := e.app.Service.AddDependencies(context.Background(), e.entityID, []domain.ID{id}); err != nil {
+		e.app.setError(err)
+		return err
+	}
+	e.refreshCandidates()
+	e.refreshCurrent()
+	e.app.Refresh()
+	return nil
+}
+
+func (e *DependencyEditor) RemoveSelected() error {
+	index := e.Current.GetCurrentItem()
+	if index < 0 || index >= len(e.currentIDs) {
+		return nil
+	}
+	if err := e.app.Service.RemoveDependencies(context.Background(), e.entityID, []domain.ID{e.currentIDs[index]}); err != nil {
+		e.app.setError(err)
+		return err
+	}
+	e.refreshCandidates()
+	e.refreshCurrent()
+	e.app.Refresh()
+	return nil
+}
+
+func (e *DependencyEditor) Close() {
+	e.app.Pages.RemovePage("dependencies")
+	e.app.Pages.SwitchToPage("main")
+	e.app.Application.SetFocus(e.app.Tree)
+}
+
+func (e *DependencyEditor) refreshCandidates() {
+	entities := e.app.Service.Entities()
+	filtered := query.FilterEntities(entities, query.Filter{Kinds: []domain.Kind{domain.KindTask, domain.KindSubtask, domain.KindBug}})
+	e.matches = query.Fuzzy(filtered, e.Search.GetText())
+	e.Candidates.Clear()
+	for _, match := range e.matches {
+		entity := match.Entity
+		e.Candidates.AddItem(fmt.Sprintf("%s %s", entity.Kind, entity.Title), string(entity.ID), 0, nil)
+	}
+}
+
+func (e *DependencyEditor) refreshCurrent() {
+	entity, err := e.app.Service.Get(e.entityID)
+	if err != nil {
+		return
+	}
+	entities := e.app.Service.Entities()
+	e.Current.Clear()
+	e.currentIDs = append([]domain.ID(nil), entity.DependsOn...)
+	for _, id := range e.currentIDs {
+		title := "missing"
+		if dependency := entities[id]; dependency != nil {
+			title = dependency.Title
+		}
+		e.Current.AddItem(title, string(id), 0, nil)
+	}
+	var summary strings.Builder
+	fmt.Fprintf(&summary, "Depends on: %d\n", len(e.currentIDs))
+	for _, id := range e.currentIDs {
+		fmt.Fprintf(&summary, "- %s\n", id)
+	}
+	summary.WriteString("Blocks:\n")
+	for _, id := range domain.Blocks(entities, e.entityID) {
+		fmt.Fprintf(&summary, "- %s %s\n", id, entities[id].Title)
+	}
+	e.Summary.SetText(summary.String())
+}

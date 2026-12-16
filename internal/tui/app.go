@@ -71,6 +71,7 @@ func New(service *service.Service) *App {
 	})
 	app.registerDefaultActions()
 	app.registerFormActions()
+	app.registerDependencyAction()
 	app.Status.SetText(" " + app.Actions.Hints() + " ")
 	app.Application.SetInputCapture(app.handleKey)
 	app.Pages = tview.NewPages().AddPage("main", app.layout, true, true)

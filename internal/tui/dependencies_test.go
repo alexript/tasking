@@ -1,0 +1,102 @@
+package tui
+
+import (
+	"errors"
+	"os"
+	"testing"
+
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/service"
+	"github.com/alexript/tasking/internal/storage"
+)
+
+func TestDependencyEditorAddRemoveAndDuplicate(t *testing.T) {
+	app, task := newTestApp(t)
+	storyID := app.Service.Tree(task.ID)[0].Entity.ParentID
+	second, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "Dependency target", ParentID: storyID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	editor := app.ShowDependencies(task.ID)
+	editor.Search.SetText("Dependency target")
+	selectDependencyMatch(t, editor, second.ID)
+	if err := editor.AddSelected(); err != nil {
+		t.Fatal(err)
+	}
+	entity, _ := app.Service.Get(task.ID)
+	if len(entity.DependsOn) != 1 || entity.DependsOn[0] != second.ID {
+		t.Fatalf("dependencies = %#v", entity.DependsOn)
+	}
+	path := storage.EntityPath(app.Service.Root(), task.ID)
+	before, _ := os.ReadFile(path)
+	editor.Search.SetText("")
+	selectDependencyMatch(t, editor, second.ID)
+	if err := editor.AddSelected(); err != nil {
+		t.Fatal(err)
+	}
+	after, _ := os.ReadFile(path)
+	if string(before) != string(after) {
+		t.Fatal("duplicate dependency changed file")
+	}
+	selectCurrentDependency(t, editor, second.ID)
+	if err := editor.RemoveSelected(); err != nil {
+		t.Fatal(err)
+	}
+	entity, _ = app.Service.Get(task.ID)
+	if len(entity.DependsOn) != 0 {
+		t.Fatalf("dependencies after remove = %#v", entity.DependsOn)
+	}
+	editor.Close()
+}
+
+func TestDependencyEditorRejectsSelfAndCycle(t *testing.T) {
+	app, task := newTestApp(t)
+	editor := app.ShowDependencies(task.ID)
+	editor.Search.SetText(string(task.ID))
+	selectDependencyMatch(t, editor, task.ID)
+	if err := editor.AddSelected(); !errors.Is(err, domain.ErrDependencyCycle) {
+		t.Fatalf("self dependency error = %v", err)
+	}
+	editor.Close()
+
+	storyID := app.Service.Tree(task.ID)[0].Entity.ParentID
+	second, _ := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "Second", ParentID: storyID})
+	if err := app.Service.AddDependencies(t.Context(), task.ID, []domain.ID{second.ID}); err != nil {
+		t.Fatal(err)
+	}
+	path := storage.EntityPath(app.Service.Root(), second.ID)
+	before, _ := os.ReadFile(path)
+	cycleEditor := app.ShowDependencies(second.ID)
+	cycleEditor.Search.SetText("Task title")
+	selectDependencyMatch(t, cycleEditor, task.ID)
+	if err := cycleEditor.AddSelected(); !errors.Is(err, domain.ErrDependencyCycle) {
+		t.Fatalf("cycle error = %v", err)
+	}
+	after, _ := os.ReadFile(path)
+	if string(before) != string(after) {
+		t.Fatal("rejected cycle changed file")
+	}
+	cycleEditor.Close()
+}
+
+func selectDependencyMatch(t *testing.T, editor *DependencyEditor, id domain.ID) {
+	t.Helper()
+	for index, match := range editor.matches {
+		if match.Entity.ID == id {
+			editor.Candidates.SetCurrentItem(index)
+			return
+		}
+	}
+	t.Fatalf("candidate %s not found", id)
+}
+
+func selectCurrentDependency(t *testing.T, editor *DependencyEditor, id domain.ID) {
+	t.Helper()
+	for index, candidate := range editor.currentIDs {
+		if candidate == id {
+			editor.Current.SetCurrentItem(index)
+			return
+		}
+	}
+	t.Fatalf("current dependency %s not found", id)
+}

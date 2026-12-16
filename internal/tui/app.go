@@ -36,6 +36,7 @@ type App struct {
 	activeSearch       *SearchScreen
 	activeSettings     *SettingsScreen
 	activeTrash        *TrashView
+	activeDiagnostics  *DiagnosticsScreen
 	activeAgent        *AgentScreen
 	queueUpdate        func(func())
 	defaultBindings    map[ActionID][]KeyBinding
@@ -119,6 +120,7 @@ func New(service *service.Service) *App {
 	app.registerSearchAction()
 	app.registerSettingsAction()
 	app.registerAgentAction()
+	app.registerDiagnosticsAction()
 	app.registerHelpAction()
 	app.defaultBindings = app.Actions.Bindings()
 	app.Status.SetHints(app.Actions.Hints())

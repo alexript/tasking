@@ -6,8 +6,8 @@ title: Добавить просмотр ошибок хранилища в TUI
 priority: 20
 parent: STO-01MA076RGTKEYG4MPB9M3HM37F
 created_at: 2026-12-16T20:04:17.93345745Z
-updated_at: 2026-12-16T20:04:17.93345745Z
-completed_at: null
+updated_at: 2026-12-16T22:18:12.092918Z
+completed_at: 2026-12-16T22:18:12.092918Z
 deleted_at: null
 ---
 

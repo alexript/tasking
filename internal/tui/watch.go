@@ -17,6 +17,9 @@ func (a *App) handleExternal(event storage.WatchEvent) {
 	a.queueUpdate(func() {
 		if event.Err != nil {
 			a.setError(event.Err)
+			if a.activeDiagnostics != nil {
+				a.activeDiagnostics.Refresh()
+			}
 			return
 		}
 		a.Service.ApplyExternal(event)
@@ -27,6 +30,9 @@ func (a *App) handleExternal(event storage.WatchEvent) {
 			a.Index.Apply(event.Entity)
 		}
 		a.refresh(false)
+		if a.activeDiagnostics != nil {
+			a.activeDiagnostics.Refresh()
+		}
 		if a.activeForm != nil {
 			a.Status.SetText("External change reloaded; unsaved form preserved")
 		}

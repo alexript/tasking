@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/query"
@@ -25,6 +26,12 @@ type SearchScreen struct {
 	parent         *tview.InputField
 	minPriority    *tview.InputField
 	maxPriority    *tview.InputField
+	createdFrom    *tview.InputField
+	createdTo      *tview.InputField
+	updatedFrom    *tview.InputField
+	updatedTo      *tview.InputField
+	completedFrom  *tview.InputField
+	completedTo    *tview.InputField
 	group          *tview.DropDown
 	sort           *tview.DropDown
 	descending     *tview.Checkbox
@@ -48,7 +55,10 @@ func (a *App) ShowSearch() *SearchScreen {
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
 		Query: tview.NewInputField(), Controls: tview.NewForm(), kind: tview.NewDropDown(),
 		state: tview.NewDropDown(), parent: tview.NewInputField(), minPriority: tview.NewInputField(),
-		maxPriority: tview.NewInputField(), group: tview.NewDropDown(), sort: tview.NewDropDown(),
+		maxPriority: tview.NewInputField(), createdFrom: tview.NewInputField(), createdTo: tview.NewInputField(),
+		updatedFrom: tview.NewInputField(), updatedTo: tview.NewInputField(),
+		completedFrom: tview.NewInputField(), completedTo: tview.NewInputField(),
+		group: tview.NewDropDown(), sort: tview.NewDropDown(),
 		descending: tview.NewCheckbox(), includeDeleted: tview.NewCheckbox(),
 		Results: tview.NewTable(), Preview: tview.NewTextView(),
 	}
@@ -59,11 +69,29 @@ func (a *App) ShowSearch() *SearchScreen {
 	screen.parent.SetLabel("Parent ID: ").SetChangedFunc(func(string) { screen.Refresh() })
 	screen.minPriority.SetLabel("Min priority: ").SetChangedFunc(func(string) { screen.Refresh() })
 	screen.maxPriority.SetLabel("Max priority: ").SetChangedFunc(func(string) { screen.Refresh() })
+	dateFields := []struct {
+		field *tview.InputField
+		label string
+	}{
+		{screen.createdFrom, "Created from (RFC3339): "},
+		{screen.createdTo, "Created to (RFC3339): "},
+		{screen.updatedFrom, "Updated from (RFC3339): "},
+		{screen.updatedTo, "Updated to (RFC3339): "},
+		{screen.completedFrom, "Completed from (RFC3339): "},
+		{screen.completedTo, "Completed to (RFC3339): "},
+	}
+	for _, item := range dateFields {
+		item.field.SetLabel(item.label).SetChangedFunc(func(string) { screen.Refresh() })
+	}
 	screen.group.SetLabel("Group: ").SetOptions([]string{"none", "parent", "kind", "state", "priority"}, refresh)
 	screen.sort.SetLabel("Sort: ").SetOptions([]string{"relevance", "priority", "title", "id", "created", "updated", "dependencies"}, refresh)
 	screen.descending.SetLabel("Descending: ").SetChangedFunc(func(bool) { screen.Refresh() })
 	screen.includeDeleted.SetLabel("Include deleted: ").SetChangedFunc(func(bool) { screen.Refresh() })
-	for _, item := range []tview.FormItem{screen.kind, screen.state, screen.parent, screen.minPriority, screen.maxPriority, screen.group, screen.sort, screen.descending, screen.includeDeleted} {
+	for _, item := range []tview.FormItem{
+		screen.kind, screen.state, screen.parent, screen.minPriority, screen.maxPriority,
+		screen.createdFrom, screen.createdTo, screen.updatedFrom, screen.updatedTo, screen.completedFrom, screen.completedTo,
+		screen.group, screen.sort, screen.descending, screen.includeDeleted,
+	} {
 		screen.Controls.AddFormItem(item)
 	}
 	screen.Controls.SetBorder(true).SetTitle(" Filters and view ")
@@ -97,7 +125,25 @@ func (a *App) ShowSearch() *SearchScreen {
 }
 
 func (s *SearchScreen) Refresh() {
-	filter := query.Filter{ParentID: domain.ID(strings.TrimSpace(s.parent.GetText())), IncludeDeleted: s.includeDeleted.IsChecked()}
+	created, err := searchDateRange(s.createdFrom.GetText(), s.createdTo.GetText())
+	if err != nil {
+		s.showFilterError("created", err)
+		return
+	}
+	updated, err := searchDateRange(s.updatedFrom.GetText(), s.updatedTo.GetText())
+	if err != nil {
+		s.showFilterError("updated", err)
+		return
+	}
+	completed, err := searchDateRange(s.completedFrom.GetText(), s.completedTo.GetText())
+	if err != nil {
+		s.showFilterError("completed", err)
+		return
+	}
+	filter := query.Filter{
+		ParentID: domain.ID(strings.TrimSpace(s.parent.GetText())), IncludeDeleted: s.includeDeleted.IsChecked(),
+		Created: created, Updated: updated, Completed: completed,
+	}
 	if index, _ := s.kind.GetCurrentOption(); index > 0 {
 		filter.Kinds = []domain.Kind{domain.Kind([]string{"epic", "story", "task", "subtask", "bug"}[index-1])}
 	}
@@ -117,6 +163,13 @@ func (s *SearchScreen) Refresh() {
 		Group: query.GroupOptions{Field: []query.GroupField{query.GroupNone, query.GroupParent, query.GroupKind, query.GroupState, query.GroupPriority}[max(groupIndex, 0)]},
 	})
 	s.renderResults()
+}
+
+func (s *SearchScreen) showFilterError(name string, err error) {
+	s.result = service.SearchResult{}
+	s.Results.Clear()
+	s.rowResults = map[int]int{}
+	s.Preview.SetText(fmt.Sprintf("Invalid %s date range: %v", name, err))
 }
 
 func (s *SearchScreen) renderResults() {
@@ -197,6 +250,30 @@ func (s *SearchScreen) Close() {
 	s.app.Pages.RemovePage("search")
 	s.app.Pages.SwitchToPage("main")
 	s.app.Application.SetFocus(s.app.Tree)
+}
+
+func searchDateRange(fromValue, toValue string) (query.DateRange, error) {
+	from, err := searchDateBoundary(fromValue)
+	if err != nil {
+		return query.DateRange{}, err
+	}
+	to, err := searchDateBoundary(toValue)
+	if err != nil {
+		return query.DateRange{}, err
+	}
+	return query.DateRange{From: from, To: to}, nil
+}
+
+func searchDateBoundary(value string) (*time.Time, error) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return nil, nil
+	}
+	parsed, err := time.Parse(time.RFC3339, value)
+	if err != nil {
+		return nil, fmt.Errorf("%q must be an RFC3339 timestamp", value)
+	}
+	return &parsed, nil
 }
 
 func parsePriorityFilter(value string) *int64 {

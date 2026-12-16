@@ -140,7 +140,7 @@ Default actions on the main tree:
 
 In the dependency editor, type to filter candidates, Enter or `a` adds the selected candidate, and `r` removes the selected current dependency. In trash, Enter or `r` restores the selected entity. Search results open in the main tree with Enter.
 
-The search screen provides kind, state, parent, priority, and deleted-entity filters; grouping by parent, kind, state, or priority; and sorting by relevance, priority, title, ID, creation date, update date, or dependency count. Fuzzy matching covers IDs, titles, and Markdown descriptions, with exact ID matches ranked first.
+The search screen provides kind, state, parent, priority, creation/update/completion date-range, and deleted-entity filters; grouping by parent, kind, state, or priority; and sorting by relevance, priority, title, ID, creation date, update date, or dependency count. Date boundaries are inclusive RFC3339 timestamps, such as `2026-12-16T12:00:00Z`. Fuzzy matching covers IDs, titles, and Markdown descriptions, with exact ID matches ranked first.
 
 On the ACP screen, Enter sends a prompt, Ctrl-X cancels the current prompt, and Esc closes the session.
 
@@ -267,6 +267,8 @@ Tools:
 - Read: `tasking_search`, `tasking_get`, `tasking_tree`, `tasking_ready`, `tasking_validate`.
 - Write: `tasking_create`, `tasking_update`, `tasking_move`, `tasking_set_dependencies`, `tasking_complete`, `tasking_reopen`, `tasking_delete`, `tasking_restore`.
 - Work selection: `tasking_pick_work`.
+
+`tasking_search` accepts optional `created`, `updated`, and `completed` objects with inclusive `from` and `to` RFC3339 timestamps. For example, `"created": {"from": "2026-12-01T00:00:00Z", "to": "2026-12-31T23:59:59Z"}` selects entities created in December. Entities without `completed_at` do not match a completion-date filter.
 
 `tasking_pick_work` selects a ready task without active children, subtask, or bug. It accepts optional `ancestor_id`, `kinds`, `limit`, and `exclude_ids` filters. Candidates are ranked deterministically by priority, number of transitively unblocked entities, number of directly unblocked entities, creation time, and ID. The response includes the selected entity, alternatives, ranking reasons, and blocked candidates with their blocking dependencies. The operation only recommends work; it does not mutate storage.
 

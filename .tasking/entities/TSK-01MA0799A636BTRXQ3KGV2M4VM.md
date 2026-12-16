@@ -6,8 +6,8 @@ title: Добавить поисковые фильтры по датам в TUI
 priority: 20
 parent: STO-01MA076RGA19AQZ0R8HXAZB624
 created_at: 2026-12-16T20:04:17.862845377Z
-updated_at: 2026-12-16T20:04:17.862845377Z
-completed_at: null
+updated_at: 2026-12-16T21:43:41.4336105Z
+completed_at: 2026-12-16T21:43:41.4336105Z
 deleted_at: null
 ---
 

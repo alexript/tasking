@@ -3,6 +3,8 @@ package mcpserver
 import (
 	"context"
 	"fmt"
+	"strings"
+	"time"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/query"
@@ -12,21 +14,29 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+type DateRangeInput struct {
+	From string `json:"from,omitempty" jsonschema:"inclusive RFC3339 lower bound"`
+	To   string `json:"to,omitempty" jsonschema:"inclusive RFC3339 upper bound"`
+}
+
 type SearchInput struct {
-	Pattern         string         `json:"pattern"`
-	Kinds           []domain.Kind  `json:"kinds,omitempty"`
-	States          []domain.State `json:"states,omitempty"`
-	ParentID        domain.ID      `json:"parent_id,omitempty"`
-	AncestorID      domain.ID      `json:"ancestor_id,omitempty"`
-	MinPriority     *int64         `json:"min_priority,omitempty"`
-	MaxPriority     *int64         `json:"max_priority,omitempty"`
-	HasDependencies *bool          `json:"has_dependencies,omitempty"`
-	DependsOn       domain.ID      `json:"depends_on,omitempty"`
-	Blocks          domain.ID      `json:"blocks,omitempty"`
-	IncludeDeleted  bool           `json:"include_deleted,omitempty"`
-	Sort            string         `json:"sort,omitempty"`
-	Descending      bool           `json:"descending,omitempty"`
-	Group           string         `json:"group,omitempty"`
+	Pattern         string          `json:"pattern"`
+	Kinds           []domain.Kind   `json:"kinds,omitempty"`
+	States          []domain.State  `json:"states,omitempty"`
+	ParentID        domain.ID       `json:"parent_id,omitempty"`
+	AncestorID      domain.ID       `json:"ancestor_id,omitempty"`
+	MinPriority     *int64          `json:"min_priority,omitempty"`
+	MaxPriority     *int64          `json:"max_priority,omitempty"`
+	HasDependencies *bool           `json:"has_dependencies,omitempty"`
+	DependsOn       domain.ID       `json:"depends_on,omitempty"`
+	Blocks          domain.ID       `json:"blocks,omitempty"`
+	Created         *DateRangeInput `json:"created,omitempty"`
+	Updated         *DateRangeInput `json:"updated,omitempty"`
+	Completed       *DateRangeInput `json:"completed,omitempty"`
+	IncludeDeleted  bool            `json:"include_deleted,omitempty"`
+	Sort            string          `json:"sort,omitempty"`
+	Descending      bool            `json:"descending,omitempty"`
+	Group           string          `json:"group,omitempty"`
 }
 
 type SearchMatch struct {
@@ -72,6 +82,18 @@ func (s *Server) registerReadTools() {
 }
 
 func (s *Server) searchTool(_ context.Context, _ *mcp.CallToolRequest, input SearchInput) (*mcp.CallToolResult, SearchOutput, error) {
+	created, err := parseDateRange("created", input.Created)
+	if err != nil {
+		return nil, SearchOutput{}, err
+	}
+	updated, err := parseDateRange("updated", input.Updated)
+	if err != nil {
+		return nil, SearchOutput{}, err
+	}
+	completed, err := parseDateRange("completed", input.Completed)
+	if err != nil {
+		return nil, SearchOutput{}, err
+	}
 	sortField := query.SortField(input.Sort)
 	if sortField == "" {
 		sortField = query.SortRelevance
@@ -91,11 +113,39 @@ func (s *Server) searchTool(_ context.Context, _ *mcp.CallToolRequest, input Sea
 		Filter: query.Filter{
 			Kinds: input.Kinds, States: input.States, ParentID: input.ParentID, AncestorID: input.AncestorID,
 			MinPriority: input.MinPriority, MaxPriority: input.MaxPriority, HasDependencies: input.HasDependencies,
-			DependsOn: input.DependsOn, Blocks: input.Blocks, IncludeDeleted: input.IncludeDeleted,
+			DependsOn: input.DependsOn, Blocks: input.Blocks, Created: created, Updated: updated, Completed: completed,
+			IncludeDeleted: input.IncludeDeleted,
 		},
 		Sort: query.SortSpec{Field: sortField, Descending: input.Descending}, Group: query.GroupOptions{Field: groupField},
 	})
 	return nil, s.searchOutput(result), nil
+}
+
+func parseDateRange(name string, input *DateRangeInput) (query.DateRange, error) {
+	if input == nil {
+		return query.DateRange{}, nil
+	}
+	from, err := parseDateBoundary(name+".from", input.From)
+	if err != nil {
+		return query.DateRange{}, err
+	}
+	to, err := parseDateBoundary(name+".to", input.To)
+	if err != nil {
+		return query.DateRange{}, err
+	}
+	return query.DateRange{From: from, To: to}, nil
+}
+
+func parseDateBoundary(name, value string) (*time.Time, error) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return nil, nil
+	}
+	parsed, err := time.Parse(time.RFC3339, value)
+	if err != nil {
+		return nil, fmt.Errorf("%s must be an RFC3339 timestamp: %w", name, err)
+	}
+	return &parsed, nil
 }
 
 func (s *Server) getTool(_ context.Context, _ *mcp.CallToolRequest, input GetInput) (*mcp.CallToolResult, EntityView, error) {

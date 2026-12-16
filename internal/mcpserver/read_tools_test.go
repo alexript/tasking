@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+	"time"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/mcpserver"
@@ -37,6 +38,21 @@ func TestReadOnlyTools(t *testing.T) {
 			t.Fatalf("tool %s or schemas missing: %#v", name, tool)
 		}
 	}
+	data, err := json.Marshal(registered["tasking_search"].InputSchema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var inputSchema struct {
+		Properties map[string]json.RawMessage `json:"properties"`
+	}
+	if err := json.Unmarshal(data, &inputSchema); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"created", "updated", "completed"} {
+		if inputSchema.Properties[name] == nil {
+			t.Fatalf("date range %q missing from input schema: %s", name, data)
+		}
+	}
 	var search mcpserver.SearchOutput
 	callTestTool(t, session, "tasking_search", map[string]any{"pattern": "fuzzy", "kinds": []string{"task"}, "group": "kind"}, &search)
 	if len(search.Results) != 1 || search.Results[0].Entity.ID != task.ID || len(search.Groups) == 0 {
@@ -66,6 +82,43 @@ func TestReadOnlyTools(t *testing.T) {
 	callTestTool(t, session, "tasking_tree", map[string]any{}, &fullTree)
 	if got := fullTree.Nodes[0].Children[0].Children[0].Entity.State; got != domain.StateReady {
 		t.Fatalf("tree state = %s", got)
+	}
+	createdAt := task.CreatedAt.Format(time.RFC3339Nano)
+	var createdSearch mcpserver.SearchOutput
+	callTestTool(t, session, "tasking_search", map[string]any{
+		"pattern": "", "kinds": []string{"task"},
+		"created": map[string]any{"from": createdAt, "to": createdAt},
+	}, &createdSearch)
+	if len(createdSearch.Results) != 1 || createdSearch.Results[0].Entity.ID != task.ID {
+		t.Fatalf("created date search = %#v", createdSearch)
+	}
+	updatedAt := task.UpdatedAt.Format(time.RFC3339Nano)
+	callTestTool(t, session, "tasking_search", map[string]any{
+		"pattern": "", "kinds": []string{"task"},
+		"updated": map[string]any{"from": updatedAt, "to": updatedAt},
+	}, &createdSearch)
+	if len(createdSearch.Results) != 1 || createdSearch.Results[0].Entity.ID != task.ID {
+		t.Fatalf("updated date search = %#v", createdSearch)
+	}
+	callTestTool(t, session, "tasking_search", map[string]any{
+		"pattern": "", "completed": map[string]any{"from": createdAt},
+	}, &createdSearch)
+	if len(createdSearch.Results) != 0 {
+		t.Fatalf("entity without completed_at matched: %#v", createdSearch)
+	}
+	invalidDate := callRawTool(t, session, "tasking_search", map[string]any{
+		"pattern": "", "created": map[string]any{"from": "not-a-date"},
+	})
+	assertToolError(t, invalidDate, "invalid_argument", "")
+	var completed mcpserver.MutationOutput
+	callTestTool(t, session, "tasking_complete", map[string]any{"id": task.ID}, &completed)
+	completedAt := completed.Entity.CompletedAt.Format(time.RFC3339Nano)
+	callTestTool(t, session, "tasking_search", map[string]any{
+		"pattern": "", "kinds": []string{"task"},
+		"completed": map[string]any{"from": completedAt, "to": completedAt},
+	}, &createdSearch)
+	if len(createdSearch.Results) != 1 || createdSearch.Results[0].Entity.ID != task.ID {
+		t.Fatalf("completed date search = %#v", createdSearch)
 	}
 	var validation mcpserver.ValidateOutput
 	callTestTool(t, session, "tasking_validate", map[string]any{}, &validation)

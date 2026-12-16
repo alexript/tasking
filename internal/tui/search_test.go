@@ -3,6 +3,7 @@ package tui
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/service"
@@ -60,6 +61,71 @@ func TestSearchScreenFiltersNavigationAndPreview(t *testing.T) {
 	if app.selected != second.ID {
 		t.Fatalf("selected after open = %s", app.selected)
 	}
+}
+
+func TestSearchScreenDateFiltersAndInvalidInput(t *testing.T) {
+	app, task := newTestApp(t)
+	search := app.ShowSearch()
+	search.kind.SetCurrentOption(3)
+	createdAt := task.CreatedAt.Format(time.RFC3339Nano)
+	search.createdFrom.SetText(createdAt)
+	search.createdTo.SetText(createdAt)
+	search.Refresh()
+	if len(search.result.Results) != 1 || search.result.Results[0].Entity.ID != task.ID {
+		t.Fatalf("created results = %#v", search.result.Results)
+	}
+	search.createdFrom.SetText("")
+	search.createdTo.SetText("")
+	updatedAt := task.UpdatedAt.Format(time.RFC3339Nano)
+	search.updatedFrom.SetText(updatedAt)
+	search.updatedTo.SetText(updatedAt)
+	search.Refresh()
+	if len(search.result.Results) != 1 || search.result.Results[0].Entity.ID != task.ID {
+		t.Fatalf("updated results = %#v", search.result.Results)
+	}
+	search.updatedFrom.SetText("")
+	search.updatedTo.SetText("")
+	search.completedFrom.SetText(createdAt)
+	search.Refresh()
+	if len(search.result.Results) != 0 {
+		t.Fatal("entity without completed_at matched completed filter")
+	}
+	if err := app.Service.Complete(t.Context(), task.ID); err != nil {
+		t.Fatal(err)
+	}
+	completed, err := app.Service.Get(task.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	completedAt := completed.CompletedAt.Format(time.RFC3339Nano)
+	search.completedFrom.SetText(completedAt)
+	search.completedTo.SetText(completedAt)
+	search.Refresh()
+	if len(search.result.Results) != 1 || search.result.Results[0].Entity.ID != task.ID {
+		t.Fatalf("completed results = %#v", search.result.Results)
+	}
+	search.completedTo.SetText("invalid")
+	search.Refresh()
+	if len(search.result.Results) != 0 || !strings.Contains(search.Preview.GetText(true), "RFC3339") {
+		t.Fatalf("invalid date feedback = %q", search.Preview.GetText(true))
+	}
+
+	simulation := tcell.NewSimulationScreen("UTF-8")
+	if err := simulation.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer simulation.Fini()
+	simulation.SetSize(180, 45)
+	search.Layout.SetRect(0, 0, 180, 45)
+	search.Layout.Draw(simulation)
+	simulation.Show()
+	content := simulationText(simulation, 180, 45)
+	for _, label := range []string{"Created from", "Updated to", "Completed from"} {
+		if !strings.Contains(content, label) {
+			t.Fatalf("date filter %q is not visible:\n%s", label, content)
+		}
+	}
+	search.Close()
 }
 
 func TestSearchScreenPrioritySortAndDeletedFilter(t *testing.T) {

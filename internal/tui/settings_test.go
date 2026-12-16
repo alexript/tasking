@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/alexript/tasking/internal/config"
+	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/theme"
 	"github.com/gdamore/tcell/v2"
@@ -67,6 +68,61 @@ func TestSettingsRejectsInvalidAgentsYAML(t *testing.T) {
 	settings.Agents.SetText("[invalid", true)
 	if err := settings.Save(); err == nil {
 		t.Fatal("invalid agents YAML accepted")
+	}
+	settings.Close()
+}
+
+func TestDefaultPrioritySettingsAndCreateForm(t *testing.T) {
+	app, task := newTestApp(t)
+	form := app.ShowCreate(domain.KindSubtask, task.ID)
+	if got := form.priority.GetText(); got != "20" {
+		t.Fatalf("built-in default priority = %q", got)
+	}
+	form.cancel()
+
+	settings := app.ShowSettings()
+	settings.Scope.SetCurrentOption(0)
+	settings.DefaultPriorities[domain.KindSubtask].SetText("5")
+	settings.DefaultPriorities[domain.KindBug].SetText("9")
+	if err := settings.Save(); err != nil {
+		t.Fatal(err)
+	}
+	settings.Close()
+
+	form = app.ShowCreate(domain.KindSubtask, task.ID)
+	if got := form.priority.GetText(); got != "5" {
+		t.Fatalf("configured subtask priority = %q", got)
+	}
+	form.kind.SetCurrentOption(kindIndex(domain.KindBug))
+	if got := form.priority.GetText(); got != "9" {
+		t.Fatalf("configured bug priority = %q", got)
+	}
+	form.title.SetText("Configured priority")
+	if err := form.save(); err != nil {
+		t.Fatal(err)
+	}
+	entity, err := app.Service.Get(app.selected)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if entity.Kind != domain.KindBug || entity.Priority != 9 {
+		t.Fatalf("created entity = %#v", entity)
+	}
+	loaded, err := config.Load(config.LoadOptions{ProjectRoot: app.Service.Root()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.Int("default_priority.subtask") != 5 || loaded.Int("default_priority.bug") != 9 || loaded.Source("default_priority.bug") != "user" {
+		t.Fatalf("saved priorities = %#v", loaded.Values)
+	}
+}
+
+func TestSettingsRejectsInvalidDefaultPriority(t *testing.T) {
+	app, _ := newTestApp(t)
+	settings := app.ShowSettings()
+	settings.DefaultPriorities[domain.KindTask].SetText("-1")
+	if err := settings.Save(); err == nil {
+		t.Fatal("negative default priority accepted")
 	}
 	settings.Close()
 }

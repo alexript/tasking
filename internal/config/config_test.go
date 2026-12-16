@@ -15,9 +15,11 @@ func TestLoadLayerPriorityAndSources(t *testing.T) {
 	})
 	writeConfig(t, filepath.Join(root, "user", "tasking", "config.yaml"), map[string]any{
 		"theme": "user", "search": map[string]any{"limit": 25},
+		"default_priority": map[string]any{"task": 10},
 	})
 	writeConfig(t, filepath.Join(root, "project", ".tasking", "config.yaml"), map[string]any{
 		"theme": "project", "search": map[string]any{"sort": "priority"},
+		"default_priority": map[string]any{"bug": 30},
 	})
 
 	config, err := Load(LoadOptions{
@@ -48,6 +50,21 @@ func TestLoadLayerPriorityAndSources(t *testing.T) {
 	}
 	if got := config.Source("search.limit"); got != "user" {
 		t.Fatalf("search.limit source = %q", got)
+	}
+	if got := config.Int("default_priority.task"); got != 10 {
+		t.Fatalf("default_priority.task = %d", got)
+	}
+	if got := config.Int("default_priority.bug"); got != 30 {
+		t.Fatalf("default_priority.bug = %d", got)
+	}
+	if got := config.Int("default_priority.epic"); got != 20 {
+		t.Fatalf("default_priority.epic = %d", got)
+	}
+	if got := config.Source("default_priority.task"); got != "user" {
+		t.Fatalf("default_priority.task source = %q", got)
+	}
+	if got := config.Source("default_priority.bug"); got != "project" {
+		t.Fatalf("default_priority.bug source = %q", got)
 	}
 }
 

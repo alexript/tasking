@@ -83,7 +83,7 @@ func (a *App) registerFormActions() {
 func (a *App) ShowCreate(kind domain.Kind, parentID domain.ID) *EntityForm {
 	form := newEntityForm(a, formCreate)
 	form.kind.SetCurrentOption(kindIndex(kind))
-	form.priority.SetText(strconv.FormatInt(domain.DefaultPriority, 10))
+	form.setDefaultPriority()
 	form.parentID = parentID
 	form.updateParents()
 	form.show(" Create entity ")
@@ -134,6 +134,7 @@ func newEntityForm(app *App, mode formMode) *EntityForm {
 		SetSelectedFunc(func(_ string, index int) {
 			if mode == formCreate {
 				entityForm.updateParents()
+				entityForm.setDefaultPriority()
 			}
 		})
 	entityForm.title.SetLabel("Title: ")
@@ -161,6 +162,12 @@ func newEntityForm(app *App, mode formMode) *EntityForm {
 		return event
 	})
 	return entityForm
+}
+
+func (f *EntityForm) setDefaultPriority() {
+	kind := domain.Kind([]string{"epic", "story", "task", "subtask", "bug"}[currentKindIndex(f.kind)])
+	priority := f.app.Config.Int("default_priority." + string(kind))
+	f.priority.SetText(strconv.Itoa(priority))
 }
 
 func (f *EntityForm) save() (err error) {

@@ -35,6 +35,9 @@ func DefaultValues() map[string]any {
 		"theme":          "default",
 		"nerdfont":       "auto",
 		"scrollbars":     true,
+		"default_priority": map[string]any{
+			"epic": 20, "story": 20, "task": 20, "subtask": 20, "bug": 20,
+		},
 		"search": map[string]any{
 			"group": "none",
 			"sort":  "relevance",

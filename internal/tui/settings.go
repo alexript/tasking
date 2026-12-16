@@ -2,9 +2,11 @@ package tui
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/alexript/tasking/internal/config"
+	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/theme"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
@@ -13,21 +15,26 @@ import (
 
 const ActionSettings ActionID = "settings.open"
 
+var defaultPriorityKinds = []domain.Kind{
+	domain.KindEpic, domain.KindStory, domain.KindTask, domain.KindSubtask, domain.KindBug,
+}
+
 type SettingsScreen struct {
-	app         *App
-	Layout      *tview.Flex
-	Form        *tview.Form
-	Scope       *tview.DropDown
-	Theme       *tview.DropDown
-	NerdFont    *tview.DropDown
-	Scrollbars  *tview.Checkbox
-	SearchSort  *tview.InputField
-	SearchGroup *tview.InputField
-	Agents      *tview.TextArea
-	Keys        *tview.TextArea
-	ResetKey    *tview.DropDown
-	Sources     *tview.TextView
-	themes      []theme.Theme
+	app               *App
+	Layout            *tview.Flex
+	Form              *tview.Form
+	Scope             *tview.DropDown
+	Theme             *tview.DropDown
+	NerdFont          *tview.DropDown
+	Scrollbars        *tview.Checkbox
+	SearchSort        *tview.InputField
+	SearchGroup       *tview.InputField
+	DefaultPriorities map[domain.Kind]*tview.InputField
+	Agents            *tview.TextArea
+	Keys              *tview.TextArea
+	ResetKey          *tview.DropDown
+	Sources           *tview.TextView
+	themes            []theme.Theme
 }
 
 func (a *App) registerSettingsAction() {
@@ -48,12 +55,17 @@ func (a *App) ShowSettings() *SettingsScreen {
 			currentTheme = index
 		}
 	}
+	priorityFields := make(map[domain.Kind]*tview.InputField, len(defaultPriorityKinds))
+	for _, kind := range defaultPriorityKinds {
+		priorityFields[kind] = tview.NewInputField()
+	}
 	screen := &SettingsScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), Form: tview.NewForm(),
 		Scope: tview.NewDropDown(), Theme: tview.NewDropDown(), NerdFont: tview.NewDropDown(),
 		Scrollbars: tview.NewCheckbox(), SearchSort: tview.NewInputField(), SearchGroup: tview.NewInputField(),
 		Agents: tview.NewTextArea(), Keys: tview.NewTextArea(), ResetKey: tview.NewDropDown(), Sources: tview.NewTextView(),
-		themes: availableThemes,
+		DefaultPriorities: priorityFields,
+		themes:            availableThemes,
 	}
 	screen.Scope.SetLabel("Save scope: ").SetOptions([]string{"user", "project"}, nil)
 	screen.Theme.SetLabel("Theme: ").SetOptions(themeLabels, nil).SetCurrentOption(currentTheme)
@@ -62,14 +74,24 @@ func (a *App) ShowSettings() *SettingsScreen {
 	screen.Scrollbars.SetLabel("Scrollbars: ").SetChecked(a.Config.Bool("scrollbars"))
 	screen.SearchSort.SetLabel("Search sort: ").SetText(a.Config.String("search.sort"))
 	screen.SearchGroup.SetLabel("Search group: ").SetText(a.Config.String("search.group"))
+	for _, kind := range defaultPriorityKinds {
+		key := "default_priority." + string(kind)
+		screen.DefaultPriorities[kind].SetLabel(fmt.Sprintf("%s default priority: ", kind)).SetText(strconv.Itoa(a.Config.Int(key)))
+	}
 	agents, _ := a.Config.Value("agents")
 	agentData, _ := yaml.Marshal(agents)
 	screen.Agents.SetText(string(agentData), true)
 	keys, _ := a.Config.Value("keys")
 	keyData, _ := yaml.Marshal(keys)
 	screen.Keys.SetText(string(keyData), true)
-	screen.ResetKey.SetLabel("Project key to reset: ").SetOptions([]string{"theme", "nerdfont", "scrollbars", "search.sort", "search.group", "agents", "keys"}, nil)
-	for _, item := range []tview.FormItem{screen.Scope, screen.Theme, screen.NerdFont, screen.Scrollbars, screen.SearchSort, screen.SearchGroup, screen.Agents, screen.Keys, screen.ResetKey} {
+	screen.ResetKey.SetLabel("Project key to reset: ").SetOptions([]string{"theme", "nerdfont", "scrollbars", "default_priority", "search.sort", "search.group", "agents", "keys"}, nil)
+	for _, item := range []tview.FormItem{screen.Scope, screen.Theme, screen.NerdFont, screen.Scrollbars, screen.SearchSort, screen.SearchGroup} {
+		screen.Form.AddFormItem(item)
+	}
+	for _, kind := range defaultPriorityKinds {
+		screen.Form.AddFormItem(screen.DefaultPriorities[kind])
+	}
+	for _, item := range []tview.FormItem{screen.Agents, screen.Keys, screen.ResetKey} {
 		screen.Form.AddFormItem(item)
 	}
 	screen.Form.AddButton("Save", func() {
@@ -114,13 +136,22 @@ func (s *SettingsScreen) Save() error {
 	if err := yaml.Unmarshal([]byte(s.Keys.GetText()), &keys); err != nil {
 		return fmt.Errorf("decode keys YAML: %w", err)
 	}
+	priorities := map[string]any{}
+	for _, kind := range defaultPriorityKinds {
+		priority, err := strconv.Atoi(strings.TrimSpace(s.DefaultPriorities[kind].GetText()))
+		if err != nil || priority < 0 {
+			return fmt.Errorf("%s default priority must be a non-negative integer", kind)
+		}
+		priorities[string(kind)] = priority
+	}
 	patch := map[string]any{
-		"theme":      s.themes[themeIndex].Name,
-		"nerdfont":   []string{"auto", "never", "always"}[max(currentKindIndex(s.NerdFont), 0)],
-		"scrollbars": s.Scrollbars.IsChecked(),
-		"search":     map[string]any{"sort": strings.TrimSpace(s.SearchSort.GetText()), "group": strings.TrimSpace(s.SearchGroup.GetText())},
-		"agents":     agents,
-		"keys":       keys,
+		"theme":            s.themes[themeIndex].Name,
+		"nerdfont":         []string{"auto", "never", "always"}[max(currentKindIndex(s.NerdFont), 0)],
+		"scrollbars":       s.Scrollbars.IsChecked(),
+		"default_priority": priorities,
+		"search":           map[string]any{"sort": strings.TrimSpace(s.SearchSort.GetText()), "group": strings.TrimSpace(s.SearchGroup.GetText())},
+		"agents":           agents,
+		"keys":             keys,
 	}
 	scope := config.ScopeUser
 	if index, _ := s.Scope.GetCurrentOption(); index == 1 {
@@ -134,7 +165,7 @@ func (s *SettingsScreen) Save() error {
 
 func (s *SettingsScreen) Reset() error {
 	index, _ := s.ResetKey.GetCurrentOption()
-	keys := []string{"theme", "nerdfont", "scrollbars", "search.sort", "search.group", "agents", "keys"}
+	keys := []string{"theme", "nerdfont", "scrollbars", "default_priority", "search.sort", "search.group", "agents", "keys"}
 	if index < 0 || index >= len(keys) {
 		return nil
 	}
@@ -155,14 +186,23 @@ func (s *SettingsScreen) reload() error {
 	}
 	s.app.ApplyPreferences()
 	s.selectTheme(s.app.Config.String("theme"))
+	for _, kind := range defaultPriorityKinds {
+		key := "default_priority." + string(kind)
+		s.DefaultPriorities[kind].SetText(strconv.Itoa(s.app.Config.Int(key)))
+	}
 	s.refreshSources()
 	s.app.Status.SetText("Settings saved")
 	return nil
 }
 
 func (s *SettingsScreen) refreshSources() {
+	keys := []string{"theme", "nerdfont", "scrollbars", "search.sort", "search.group"}
+	for _, kind := range defaultPriorityKinds {
+		keys = append(keys, "default_priority."+string(kind))
+	}
+	keys = append(keys, "agents", "keys")
 	var text strings.Builder
-	for _, key := range []string{"theme", "nerdfont", "scrollbars", "search.sort", "search.group", "agents", "keys"} {
+	for _, key := range keys {
 		value, _ := s.app.Config.Value(key)
 		fmt.Fprintf(&text, "%s\n  value: %v\n  source: %s\n", key, value, s.app.Config.Source(key))
 	}

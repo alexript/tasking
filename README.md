@@ -164,6 +164,12 @@ schema_version: 1
 theme: dark
 nerdfont: auto
 scrollbars: true
+default_priority:
+    epic: 20
+    story: 20
+    task: 20
+    subtask: 20
+    bug: 20
 search:
     group: state
     sort: priority
@@ -185,6 +191,8 @@ agents:
         allow_write: true
         allow_terminal: false
 ```
+
+`default_priority` controls the initial priority in the entity creation form. Every kind defaults to `20` and can be changed independently in the settings dialog or in any configuration layer. Values must be non-negative integers.
 
 ### Color themes
 

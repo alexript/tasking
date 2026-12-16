@@ -24,7 +24,7 @@ func TestMainScreenRendersOnSimulationScreen(t *testing.T) {
 	app.Layout().Draw(screen)
 	screen.Show()
 	content := simulationText(screen, 120, 40)
-	for _, wanted := range []string{"tasking", "Entities", "Epic title", "Task title", "Details", "Dependencies", "open"} {
+	for _, wanted := range []string{"tasking", "Entities", "Epic title", "Task title", "Details", "Dependencies", "ready"} {
 		if !strings.Contains(content, wanted) {
 			t.Fatalf("screen does not contain %q:\n%s", wanted, content)
 		}

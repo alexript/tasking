@@ -62,7 +62,7 @@ func TestLifecycleActionsAndTrash(t *testing.T) {
 		t.Fatal("restore did not return entity to tree")
 	}
 	trash.Close()
-	if got := domain.EntityState(app.Service.Entities(), task.ID); got != domain.StateOpen {
+	if got := domain.EntityState(app.Service.Entities(), task.ID); got != domain.StateReady {
 		t.Fatalf("restored state = %s", got)
 	}
 }

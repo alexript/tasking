@@ -6,8 +6,8 @@ title: Исправить состояние ready для сущностей б�
 priority: 10
 parent: STO-01MA076RGA19AQZ0R8HXAZB624
 created_at: 2026-12-16T20:05:57.439435073Z
-updated_at: 2026-12-16T20:05:57.439435073Z
-completed_at: null
+updated_at: 2026-12-16T21:09:03.3363259Z
+completed_at: 2026-12-16T21:09:03.3363259Z
 deleted_at: null
 ---
 

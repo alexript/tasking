@@ -54,8 +54,18 @@ func TestReadOnlyTools(t *testing.T) {
 	}
 	var ready mcpserver.ReadyOutput
 	callTestTool(t, session, "tasking_ready", map[string]any{}, &ready)
-	if len(ready.Entities) != 1 || ready.Entities[0].ID != task.ID {
+	if len(ready.Entities) != 1 || ready.Entities[0].ID != task.ID || ready.Entities[0].State != domain.StateReady {
 		t.Fatalf("ready output = %#v", ready)
+	}
+	var readySearch mcpserver.SearchOutput
+	callTestTool(t, session, "tasking_search", map[string]any{"pattern": "", "states": []string{"ready"}}, &readySearch)
+	if len(readySearch.Results) != 1 || readySearch.Results[0].Entity.ID != task.ID {
+		t.Fatalf("ready search = %#v", readySearch)
+	}
+	var fullTree mcpserver.TreeOutput
+	callTestTool(t, session, "tasking_tree", map[string]any{}, &fullTree)
+	if got := fullTree.Nodes[0].Children[0].Children[0].Entity.State; got != domain.StateReady {
+		t.Fatalf("tree state = %s", got)
 	}
 	var validation mcpserver.ValidateOutput
 	callTestTool(t, session, "tasking_validate", map[string]any{}, &validation)

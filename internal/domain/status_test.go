@@ -42,6 +42,39 @@ func TestDependencyReadinessAndCompletion(t *testing.T) {
 	}
 }
 
+func TestEntityStateReadiness(t *testing.T) {
+	entities, _ := dependencyEntities(t)
+	first := entityByTitle(entities, "First")
+	second := entityByTitle(entities, "Second")
+	bug := entityByTitle(entities, "Bug")
+	if got := EntityState(entities, second.ID); got != StateReady {
+		t.Fatalf("leaf without dependencies = %s", got)
+	}
+	if got := EntityState(entities, first.ID); got != StateOpen {
+		t.Fatalf("task with active child = %s", got)
+	}
+	second.DependsOn = []ID{bug.ID}
+	if got := EntityState(entities, second.ID); got != StateBlocked {
+		t.Fatalf("unfinished dependency = %s", got)
+	}
+	if err := Complete(entities, bug.ID, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if got := EntityState(entities, second.ID); got != StateReady {
+		t.Fatalf("completed dependency = %s", got)
+	}
+	if err := Reopen(entities, bug.ID, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	bug.SoftDelete(time.Now())
+	if got := EntityState(entities, second.ID); got != StateReady {
+		t.Fatalf("deleted dependency = %s", got)
+	}
+	if got := EntityState(entities, first.ID); got != StateReady {
+		t.Fatalf("task with deleted child = %s", got)
+	}
+}
+
 func TestParentCompletionAndReopen(t *testing.T) {
 	now := time.Now()
 	epic, _ := NewEntity(KindEpic, "Epic", "", now)
@@ -84,13 +117,13 @@ func TestDeletedAndMissingDependencies(t *testing.T) {
 	entities, _ := dependencyEntities(t)
 	first := entityByTitle(entities, "First")
 	second := entityByTitle(entities, "Second")
-	first.DependsOn = []ID{second.ID, "BUG-01JEXAMPLE0000000000000"}
-	if got := EntityState(entities, first.ID); got != StateBlocked {
+	second.DependsOn = []ID{first.ID, "BUG-01JEXAMPLE0000000000000"}
+	if got := EntityState(entities, second.ID); got != StateBlocked {
 		t.Fatalf("missing dependency state = %s", got)
 	}
-	first.DependsOn = []ID{second.ID}
-	second.SoftDelete(time.Now())
-	if got := EntityState(entities, first.ID); got != StateReady {
+	second.DependsOn = []ID{first.ID}
+	first.SoftDelete(time.Now())
+	if got := EntityState(entities, second.ID); got != StateReady {
 		t.Fatalf("deleted dependency state = %s", got)
 	}
 }

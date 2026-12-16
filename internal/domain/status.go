@@ -33,7 +33,7 @@ func EntityState(entities map[ID]*Entity, id ID) State {
 	if len(BlockedDependencies(entities, id)) > 0 {
 		return StateBlocked
 	}
-	if len(entity.DependsOn) == 0 {
+	if len(ActiveChildren(entities, id)) > 0 {
 		return StateOpen
 	}
 	return StateReady

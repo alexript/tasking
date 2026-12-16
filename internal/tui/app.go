@@ -33,6 +33,7 @@ type App struct {
 	activeSearch       *SearchScreen
 	activeSettings     *SettingsScreen
 	activeTrash        *TrashView
+	activeAgent        *AgentScreen
 	queueUpdate        func(func())
 	defaultBindings    map[ActionID][]KeyBinding
 	layout             *tview.Flex
@@ -100,6 +101,7 @@ func New(service *service.Service) *App {
 	app.registerLifecycleActions()
 	app.registerSearchAction()
 	app.registerSettingsAction()
+	app.registerAgentAction()
 	app.registerHelpAction()
 	app.defaultBindings = app.Actions.Bindings()
 	app.Status.SetText(" " + app.Actions.Hints() + " ")

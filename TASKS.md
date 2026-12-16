@@ -224,10 +224,10 @@
     - Проверка: Protocol integration-тесты покрывают успешный prompt, cancel, disconnect и повторное подключение.
     - Выполнено: Добавлены `internal/acpclient/session.go`, `session_test.go`; расширен тестовый агент. Реализованы Session/NewSession с cwd/McpServers, Prompt TextBlock, Cancel и Manager Connect/Reconnect/Close. Реальные ACP-кадры проверили streaming SessionNotification, `end_turn`, ожидание wait-prompt и `cancelled`, управляемый disconnect и новую успешную сессию после Reconnect. Полный набор и vet прошли.
 
-39. [ ] **Добавить ACP-экран с потоковым выводом в TUI**
+39. [x] **Добавить ACP-экран с потоковым выводом в TUI**
     - Детали: Реализовать открытие проекта или сущности, ввод prompt, streaming messages и tool calls, отмену и закрытие сессии вне UI-потока.
     - Проверка: SimulationScreen-тесты проверяют потоковое обновление, отмену и отсутствие блокировки интерфейса.
-    - Выполнено:
+    - Выполнено: Добавлены `internal/tui/agent.go`, `agent_test.go`, действие A. AgentScreen асинхронно открывает Manager/Session, принимает prompt, отображает agent/thought/tool updates и stop reasons, Ctrl-X cancel и Esc cleanup в фоне. Все append проходят UI queue. SimulationScreen fake-session тест проверил streaming, end_turn, wait/cancelled и Close; race test с сериализованным UI queue, полный набор и vet прошли.
 
 40. [ ] **Реализовать ACP permissions и ограничение рабочего каталога**
     - Детали: Добавить диалоги разрешений для чтения, записи и терминала, ограничить файловые операции корнем проекта и связывать отмену с выполняемыми операциями.

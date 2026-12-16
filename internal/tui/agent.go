@@ -1,0 +1,204 @@
+package tui
+
+import (
+	"context"
+	"fmt"
+	"sort"
+	"strings"
+	"sync"
+
+	"github.com/alexript/tasking/internal/acpclient"
+	acp "github.com/coder/acp-go-sdk"
+	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
+)
+
+const ActionAgent ActionID = "agent.open"
+
+type promptSession interface {
+	Prompt(context.Context, string) (acp.PromptResponse, error)
+	Cancel(context.Context) error
+}
+
+type agentStart func(context.Context) (promptSession, <-chan acp.SessionNotification, func() error, error)
+
+type AgentScreen struct {
+	app     *App
+	Layout  *tview.Flex
+	Output  *tview.TextView
+	Prompt  *tview.InputField
+	ctx     context.Context
+	cancel  context.CancelFunc
+	start   agentStart
+	ready   chan struct{}
+	once    sync.Once
+	mu      sync.Mutex
+	session promptSession
+	close   func() error
+}
+
+func (a *App) registerAgentAction() {
+	if err := a.Actions.Register(Action{ID: ActionAgent, Label: "agent", Keys: []KeyBinding{runeBinding('A')}, Run: func() {
+		agents, err := acpclient.AgentsFromConfig(a.Config)
+		if err != nil || len(agents) == 0 {
+			if err == nil {
+				err = fmt.Errorf("no ACP agents configured")
+			}
+			a.setError(err)
+			return
+		}
+		names := make([]string, 0, len(agents))
+		for name := range agents {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		a.ShowAgent(agents[names[0]])
+	}}); err != nil {
+		panic(err)
+	}
+}
+
+func (a *App) ShowAgent(config acpclient.AgentConfig) *AgentScreen {
+	return a.showAgentStart(func(ctx context.Context) (promptSession, <-chan acp.SessionNotification, func() error, error) {
+		manager := acpclient.NewManager(config)
+		agent, err := manager.Connect(ctx)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		session, err := agent.NewSession(ctx, a.Service.Root(), []acp.McpServer{})
+		if err != nil {
+			manager.Close()
+			return nil, nil, nil, err
+		}
+		return session, agent.Handler.Updates(), manager.Close, nil
+	})
+}
+
+func (a *App) showAgentStart(start agentStart) *AgentScreen {
+	ctx, cancel := context.WithCancel(context.Background())
+	screen := &AgentScreen{
+		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), Output: tview.NewTextView(),
+		Prompt: tview.NewInputField(), ctx: ctx, cancel: cancel, start: start, ready: make(chan struct{}),
+	}
+	screen.Output.SetBorder(true)
+	screen.Output.SetTitle(" ACP agent ")
+	screen.Output.SetWrap(true)
+	screen.Prompt.SetLabel("Prompt: ").SetDoneFunc(func(key tcell.Key) {
+		if key == tcell.KeyEnter {
+			screen.Send()
+		}
+	})
+	screen.Layout.AddItem(screen.Output, 0, 1, false).AddItem(screen.Prompt, 1, 0, true).
+		AddItem(tview.NewTextView().SetText(" Enter send · Ctrl-X cancel · Esc close "), 1, 0, false)
+	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEscape {
+			screen.Close()
+			return nil
+		}
+		if event.Key() == tcell.KeyCtrlX {
+			screen.Cancel()
+			return nil
+		}
+		return event
+	})
+	a.activeAgent = screen
+	a.Pages.AddAndSwitchToPage("agent", screen.Layout, true)
+	a.Application.SetFocus(screen.Prompt)
+	go screen.open()
+	return screen
+}
+
+func (s *AgentScreen) open() {
+	session, updates, closeAgent, err := s.start(s.ctx)
+	if err != nil {
+		s.append("Error: " + err.Error() + "\n")
+		s.once.Do(func() { close(s.ready) })
+		return
+	}
+	s.mu.Lock()
+	s.session, s.close = session, closeAgent
+	s.mu.Unlock()
+	s.once.Do(func() { close(s.ready) })
+	s.append("Agent connected\n")
+	for {
+		select {
+		case <-s.ctx.Done():
+			return
+		case update, ok := <-updates:
+			if !ok {
+				return
+			}
+			s.append(formatSessionUpdate(update))
+		}
+	}
+}
+
+func (s *AgentScreen) Send() {
+	text := strings.TrimSpace(s.Prompt.GetText())
+	if text == "" {
+		return
+	}
+	s.mu.Lock()
+	session := s.session
+	s.mu.Unlock()
+	if session == nil {
+		s.append("Agent is not ready\n")
+		return
+	}
+	s.Prompt.SetText("")
+	s.append("> " + text + "\n")
+	go func() {
+		response, err := session.Prompt(s.ctx, text)
+		if err != nil {
+			s.append("Error: " + err.Error() + "\n")
+			return
+		}
+		s.append("[" + string(response.StopReason) + "]\n")
+	}()
+}
+
+func (s *AgentScreen) Cancel() {
+	s.mu.Lock()
+	session := s.session
+	s.mu.Unlock()
+	if session != nil {
+		go session.Cancel(s.ctx)
+	}
+}
+
+func (s *AgentScreen) Close() {
+	s.cancel()
+	s.mu.Lock()
+	closeAgent := s.close
+	s.mu.Unlock()
+	if closeAgent != nil {
+		go closeAgent()
+	}
+	s.app.activeAgent = nil
+	s.app.Pages.RemovePage("agent")
+	s.app.Pages.SwitchToPage("main")
+	s.app.Application.SetFocus(s.app.Tree)
+}
+
+func (s *AgentScreen) append(text string) {
+	if text == "" {
+		return
+	}
+	s.app.queueUpdate(func() { s.Output.SetText(s.Output.GetText(true) + text) })
+}
+
+func formatSessionUpdate(update acp.SessionNotification) string {
+	if chunk := update.Update.AgentMessageChunk; chunk != nil && chunk.Content.Text != nil {
+		return chunk.Content.Text.Text + "\n"
+	}
+	if thought := update.Update.AgentThoughtChunk; thought != nil && thought.Content.Text != nil {
+		return "[thought] " + thought.Content.Text.Text + "\n"
+	}
+	if call := update.Update.ToolCall; call != nil {
+		return "[tool] " + call.Title + "\n"
+	}
+	if update.Update.ToolCallUpdate != nil {
+		return "[tool update]\n"
+	}
+	return ""
+}

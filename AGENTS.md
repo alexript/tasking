@@ -4,7 +4,7 @@
 
 Tasking is a terminal-native operational project management tool written in Go. Epics, stories, tasks, subtasks, and bugs belong to the project and are stored alongside its source code in `.tasking`.
 
-Read `design.txt` for product requirements and `PLAN.md` for the agreed implementation design before changing behavior or architecture.
+Read `PLAN.md` for product requirements and the agreed implementation design before changing behavior or architecture.
 
 ## Core principles
 

@@ -17,7 +17,7 @@ func TestStageThreeKeyboardEndToEnd(t *testing.T) {
 	defer screen.Fini()
 	app.Application.SetScreen(screen)
 	app.Select(original.ID)
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'e', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
 	app.activeForm.title.SetText("Keyboard edited")
 	if err := app.activeForm.save(); err != nil {
 		t.Fatal(err)

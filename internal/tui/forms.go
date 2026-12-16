@@ -62,7 +62,7 @@ func (a *App) registerFormActions() {
 			}
 			a.ShowCreate(kind, parent)
 		}},
-		{ID: ActionEdit, Label: "edit", Keys: []KeyBinding{runeBinding('e')}, Run: func() {
+		{ID: ActionEdit, Label: "edit", Keys: []KeyBinding{{Key: tcell.KeyEnter}}, Run: func() {
 			if a.selected != "" {
 				a.ShowEdit(a.selected)
 			}

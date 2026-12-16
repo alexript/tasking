@@ -108,10 +108,10 @@
     - Проверка: Table-driven тесты покрывают одиночные и составные фильтры, границы диапазонов и явный режим `deleted`.
     - Выполнено: Созданы `internal/query/filter.go` и `filter_test.go`. Реализованы `Filter`, `DateRange`, `FilterEntities` и `Search` с фильтрацией перед Fuzzy; включены kinds, parent, ancestor, states, inclusive priority/dates, dependency presence/target/blocks, IncludeDeleted и StateDeleted. Table-driven одиночные/составные фильтры, границы timestamps и порядок filter→fuzzy проверены; полный набор и vet прошли.
 
-17. [ ] **Реализовать группировку и стабильную сортировку**
+17. [x] **Реализовать группировку и стабильную сортировку**
     - Детали: Добавить группировку по родителю, типу, состоянию и приоритетным диапазонам; сортировку по релевантности, приоритету, названию, ID, датам и числу зависимостей с ID как tie-breaker.
     - Проверка: Тесты подтверждают порядок групп, направления сортировки и воспроизводимость при равных значениях.
-    - Выполнено:
+    - Выполнено: Созданы `internal/query/sort.go` и `sort_test.go`. Добавлены SortField/SortSpec, копирующая стабильная сортировка всех полей с ascending ID tie-breaker, GroupField/GroupOptions/Group, default priority bands и детерминированный порядок групп. Тесты relevance, priority, title, created, dependencies, descending, неизменности входа и parent/kind/state/priority групп прошли вместе с полным набором и vet.
 
 18. [ ] **Реализовать сервис `PickWork`**
     - Детали: Отбирать готовые задачи без активных потомков, подзадачи и баги. Поддержать `ancestor_id`, типы, `limit`, исключения, альтернативы, причины выбора и заблокированных кандидатов.

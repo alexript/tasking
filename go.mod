@@ -5,6 +5,7 @@ go 1.25.6
 require gopkg.in/yaml.v3 v3.0.1
 
 require (
+	github.com/fsnotify/fsnotify v1.9.0
 	github.com/gdamore/tcell/v2 v2.13.10
 	github.com/gofrs/flock v0.12.1
 	github.com/navidys/tvxwidgets v0.14.0

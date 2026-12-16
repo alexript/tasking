@@ -165,10 +165,10 @@
     - Проверка: После перезапуска восстанавливаются настройки и состояние; проектный Markdown не изменяется от сохранения сессии.
     - Выполнено: Добавлены `internal/state/session.go`, TUI presentation/bindings/session и тесты. Реализованы default/dark/light темы, Help по действиям и активным клавишам, YAML keys override с конфликт-проверкой, Nerd Font auto/never/always и типовые символы. Session сохраняет selected/expanded/proportions по SHA-256 проекта в XDG state и восстанавливает их. Тесты повторного открытия, неизменности Markdown, тем, bindings и race прошли. XDG во всех TUI-тестах изолирован.
 
-28. [ ] **Реализовать отслеживание внешних изменений**
+28. [x] **Реализовать отслеживание внешних изменений**
     - Детали: Добавить watcher с debounce, повторную загрузку затронутых файлов, инкрементальное обновление индексов и безопасное обновление TUI через `QueueUpdateDraw`.
     - Проверка: Тест подтверждает отображение внешнего изменения без потери текущей несохранённой формы и без data race.
-    - Выполнено:
+    - Выполнено: Добавлены `internal/storage/watch.go`, `internal/service/external.go`, TUI watch и тест. fsnotify watcher фильтрует .md, объединяет Write/Create/Rename/Remove по debounce, читает затронутый файл и Version. Service.ApplyExternal и query.Index Apply/Remove обновляют память; UI проходит QueueUpdateDraw. Реальный watcher-тест внешнего Update подтвердил Details/Index reload и сохранение Unsaved local title в форме. Полный набор, race TUI/storage и vet прошли.
 
 29. [ ] **Проверить готовность третьего этапа**
     - Детали: Выполнить основной сценарий только с клавиатуры: создать иерархию, редактировать, связать, найти, завершить, удалить, восстановить и настроить проект.

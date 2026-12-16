@@ -1,0 +1,17 @@
+package service
+
+import "github.com/alexript/tasking/internal/storage"
+
+func (s *Service) ApplyExternal(event storage.WatchEvent) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	id := storage.WatchEventID(event)
+	if event.Removed {
+		delete(s.project.Entities, id)
+		delete(s.project.Versions, id)
+	} else if event.Entity != nil {
+		s.project.Entities[event.Entity.ID] = event.Entity.Clone()
+		s.project.Versions[event.Entity.ID] = event.Version
+	}
+	s.project.Issues = storage.ValidateEntities(s.project.Entities)
+}

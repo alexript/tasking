@@ -6,6 +6,7 @@ import (
 
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/query"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/state"
 	"github.com/gdamore/tcell/v2"
@@ -26,7 +27,9 @@ type App struct {
 	Actions         *ActionRegistry
 	Pages           *tview.Pages
 	Session         state.Session
+	Index           *query.Index
 	activeForm      *EntityForm
+	queueUpdate     func(func())
 	defaultBindings map[ActionID][]KeyBinding
 	layout          *tview.Flex
 	nodes           map[domain.ID]*tview.TreeNode
@@ -46,6 +49,7 @@ func New(service *service.Service) *App {
 		Service:      service,
 		Config:       loadedConfig,
 		Session:      session,
+		Index:        query.NewIndex(service.Entities()),
 		selected:     domain.ID(session.Selected),
 		Application:  tview.NewApplication(),
 		Header:       tview.NewTextView(),
@@ -57,6 +61,7 @@ func New(service *service.Service) *App {
 		Actions:      NewActionRegistry(),
 		nodes:        map[domain.ID]*tview.TreeNode{},
 	}
+	app.queueUpdate = func(update func()) { app.Application.QueueUpdateDraw(update) }
 	app.Header.SetText("tasking · " + service.Root()).SetTextColor(tcell.ColorAqua)
 	app.Tree.SetBorder(true).SetTitle(" Entities ")
 	app.Details.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(" Details ")
@@ -111,6 +116,11 @@ func New(service *service.Service) *App {
 }
 
 func (a *App) Run() error {
+	watcher, err := a.runWatcher()
+	if err != nil {
+		return err
+	}
+	defer watcher.Close()
 	defer state.Save(a.Service.Root(), a.Session)
 	return a.Application.Run()
 }
@@ -120,6 +130,13 @@ func (a *App) Layout() *tview.Flex {
 }
 
 func (a *App) Refresh() {
+	a.refresh(true)
+}
+
+func (a *App) refresh(rebuildIndex bool) {
+	if rebuildIndex && a.Index != nil {
+		a.Index.Rebuild(a.Service.Entities())
+	}
 	a.nodes = map[domain.ID]*tview.TreeNode{}
 	root := tview.NewTreeNode("tasking").SetExpanded(true)
 	a.Tree.SetRoot(root).SetCurrentNode(root)

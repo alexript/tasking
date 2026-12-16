@@ -1,0 +1,43 @@
+package tui
+
+import (
+	"context"
+	"time"
+
+	"github.com/alexript/tasking/internal/storage"
+)
+
+func (a *App) consumeWatcher(watcher *storage.Watcher) {
+	for event := range watcher.Events() {
+		a.handleExternal(event)
+	}
+}
+
+func (a *App) handleExternal(event storage.WatchEvent) {
+	a.queueUpdate(func() {
+		if event.Err != nil {
+			a.setError(event.Err)
+			return
+		}
+		a.Service.ApplyExternal(event)
+		id := storage.WatchEventID(event)
+		if event.Removed {
+			a.Index.Remove(id)
+		} else if event.Entity != nil {
+			a.Index.Apply(event.Entity)
+		}
+		a.refresh(false)
+		if a.activeForm != nil {
+			a.Status.SetText("External change reloaded; unsaved form preserved")
+		}
+	})
+}
+
+func (a *App) runWatcher() (*storage.Watcher, error) {
+	watcher, err := storage.WatchProject(context.Background(), a.Service.Root(), 100*time.Millisecond)
+	if err != nil {
+		return nil, err
+	}
+	go a.consumeWatcher(watcher)
+	return watcher, nil
+}

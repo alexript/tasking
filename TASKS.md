@@ -234,10 +234,10 @@
     - Проверка: Тесты покрывают разрешение, отказ, попытку выхода за корень и отмену во время операции.
     - Выполнено: Добавлены `internal/acpclient/security.go`, `security_test.go`, StartSecure и TUI authorizeAgent Modal. SecureHandler реализует read/write с line/limit, lexical+symlink root checks, allow/deny authorizer, RequestPermission и terminal create/output/wait/kill/release с bounded UTF-8 output. StartSecure advertises fs/terminal capabilities. Тесты allow, default deny, ../ escape, read/write, terminal output/exit, timeout cancellation и kill прошли; полный набор, race ACP/TUI и vet прошли.
 
-41. [ ] **Передать агенту контекст сущности и MCP `tasking`**
+41. [x] **Передать агенту контекст сущности и MCP `tasking`**
     - Детали: Включать описание, предков, непосредственных потомков и зависимости; полный проект добавлять явно. Настроить команду `tasking mcp --root` и выбор сущности через `tasking_pick_work`.
     - Проверка: Тестовый агент подбирает готовую сущность через MCP, получает правильный контекст и создаёт подзадачу через MCP.
-    - Выполнено:
+    - Выполнено: Добавлены `internal/acpclient/context.go`, `context_test.go`; TUI передаёт TaskingMCPServers и contextPromptSession. EntityContext включает root-first предков, выбранную сущность, детей и зависимости; fullProject добавляет отсортированный проект. Тестовый агент через NewSession McpServers вызвал tasking_pick_work и tasking_create, создав Agent subtask у выбранной готовой задачи. Контекст и Markdown подтверждены; полный набор, race ACP/TUI и vet прошли.
 
 42. [ ] **Проверить устойчивость ACP-интеграции**
     - Детали: Обработать зависание, таймаут, неожиданный exit, отмену prompt и ошибки записи в процесс. Освобождать pipes, процессы и goroutines.

@@ -2,13 +2,17 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"os"
+	"os/exec"
 
 	acp "github.com/coder/acp-go-sdk"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type testAgent struct {
 	connection *acp.AgentSideConnection
+	mcpServers []acp.McpServer
 }
 
 func (testAgent) Initialize(_ context.Context, params acp.InitializeRequest) (acp.InitializeResponse, error) {
@@ -34,11 +38,17 @@ func (testAgent) DeleteSession(context.Context, acp.DeleteSessionRequest) (acp.D
 func (testAgent) ListSessions(context.Context, acp.ListSessionsRequest) (acp.ListSessionsResponse, error) {
 	return acp.ListSessionsResponse{}, acp.NewMethodNotFound("not_implemented")
 }
-func (a testAgent) NewSession(context.Context, acp.NewSessionRequest) (acp.NewSessionResponse, error) {
+func (a *testAgent) NewSession(_ context.Context, params acp.NewSessionRequest) (acp.NewSessionResponse, error) {
+	a.mcpServers = params.McpServers
 	return acp.NewSessionResponse{SessionId: "session-1"}, nil
 }
-func (a testAgent) Prompt(ctx context.Context, params acp.PromptRequest) (acp.PromptResponse, error) {
+func (a *testAgent) Prompt(ctx context.Context, params acp.PromptRequest) (acp.PromptResponse, error) {
 	text := params.Prompt[0].Text.Text
+	if text == "work" {
+		if err := a.workWithMCP(ctx); err != nil {
+			return acp.PromptResponse{}, err
+		}
+	}
 	if text == "disconnect" {
 		os.Exit(2)
 	}
@@ -61,6 +71,41 @@ func (testAgent) SetSessionConfigOption(context.Context, acp.SetSessionConfigOpt
 }
 func (testAgent) SetSessionMode(context.Context, acp.SetSessionModeRequest) (acp.SetSessionModeResponse, error) {
 	return acp.SetSessionModeResponse{}, acp.NewMethodNotFound("not_implemented")
+}
+
+func (a *testAgent) workWithMCP(ctx context.Context) error {
+	stdio := a.mcpServers[0].Stdio
+	command := exec.Command(stdio.Command, stdio.Args...)
+	command.Env = os.Environ()
+	for _, variable := range stdio.Env {
+		command.Env = append(command.Env, variable.Name+"="+variable.Value)
+	}
+	client := mcp.NewClient(&mcp.Implementation{Name: "acp-test-agent", Version: "1.0.0"}, nil)
+	session, err := client.Connect(ctx, &mcp.CommandTransport{Command: command}, nil)
+	if err != nil {
+		return err
+	}
+	defer session.Close()
+	picked, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "tasking_pick_work", Arguments: map[string]any{}})
+	if err != nil {
+		return err
+	}
+	data, err := json.Marshal(picked.StructuredContent)
+	if err != nil {
+		return err
+	}
+	var selection struct {
+		Selected *struct {
+			ID string `json:"id"`
+		} `json:"selected"`
+	}
+	if err := json.Unmarshal(data, &selection); err != nil {
+		return err
+	}
+	_, err = session.CallTool(ctx, &mcp.CallToolParams{Name: "tasking_create", Arguments: map[string]any{
+		"kind": "subtask", "title": "Agent subtask", "parent_id": selection.Selected.ID,
+	}})
+	return err
 }
 
 func main() {

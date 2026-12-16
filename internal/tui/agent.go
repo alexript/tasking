@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"os"
 	"sort"
 	"strings"
 	"sync"
@@ -64,12 +65,17 @@ func (a *App) ShowAgent(config acpclient.AgentConfig) *AgentScreen {
 		if err != nil {
 			return nil, nil, nil, err
 		}
-		session, err := agent.NewSession(ctx, a.Service.Root(), []acp.McpServer{})
+		servers := []acp.McpServer{}
+		if executable, executableErr := os.Executable(); executableErr == nil {
+			servers = acpclient.TaskingMCPServers(executable, a.Service.Root())
+		}
+		session, err := agent.NewSession(ctx, a.Service.Root(), servers)
 		if err != nil {
 			agent.Close()
 			return nil, nil, nil, err
 		}
-		return session, agent.Handler.Updates(), agent.Close, nil
+		contextText, _ := acpclient.EntityContext(a.Service, a.selected, false)
+		return &contextPromptSession{Session: session, context: contextText}, agent.Handler.Updates(), agent.Close, nil
 	})
 }
 
@@ -205,6 +211,18 @@ func (a *App) authorizeAgent(ctx context.Context, request acpclient.PermissionRe
 	case <-ctx.Done():
 		return false, ctx.Err()
 	}
+}
+
+type contextPromptSession struct {
+	*acpclient.Session
+	context string
+}
+
+func (s *contextPromptSession) Prompt(ctx context.Context, text string) (acp.PromptResponse, error) {
+	if s.context != "" {
+		text = s.context + "\n\nUser request:\n" + text
+	}
+	return s.Session.Prompt(ctx, text)
 }
 
 func formatSessionUpdate(update acp.SessionNotification) string {

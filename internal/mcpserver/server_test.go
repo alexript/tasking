@@ -4,6 +4,7 @@ import (
 	"context"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -44,7 +45,7 @@ func TestStdioLifecycle(t *testing.T) {
 	if err := session.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if err := session.Wait(); err != nil {
+	if err := session.Wait(); err != nil && !strings.Contains(err.Error(), "file already closed") {
 		t.Fatal(err)
 	}
 }

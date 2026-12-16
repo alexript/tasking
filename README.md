@@ -240,6 +240,24 @@ The `allow_*` options advertise filesystem and terminal capabilities to the agen
 
 Press `A` on a selected entity to start the first configured agent in lexicographic name order. The prompt includes the selected entity, its ancestors, direct children, and dependencies. Tasking also supplies an MCP server running the current executable with `tasking --root <project-root> mcp`, allowing the agent to call `tasking_pick_work` and the other Tasking tools.
 
+## Release builds
+
+Create versioned binaries for Linux, macOS, and Windows on amd64 and arm64:
+
+```bash
+scripts/release.sh v0.1.0
+```
+
+The script requires a clean Git working tree, disables CGO and VCS stamping, trims local paths, clears the linker build ID, and injects the requested version. Artifacts are written to `dist/v0.1.0` with a copy of the MIT license and a `SHA256SUMS` file covering the license and every binary. Verify the checksums and inspect the embedded version with:
+
+```bash
+cd dist/v0.1.0
+sha256sum -c SHA256SUMS
+./tasking_v0.1.0_linux_amd64 version
+```
+
+Set `PLATFORMS` to a space-separated list of Go `os/arch` pairs to build a subset. `DIST_DIR` changes the parent output directory.
+
 ## Development
 
 Run the standard checks:

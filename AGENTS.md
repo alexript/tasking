@@ -67,6 +67,10 @@ scripts/check-coverage.sh coverage.out
 
 The required minimum total coverage is 60%, with a target of approximately 80%. `COVERAGE_MIN` overrides the local threshold. GitHub Actions runs the full test, race, vet, build, and coverage workflow and uploads the coverage profile. Prioritize domain rules, storage, configuration, search, dependencies, and work selection. Exercise MCP and ACP through real protocol interactions and TUI behavior through `tcell.SimulationScreen` where practical.
 
+## Release builds
+
+Use `scripts/release.sh <version>` from a clean Git working tree. It creates reproducible CGO-disabled binaries for Linux, macOS, and Windows on amd64 and arm64, embeds the version, and writes the license and SHA-256 checksums to `dist/<version>`. Run the release binary's `version` command and `sha256sum -c SHA256SUMS` before publishing artifacts.
+
 ## Documentation
 
 Update `PLAN.md` when an agreed architectural decision changes. Update `README.md` when user-facing commands, configuration, or capabilities change. Keep this file aligned with the actual development workflow.

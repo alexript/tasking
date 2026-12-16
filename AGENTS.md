@@ -62,9 +62,10 @@ For coverage validation:
 ```bash
 go test -covermode=atomic -coverprofile=coverage.out ./...
 go tool cover -func=coverage.out
+scripts/check-coverage.sh coverage.out
 ```
 
-The required minimum total coverage is 60%, with a target of approximately 80%. Prioritize domain rules, storage, configuration, search, dependencies, and work selection. Exercise MCP and ACP through real protocol interactions and TUI behavior through `tcell.SimulationScreen` where practical.
+The required minimum total coverage is 60%, with a target of approximately 80%. `COVERAGE_MIN` overrides the local threshold. GitHub Actions runs the full test, race, vet, build, and coverage workflow and uploads the coverage profile. Prioritize domain rules, storage, configuration, search, dependencies, and work selection. Exercise MCP and ACP through real protocol interactions and TUI behavior through `tcell.SimulationScreen` where practical.
 
 ## Documentation
 

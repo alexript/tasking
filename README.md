@@ -1,50 +1,248 @@
 # Tasking
 
-Tasking is a terminal-native operational project management tool written in Go. It keeps project planning data next to the source code instead of requiring a separate database or project management service.
+Tasking is a terminal-native operational project management tool written in Go. It keeps epics, stories, tasks, subtasks, and bugs next to the source code in version-controlled Markdown files. A keyboard-driven TUI, an MCP server, and ACP coding-agent integration share the same domain rules and storage service.
 
-## Status
+## Features
 
-The project is currently at the design and planning stage. The executable is not yet available.
+- Fixed hierarchy: epic → story → task → subtask or bug.
+- Stable, type-prefixed ULID identifiers that survive renames and moves.
+- Many-to-many dependencies with self-reference and cycle detection.
+- Calculated `ready`, `blocked`, and `done` states, including automatic parent completion.
+- Numeric priorities, where `0` is highest and larger values are lower.
+- Unicode fuzzy search with filtering, grouping, highlighting, and deterministic sorting.
+- Soft deletion and restoration without removing Markdown files.
+- Atomic writes, optimistic version checks, project locking, and external-change watching.
+- Layered XDG and project configuration with source reporting.
+- MCP resources and typed read/write tools over stdio.
+- Deterministic next-work recommendations through `tasking_pick_work`.
+- External ACP agents with streaming output, cancellation, filesystem and terminal permission prompts, and Tasking MCP access.
 
-See [design.txt](design.txt) for the original requirements and [PLAN.md](PLAN.md) for the detailed implementation plan.
+## Requirements and installation
 
-## Planned features
+Tasking requires Go 1.25.6 or a compatible newer Go toolchain.
 
-- A hierarchy of epics, stories, tasks, subtasks, and bugs.
-- Many-to-many dependencies with cycle detection and readiness tracking.
-- Automatic completion of parent entities when all active children are complete.
-- Numeric priorities, with zero representing the highest priority.
-- Fuzzy search, filtering, grouping, and deterministic sorting.
-- A keyboard-driven TUI built with tcell, tview, and tvxwidgets.
-- An MCP server over stdio for agent-driven development.
-- A specialized MCP tool for selecting the next ready task or bug.
-- Integration with external coding agents through ACP.
-- Layered user and project configuration.
+Build from a source checkout:
 
-## Project data
+```bash
+git clone https://github.com/alexript/tasking.git
+cd tasking
+go build -o bin/tasking ./cmd/tasking
+./bin/tasking version
+```
 
-Tasking discovers the project root by walking upward from the current directory and stores data in `.tasking`.
+The version command reports both the application version and the storage schema:
 
-Each entity is stored as a separate Markdown file with structured front matter. This format supports manual editing, meaningful version control diffs, and offline work. Dependencies, priorities, timestamps, and deletion markers remain part of the entity data.
+```text
+tasking dev (storage schema 1)
+```
 
-Deletion is soft: deleted entities remain in storage and can be restored.
+## Quick start
+
+Run Tasking inside an existing project. Root discovery walks upward and prefers an existing `.tasking` directory, then a VCS root (`.git`, `.hg`, or `.svn`), then common project manifests.
+
+```bash
+./bin/tasking init
+./bin/tasking doctor
+./bin/tasking
+```
+
+`tasking init` creates `.tasking/entities` and an initial `.tasking/config.yaml`. Running it again preserves the existing configuration. `tasking doctor` prints a JSON validation report and exits with status 1 when storage is missing or invalid.
+
+Use an explicit project root by placing `--root` before the command:
+
+```bash
+tasking --root /absolute/path/to/project init
+tasking --root /absolute/path/to/project doctor
+tasking --root /absolute/path/to/project mcp
+```
+
+Running `tasking` without a command opens the TUI. Other commands are `init`, `doctor`, `mcp`, and `version`.
+
+## Data model
+
+| Kind | Allowed parent | Allowed children | Dependencies |
+|---|---|---|---|
+| `epic` | none | stories | no |
+| `story` | epic | tasks | no |
+| `task` | story | subtasks, bugs | yes |
+| `subtask` | task | none | yes |
+| `bug` | task | none | yes |
+
+IDs use `EPI-`, `STO-`, `TSK-`, `SUB-`, and `BUG-` prefixes followed by a ULID. An entity keeps its ID and filename when renamed or moved.
+
+A task, subtask, or bug is `ready` when it is open, not deleted, and all of its active dependencies are complete. It is `blocked` while an active dependency is incomplete. Completing all active children completes their ancestors; reopening a descendant reopens its ancestors. Empty epics and stories remain incomplete, while a task without active children can be completed directly.
+
+Soft deletion sets `deleted_at`. Deleting an ancestor hides its branch without rewriting descendants. Restoring the ancestor reveals descendants that were not deleted independently.
+
+## Storage format
+
+Project data is stored as follows:
+
+```text
+.tasking/
+├── config.yaml
+└── entities/
+    ├── EPI-01ARZ3NDEKTSV4RRFFQ69G5FAX.md
+    ├── STO-01ARZ3NDEKTSV4RRFFQ69G5FAU.md
+    ├── TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV.md
+    └── BUG-01ARZ3NDEKTSV4RRFFQ69G5FAT.md
+```
+
+Each entity has one Markdown file with strict YAML front matter:
+
+```markdown
+---
+schema: 1
+id: TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV
+kind: task
+title: Implement Markdown storage
+priority: 100
+parent: STO-01ARZ3NDEKTSV4RRFFQ69G5FAU
+depends_on:
+    - BUG-01ARZ3NDEKTSV4RRFFQ69G5FAT
+created_at: 2026-12-16T12:00:00Z
+updated_at: 2026-12-16T12:00:00Z
+completed_at: null
+deleted_at: null
+---
+
+Describe the work in ordinary Markdown.
+```
+
+Files may be edited outside Tasking. The TUI watches entity files and reloads external changes. Writes use temporary files, synchronization, atomic rename, and a project lock. An edit form also checks the original file version before saving, so an external update is reported instead of being overwritten silently.
+
+The front matter parser rejects unknown fields, duplicate YAML keys, invalid identifiers, and unsupported schema versions. `tasking doctor` reports malformed entities, missing or invalid parents and dependencies, duplicate IDs, and dependency cycles.
+
+## Keyboard controls
+
+Arrow keys navigate trees and lists. Tab and Backtab move between form fields, Enter activates the selected item, and Esc closes the current screen or form. Ctrl-C quits the application.
+
+Default actions on the main tree:
+
+| Key | Action |
+|---|---|
+| `u` | Select parent |
+| `n` | Select first child |
+| `d` | Select first dependency |
+| `b` | Select first entity blocked by the current entity |
+| `c` | Create an entity |
+| `e` | Edit title, description, and priority |
+| `m` | Move to another valid parent |
+| `D` | Edit dependencies |
+| `x` | Complete or reopen |
+| `Delete` | Soft-delete after confirmation |
+| `t` | Open trash |
+| `/` | Open fuzzy search |
+| `s` | Open settings |
+| `A` | Open the first configured ACP agent |
+| `?` | Open help and active bindings |
+| `q` | Quit |
+
+In the dependency editor, type to filter candidates, Enter or `a` adds the selected candidate, and `r` removes the selected current dependency. In trash, Enter or `r` restores the selected entity. Search results open in the main tree with Enter.
+
+The search screen provides kind, state, parent, priority, and deleted-entity filters; grouping by parent, kind, state, or priority; and sorting by relevance, priority, title, ID, creation date, update date, or dependency count. Fuzzy matching covers IDs, titles, and Markdown descriptions, with exact ID matches ranked first.
+
+On the ACP screen, Enter sends a prompt, Ctrl-X cancels the current prompt, and Esc closes the session.
 
 ## Configuration
 
-Settings are resolved in the following order, from lowest to highest priority:
+Configuration is merged from lowest to highest priority:
 
 1. Built-in defaults.
-2. System XDG configuration.
-3. User XDG configuration.
+2. System files at `tasking/config.yaml` under the directories in `XDG_CONFIG_DIRS` (normally `/etc/xdg/tasking/config.yaml`).
+3. User configuration at `$XDG_CONFIG_HOME/tasking/config.yaml`, or `$HOME/.config/tasking/config.yaml`.
 4. Project overrides in `.tasking/config.yaml`.
-5. Command-line flags.
-6. Temporary session changes.
+5. Command-line values for the current invocation.
+6. Temporary session values.
 
-Session state is stored in the XDG state directory. Credentials and tokens must not be stored in project configuration.
+Project overrides can change presentation, search, key bindings, and ACP agents for everyone using the repository. The settings screen displays effective values and their sources, saves to the user or project layer, and resets individual project keys to their inherited values.
+
+A project configuration example:
+
+```yaml
+schema_version: 1
+theme: dark
+nerdfont: auto
+scrollbars: true
+search:
+    group: state
+    sort: priority
+    limit: 100
+keys:
+    entity.create: C
+    search.open:
+        - /
+        - f
+agents:
+    coding-agent:
+        command: /usr/local/bin/coding-agent
+        args:
+            - acp
+        cwd: ${HOME}/src/example
+        env:
+            LOG_LEVEL: ${LOG_LEVEL}
+        allow_read: true
+        allow_write: true
+        allow_terminal: false
+```
+
+Themes are `default`, `dark`, and `light`. Nerd Font modes are `auto`, `never`, and `always`; `auto` enables icons when `NERDFONT=1`.
+
+Key overrides accept a single character, a tcell key name such as `Delete`, or a list of either. Every action must retain at least one binding, and conflicting keys are rejected. The configurable action IDs are `application.quit`, `navigation.parent`, `navigation.child`, `navigation.dependency`, `navigation.blocked`, `entity.create`, `entity.edit`, `entity.move`, `entity.dependencies`, `entity.toggle-complete`, `entity.delete`, `entity.trash`, `search.open`, `settings.open`, `help.open`, and `agent.open`.
+
+Do not put credentials or tokens in `.tasking/config.yaml`. Project keys whose names suggest secrets are rejected; keep sensitive environment values in the user configuration or the parent process environment. Command-line and session changes are not written to configuration files.
+
+The selected entity, expanded branches, and panel proportions are stored per project under `$XDG_STATE_HOME/tasking/projects`, or `$HOME/.local/state/tasking/projects`, rather than in the repository.
+
+## MCP server
+
+Start an MCP server over stdio:
+
+```bash
+tasking --root /absolute/path/to/project mcp
+```
+
+A typical MCP client process configuration is:
+
+```json
+{
+  "mcpServers": {
+    "tasking": {
+      "command": "/absolute/path/to/tasking",
+      "args": ["--root", "/absolute/path/to/project", "mcp"]
+    }
+  }
+}
+```
+
+Stdout is reserved for JSON-RPC; server logs go to stderr. The server uses the official Model Context Protocol Go SDK and the same application service as the TUI.
+
+Resources:
+
+- `tasking://project` — project metadata and validation information.
+- `tasking://tree` — hierarchy with states and relations.
+- `tasking://ready` — entities ready for work.
+- `tasking://entities/{id}` — one entity with metadata, Markdown, state, and relations.
+
+Tools:
+
+- Read: `tasking_search`, `tasking_get`, `tasking_tree`, `tasking_ready`, `tasking_validate`.
+- Write: `tasking_create`, `tasking_update`, `tasking_move`, `tasking_set_dependencies`, `tasking_complete`, `tasking_reopen`, `tasking_delete`, `tasking_restore`.
+- Work selection: `tasking_pick_work`.
+
+`tasking_pick_work` selects a ready task without active children, subtask, or bug. It accepts optional `ancestor_id`, `kinds`, `limit`, and `exclude_ids` filters. Candidates are ranked deterministically by priority, number of transitively unblocked entities, number of directly unblocked entities, creation time, and ID. The response includes the selected entity, alternatives, ranking reasons, and blocked candidates with their blocking dependencies. The operation only recommends work; it does not mutate storage.
+
+## ACP agents
+
+Tasking acts as an ACP client and starts configured external agent processes. Configure agents under `agents` as shown above. `command` is required; `args`, `cwd`, `env`, `allow_read`, `allow_write`, and `allow_terminal` are optional. Environment references in `cwd` and `env` values are expanded when configuration is loaded.
+
+The `allow_*` options advertise filesystem and terminal capabilities to the agent. Requests still require an Allow/Deny decision in the TUI. File access is confined to the project root, including checks for symlink escapes. Closing or cancelling a session also cancels associated operations and cleans up the agent process.
+
+Press `A` on a selected entity to start the first configured agent in lexicographic name order. The prompt includes the selected entity, its ancestors, direct children, and dependencies. Tasking also supplies an MCP server running the current executable with `tasking --root <project-root> mcp`, allowing the agent to call `tasking_pick_work` and the other Tasking tools.
 
 ## Development
 
-The standard validation workflow for the Go implementation is:
+Run the standard checks:
 
 ```bash
 go test ./...
@@ -53,9 +251,17 @@ go vet ./...
 go build ./cmd/tasking
 ```
 
-The required minimum test coverage is 60%, with a target of approximately 80%.
+Measure and enforce coverage:
 
-Contributor and automation guidance is available in [AGENTS.md](AGENTS.md).
+```bash
+go test -covermode=atomic -coverprofile=coverage.out ./...
+go tool cover -func=coverage.out
+scripts/check-coverage.sh coverage.out
+```
+
+The required minimum total coverage is 60%, with a target of approximately 80%. Set `COVERAGE_MIN` to override the threshold for a local check. GitHub Actions runs tests, the race detector, vet, build, and coverage validation, then uploads `coverage.out` as a build artifact.
+
+See [design.txt](design.txt) for the original requirements, [PLAN.md](PLAN.md) for the implementation design, [TASKS.md](TASKS.md) for implementation progress, and [AGENTS.md](AGENTS.md) for contributor and automation guidance.
 
 ## License
 

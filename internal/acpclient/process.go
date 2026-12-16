@@ -86,6 +86,9 @@ func start(ctx context.Context, config AgentConfig, handler *Handler, secure *Se
 
 func (a *Agent) Close() error {
 	a.closeOnce.Do(func() {
+		if a.Secure != nil {
+			a.Secure.Close()
+		}
 		a.stdin.Close()
 		select {
 		case err := <-a.wait:

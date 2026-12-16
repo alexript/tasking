@@ -83,6 +83,66 @@ func TestTerminalOutputKillAndCancellation(t *testing.T) {
 	}
 }
 
+func TestSecureTerminalLifecycle(t *testing.T) {
+	for _, mode := range []string{"cancel", "close"} {
+		t.Run(mode, func(t *testing.T) {
+			agent, err := StartSecure(context.Background(), AgentConfig{
+				Command: buildTestAgent(t), AllowTerminal: true,
+			}, t.TempDir(), func(context.Context, PermissionRequest) (bool, error) { return true, nil })
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = agent.Close() })
+			session, err := agent.NewSession(context.Background(), t.TempDir(), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			promptCtx, cancelPrompt := context.WithCancel(context.Background())
+			defer cancelPrompt()
+			promptResult := make(chan error, 1)
+			go func() {
+				_, err := session.Prompt(promptCtx, "terminal")
+				promptResult <- err
+			}()
+			select {
+			case <-agent.Handler.Updates():
+			case <-time.After(5 * time.Second):
+				t.Fatal("terminal was not created")
+			}
+			agent.Secure.mu.Lock()
+			var running *terminal
+			for _, candidate := range agent.Secure.terminals {
+				running = candidate
+			}
+			agent.Secure.mu.Unlock()
+			if running == nil {
+				t.Fatal("terminal is not registered")
+			}
+			if mode == "cancel" {
+				cancelPrompt()
+			} else if err := agent.Close(); err != nil {
+				t.Fatal(err)
+			}
+			select {
+			case <-running.done:
+			case <-time.After(2 * time.Second):
+				t.Fatal("terminal process remains running")
+			}
+			select {
+			case <-promptResult:
+			case <-time.After(2 * time.Second):
+				t.Fatal("prompt remains blocked")
+			}
+			agent.Secure.mu.Lock()
+			remaining := len(agent.Secure.terminals)
+			agent.Secure.mu.Unlock()
+			if remaining != 0 {
+				t.Fatalf("terminals remaining = %d", remaining)
+			}
+		})
+	}
+}
+
 func TestTerminalHelperProcess(t *testing.T) {
 	if os.Getenv("ACP_TERMINAL_HELPER") != "1" {
 		return

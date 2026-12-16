@@ -31,12 +31,20 @@ type SecureHandler struct {
 	root       string
 	authorizer Authorizer
 	terminals  map[acp.TerminalId]*terminal
+	sessions   map[acp.SessionId]*terminalSession
+	rootScope  *terminalScope
 	mu         sync.Mutex
 	nextID     atomic.Uint64
+	closed     bool
 }
 
 func NewSecureHandler(root string, authorizer Authorizer) *SecureHandler {
-	return &SecureHandler{Handler: NewHandler(), root: root, authorizer: authorizer, terminals: map[acp.TerminalId]*terminal{}}
+	ctx, cancel := context.WithCancel(context.Background())
+	return &SecureHandler{
+		Handler: NewHandler(), root: root, authorizer: authorizer,
+		terminals: map[acp.TerminalId]*terminal{}, sessions: map[acp.SessionId]*terminalSession{},
+		rootScope: &terminalScope{ctx: ctx, cancel: cancel},
+	}
 }
 
 func (h *SecureHandler) ReadTextFile(ctx context.Context, params acp.ReadTextFileRequest) (acp.ReadTextFileResponse, error) {
@@ -102,14 +110,27 @@ func (h *SecureHandler) CreateTerminal(ctx context.Context, params acp.CreateTer
 			return acp.CreateTerminalResponse{}, err
 		}
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	h.mu.Lock()
+	scope := h.rootScope
+	if session := h.sessions[params.SessionId]; session != nil {
+		scope = session.scope
+		if session.prompt != nil {
+			scope = session.prompt
+		}
+	}
+	closed := h.closed
+	h.mu.Unlock()
+	if closed {
+		return acp.CreateTerminalResponse{}, errors.New("secure handler is closed")
+	}
+	ctx, cancel := context.WithCancel(scope.ctx)
 	command := exec.CommandContext(ctx, params.Command, params.Args...)
 	command.Dir = cwd
 	command.Env = os.Environ()
 	for _, variable := range params.Env {
 		command.Env = append(command.Env, variable.Name+"="+variable.Value)
 	}
-	terminal := &terminal{cmd: command, cancel: cancel, done: make(chan struct{})}
+	terminal := &terminal{cmd: command, cancel: cancel, scope: scope, done: make(chan struct{})}
 	terminal.output.limit = 1 << 20
 	if params.OutputByteLimit != nil {
 		terminal.output.limit = int(*params.OutputByteLimit)
@@ -121,10 +142,16 @@ func (h *SecureHandler) CreateTerminal(ctx context.Context, params acp.CreateTer
 	}
 	id := acp.TerminalId(fmt.Sprintf("terminal-%d", h.nextID.Add(1)))
 	terminal.id = id
+	go terminal.wait()
 	h.mu.Lock()
+	if h.closed || ctx.Err() != nil {
+		h.mu.Unlock()
+		cancel()
+		<-terminal.done
+		return acp.CreateTerminalResponse{}, errors.New("terminal scope is closed")
+	}
 	h.terminals[id] = terminal
 	h.mu.Unlock()
-	go terminal.wait()
 	return acp.CreateTerminalResponse{TerminalId: id}, nil
 }
 
@@ -176,6 +203,105 @@ func (h *SecureHandler) ReleaseTerminal(_ context.Context, params acp.ReleaseTer
 		terminal.cancel()
 	}
 	return acp.ReleaseTerminalResponse{}, nil
+}
+
+func (h *SecureHandler) registerSession(id acp.SessionId) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.closed {
+		return errors.New("secure handler is closed")
+	}
+	if h.sessions[id] == nil {
+		ctx, cancel := context.WithCancel(h.rootScope.ctx)
+		h.sessions[id] = &terminalSession{scope: &terminalScope{ctx: ctx, cancel: cancel}}
+	}
+	return nil
+}
+
+func (h *SecureHandler) beginPrompt(id acp.SessionId, ctx context.Context) (func(), error) {
+	h.mu.Lock()
+	session := h.sessions[id]
+	if h.closed || session == nil {
+		h.mu.Unlock()
+		return nil, errors.New("terminal session is closed")
+	}
+	promptCtx, cancel := context.WithCancel(ctx)
+	scope := &terminalScope{ctx: promptCtx, cancel: cancel}
+	session.prompt = scope
+	h.mu.Unlock()
+	return func() {
+		h.mu.Lock()
+		if session.prompt == scope {
+			session.prompt = nil
+		}
+		h.mu.Unlock()
+		h.cancelScope(scope)
+	}, nil
+}
+
+func (h *SecureHandler) cancelPrompt(id acp.SessionId) {
+	h.mu.Lock()
+	session := h.sessions[id]
+	var scope *terminalScope
+	if session != nil {
+		scope = session.prompt
+	}
+	h.mu.Unlock()
+	if scope != nil {
+		h.cancelScope(scope)
+	}
+}
+
+func (h *SecureHandler) cancelScope(scope *terminalScope) {
+	scope.cancel()
+	h.mu.Lock()
+	terminals := make([]*terminal, 0)
+	for _, terminal := range h.terminals {
+		if terminal.scope == scope {
+			terminals = append(terminals, terminal)
+		}
+	}
+	h.mu.Unlock()
+	for _, terminal := range terminals {
+		terminal.cancel()
+		<-terminal.done
+	}
+	h.mu.Lock()
+	for _, terminal := range terminals {
+		if h.terminals[terminal.id] == terminal {
+			delete(h.terminals, terminal.id)
+		}
+	}
+	h.mu.Unlock()
+}
+
+func (h *SecureHandler) Close() {
+	h.mu.Lock()
+	if h.closed {
+		h.mu.Unlock()
+		return
+	}
+	h.closed = true
+	h.rootScope.cancel()
+	terminals := make([]*terminal, 0, len(h.terminals))
+	for _, session := range h.sessions {
+		session.scope.cancel()
+		if session.prompt != nil {
+			session.prompt.cancel()
+		}
+	}
+	for _, terminal := range h.terminals {
+		terminal.cancel()
+		terminals = append(terminals, terminal)
+	}
+	h.mu.Unlock()
+	for _, terminal := range terminals {
+		<-terminal.done
+	}
+	h.mu.Lock()
+	clear(h.terminals)
+	clear(h.sessions)
+	h.mu.Unlock()
 }
 
 func (h *SecureHandler) authorizePath(ctx context.Context, operation, path string) (string, error) {
@@ -240,10 +366,21 @@ func (h *SecureHandler) terminal(id acp.TerminalId) *terminal {
 	return h.terminals[id]
 }
 
+type terminalSession struct {
+	scope  *terminalScope
+	prompt *terminalScope
+}
+
+type terminalScope struct {
+	ctx    context.Context
+	cancel context.CancelFunc
+}
+
 type terminal struct {
 	id     acp.TerminalId
 	cmd    *exec.Cmd
 	cancel context.CancelFunc
+	scope  *terminalScope
 	output limitedBuffer
 	done   chan struct{}
 	mu     sync.Mutex

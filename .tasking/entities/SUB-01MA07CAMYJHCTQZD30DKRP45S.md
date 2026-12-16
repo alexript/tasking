@@ -6,8 +6,8 @@ title: Завершать ACP-терминалы при отмене и закр
 priority: 0
 parent: TSK-01MA0799DJSJKA127DX9AGEP1F
 created_at: 2026-12-16T20:05:57.534427094Z
-updated_at: 2026-12-16T20:05:57.534427094Z
-completed_at: null
+updated_at: 2026-12-16T20:47:54.2895636Z
+completed_at: 2026-12-16T20:47:54.2895636Z
 deleted_at: null
 ---
 

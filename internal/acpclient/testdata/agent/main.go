@@ -56,6 +56,24 @@ func (a *testAgent) Prompt(ctx context.Context, params acp.PromptRequest) (acp.P
 	if text == "disconnect" {
 		os.Exit(2)
 	}
+	if text == "terminal" {
+		created, err := a.connection.CreateTerminal(ctx, acp.CreateTerminalRequest{
+			SessionId: params.SessionId,
+			Command:   os.Args[0],
+			Env:       []acp.EnvVariable{{Name: "ACP_AGENT_TERMINAL_HELPER", Value: "1"}},
+		})
+		if err != nil {
+			return acp.PromptResponse{}, err
+		}
+		if err := a.connection.SessionUpdate(ctx, acp.SessionNotification{
+			SessionId: params.SessionId, Update: acp.UpdateAgentMessageText(string(created.TerminalId)),
+		}); err != nil {
+			return acp.PromptResponse{}, err
+		}
+		<-ctx.Done()
+		_, _ = a.connection.WaitForTerminalExit(context.Background(), acp.WaitForTerminalExitRequest{TerminalId: created.TerminalId})
+		return acp.PromptResponse{StopReason: acp.StopReasonCancelled}, nil
+	}
 	if err := a.connection.SessionUpdate(ctx, acp.SessionNotification{
 		SessionId: params.SessionId, Update: acp.UpdateAgentMessageText(text),
 	}); err != nil {
@@ -113,6 +131,10 @@ func (a *testAgent) workWithMCP(ctx context.Context) error {
 }
 
 func main() {
+	if os.Getenv("ACP_AGENT_TERMINAL_HELPER") == "1" {
+		time.Sleep(10 * time.Second)
+		return
+	}
 	agent := testAgent{}
 	connection := acp.NewAgentSideConnection(&agent, os.Stdout, os.Stdin)
 	agent.connection = connection

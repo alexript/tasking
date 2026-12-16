@@ -115,7 +115,7 @@ The front matter parser rejects unknown fields, duplicate YAML keys, invalid ide
 
 ## Keyboard controls
 
-Arrow keys navigate trees and lists. Tab and Backtab move between form fields, Enter activates the selected item, and Esc closes the current screen or form. Ctrl-C quits the application.
+Up and Down navigate trees and lists. Left and Right scroll the main tree horizontally; a scrollbar on its bottom border shows the position. Tab and Backtab move between form fields, Enter activates the selected item, and Esc closes the current screen or form. Ctrl-C quits the application.
 
 Default actions on the main tree:
 
@@ -125,8 +125,8 @@ Default actions on the main tree:
 | `n` | Select first child |
 | `d` | Select first dependency |
 | `b` | Select first entity blocked by the current entity |
-| `c` | Create an entity |
-| `e` | Edit title, description, and priority |
+| `Insert` | Create an entity |
+| `Enter` | Edit title, description, and priority |
 | `m` | Move to another valid parent |
 | `D` | Edit dependencies |
 | `x` | Complete or reopen |

@@ -22,7 +22,7 @@ type App struct {
 	ColorTheme         theme.Theme
 	Application        *tview.Application
 	Header             *tview.TextView
-	Tree               *tview.TreeView
+	Tree               *TreeView
 	Details            *tview.TextView
 	Dependencies       *tview.TextView
 	Status             *tview.TextView
@@ -75,7 +75,7 @@ func New(service *service.Service) *App {
 		selected:     domain.ID(session.Selected),
 		Application:  tview.NewApplication(),
 		Header:       tview.NewTextView(),
-		Tree:         tview.NewTreeView(),
+		Tree:         NewTreeView(),
 		Details:      tview.NewTextView(),
 		Dependencies: tview.NewTextView(),
 		Status:       tview.NewTextView(),

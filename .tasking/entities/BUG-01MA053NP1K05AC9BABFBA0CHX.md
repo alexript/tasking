@@ -6,8 +6,8 @@ title: Горизонтальный скроллбар в дереве сущн�
 priority: 10
 parent: TSK-01MA04CBE9K8F0KS16344FMKKW
 created_at: 2026-12-16T19:26:16.769722196Z
-updated_at: 2026-12-16T19:26:16.769722196Z
-completed_at: null
+updated_at: 2026-12-16T19:38:15.854906088Z
+completed_at: 2026-12-16T19:38:15.854906088Z
 deleted_at: null
 ---
 

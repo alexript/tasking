@@ -23,6 +23,7 @@ type SettingsScreen struct {
 	SearchSort  *tview.InputField
 	SearchGroup *tview.InputField
 	Agents      *tview.TextArea
+	Keys        *tview.TextArea
 	ResetKey    *tview.DropDown
 	Sources     *tview.TextView
 }
@@ -40,7 +41,7 @@ func (a *App) ShowSettings() *SettingsScreen {
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), Form: tview.NewForm(),
 		Scope: tview.NewDropDown(), Theme: tview.NewInputField(), NerdFont: tview.NewDropDown(),
 		Scrollbars: tview.NewCheckbox(), SearchSort: tview.NewInputField(), SearchGroup: tview.NewInputField(),
-		Agents: tview.NewTextArea(), ResetKey: tview.NewDropDown(), Sources: tview.NewTextView(),
+		Agents: tview.NewTextArea(), Keys: tview.NewTextArea(), ResetKey: tview.NewDropDown(), Sources: tview.NewTextView(),
 	}
 	screen.Scope.SetLabel("Save scope: ").SetOptions([]string{"user", "project"}, nil)
 	screen.Theme.SetLabel("Theme: ").SetText(a.Config.String("theme"))
@@ -52,8 +53,11 @@ func (a *App) ShowSettings() *SettingsScreen {
 	agents, _ := a.Config.Value("agents")
 	agentData, _ := yaml.Marshal(agents)
 	screen.Agents.SetText(string(agentData), true)
-	screen.ResetKey.SetLabel("Project key to reset: ").SetOptions([]string{"theme", "nerdfont", "scrollbars", "search.sort", "search.group", "agents"}, nil)
-	for _, item := range []tview.FormItem{screen.Scope, screen.Theme, screen.NerdFont, screen.Scrollbars, screen.SearchSort, screen.SearchGroup, screen.Agents, screen.ResetKey} {
+	keys, _ := a.Config.Value("keys")
+	keyData, _ := yaml.Marshal(keys)
+	screen.Keys.SetText(string(keyData), true)
+	screen.ResetKey.SetLabel("Project key to reset: ").SetOptions([]string{"theme", "nerdfont", "scrollbars", "search.sort", "search.group", "agents", "keys"}, nil)
+	for _, item := range []tview.FormItem{screen.Scope, screen.Theme, screen.NerdFont, screen.Scrollbars, screen.SearchSort, screen.SearchGroup, screen.Agents, screen.Keys, screen.ResetKey} {
 		screen.Form.AddFormItem(item)
 	}
 	screen.Form.AddButton("Save", func() {
@@ -89,12 +93,17 @@ func (s *SettingsScreen) Save() error {
 	if err := yaml.Unmarshal([]byte(s.Agents.GetText()), &agents); err != nil {
 		return fmt.Errorf("decode agents YAML: %w", err)
 	}
+	keys := map[string]any{}
+	if err := yaml.Unmarshal([]byte(s.Keys.GetText()), &keys); err != nil {
+		return fmt.Errorf("decode keys YAML: %w", err)
+	}
 	patch := map[string]any{
 		"theme":      strings.TrimSpace(s.Theme.GetText()),
 		"nerdfont":   []string{"auto", "never", "always"}[max(currentKindIndex(s.NerdFont), 0)],
 		"scrollbars": s.Scrollbars.IsChecked(),
 		"search":     map[string]any{"sort": strings.TrimSpace(s.SearchSort.GetText()), "group": strings.TrimSpace(s.SearchGroup.GetText())},
 		"agents":     agents,
+		"keys":       keys,
 	}
 	scope := config.ScopeUser
 	if index, _ := s.Scope.GetCurrentOption(); index == 1 {
@@ -108,7 +117,7 @@ func (s *SettingsScreen) Save() error {
 
 func (s *SettingsScreen) Reset() error {
 	index, _ := s.ResetKey.GetCurrentOption()
-	keys := []string{"theme", "nerdfont", "scrollbars", "search.sort", "search.group", "agents"}
+	keys := []string{"theme", "nerdfont", "scrollbars", "search.sort", "search.group", "agents", "keys"}
 	if index < 0 || index >= len(keys) {
 		return nil
 	}
@@ -124,6 +133,10 @@ func (s *SettingsScreen) reload() error {
 		return err
 	}
 	s.app.Config = loaded
+	if err := s.app.applyConfiguredKeys(); err != nil {
+		return err
+	}
+	s.app.ApplyPreferences()
 	s.refreshSources()
 	s.app.Status.SetText("Settings saved")
 	return nil
@@ -131,7 +144,7 @@ func (s *SettingsScreen) reload() error {
 
 func (s *SettingsScreen) refreshSources() {
 	var text strings.Builder
-	for _, key := range []string{"theme", "nerdfont", "scrollbars", "search.sort", "search.group", "agents"} {
+	for _, key := range []string{"theme", "nerdfont", "scrollbars", "search.sort", "search.group", "agents", "keys"} {
 		value, _ := s.app.Config.Value(key)
 		fmt.Fprintf(&text, "%s\n  value: %v\n  source: %s\n", key, value, s.app.Config.Source(key))
 	}

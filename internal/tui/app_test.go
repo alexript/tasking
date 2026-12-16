@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -36,7 +37,10 @@ func TestMainScreenRendersOnSimulationScreen(t *testing.T) {
 
 func newTestApp(t *testing.T) (*App, *domain.Entity) {
 	t.Helper()
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
 	root := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "xdg-user"))
+	t.Setenv("XDG_CONFIG_DIRS", filepath.Join(root, "xdg-system"))
 	if _, err := storage.Initialize(root); err != nil {
 		t.Fatal(err)
 	}

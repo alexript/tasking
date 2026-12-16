@@ -7,27 +7,30 @@ import (
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/service"
+	"github.com/alexript/tasking/internal/state"
 	"github.com/gdamore/tcell/v2"
 	"github.com/navidys/tvxwidgets"
 	"github.com/rivo/tview"
 )
 
 type App struct {
-	Service      *service.Service
-	Config       *config.Config
-	Application  *tview.Application
-	Header       *tview.TextView
-	Tree         *tview.TreeView
-	Details      *tview.TextView
-	Dependencies *tview.TextView
-	Status       *tview.TextView
-	Spinner      *tvxwidgets.Spinner
-	Actions      *ActionRegistry
-	Pages        *tview.Pages
-	activeForm   *EntityForm
-	layout       *tview.Flex
-	nodes        map[domain.ID]*tview.TreeNode
-	selected     domain.ID
+	Service         *service.Service
+	Config          *config.Config
+	Application     *tview.Application
+	Header          *tview.TextView
+	Tree            *tview.TreeView
+	Details         *tview.TextView
+	Dependencies    *tview.TextView
+	Status          *tview.TextView
+	Spinner         *tvxwidgets.Spinner
+	Actions         *ActionRegistry
+	Pages           *tview.Pages
+	Session         state.Session
+	activeForm      *EntityForm
+	defaultBindings map[ActionID][]KeyBinding
+	layout          *tview.Flex
+	nodes           map[domain.ID]*tview.TreeNode
+	selected        domain.ID
 }
 
 func New(service *service.Service) *App {
@@ -35,9 +38,15 @@ func New(service *service.Service) *App {
 	if configErr != nil {
 		loadedConfig = config.Default()
 	}
+	session, sessionErr := state.Load(service.Root())
+	if sessionErr != nil {
+		session = state.DefaultSession()
+	}
 	app := &App{
 		Service:      service,
 		Config:       loadedConfig,
+		Session:      session,
+		selected:     domain.ID(session.Selected),
 		Application:  tview.NewApplication(),
 		Header:       tview.NewTextView(),
 		Tree:         tview.NewTreeView(),
@@ -57,8 +66,8 @@ func New(service *service.Service) *App {
 		AddItem(app.Details, 0, 1, false).
 		AddItem(app.Dependencies, 10, 0, false)
 	body := tview.NewFlex().
-		AddItem(app.Tree, 0, 1, true).
-		AddItem(right, 0, 2, false)
+		AddItem(app.Tree, 0, session.TreeProportion, true).
+		AddItem(right, 0, session.DetailProportion, false)
 	footer := tview.NewFlex().
 		AddItem(app.Status, 0, 1, false).
 		AddItem(app.Spinner, 2, 0, false)
@@ -82,11 +91,19 @@ func New(service *service.Service) *App {
 	app.registerLifecycleActions()
 	app.registerSearchAction()
 	app.registerSettingsAction()
+	app.registerHelpAction()
+	app.defaultBindings = app.Actions.Bindings()
 	app.Status.SetText(" " + app.Actions.Hints() + " ")
 	app.Application.SetInputCapture(app.handleKey)
 	app.Pages = tview.NewPages().AddPage("main", app.layout, true, true)
 	app.Application.SetRoot(app.Pages, true)
-	app.Refresh()
+	if err := app.applyConfiguredKeys(); err != nil {
+		app.setError(err)
+	}
+	app.ApplyPreferences()
+	if sessionErr != nil {
+		app.setError(sessionErr)
+	}
 	if configErr != nil {
 		app.setError(configErr)
 	}
@@ -94,6 +111,7 @@ func New(service *service.Service) *App {
 }
 
 func (a *App) Run() error {
+	defer state.Save(a.Service.Root(), a.Session)
 	return a.Application.Run()
 }
 
@@ -150,11 +168,12 @@ func (a *App) Select(id domain.ID) {
 		fmt.Fprintf(&dependencies, "- %s %s\n", blockedID, tview.Escape(blocked.Title))
 	}
 	a.Dependencies.SetText(dependencies.String())
+	a.rememberSelection()
 }
 
 func (a *App) treeNode(node *service.Node) *tview.TreeNode {
-	label := fmt.Sprintf("%s %s · p%d · %s", node.Entity.Kind, tview.Escape(node.Entity.Title), node.Entity.Priority, node.State)
-	treeNode := tview.NewTreeNode(label).SetReference(node.Entity.ID).SetExpanded(true)
+	label := fmt.Sprintf("%s %s %s · p%d · %s", a.symbol(node.Entity.Kind), node.Entity.Kind, tview.Escape(node.Entity.Title), node.Entity.Priority, node.State)
+	treeNode := tview.NewTreeNode(label).SetReference(node.Entity.ID).SetExpanded(a.isExpanded(node.Entity.ID))
 	a.nodes[node.Entity.ID] = treeNode
 	for _, child := range node.Children {
 		treeNode.AddChild(a.treeNode(child))

@@ -1,0 +1,126 @@
+package tui
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/gdamore/tcell/v2"
+)
+
+func (r *ActionRegistry) Bindings() map[ActionID][]KeyBinding {
+	bindings := map[ActionID][]KeyBinding{}
+	for id, action := range r.actions {
+		bindings[id] = append([]KeyBinding(nil), action.Keys...)
+	}
+	return bindings
+}
+
+func (r *ActionRegistry) ApplyBindings(bindings map[ActionID][]KeyBinding) error {
+	byKey := map[KeyBinding]ActionID{}
+	for id, keys := range bindings {
+		action, exists := r.actions[id]
+		if !exists {
+			return fmt.Errorf("unknown action %q", id)
+		}
+		if len(keys) == 0 {
+			return fmt.Errorf("action %q has no keys", id)
+		}
+		for _, key := range keys {
+			if previous, exists := byKey[key]; exists && previous != id {
+				return fmt.Errorf("key %v is assigned to both %s and %s", key, previous, id)
+			}
+			byKey[key] = id
+		}
+		action.Keys = append([]KeyBinding(nil), keys...)
+		r.actions[id] = action
+	}
+	for id, action := range r.actions {
+		if _, overridden := bindings[id]; !overridden {
+			for _, key := range action.Keys {
+				if previous, exists := byKey[key]; exists && previous != id {
+					return fmt.Errorf("key %v is assigned to both %s and %s", key, previous, id)
+				}
+				byKey[key] = id
+			}
+		}
+	}
+	r.byKey = byKey
+	return nil
+}
+
+func (a *App) applyConfiguredKeys() error {
+	bindings := map[ActionID][]KeyBinding{}
+	for id, keys := range a.defaultBindings {
+		bindings[id] = append([]KeyBinding(nil), keys...)
+	}
+	value, exists := a.Config.Value("keys")
+	if !exists {
+		return a.Actions.ApplyBindings(bindings)
+	}
+	raw, ok := value.(map[string]any)
+	if !ok {
+		return fmt.Errorf("keys configuration must be a map")
+	}
+	for action, configured := range raw {
+		keys, err := parseConfiguredKeys(configured)
+		if err != nil {
+			return fmt.Errorf("keys.%s: %w", action, err)
+		}
+		bindings[ActionID(action)] = keys
+	}
+	if err := a.Actions.ApplyBindings(bindings); err != nil {
+		return err
+	}
+	a.Status.SetText(" " + a.Actions.Hints() + " ")
+	return nil
+}
+
+func parseConfiguredKeys(value any) ([]KeyBinding, error) {
+	switch configured := value.(type) {
+	case string:
+		key, err := parseKeyName(configured)
+		if err != nil {
+			return nil, err
+		}
+		return []KeyBinding{key}, nil
+	case []any:
+		keys := make([]KeyBinding, 0, len(configured))
+		for _, item := range configured {
+			text, ok := item.(string)
+			if !ok {
+				return nil, fmt.Errorf("key name must be a string")
+			}
+			key, err := parseKeyName(text)
+			if err != nil {
+				return nil, err
+			}
+			keys = append(keys, key)
+		}
+		return keys, nil
+	case []string:
+		keys := make([]KeyBinding, 0, len(configured))
+		for _, text := range configured {
+			key, err := parseKeyName(text)
+			if err != nil {
+				return nil, err
+			}
+			keys = append(keys, key)
+		}
+		return keys, nil
+	default:
+		return nil, fmt.Errorf("expected a key or list of keys")
+	}
+}
+
+func parseKeyName(name string) (KeyBinding, error) {
+	name = strings.TrimSpace(name)
+	if runes := []rune(name); len(runes) == 1 {
+		return runeBinding(runes[0]), nil
+	}
+	for key, candidate := range tcell.KeyNames {
+		if strings.EqualFold(candidate, name) {
+			return KeyBinding{Key: key}, nil
+		}
+	}
+	return KeyBinding{}, fmt.Errorf("unknown key %q", name)
+}

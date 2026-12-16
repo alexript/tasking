@@ -98,6 +98,7 @@ func (a *Agent) Close() error {
 			<-a.wait
 		}
 		a.stdout.Close()
+		<-a.Connection.Done()
 	})
 	return a.closeErr
 }

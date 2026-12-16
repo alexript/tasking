@@ -10,27 +10,30 @@ import (
 
 func TestInitializeTimeoutAndHungProcessCleanup(t *testing.T) {
 	binary := buildTestAgent(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Millisecond)
-	defer cancel()
-	if _, err := Start(ctx, AgentConfig{Command: binary, Env: map[string]string{"ACP_DELAY_INIT": "1"}}); err == nil {
-		t.Fatal("initialize timeout was ignored")
-	}
-	agent, err := Start(context.Background(), AgentConfig{Command: binary, Env: map[string]string{"ACP_IGNORE_STDIN": "1"}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	started := time.Now()
-	_ = agent.Close()
-	if time.Since(started) < 1500*time.Millisecond {
-		t.Fatal("hung process was closed without kill timeout")
-	}
-	if agent.cmd.ProcessState == nil {
-		t.Fatal("hung process was not reaped")
-	}
-	select {
-	case <-agent.Connection.Done():
-	default:
-		t.Fatal("ACP connection remains open")
+	for iteration := 0; iteration < 3; iteration++ {
+		ctx, cancel := context.WithTimeout(context.Background(), 40*time.Millisecond)
+		_, err := Start(ctx, AgentConfig{Command: binary, Env: map[string]string{"ACP_DELAY_INIT": "1"}})
+		cancel()
+		if err == nil {
+			t.Fatal("initialize timeout was ignored")
+		}
+		agent, err := Start(context.Background(), AgentConfig{Command: binary, Env: map[string]string{"ACP_IGNORE_STDIN": "1"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		started := time.Now()
+		_ = agent.Close()
+		if time.Since(started) < 1500*time.Millisecond {
+			t.Fatal("hung process was closed without kill timeout")
+		}
+		if agent.cmd.ProcessState == nil {
+			t.Fatal("hung process was not reaped")
+		}
+		select {
+		case <-agent.Connection.Done():
+		default:
+			t.Fatal("ACP connection remains open")
+		}
 	}
 }
 

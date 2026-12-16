@@ -6,8 +6,8 @@ title: Стабилизировать закрытие ACP-соединения
 priority: 0
 parent: TSK-01MA0799DJSJKA127DX9AGEP1F
 created_at: 2026-12-16T20:05:57.546679229Z
-updated_at: 2026-12-16T20:05:57.546679229Z
-completed_at: null
+updated_at: 2026-12-16T20:54:30.4147999Z
+completed_at: 2026-12-16T20:54:30.4147999Z
 deleted_at: null
 ---
 

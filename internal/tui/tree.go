@@ -10,10 +10,15 @@ const treeHorizontalScrollStep = 4
 type TreeView struct {
 	*tview.TreeView
 	horizontalOffset int
+	scrollbars       bool
 }
 
 func NewTreeView() *TreeView {
-	return &TreeView{TreeView: tview.NewTreeView()}
+	return &TreeView{TreeView: tview.NewTreeView(), scrollbars: true}
+}
+
+func (t *TreeView) SetScrollbars(enabled bool) {
+	t.scrollbars = enabled
 }
 
 func (t *TreeView) Draw(screen tcell.Screen) {
@@ -23,7 +28,10 @@ func (t *TreeView) Draw(screen tcell.Screen) {
 	} else {
 		t.drawScrolled(screen)
 	}
-	t.drawHorizontalScrollbar(screen)
+	if t.scrollbars {
+		t.drawHorizontalScrollbar(screen)
+		t.drawVerticalScrollbar(screen)
+	}
 }
 
 func (t *TreeView) InputHandler() func(event *tcell.EventKey, setFocus func(p tview.Primitive)) {
@@ -126,6 +134,42 @@ func (t *TreeView) drawHorizontalScrollbar(screen tcell.Screen) {
 	for index := 0; index < thumbWidth; index++ {
 		screen.SetContent(x+1+thumbOffset+index, y+height-1, '━', nil, style)
 	}
+}
+
+func (t *TreeView) drawVerticalScrollbar(screen tcell.Screen) {
+	thumbOffset, thumbHeight, visible := t.verticalScrollbar()
+	if !visible {
+		return
+	}
+	x, y, width, _ := t.GetRect()
+	_, _, style, _ := screen.GetContent(x+width-1, y+1)
+	for index := 0; index < thumbHeight; index++ {
+		screen.SetContent(x+width-1, y+1+thumbOffset+index, '┃', nil, style)
+	}
+}
+
+func (t *TreeView) verticalScrollbar() (int, int, bool) {
+	if !t.scrollbars {
+		return 0, 0, false
+	}
+	_, _, width, height := t.GetRect()
+	_, _, _, innerHeight := t.GetInnerRect()
+	totalHeight := t.GetRowCount()
+	if totalHeight <= innerHeight || innerHeight <= 0 || width < 3 || height < 3 {
+		return 0, 0, false
+	}
+	trackHeight := height - 2
+	thumbHeight := trackHeight * innerHeight / totalHeight
+	if thumbHeight < 1 {
+		thumbHeight = 1
+	}
+	maxOffset := totalHeight - innerHeight
+	offset := t.GetScrollOffset()
+	if offset > maxOffset {
+		offset = maxOffset
+	}
+	thumbOffset := (trackHeight - thumbHeight) * offset / maxOffset
+	return thumbOffset, thumbHeight, true
 }
 
 type horizontalTreeScreen struct {

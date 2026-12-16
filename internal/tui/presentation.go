@@ -24,6 +24,7 @@ func (a *App) ApplyPreferences() {
 	a.Header.SetTextColor(selected.Accent)
 	a.Status.SetTextColor(selected.Highlight)
 	a.Dependencies.SetTextColor(selected.Muted)
+	a.Tree.SetScrollbars(a.Config.Bool("scrollbars"))
 	a.Refresh()
 }
 

@@ -6,8 +6,8 @@ title: Добавить вертикальный скроллбар в спис�
 priority: 20
 parent: STO-01MA07QMSZ8J1VZWBR8AQ156HC
 created_at: 2026-12-16T20:12:26.356277083Z
-updated_at: 2026-12-16T20:12:26.356277083Z
-completed_at: null
+updated_at: 2026-12-16T22:38:16.4922862Z
+completed_at: 2026-12-16T22:38:16.4922862Z
 deleted_at: null
 ---
 

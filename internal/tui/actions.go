@@ -1,0 +1,95 @@
+package tui
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+
+	"github.com/gdamore/tcell/v2"
+)
+
+type ActionID string
+
+const (
+	ActionParent     ActionID = "navigation.parent"
+	ActionChild      ActionID = "navigation.child"
+	ActionDependency ActionID = "navigation.dependency"
+	ActionBlocked    ActionID = "navigation.blocked"
+	ActionQuit       ActionID = "application.quit"
+)
+
+type KeyBinding struct {
+	Key  tcell.Key
+	Rune rune
+}
+
+type Action struct {
+	ID    ActionID
+	Label string
+	Keys  []KeyBinding
+	Run   func()
+}
+
+type ActionRegistry struct {
+	actions map[ActionID]Action
+	byKey   map[KeyBinding]ActionID
+}
+
+func NewActionRegistry() *ActionRegistry {
+	return &ActionRegistry{actions: map[ActionID]Action{}, byKey: map[KeyBinding]ActionID{}}
+}
+
+func (r *ActionRegistry) Register(action Action) error {
+	if action.ID == "" || action.Run == nil || len(action.Keys) == 0 {
+		return fmt.Errorf("action %q is incomplete", action.ID)
+	}
+	if _, exists := r.actions[action.ID]; exists {
+		return fmt.Errorf("action %q is already registered", action.ID)
+	}
+	for _, key := range action.Keys {
+		if previous, exists := r.byKey[key]; exists {
+			return fmt.Errorf("key %v is already bound to %s", key, previous)
+		}
+	}
+	r.actions[action.ID] = action
+	for _, key := range action.Keys {
+		r.byKey[key] = action.ID
+	}
+	return nil
+}
+
+func (r *ActionRegistry) Handle(event *tcell.EventKey) bool {
+	key := KeyBinding{Key: event.Key(), Rune: event.Rune()}
+	id, exists := r.byKey[key]
+	if !exists {
+		return false
+	}
+	r.actions[id].Run()
+	return true
+}
+
+func (r *ActionRegistry) Hints() string {
+	ids := make([]string, 0, len(r.actions))
+	for id := range r.actions {
+		ids = append(ids, string(id))
+	}
+	sort.Strings(ids)
+	parts := make([]string, 0, len(ids))
+	for _, id := range ids {
+		action := r.actions[ActionID(id)]
+		keys := make([]string, len(action.Keys))
+		for index, key := range action.Keys {
+			if key.Key == tcell.KeyRune {
+				keys[index] = string(key.Rune)
+			} else {
+				keys[index] = tcell.KeyNames[key.Key]
+			}
+		}
+		parts = append(parts, strings.Join(keys, "/")+" "+action.Label)
+	}
+	return strings.Join(parts, " · ")
+}
+
+func runeBinding(key rune) KeyBinding {
+	return KeyBinding{Key: tcell.KeyRune, Rune: key}
+}

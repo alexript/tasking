@@ -20,6 +20,7 @@ type App struct {
 	Dependencies *tview.TextView
 	Status       *tview.TextView
 	Spinner      *tvxwidgets.Spinner
+	Actions      *ActionRegistry
 	layout       *tview.Flex
 	nodes        map[domain.ID]*tview.TreeNode
 	selected     domain.ID
@@ -35,6 +36,7 @@ func New(service *service.Service) *App {
 		Dependencies: tview.NewTextView(),
 		Status:       tview.NewTextView(),
 		Spinner:      tvxwidgets.NewSpinner(),
+		Actions:      NewActionRegistry(),
 		nodes:        map[domain.ID]*tview.TreeNode{},
 	}
 	app.Header.SetText("tasking · " + service.Root()).SetTextColor(tcell.ColorAqua)
@@ -65,13 +67,9 @@ func New(service *service.Service) *App {
 			app.Select(id)
 		}
 	})
-	app.Application.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
-		if event.Key() == tcell.KeyCtrlC || (event.Key() == tcell.KeyRune && event.Rune() == 'q') {
-			app.Application.Stop()
-			return nil
-		}
-		return event
-	})
+	app.registerDefaultActions()
+	app.Status.SetText(" " + app.Actions.Hints() + " ")
+	app.Application.SetInputCapture(app.handleKey)
 	app.Application.SetRoot(app.layout, true)
 	app.Refresh()
 	return app

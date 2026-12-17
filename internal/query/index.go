@@ -48,13 +48,15 @@ func (i *Index) Rebuild(entities map[domain.ID]*domain.Entity) {
 func (i *Index) Apply(entity *domain.Entity) {
 	i.mu.Lock()
 	defer i.mu.Unlock()
+	previousParent := domain.ID("")
 	if previous := i.entities[entity.ID]; previous != nil {
+		previousParent = previous.ParentID
 		i.removeRelations(previous)
 	}
 	i.entities[entity.ID] = entity.Clone()
 	i.ByID = i.entities
 	i.addRelations(entity)
-	i.rebuildStates()
+	i.refreshStates(entity.ID, previousParent)
 }
 
 func (i *Index) Remove(id domain.ID) {
@@ -64,7 +66,7 @@ func (i *Index) Remove(id domain.ID) {
 		i.removeRelations(entity)
 		delete(i.entities, id)
 		delete(i.NormalizedText, id)
-		i.rebuildStates()
+		i.refreshStates(id, entity.ParentID)
 	}
 }
 
@@ -235,6 +237,57 @@ func (i *Index) removeRelations(entity *domain.Entity) {
 		delete(ids, entity.ID)
 	}
 	delete(i.NormalizedText, entity.ID)
+}
+
+func (i *Index) refreshStates(id, previousParent domain.ID) {
+	affected := idSet{id: {}}
+	i.addDescendantStates(affected, id)
+	i.addAncestorStates(affected, previousParent)
+	if entity := i.entities[id]; entity != nil {
+		i.addAncestorStates(affected, entity.ParentID)
+	}
+	for affectedID := range affected {
+		for dependent := range i.Blocks[affectedID] {
+			affected[dependent] = struct{}{}
+		}
+	}
+	for affectedID := range affected {
+		for state, ids := range i.ByState {
+			delete(ids, affectedID)
+			if len(ids) == 0 {
+				delete(i.ByState, state)
+			}
+		}
+		if i.entities[affectedID] != nil {
+			addToSet(i.ByState, domain.EntityState(i.entities, affectedID), affectedID)
+		}
+	}
+}
+
+func (i *Index) addDescendantStates(ids idSet, id domain.ID) {
+	for child := range i.ByParent[id] {
+		if _, exists := ids[child]; exists {
+			continue
+		}
+		ids[child] = struct{}{}
+		i.addDescendantStates(ids, child)
+	}
+}
+
+func (i *Index) addAncestorStates(ids idSet, id domain.ID) {
+	visited := idSet{}
+	for id != "" {
+		if _, exists := visited[id]; exists {
+			return
+		}
+		visited[id] = struct{}{}
+		ids[id] = struct{}{}
+		entity := i.entities[id]
+		if entity == nil {
+			return
+		}
+		id = entity.ParentID
+	}
 }
 
 func (i *Index) rebuildStates() {

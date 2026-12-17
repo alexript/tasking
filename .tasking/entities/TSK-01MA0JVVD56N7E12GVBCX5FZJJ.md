@@ -6,8 +6,8 @@ title: Сделать индекс состояний инкрементальн
 priority: 45
 parent: STO-01MA0JRCCKE9NTVJF31G5STZBP
 created_at: 2026-12-16T23:26:40.5495291Z
-updated_at: 2026-12-16T23:26:40.5495291Z
-completed_at: null
+updated_at: 2026-12-17T11:47:22.544396072Z
+completed_at: 2026-12-17T11:47:22.544396072Z
 deleted_at: null
 ---
 

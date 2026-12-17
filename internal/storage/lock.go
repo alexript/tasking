@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -16,8 +17,10 @@ type ProjectLock struct {
 
 func LockProject(ctx context.Context, projectRoot string) (*ProjectLock, error) {
 	directory := filepath.Join(projectRoot, ".tasking")
-	if err := os.MkdirAll(directory, 0o755); err != nil {
-		return nil, fmt.Errorf("create tasking directory: %w", err)
+	if _, err := os.Stat(directory); errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("%w: %s", ErrNotInitialized, projectRoot)
+	} else if err != nil {
+		return nil, fmt.Errorf("stat tasking directory: %w", err)
 	}
 	file := flock.New(filepath.Join(directory, ".lock"))
 	locked, err := file.TryLockContext(ctx, 10*time.Millisecond)

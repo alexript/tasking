@@ -170,8 +170,21 @@ func TestWriteEntityAtomic(t *testing.T) {
 	}
 }
 
+func TestLockProjectDoesNotInitializeStorage(t *testing.T) {
+	root := t.TempDir()
+	if _, err := LockProject(context.Background(), root); !errors.Is(err, ErrNotInitialized) {
+		t.Fatalf("lock error = %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, ".tasking")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf(".tasking was created: %v", err)
+	}
+}
+
 func TestProjectLockAcrossProcesses(t *testing.T) {
 	root := t.TempDir()
+	if _, err := Initialize(root); err != nil {
+		t.Fatal(err)
+	}
 	command := exec.Command(os.Args[0], "-test.run=^TestProjectLockHelperProcess$")
 	command.Env = append(os.Environ(), "TASKING_LOCK_HELPER=1", "TASKING_LOCK_ROOT="+root)
 	stdout, err := command.StdoutPipe()
@@ -246,6 +259,9 @@ func TestProjectLockHelperProcess(t *testing.T) {
 
 func TestProjectLockExcludesCompetingWriter(t *testing.T) {
 	root := t.TempDir()
+	if _, err := Initialize(root); err != nil {
+		t.Fatal(err)
+	}
 	first, err := LockProject(context.Background(), root)
 	if err != nil {
 		t.Fatal(err)

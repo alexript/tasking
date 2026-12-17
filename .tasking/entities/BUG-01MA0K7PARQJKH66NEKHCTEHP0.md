@@ -6,8 +6,8 @@ title: LockProject создаёт каталог и оставляет пост�
 priority: 30
 parent: TSK-01MA0K0VPGE5GS662ZZVDRXPGK
 created_at: 2026-12-16T23:33:08.5680775Z
-updated_at: 2026-12-16T23:33:08.5680775Z
-completed_at: null
+updated_at: 2026-12-17T09:48:08.825024851Z
+completed_at: 2026-12-17T09:48:08.825024851Z
 deleted_at: null
 ---
 

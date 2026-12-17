@@ -16,6 +16,8 @@ import (
 	"github.com/rivo/tview"
 )
 
+var executablePath = os.Executable
+
 const (
 	ActionAgent        ActionID = "agent.open"
 	ActionProjectAgent ActionID = "agent.project"
@@ -180,13 +182,14 @@ func (a *App) showBlockedWork(recommendation service.PickWorkResult) *tview.Text
 
 func (a *App) startAgentSession(config acpclient.AgentConfig, id domain.ID) agentStart {
 	return func(ctx context.Context) (promptSession, <-chan acp.SessionNotification, func() error, error) {
+		executable, err := executablePath()
+		if err != nil {
+			return nil, nil, nil, fmt.Errorf("locate tasking executable: %w", err)
+		}
+		servers := acpclient.TaskingMCPServers(executable, a.Service.Root())
 		agent, err := acpclient.StartSecure(ctx, config, a.Service.Root(), a.authorizeAgent)
 		if err != nil {
 			return nil, nil, nil, err
-		}
-		servers := []acp.McpServer{}
-		if executable, executableErr := os.Executable(); executableErr == nil {
-			servers = acpclient.TaskingMCPServers(executable, a.Service.Root())
 		}
 		session, err := agent.NewSession(ctx, a.Service.Root(), servers)
 		if err != nil {

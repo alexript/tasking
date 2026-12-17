@@ -6,8 +6,8 @@ title: Агент молча стартует без MCP-конфигураци�
 priority: 30
 parent: TSK-01MA0JYR7K3BFF7TGJSHV2FDEY
 created_at: 2026-12-16T23:32:57.880616Z
-updated_at: 2026-12-16T23:32:57.880616Z
-completed_at: null
+updated_at: 2026-12-17T09:44:17.643686647Z
+completed_at: 2026-12-17T09:44:17.643686647Z
 deleted_at: null
 ---
 

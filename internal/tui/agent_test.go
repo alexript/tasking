@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"sync"
 	"testing"
@@ -67,6 +68,19 @@ func TestAgentScreenStreamingCancelAndClose(t *testing.T) {
 	screen.Close()
 	if app.activeAgent != nil {
 		t.Fatal("agent screen was not closed")
+	}
+}
+
+func TestAgentStartFailsWithoutTaskingExecutable(t *testing.T) {
+	app, task := newTestApp(t)
+	expected := errors.New("executable unavailable")
+	original := executablePath
+	executablePath = func() (string, error) { return "", expected }
+	t.Cleanup(func() { executablePath = original })
+	start := app.startAgentSession(acpclient.AgentConfig{Command: "must-not-start"}, task.ID)
+	_, _, _, err := start(context.Background())
+	if !errors.Is(err, expected) {
+		t.Fatalf("start error = %v", err)
 	}
 }
 

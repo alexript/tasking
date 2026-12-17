@@ -43,6 +43,9 @@ func (m *Migrator) Register(migration Migration) error {
 }
 
 func MigrateFileAtomic(path string, to int, migrator *Migrator) error {
+	if migrator == nil {
+		return fmt.Errorf("migrator is required")
+	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -58,6 +61,9 @@ func MigrateFileAtomic(path string, to int, migrator *Migrator) error {
 	migrated, err := migrator.Migrate(data, from, to)
 	if err != nil {
 		return err
+	}
+	if _, err := parseEntity(migrated, to); err != nil {
+		return fmt.Errorf("validate migrated entity: %w", err)
 	}
 	_, err = WriteFileAtomic(path, migrated, &version)
 	return err
@@ -86,6 +92,12 @@ func entitySchema(data []byte) (int, error) {
 }
 
 func (m *Migrator) Migrate(data []byte, from, to int) ([]byte, error) {
+	if m == nil {
+		return nil, fmt.Errorf("migrator is required")
+	}
+	if from > to {
+		return nil, fmt.Errorf("entity schema downgrade from %d to %d is not supported", from, to)
+	}
 	for from < to {
 		migration := m.migrations[from]
 		if migration == nil {

@@ -68,6 +68,10 @@ func MarshalEntity(entity *domain.Entity) ([]byte, error) {
 }
 
 func ParseEntity(data []byte) (*domain.Entity, error) {
+	return parseEntity(data, SchemaVersion)
+}
+
+func parseEntity(data []byte, expectedSchema int) (*domain.Entity, error) {
 	normalized := normalizeNewlines(string(data))
 	if !strings.HasPrefix(normalized, "---\n") {
 		return nil, errors.New("entity must start with YAML front matter")
@@ -99,8 +103,8 @@ func ParseEntity(data []byte) (*domain.Entity, error) {
 		}
 		return nil, fmt.Errorf("decode entity front matter: %w", err)
 	}
-	if metadata.Schema != SchemaVersion {
-		return nil, fmt.Errorf("unsupported entity schema %d", metadata.Schema)
+	if metadata.Schema != expectedSchema {
+		return nil, fmt.Errorf("unsupported entity schema %d, expected %d", metadata.Schema, expectedSchema)
 	}
 
 	entity := &domain.Entity{

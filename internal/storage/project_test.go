@@ -121,6 +121,65 @@ func TestMigrateFileAtomicFailurePreservesBytes(t *testing.T) {
 	}
 }
 
+func TestMigrateFileAtomicValidatesResult(t *testing.T) {
+	for _, test := range []struct {
+		name        string
+		to          int
+		nilMigrator bool
+		migrate     func([]byte) ([]byte, error)
+	}{
+		{name: "nil migrator", to: 2, nilMigrator: true},
+		{name: "invalid entity", to: 2, migrate: func([]byte) ([]byte, error) { return []byte("broken"), nil }},
+		{name: "wrong result schema", to: 2, migrate: func(data []byte) ([]byte, error) { return data, nil }},
+		{name: "downgrade", to: 0},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			root := t.TempDir()
+			epic, _, _ := validHierarchy(t, root)
+			path := EntityPath(root, epic.ID)
+			before, _ := os.ReadFile(path)
+			var migrator *Migrator
+			if !test.nilMigrator {
+				migrator = NewMigrator()
+				if test.migrate != nil {
+					if err := migrator.Register(MigrationFunc{From: 1, Func: test.migrate}); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			if err := MigrateFileAtomic(path, test.to, migrator); err == nil {
+				t.Fatal("expected migration validation error")
+			}
+			after, _ := os.ReadFile(path)
+			if !bytes.Equal(before, after) {
+				t.Fatal("invalid migration changed entity")
+			}
+		})
+	}
+}
+
+func TestMigrateFileAtomicWritesValidatedSchema(t *testing.T) {
+	root := t.TempDir()
+	epic, _, _ := validHierarchy(t, root)
+	path := EntityPath(root, epic.ID)
+	migrator := NewMigrator()
+	if err := migrator.Register(MigrationFunc{From: 1, Func: func(data []byte) ([]byte, error) {
+		return bytes.ReplaceAll(data, []byte("schema: 1"), []byte("schema: 2")), nil
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := MigrateFileAtomic(path, 2, migrator); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if version, err := entitySchema(data); err != nil || version != 2 {
+		t.Fatalf("migrated schema = %d, error = %v", version, err)
+	}
+}
+
 func TestLoadProjectNotInitialized(t *testing.T) {
 	_, err := LoadProject(t.TempDir())
 	if !errors.Is(err, ErrNotInitialized) {
@@ -144,6 +203,13 @@ func TestMigrator(t *testing.T) {
 	}
 	if _, err := migrator.Migrate(data, 2, 3); err == nil || !strings.Contains(err.Error(), "not registered") {
 		t.Fatalf("error = %v", err)
+	}
+	if _, err := migrator.Migrate(data, 2, 1); err == nil || !strings.Contains(err.Error(), "downgrade") {
+		t.Fatalf("downgrade error = %v", err)
+	}
+	var nilMigrator *Migrator
+	if _, err := nilMigrator.Migrate(data, 1, 2); err == nil {
+		t.Fatal("nil migrator did not return an error")
 	}
 }
 

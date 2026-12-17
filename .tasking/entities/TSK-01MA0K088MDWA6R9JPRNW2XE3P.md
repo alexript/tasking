@@ -6,8 +6,8 @@ title: Устранить дефекты MigrateFileAtomic
 priority: 20
 parent: STO-01MA0JRGQVQNH48FJ1YBSAMB46
 created_at: 2026-12-16T23:29:04.7886913Z
-updated_at: 2026-12-16T23:29:04.7886913Z
-completed_at: null
+updated_at: 2026-12-17T08:10:15.950099568Z
+completed_at: 2026-12-17T08:10:15.950099568Z
 deleted_at: null
 ---
 

@@ -6,8 +6,8 @@ title: Реализовать первый набор детерминирова
 priority: 33
 parent: STO-01MA25S2XRPBVY2PYFSM1GZZ4K
 created_at: 2026-12-17T14:18:35.346565029Z
-updated_at: 2026-12-17T14:18:35.346565029Z
-completed_at: null
+updated_at: 2026-12-17T19:58:56.424124232Z
+completed_at: 2026-12-17T19:58:56.424124232Z
 deleted_at: null
 ---
 

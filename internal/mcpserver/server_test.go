@@ -8,6 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/mcpserver"
+	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -15,6 +18,22 @@ import (
 func TestStdioLifecycle(t *testing.T) {
 	root := t.TempDir()
 	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	entityService, err := service.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	epic, err := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindEpic, Title: "Epic"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	story, err := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	task, err := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: "Before external edit", ParentID: story.ID})
+	if err != nil {
 		t.Fatal(err)
 	}
 	moduleRoot, err := filepath.Abs(filepath.Join("..", ".."))
@@ -41,6 +60,31 @@ func TestStdioLifecycle(t *testing.T) {
 	}
 	if _, err := session.ListTools(ctx, nil); err != nil {
 		t.Fatal(err)
+	}
+	title := "External edit visible through MCP"
+	if err := entityService.Update(context.Background(), task.ID, service.UpdateInput{Title: &title}); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		var loaded mcpserver.EntityView
+		callTestTool(t, session, "tasking_get", map[string]any{"id": task.ID}, &loaded)
+		if loaded.Title == title {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("external title = %q, want %q", loaded.Title, title)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	var search mcpserver.SearchOutput
+	callTestTool(t, session, "tasking_search", map[string]any{"pattern": title}, &search)
+	if len(search.Results) != 1 || search.Results[0].Entity.ID != task.ID {
+		t.Fatalf("external search = %#v", search.Results)
+	}
+	resource, err := session.ReadResource(ctx, &mcp.ReadResourceParams{URI: "tasking://entities/" + string(task.ID)})
+	if err != nil || len(resource.Contents) != 1 || !strings.Contains(resource.Contents[0].Text, title) {
+		t.Fatalf("external resource = %#v, error = %v", resource, err)
 	}
 	if err := session.Close(); err != nil {
 		t.Fatal(err)

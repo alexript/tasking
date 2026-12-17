@@ -6,8 +6,8 @@ title: Подключить watcher внешних изменений к MCP-р�
 priority: 15
 parent: STO-01MA0JS0HMXS1A6CCWCXNXVNJ4
 created_at: 2026-12-16T23:26:40.7152621Z
-updated_at: 2026-12-16T23:26:40.7152621Z
-completed_at: null
+updated_at: 2026-12-17T07:41:15.068230187Z
+completed_at: 2026-12-17T07:41:15.068230187Z
 deleted_at: null
 ---
 

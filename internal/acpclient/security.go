@@ -362,6 +362,8 @@ func (h *SecureHandler) securePath(path string) (string, error) {
 		if parentErr == nil && !withinRoot(root, filepath.Join(parent, filepath.Base(candidate))) {
 			return "", ErrOutsideProject
 		}
+	} else {
+		return "", fmt.Errorf("resolve path %s: %w", candidate, err)
 	}
 	return candidate, nil
 }

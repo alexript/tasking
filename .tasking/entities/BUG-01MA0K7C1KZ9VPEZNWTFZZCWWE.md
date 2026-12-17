@@ -6,8 +6,8 @@ title: securePath fail-open при не-IsNotExist ошибке EvalSymlinks
 priority: 35
 parent: TSK-01MA0JZ29HFX9SR0NRSCY8JVDX
 created_at: 2026-12-16T23:32:58.0352078Z
-updated_at: 2026-12-16T23:32:58.0352078Z
-completed_at: null
+updated_at: 2026-12-17T10:43:26.412597401Z
+completed_at: 2026-12-17T10:43:26.412597401Z
 deleted_at: null
 ---
 

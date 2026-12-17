@@ -50,6 +50,22 @@ func TestSecureFilesPermissionsAndRoot(t *testing.T) {
 	}
 }
 
+func TestSecurePathRejectsSymlinkResolutionErrors(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "regular-file"), []byte("content"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	called := false
+	handler := NewSecureHandler(root, func(context.Context, PermissionRequest) (bool, error) {
+		called = true
+		return true, nil
+	})
+	_, err := handler.ReadTextFile(context.Background(), acp.ReadTextFileRequest{Path: filepath.Join(root, "regular-file", "child")})
+	if err == nil || errors.Is(err, ErrPermissionDenied) || called {
+		t.Fatalf("read error = %v, authorizer called = %t", err, called)
+	}
+}
+
 func TestRequestPermissionSelectsOptionByKind(t *testing.T) {
 	allowOnce := acp.PermissionOption{OptionId: "once", Name: "Allow once", Kind: acp.PermissionOptionKindAllowOnce}
 	allowAlways := acp.PermissionOption{OptionId: "always", Name: "Allow always", Kind: acp.PermissionOptionKindAllowAlways}

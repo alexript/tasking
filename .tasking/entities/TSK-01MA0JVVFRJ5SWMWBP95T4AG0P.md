@@ -6,8 +6,8 @@ title: Определить правило завершения заблокир
 priority: 50
 parent: STO-01MA0JRCCKE9NTVJF31G5STZBP
 created_at: 2026-12-16T23:26:40.6325691Z
-updated_at: 2026-12-16T23:26:40.6325691Z
-completed_at: null
+updated_at: 2026-12-17T11:52:44.381204896Z
+completed_at: 2026-12-17T11:52:44.381204896Z
 deleted_at: null
 ---
 

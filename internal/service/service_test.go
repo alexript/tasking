@@ -3,8 +3,10 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"reflect"
+	"sync"
 	"testing"
 	"time"
 
@@ -373,6 +375,60 @@ func TestVersionedOperationsRejectStaleVersion(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestServiceConcurrentMutationsExternalEventsAndSearches(t *testing.T) {
+	service := newTestService(t)
+	epic, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindEpic, Title: "Epic"})
+	story, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID})
+	first, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindTask, Title: "First", ParentID: story.ID})
+	second, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindTask, Title: "Second", ParentID: story.ID})
+	const iterations = 30
+	var wg sync.WaitGroup
+	errorsCh := make(chan error, 2)
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		for index := 0; index < iterations; index++ {
+			title := fmt.Sprintf("First %d", index)
+			if err := service.Update(t.Context(), first.ID, UpdateInput{Title: &title}); err != nil {
+				errorsCh <- err
+				return
+			}
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		for index := 0; index < iterations; index++ {
+			external := second.Clone()
+			external.Title = fmt.Sprintf("External %d", index)
+			service.ApplyExternal(storage.WatchEvent{Entity: external})
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		for index := 0; index < iterations; index++ {
+			result := service.Search(SearchInput{Filter: query.Filter{Kinds: []domain.Kind{domain.KindTask}}})
+			if len(result.Results) != 2 {
+				errorsCh <- fmt.Errorf("search returned %d tasks", len(result.Results))
+				return
+			}
+			if _, err := service.PickWork(PickWorkInput{}); err != nil {
+				errorsCh <- err
+				return
+			}
+		}
+	}()
+	wg.Wait()
+	close(errorsCh)
+	for err := range errorsCh {
+		t.Fatal(err)
+	}
+	assertServiceIndexMatches(t, service)
+	if err := service.Reload(); err != nil {
+		t.Fatal(err)
+	}
+	assertServiceIndexMatches(t, service)
 }
 
 func assertServiceIndexMatches(t *testing.T, service *Service) {

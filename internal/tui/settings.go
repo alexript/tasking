@@ -114,6 +114,7 @@ func (a *App) ShowSettings() *SettingsScreen {
 	}).AddButton("Cancel", screen.Close)
 	screen.Form.SetBorder(true)
 	screen.Form.SetTitle(" Settings ")
+	a.styleForm(screen.Form)
 	screen.Sources.SetBorder(true)
 	screen.Sources.SetTitle(" Effective values and sources ")
 	body := tview.NewFlex().AddItem(screen.Form, 0, 1, true).AddItem(screen.Sources, 55, 0, false)

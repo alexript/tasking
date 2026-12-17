@@ -95,11 +95,42 @@ func (a *App) ApplyPreferences() {
 	}
 	a.ColorTheme = selected
 	tview.Styles = selected.Styles
-	a.Header.SetTextColor(selected.Accent)
-	a.Status.SetTextColor(selected.Highlight)
-	a.Dependencies.SetTextColor(selected.Muted)
+	a.Header.SetTextColor(selected.Accent).SetBackgroundColor(selected.Styles.PrimitiveBackgroundColor)
+	a.Status.SetTextColor(selected.Highlight).SetBackgroundColor(selected.Styles.PrimitiveBackgroundColor)
+	a.Details.SetTextColor(selected.Styles.PrimaryTextColor).SetBackgroundColor(selected.Styles.PrimitiveBackgroundColor)
+	a.Dependencies.SetTextColor(selected.Styles.PrimaryTextColor).SetBackgroundColor(selected.Styles.PrimitiveBackgroundColor)
+	a.Tree.SetBackgroundColor(selected.Styles.PrimitiveBackgroundColor)
+	for _, box := range []*tview.Box{a.Tree.Box, a.Details.Box, a.Dependencies.Box} {
+		box.SetBorderColor(selected.Styles.BorderColor).SetTitleColor(selected.Styles.TitleColor)
+	}
+	if a.activeForm != nil {
+		a.styleForm(a.activeForm.Form)
+	}
+	if a.activeSettings != nil {
+		a.styleForm(a.activeSettings.Form)
+	}
+	if a.activeSearch != nil {
+		a.styleForm(a.activeSearch.Controls)
+	}
 	a.Tree.SetScrollbars(a.Config.Bool("scrollbars"))
 	a.Refresh()
+}
+
+func (a *App) styleForm(form *tview.Form) {
+	colors := a.ColorTheme
+	form.SetBackgroundColor(colors.Styles.PrimitiveBackgroundColor)
+	form.SetBorderColor(colors.Styles.BorderColor).SetTitleColor(colors.Styles.TitleColor)
+	form.SetLabelColor(colors.Muted).
+		SetFieldTextColor(colors.Styles.PrimaryTextColor).
+		SetFieldBackgroundColor(colors.Styles.ContrastBackgroundColor).
+		SetButtonTextColor(colors.Highlight).
+		SetButtonBackgroundColor(colors.Styles.ContrastBackgroundColor).
+		SetButtonActivatedStyle(tcell.StyleDefault.Foreground(colors.Styles.PrimitiveBackgroundColor).Background(colors.Highlight)).
+		SetButtonDisabledStyle(tcell.StyleDefault.Foreground(colors.Muted).Background(colors.Styles.ContrastBackgroundColor))
+}
+
+func semanticText(text string, color tcell.Color) string {
+	return "[" + theme.ColorTag(color) + "]" + tview.Escape(text) + "[-]"
 }
 
 func (a *App) symbol(kind domain.Kind) string {

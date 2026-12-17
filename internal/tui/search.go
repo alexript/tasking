@@ -97,6 +97,7 @@ func (a *App) ShowSearch() *SearchScreen {
 		screen.Controls.AddFormItem(item)
 	}
 	screen.Controls.SetBorder(true).SetTitle(" Filters and view ")
+	a.styleForm(screen.Controls)
 	screen.Results.SetBorder(true)
 	screen.Results.SetTitle(" Results ")
 	screen.Results.SetSelectable(true, false)
@@ -194,10 +195,10 @@ func (s *SearchScreen) renderResults() {
 		for _, result := range group.Results {
 			entity := result.Entity
 			state := domain.EntityState(entities, entity.ID)
-			s.Results.SetCellSimple(row, 0, string(entity.Kind))
+			s.Results.SetCell(row, 0, tview.NewTableCell(string(entity.Kind)).SetTextColor(s.app.ColorTheme.KindColor(string(entity.Kind))))
 			s.Results.SetCellSimple(row, 1, highlightTitle(result, s.app.ColorTheme.Highlight))
-			s.Results.SetCellSimple(row, 2, strconv.FormatInt(entity.Priority, 10))
-			s.Results.SetCellSimple(row, 3, string(state))
+			s.Results.SetCell(row, 2, tview.NewTableCell(strconv.FormatInt(entity.Priority, 10)).SetTextColor(s.app.ColorTheme.Muted))
+			s.Results.SetCell(row, 3, tview.NewTableCell(string(state)).SetTextColor(s.app.ColorTheme.StateColor(string(state))))
 			s.Results.SetCellSimple(row, 4, highlightText(string(entity.ID), result.Highlights[query.MatchID], s.app.ColorTheme.Highlight))
 			s.rowResults[row] = flatIndex
 			row++

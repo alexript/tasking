@@ -25,6 +25,40 @@ type Theme struct {
 	Error     tcell.Color
 }
 
+func (t Theme) KindColor(kind string) tcell.Color {
+	switch kind {
+	case "epic":
+		return t.Accent
+	case "story":
+		return t.Styles.GraphicsColor
+	case "task":
+		return t.Styles.PrimaryTextColor
+	case "subtask":
+		return t.Styles.SecondaryTextColor
+	case "bug":
+		return t.Error
+	default:
+		return t.Styles.PrimaryTextColor
+	}
+}
+
+func (t Theme) StateColor(state string) tcell.Color {
+	switch state {
+	case "open":
+		return t.Styles.SecondaryTextColor
+	case "ready":
+		return t.Accent
+	case "blocked":
+		return t.Highlight
+	case "done":
+		return t.Muted
+	case "deleted":
+		return t.Error
+	default:
+		return t.Styles.PrimaryTextColor
+	}
+}
+
 func (t Theme) DisplayName() string {
 	if t.Label != "" {
 		return t.Label
@@ -69,9 +103,13 @@ func Builtins() *Registry {
 	light.Styles.BorderColor = tcell.ColorBlue
 	light.Styles.TitleColor = tcell.ColorDarkBlue
 	light.Styles.PrimaryTextColor = tcell.ColorBlack
-	light.Styles.SecondaryTextColor = tcell.ColorDarkGray
+	light.Styles.GraphicsColor = tcell.ColorDarkCyan
+	light.Styles.SecondaryTextColor = tcell.ColorDimGray
 	light.Styles.InverseTextColor = tcell.ColorWhite
 	light.Accent = tcell.ColorPurple
+	light.Highlight = tcell.ColorDarkCyan
+	light.Muted = tcell.ColorDimGray
+	light.Error = tcell.ColorDarkRed
 	registry.add(light)
 	for _, flavor := range []catppuccin.Flavor{catppuccin.Latte, catppuccin.Frappe, catppuccin.Macchiato, catppuccin.Mocha} {
 		registry.add(catppuccinTheme(flavor))
@@ -122,7 +160,7 @@ func (r *Registry) sortCustom() {
 
 func catppuccinTheme(flavor catppuccin.Flavor) Theme {
 	name := flavor.Name()
-	return Theme{
+	result := Theme{
 		Name: "catppuccin-" + name, Label: "Catppuccin " + strings.ToUpper(name[:1]) + name[1:],
 		Styles: tview.Theme{
 			PrimitiveBackgroundColor:    catppuccinColor(flavor.Base()),
@@ -140,6 +178,14 @@ func catppuccinTheme(flavor catppuccin.Flavor) Theme {
 		Accent: catppuccinColor(flavor.Sky()), Muted: catppuccinColor(flavor.Overlay1()),
 		Highlight: catppuccinColor(flavor.Yellow()), Error: catppuccinColor(flavor.Red()),
 	}
+	if flavor == catppuccin.Latte {
+		result.Accent = catppuccinColor(flavor.Blue())
+		result.Highlight = catppuccinColor(flavor.Red())
+		result.Muted = catppuccinColor(flavor.Subtext0())
+		result.Styles.GraphicsColor = catppuccinColor(flavor.Blue())
+		result.Styles.SecondaryTextColor = catppuccinColor(flavor.Subtext0())
+	}
+	return result
 }
 
 func catppuccinColor(color catppuccin.Color) tcell.Color {

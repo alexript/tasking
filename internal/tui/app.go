@@ -277,30 +277,45 @@ func (a *App) Select(id domain.ID) {
 	}
 	entities := a.Service.Entities()
 	state := domain.EntityState(entities, id)
-	a.Details.SetText(fmt.Sprintf("[::b]%s[::-]\n\nID: %s\nKind: %s\nPriority: %d\nState: %s\n\n%s",
-		tview.Escape(entity.Title), entity.ID, entity.Kind, entity.Priority, state, tview.Escape(entity.Description)))
+	a.Details.SetText(fmt.Sprintf("[::b]%s[::-]\n\n%s %s\n%s %s\n%s %d\n%s %s\n\n%s",
+		semanticText(entity.Title, a.ColorTheme.Accent),
+		semanticText("ID:", a.ColorTheme.Muted), entity.ID,
+		semanticText("Kind:", a.ColorTheme.Muted), semanticText(string(entity.Kind), a.ColorTheme.KindColor(string(entity.Kind))),
+		semanticText("Priority:", a.ColorTheme.Muted), entity.Priority,
+		semanticText("State:", a.ColorTheme.Muted), semanticText(string(state), a.ColorTheme.StateColor(string(state))),
+		tview.Escape(entity.Description)))
 	var dependencies strings.Builder
-	dependencies.WriteString("[::b]Depends on[::-]\n")
+	dependencies.WriteString("[::b]" + semanticText("Depends on", a.ColorTheme.Highlight) + "[::-]\n")
 	for _, dependencyID := range entity.DependsOn {
 		dependency := entities[dependencyID]
 		if dependency == nil {
-			fmt.Fprintf(&dependencies, "- %s (missing)\n", dependencyID)
+			fmt.Fprintf(&dependencies, "- %s\n", semanticText(string(dependencyID)+" (missing)", a.ColorTheme.Error))
 		} else {
-			fmt.Fprintf(&dependencies, "- %s %s [%s]\n", dependencyID, tview.Escape(dependency.Title), domain.EntityState(entities, dependencyID))
+			dependencyState := domain.EntityState(entities, dependencyID)
+			fmt.Fprintf(&dependencies, "- %s %s %s\n", dependencyID,
+				semanticText(dependency.Title, a.ColorTheme.KindColor(string(dependency.Kind))),
+				semanticText("["+string(dependencyState)+"]", a.ColorTheme.StateColor(string(dependencyState))))
 		}
 	}
-	dependencies.WriteString("\n[::b]Blocks[::-]\n")
+	dependencies.WriteString("\n[::b]" + semanticText("Blocks", a.ColorTheme.Highlight) + "[::-]\n")
 	for _, blockedID := range domain.Blocks(entities, id) {
 		blocked := entities[blockedID]
-		fmt.Fprintf(&dependencies, "- %s %s\n", blockedID, tview.Escape(blocked.Title))
+		fmt.Fprintf(&dependencies, "- %s %s\n", blockedID, semanticText(blocked.Title, a.ColorTheme.KindColor(string(blocked.Kind))))
 	}
 	a.Dependencies.SetText(dependencies.String())
 	a.rememberSelection()
 }
 
 func (a *App) treeNode(node *service.Node) *tview.TreeNode {
-	label := fmt.Sprintf("%s %s %s · p%d · %s", a.symbol(node.Entity.Kind), node.Entity.Kind, tview.Escape(node.Entity.Title), node.Entity.Priority, node.State)
+	label := fmt.Sprintf("%s %s %s · %s · %s",
+		semanticText(a.symbol(node.Entity.Kind), a.ColorTheme.KindColor(string(node.Entity.Kind))),
+		semanticText(string(node.Entity.Kind), a.ColorTheme.KindColor(string(node.Entity.Kind))),
+		semanticText(node.Entity.Title, a.ColorTheme.Styles.PrimaryTextColor),
+		semanticText(fmt.Sprintf("p%d", node.Entity.Priority), a.ColorTheme.Muted),
+		semanticText(string(node.State), a.ColorTheme.StateColor(string(node.State))))
 	treeNode := tview.NewTreeNode(label).SetReference(node.Entity.ID).SetExpanded(a.isExpanded(node.Entity.ID))
+	treeNode.SetTextStyle(tcell.StyleDefault.Foreground(a.ColorTheme.Styles.PrimaryTextColor).Background(a.ColorTheme.Styles.PrimitiveBackgroundColor)).
+		SetSelectedTextStyle(tcell.StyleDefault.Foreground(a.ColorTheme.Styles.PrimaryTextColor).Background(a.ColorTheme.Styles.MoreContrastBackgroundColor))
 	a.nodes[node.Entity.ID] = treeNode
 	for _, child := range node.Children {
 		treeNode.AddChild(a.treeNode(child))

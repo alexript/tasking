@@ -171,6 +171,7 @@ func newEntityForm(app *App, mode formMode) *EntityForm {
 		}
 		return event
 	})
+	app.styleForm(entityForm.Form)
 	return entityForm
 }
 

@@ -1,6 +1,7 @@
 package theme
 
 import (
+	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -44,6 +45,35 @@ func TestBuiltins(t *testing.T) {
 	}
 	if got, want := Default().Styles, defaultStyles; got != want {
 		t.Fatalf("default styles = %#v, want %#v", got, want)
+	}
+	for _, builtIn := range registry.List() {
+		for _, kind := range []string{"epic", "story", "task", "subtask", "bug"} {
+			if builtIn.KindColor(kind) == tcell.ColorDefault {
+				t.Errorf("theme %s kind %s has no semantic color", builtIn.Name, kind)
+			}
+		}
+		for _, state := range []string{"open", "ready", "blocked", "done", "deleted"} {
+			if builtIn.StateColor(state) == tcell.ColorDefault {
+				t.Errorf("theme %s state %s has no semantic color", builtIn.Name, state)
+			}
+		}
+	}
+	light, _ := registry.Get("light")
+	if light.Highlight != tcell.ColorDarkCyan {
+		t.Fatalf("light highlight = %v", light.Highlight)
+	}
+	for _, name := range []string{"light", "catppuccin-latte"} {
+		palette, _ := registry.Get(name)
+		background := palette.Styles.PrimitiveBackgroundColor
+		for role, color := range map[string]tcell.Color{
+			"primary": palette.Styles.PrimaryTextColor, "secondary": palette.Styles.SecondaryTextColor,
+			"graphics": palette.Styles.GraphicsColor, "accent": palette.Accent,
+			"muted": palette.Muted, "highlight": palette.Highlight,
+		} {
+			if ratio := contrastRatio(color, background); ratio < 4.0 {
+				t.Errorf("theme %s role %s contrast = %.2f", name, role, ratio)
+			}
+		}
 	}
 	if got := ColorTag(tcell.ColorDefault); got != "-" {
 		t.Fatalf("ColorTag(default) = %q", got)
@@ -162,4 +192,24 @@ func TestLoadCustomThemeErrors(t *testing.T) {
 			t.Fatalf("Load() error = %v", err)
 		}
 	})
+}
+
+func contrastRatio(foreground, background tcell.Color) float64 {
+	foregroundValue := foreground.Hex()
+	backgroundValue := background.Hex()
+	channel := func(value int32, shift uint) float64 {
+		component := float64((value>>shift)&0xff) / 255
+		if component <= 0.04045 {
+			return component / 12.92
+		}
+		return math.Pow((component+0.055)/1.055, 2.4)
+	}
+	luminance := func(value int32) float64 {
+		return 0.2126*channel(value, 16) + 0.7152*channel(value, 8) + 0.0722*channel(value, 0)
+	}
+	left, right := luminance(foregroundValue), luminance(backgroundValue)
+	if left < right {
+		left, right = right, left
+	}
+	return (left + 0.05) / (right + 0.05)
 }

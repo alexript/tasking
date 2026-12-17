@@ -6,8 +6,8 @@ title: Расширить использование цветов в оформ�
 priority: 30
 parent: STO-01MA25S2XRPBVY2PYFSM1GZZ4K
 created_at: 2026-12-17T14:29:01.591096981Z
-updated_at: 2026-12-17T14:29:01.591096981Z
-completed_at: null
+updated_at: 2026-12-17T18:48:29.168369808Z
+completed_at: 2026-12-17T18:48:29.168369808Z
 deleted_at: null
 ---
 

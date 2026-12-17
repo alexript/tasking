@@ -135,3 +135,95 @@ func TestSessionRestoresWithoutChangingProjectMarkdown(t *testing.T) {
 		t.Fatal("session persistence changed project Markdown")
 	}
 }
+
+func TestSemanticColorsOnSimulationScreens(t *testing.T) {
+	app, task := newTestApp(t)
+	app.Config.Values["theme"] = "dark"
+	app.ApplyPreferences()
+	app.Select(task.ID)
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	app.Layout().SetRect(0, 0, 120, 40)
+	app.Layout().Draw(screen)
+	screen.Show()
+	requireScreenColor(t, screen, "tasking", app.ColorTheme.Accent)
+	requireScreenColor(t, screen, "T task", app.ColorTheme.KindColor("task"))
+	if !strings.Contains(app.Details.GetText(false), semanticText("ready", app.ColorTheme.StateColor("ready"))) {
+		t.Fatal("details do not contain the semantic state color")
+	}
+	requireScreenColor(t, screen, "Priority:", app.ColorTheme.Muted)
+	_, selectedBackground, _ := app.nodes[task.ID].GetSelectedTextStyle().Decompose()
+	if selectedBackground != app.ColorTheme.Styles.MoreContrastBackgroundColor {
+		t.Fatalf("selected tree background = %v", selectedBackground)
+	}
+
+	form := app.ShowCreate(domain.KindTask, task.ParentID)
+	form.Form.SetRect(0, 0, 100, 30)
+	form.Form.Draw(screen)
+	screen.Show()
+	requireScreenColor(t, screen, "Title:", app.ColorTheme.Muted)
+
+	search := app.ShowSearch()
+	search.Layout.SetRect(0, 0, 120, 35)
+	search.Layout.Draw(screen)
+	screen.Show()
+	for row, result := range search.rowResults {
+		entity := search.flattenedResult(result).Entity
+		kindCell := search.Results.GetCell(row, 0)
+		kindColor := kindCell.Color
+		if kindColor == tcell.ColorDefault {
+			kindColor, _, _ = kindCell.Style.Decompose()
+		}
+		if kindColor.Hex() != app.ColorTheme.KindColor(string(entity.Kind)).Hex() {
+			t.Errorf("search kind color = %v", kindColor)
+		}
+		state := domain.EntityState(app.Service.Entities(), entity.ID)
+		stateCell := search.Results.GetCell(row, 3)
+		stateColor := stateCell.Color
+		if stateColor == tcell.ColorDefault {
+			stateColor, _, _ = stateCell.Style.Decompose()
+		}
+		if stateColor.Hex() != app.ColorTheme.StateColor(string(state)).Hex() {
+			t.Errorf("search state color = %v", stateColor)
+		}
+	}
+	app.Config.Values["theme"] = "light"
+	app.ApplyPreferences()
+	if app.Details.GetBackgroundColor() != app.ColorTheme.Styles.PrimitiveBackgroundColor ||
+		app.Dependencies.GetBackgroundColor() != app.ColorTheme.Styles.PrimitiveBackgroundColor {
+		t.Fatal("runtime theme switch retained stale panel backgrounds")
+	}
+}
+
+func requireScreenColor(t *testing.T, screen tcell.SimulationScreen, text string, expected tcell.Color) {
+	t.Helper()
+
+	cells, width, height := screen.GetContents()
+	found := false
+	for y := 0; y < height; y++ {
+		runes := make([]rune, width)
+		for x := 0; x < width; x++ {
+			cell := cells[y*width+x]
+			if len(cell.Runes) > 0 {
+				runes[x] = cell.Runes[0]
+			} else {
+				runes[x] = ' '
+			}
+		}
+		if index := strings.Index(string(runes), text); index >= 0 {
+			found = true
+			cellIndex := len([]rune(string(runes)[:index]))
+			foreground, _, _ := cells[y*width+cellIndex].Style.Decompose()
+			if foreground.Hex() == expected.Hex() {
+				return
+			}
+		}
+	}
+	if found {
+		t.Fatalf("%q was found without color %v", text, expected)
+	}
+	t.Fatalf("%q was not found on simulation screen", text)
+}

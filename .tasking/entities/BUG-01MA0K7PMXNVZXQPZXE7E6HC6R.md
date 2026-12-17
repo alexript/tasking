@@ -6,8 +6,8 @@ title: Reload настроек теряет CLI- и Session-слои
 priority: 30
 parent: TSK-01MA0K1MS1VPVCZNG946HA28GT
 created_at: 2026-12-16T23:33:08.893435Z
-updated_at: 2026-12-16T23:33:08.893435Z
-completed_at: null
+updated_at: 2026-12-17T09:51:31.690033645Z
+completed_at: 2026-12-17T09:51:31.690033645Z
 deleted_at: null
 ---
 

@@ -19,6 +19,7 @@ import (
 type App struct {
 	Service            *service.Service
 	Config             *config.Config
+	configOptions      config.LoadOptions
 	Themes             *theme.Registry
 	ColorTheme         theme.Theme
 	Application        *tview.Application
@@ -76,22 +77,23 @@ func NewWithOptions(service *service.Service, options config.LoadOptions) *App {
 		session = state.DefaultSession()
 	}
 	app := &App{
-		Service:      service,
-		Config:       loadedConfig,
-		Themes:       themeRegistry,
-		ColorTheme:   selectedTheme,
-		Session:      session,
-		Index:        query.NewIndex(service.Entities()),
-		selected:     domain.ID(session.Selected),
-		Application:  tview.NewApplication(),
-		Header:       tview.NewTextView(),
-		Tree:         NewTreeView(),
-		Details:      tview.NewTextView(),
-		Dependencies: tview.NewTextView(),
-		Status:       NewStatusView(),
-		Spinner:      tvxwidgets.NewSpinner(),
-		Actions:      NewActionRegistry(),
-		nodes:        map[domain.ID]*tview.TreeNode{},
+		Service:       service,
+		Config:        loadedConfig,
+		configOptions: options,
+		Themes:        themeRegistry,
+		ColorTheme:    selectedTheme,
+		Session:       session,
+		Index:         query.NewIndex(service.Entities()),
+		selected:      domain.ID(session.Selected),
+		Application:   tview.NewApplication(),
+		Header:        tview.NewTextView(),
+		Tree:          NewTreeView(),
+		Details:       tview.NewTextView(),
+		Dependencies:  tview.NewTextView(),
+		Status:        NewStatusView(),
+		Spinner:       tvxwidgets.NewSpinner(),
+		Actions:       NewActionRegistry(),
+		nodes:         map[domain.ID]*tview.TreeNode{},
 	}
 	app.queueUpdate = func(update func()) { app.Application.QueueUpdateDraw(update) }
 	app.agentFactory = app.startAgentSession

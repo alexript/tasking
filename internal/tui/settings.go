@@ -220,7 +220,9 @@ func (s *SettingsScreen) Reset() error {
 }
 
 func (s *SettingsScreen) reload() error {
-	loaded, err := config.Load(config.LoadOptions{ProjectRoot: s.app.Service.Root()})
+	options := s.app.configOptions
+	options.ProjectRoot = s.app.Service.Root()
+	loaded, err := config.Load(options)
 	if err != nil {
 		return err
 	}

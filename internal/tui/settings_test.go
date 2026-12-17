@@ -175,6 +175,29 @@ func readProjectSettings(t *testing.T, path string) map[string]any {
 	return values
 }
 
+func TestSettingsReloadPreservesTransientLayers(t *testing.T) {
+	base, _ := newTestApp(t)
+	if _, err := config.Save(config.ScopeProject, base.Service.Root(), map[string]any{"theme": "dark"}); err != nil {
+		t.Fatal(err)
+	}
+	app := NewWithOptions(base.Service, config.LoadOptions{
+		CLI: map[string]any{"theme": "light"}, Session: map[string]any{"nerdfont": "never"},
+	})
+	settings := app.ShowSettings()
+	settings.Scope.SetCurrentOption(0)
+	settings.SearchSort.SetText("priority")
+	if err := settings.Save(); err != nil {
+		t.Fatal(err)
+	}
+	if app.Config.String("theme") != "light" || app.Config.Source("theme") != "cli" || app.Config.String("nerdfont") != "never" || app.Config.Source("nerdfont") != "session" {
+		t.Fatalf("reloaded config = %#v, sources = %#v", app.Config.Values, app.Config.Sources)
+	}
+	if app.Config.String("search.sort") != "priority" || app.Config.Source("search.sort") != "user" {
+		t.Fatalf("saved user setting = %#v", app.Config.Values)
+	}
+	settings.Close()
+}
+
 func TestSettingsValidateSearchPreferences(t *testing.T) {
 	app, _ := newTestApp(t)
 	settings := app.ShowSettings()

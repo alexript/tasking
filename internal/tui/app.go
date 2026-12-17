@@ -198,11 +198,15 @@ func (a *App) refresh(rebuildIndex bool) {
 			return
 		}
 	}
-	for _, node := range a.nodes {
+	for _, node := range root.GetChildren() {
 		a.Tree.SetCurrentNode(node)
-		a.Select(a.selected)
-		return
+		if id, ok := node.GetReference().(domain.ID); ok {
+			a.Select(id)
+			return
+		}
 	}
+	a.selected = ""
+	a.Session.Selected = ""
 	a.Details.SetText("No entities")
 	a.Dependencies.SetText("")
 }

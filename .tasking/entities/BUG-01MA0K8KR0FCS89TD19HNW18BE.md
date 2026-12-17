@@ -6,8 +6,8 @@ title: Недетерминированный выбор узла без сох�
 priority: 35
 parent: TSK-01MA0K3H1CZHS8BQ8DVY1Y4A9T
 created_at: 2026-12-16T23:33:38.6883757Z
-updated_at: 2026-12-16T23:33:38.6883757Z
-completed_at: null
+updated_at: 2026-12-17T10:51:52.69992515Z
+completed_at: 2026-12-17T10:51:52.69992515Z
 deleted_at: null
 ---
 

@@ -37,6 +37,27 @@ func TestMainScreenRendersOnSimulationScreen(t *testing.T) {
 	}
 }
 
+func TestRefreshSelectsDeterministicRootAndRepairsStaleSelection(t *testing.T) {
+	app, task := newTestApp(t)
+	story, _ := app.Service.Get(task.ParentID)
+	second, err := app.Service.Create(context.Background(), service.CreateInput{Kind: domain.KindEpic, Title: "Second root"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := story.ParentID
+	if second.ID < want {
+		want = second.ID
+	}
+	for range 20 {
+		app.selected = "TSK-stale"
+		app.Session.Selected = "TSK-stale"
+		app.Refresh()
+		if app.selected != want || !strings.Contains(app.Details.GetText(true), string(want)) {
+			t.Fatalf("selected = %s, details = %q, want %s", app.selected, app.Details.GetText(true), want)
+		}
+	}
+}
+
 func TestHeaderShowsCurrentPage(t *testing.T) {
 	app, _ := newTestApp(t)
 	if !strings.Contains(app.Header.GetText(true), "main") {

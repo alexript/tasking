@@ -67,6 +67,22 @@ func TestFuzzyExactIDHasHighestPriority(t *testing.T) {
 	}
 }
 
+func TestFuzzyExactIDOutranksLongTitleMatch(t *testing.T) {
+	id := domain.ID("TSK-01JEXAMPLE0000000000000")
+	exact, _ := domain.NewEntity(domain.KindTask, "Exact ID", "STO-01JEXAMPLE0000000000000", time.Now())
+	exact.ID = id
+	long, _ := domain.NewEntity(domain.KindTask, string(id), "STO-01JEXAMPLE0000000000000", time.Now())
+	entities := map[domain.ID]*domain.Entity{exact.ID: exact, long.ID: long}
+	results := Fuzzy(entities, string(id))
+	if len(results) != 2 || results[0].Entity.ID != id || results[0].Score != exactIDScore || results[1].Score >= exactIDScore {
+		t.Fatalf("results = %#v", results)
+	}
+	sorted := SortResults(results, entities, SortSpec{Field: SortRelevance})
+	if sorted[0].Entity.ID != id {
+		t.Fatalf("relevance sort lost exact ID: %#v", sorted)
+	}
+}
+
 func TestFuzzyEmptyPatternAndNoMatch(t *testing.T) {
 	first, _ := domain.NewEntity(domain.KindTask, "First", "STO-01JEXAMPLE0000000000000", time.Now())
 	second, _ := domain.NewEntity(domain.KindTask, "Second", "STO-01JEXAMPLE0000000000000", time.Now())

@@ -11,6 +11,8 @@ import (
 
 type MatchField string
 
+const exactIDScore = 1_000_000_000
+
 const (
 	MatchID          MatchField = "id"
 	MatchTitle       MatchField = "title"
@@ -54,6 +56,9 @@ func Fuzzy(entities map[domain.ID]*domain.Entity, pattern string) []Result {
 		for _, match := range fuzzy.Find(pattern, values) {
 			id := ids[match.Index]
 			score := weightedScore(field, normalizedScore(match))
+			if score >= exactIDScore {
+				score = exactIDScore - 1
+			}
 			result, exists := matches[id]
 			if !exists {
 				result = Result{Entity: entities[id].Clone(), Highlights: map[MatchField][]int{}}
@@ -69,7 +74,7 @@ func Fuzzy(entities map[domain.ID]*domain.Entity, pattern string) []Result {
 		if strings.EqualFold(string(id), pattern) {
 			result := matches[id]
 			result.Entity = entity.Clone()
-			result.Score = 1_000_000_000
+			result.Score = exactIDScore
 			if result.Highlights == nil {
 				result.Highlights = map[MatchField][]int{}
 			}

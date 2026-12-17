@@ -29,7 +29,7 @@ type App struct {
 	Status             *StatusView
 	Spinner            *tvxwidgets.Spinner
 	Actions            *ActionRegistry
-	Pages              *tview.Pages
+	Pages              *appPages
 	Session            state.Session
 	Index              *query.Index
 	activeForm         *EntityForm
@@ -44,6 +44,7 @@ type App struct {
 	agentFactory       func(acpclient.AgentConfig, domain.ID) agentStart
 	defaultBindings    map[ActionID][]KeyBinding
 	layout             *tview.Flex
+	rootLayout         *tview.Flex
 	nodes              map[domain.ID]*tview.TreeNode
 	selected           domain.ID
 }
@@ -109,7 +110,6 @@ func NewWithOptions(service *service.Service, options config.LoadOptions) *App {
 		AddItem(app.Status, 0, 1, false).
 		AddItem(app.Spinner, 2, 0, false)
 	app.layout = tview.NewFlex().SetDirection(tview.FlexRow).
-		AddItem(app.Header, 1, 0, false).
 		AddItem(body, 0, 1, true).
 		AddItem(footer, 1, 0, false)
 	app.Tree.SetChangedFunc(func(node *tview.TreeNode) {
@@ -135,8 +135,12 @@ func NewWithOptions(service *service.Service, options config.LoadOptions) *App {
 	app.defaultBindings = app.Actions.Bindings()
 	app.Status.SetHints(app.Actions.Hints())
 	app.Application.SetInputCapture(app.handleKey)
-	app.Pages = tview.NewPages().AddPage("main", app.layout, true, true)
-	app.Application.SetRoot(app.Pages, true)
+	app.Pages = newAppPages(app)
+	app.Pages.AddPage("main", app.layout, true, true)
+	app.rootLayout = tview.NewFlex().SetDirection(tview.FlexRow).
+		AddItem(app.Header, 1, 0, false).
+		AddItem(app.Pages, 0, 1, true)
+	app.Application.SetRoot(app.rootLayout, true)
 	if err := app.applyConfiguredKeys(); err != nil {
 		app.setError(err)
 	}
@@ -164,7 +168,7 @@ func (a *App) Run() error {
 }
 
 func (a *App) Layout() *tview.Flex {
-	return a.layout
+	return a.rootLayout
 }
 
 func (a *App) Refresh() {

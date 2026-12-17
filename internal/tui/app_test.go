@@ -37,6 +37,34 @@ func TestMainScreenRendersOnSimulationScreen(t *testing.T) {
 	}
 }
 
+func TestHeaderShowsCurrentPage(t *testing.T) {
+	app, _ := newTestApp(t)
+	if !strings.Contains(app.Header.GetText(true), "main") {
+		t.Fatalf("initial header = %q", app.Header.GetText(true))
+	}
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	screen.SetSize(160, 10)
+	app.Layout().SetRect(0, 0, 160, 10)
+	app.ShowSearch()
+	app.Layout().Draw(screen)
+	if content := simulationText(screen, 160, 10); !strings.Contains(content, "search") {
+		t.Fatalf("search header = %q", content)
+	}
+	app.activeSearch.Close()
+	if !strings.Contains(app.Header.GetText(true), "main") {
+		t.Fatalf("restored header = %q", app.Header.GetText(true))
+	}
+	app.ShowSettings()
+	if !strings.Contains(app.Header.GetText(true), "settings") {
+		t.Fatalf("settings header = %q", app.Header.GetText(true))
+	}
+	app.activeSettings.Close()
+}
+
 func TestNewWithOptionsAppliesCLIConfig(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "user"))

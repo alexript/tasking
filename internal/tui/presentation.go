@@ -14,6 +14,33 @@ import (
 
 const ActionHelp ActionID = "help.open"
 
+type appPages struct {
+	*tview.Pages
+	app *App
+}
+
+func newAppPages(app *App) *appPages {
+	pages := &appPages{Pages: tview.NewPages(), app: app}
+	app.setMode("main")
+	return pages
+}
+
+func (p *appPages) AddAndSwitchToPage(name string, item tview.Primitive, visible bool) *tview.Pages {
+	p.Pages.AddAndSwitchToPage(name, item, visible)
+	p.app.setMode(name)
+	return p.Pages
+}
+
+func (p *appPages) SwitchToPage(name string) *tview.Pages {
+	p.Pages.SwitchToPage(name)
+	p.app.setMode(name)
+	return p.Pages
+}
+
+func (a *App) setMode(mode string) {
+	a.Header.SetText("tasking · " + a.Service.Root() + " · " + mode)
+}
+
 func (a *App) ApplyPreferences() {
 	selected, ok := a.Themes.Get(a.Config.String("theme"))
 	if !ok {

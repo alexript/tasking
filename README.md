@@ -57,7 +57,7 @@ tasking --root /absolute/path/to/project mcp
 tasking doctor --root /absolute/path/to/project
 ```
 
-Running `tasking` without a command opens the TUI. Other commands are `init`, `doctor`, `mcp`, and `version`. Run `tasking --help` for the complete command and option summary; help exits with status 0.
+Running `tasking` without a command opens the TUI. The header shows the project path and active screen. Other commands are `init`, `doctor`, `mcp`, and `version`. Run `tasking --help` for the complete command and option summary; help exits with status 0.
 
 Configuration flags may appear before or after the command and override project and user settings only for the current invocation:
 

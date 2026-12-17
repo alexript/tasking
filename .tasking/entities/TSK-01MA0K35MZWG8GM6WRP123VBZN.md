@@ -6,8 +6,8 @@ title: Показывать текущий режим в заголовке TUI
 priority: 30
 parent: STO-01MA0JRT2BNFPFXQS8CMR14YQX
 created_at: 2026-12-16T23:30:40.4155609Z
-updated_at: 2026-12-16T23:30:40.4155609Z
-completed_at: null
+updated_at: 2026-12-17T09:30:05.80351789Z
+completed_at: 2026-12-17T09:30:05.80351789Z
 deleted_at: null
 ---
 

@@ -138,6 +138,12 @@ func parseFlags(args []string) (string, string, map[string]any, error) {
 	if flags.NArg() > 0 {
 		command = flags.Arg(0)
 	}
+	if !knownCommand(command) {
+		return "", "", nil, fmt.Errorf("unknown command %q", command)
+	}
+	if flags.NArg() > 1 {
+		return "", "", nil, fmt.Errorf("command %q does not accept positional arguments", command)
+	}
 	cli := map[string]any{}
 	flags.Visit(func(visited *flag.Flag) {
 		switch visited.Name {
@@ -162,6 +168,15 @@ func parseFlags(args []string) (string, string, map[string]any, error) {
 		}
 	})
 	return *root, command, cli, nil
+}
+
+func knownCommand(command string) bool {
+	switch command {
+	case "tui", "init", "mcp", "doctor", "version":
+		return true
+	default:
+		return false
+	}
 }
 
 func setNestedCLIValue(cli map[string]any, section, key string, value any) {

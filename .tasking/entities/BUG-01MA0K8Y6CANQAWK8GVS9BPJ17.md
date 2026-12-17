@@ -6,8 +6,8 @@ title: Неизвестная команда проверяется после r
 priority: 20
 parent: TSK-01MA0K4HXDD5Z6V55JS6D07Q3S
 created_at: 2026-12-16T23:33:49.3888396Z
-updated_at: 2026-12-16T23:33:49.3888396Z
-completed_at: null
+updated_at: 2026-12-17T07:57:30.130366115Z
+completed_at: 2026-12-17T07:57:30.130366115Z
 deleted_at: null
 ---
 

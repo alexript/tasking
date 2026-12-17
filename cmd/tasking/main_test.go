@@ -176,10 +176,17 @@ func TestDoctorUninitializedIsStructured(t *testing.T) {
 	}
 }
 
-func TestRunRejectsUnknownCommand(t *testing.T) {
-	root := t.TempDir()
-	err := run([]string{"--root", root, "unknown"}, &bytes.Buffer{})
-	if err == nil || !strings.Contains(err.Error(), "unknown command") {
+func TestRunRejectsUnknownCommandBeforeRootDiscovery(t *testing.T) {
+	t.Chdir(t.TempDir())
+	err := run([]string{"unknown"}, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "unknown command") || strings.Contains(err.Error(), "project root") {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func TestRunRejectsPositionalArguments(t *testing.T) {
+	err := run([]string{"init", "unexpected"}, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "does not accept positional arguments") {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }

@@ -6,8 +6,8 @@ title: Переработать валидацию секретов в прое�
 priority: 10
 parent: STO-01MA0JRNJHZABAPDS3A8K3K0Z2
 created_at: 2026-12-16T23:29:39.3840501Z
-updated_at: 2026-12-16T23:29:39.3840501Z
-completed_at: null
+updated_at: 2026-12-17T07:11:42.595747517Z
+completed_at: 2026-12-17T07:11:42.595747517Z
 deleted_at: null
 ---
 

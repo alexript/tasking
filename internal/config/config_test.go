@@ -138,21 +138,43 @@ func TestSaveScopes(t *testing.T) {
 	}
 }
 
-func TestProjectSecretsAreRejected(t *testing.T) {
-	root := t.TempDir()
-	setConfigEnvironment(t, root)
-	projectRoot := filepath.Join(root, "project")
-	writeConfig(t, filepath.Join(projectRoot, ".tasking", "config.yaml"), map[string]any{
-		"agents": map[string]any{"test": map[string]any{"api_token": "value"}},
-	})
-	if _, err := Load(LoadOptions{ProjectRoot: projectRoot}); err == nil {
-		t.Fatal("expected secret validation error")
-	}
-	if _, err := Save(ScopeProject, projectRoot, map[string]any{"password": "value"}); err == nil {
-		t.Fatal("expected secret validation error")
-	}
-	if _, err := Save(ScopeProject, projectRoot, map[string]any{"api_token_env": "TOKEN"}); err != nil {
-		t.Fatalf("environment reference was rejected: %v", err)
+func TestProjectSecretValidation(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		values  map[string]any
+		allowed bool
+	}{
+		{name: "secret key literal", values: map[string]any{"api_token": "value"}},
+		{name: "env suffix does not exempt literal", values: map[string]any{"api_token_env": "TOKEN"}},
+		{name: "password literal", values: map[string]any{"password": "value"}},
+		{name: "token under arbitrary key", values: map[string]any{"agents": map[string]any{"test": map[string]any{"env": map[string]any{"FOO": "ghp_literal"}}}}},
+		{name: "token in list", values: map[string]any{"args": []any{"ghp_literal"}}},
+		{name: "secret key dollar reference", values: map[string]any{"agents": map[string]any{"test": map[string]any{"env": map[string]any{"GITHUB_TOKEN": "$GITHUB_TOKEN"}}}}, allowed: true},
+		{name: "secret key braced reference", values: map[string]any{"password": "${PASSWORD}"}, allowed: true},
+		{name: "secret key env suffix reference", values: map[string]any{"api_token_env": "$API_TOKEN"}, allowed: true},
+		{name: "ordinary literal", values: map[string]any{"agents": map[string]any{"test": map[string]any{"env": map[string]any{"LOG_LEVEL": "debug"}}}}, allowed: true},
+		{name: "embedded reference is literal", values: map[string]any{"api_token": "prefix-$API_TOKEN"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			root := t.TempDir()
+			setConfigEnvironment(t, root)
+			projectRoot := filepath.Join(root, "project")
+			_, saveErr := Save(ScopeProject, projectRoot, test.values)
+			if test.allowed && saveErr != nil {
+				t.Fatalf("Save() error = %v", saveErr)
+			}
+			if !test.allowed && saveErr == nil {
+				t.Fatal("Save() accepted a secret literal")
+			}
+			writeConfig(t, filepath.Join(projectRoot, ".tasking", "config.yaml"), test.values)
+			_, loadErr := Load(LoadOptions{ProjectRoot: projectRoot})
+			if test.allowed && loadErr != nil {
+				t.Fatalf("Load() error = %v", loadErr)
+			}
+			if !test.allowed && loadErr == nil {
+				t.Fatal("Load() accepted a secret literal")
+			}
+		})
 	}
 }
 

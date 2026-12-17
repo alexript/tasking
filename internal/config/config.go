@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -261,6 +262,8 @@ func deleteNested(values map[string]any, parts []string) bool {
 	return len(values) == 0
 }
 
+var environmentReference = regexp.MustCompile(`^\$(?:[A-Za-z_][A-Za-z0-9_]*|\{[A-Za-z_][A-Za-z0-9_]*\})$`)
+
 func validateProjectValues(values map[string]any, prefix string) error {
 	for key, value := range values {
 		path := key
@@ -268,16 +271,42 @@ func validateProjectValues(values map[string]any, prefix string) error {
 			path = prefix + "." + key
 		}
 		normalized := strings.ToLower(strings.ReplaceAll(key, "-", "_"))
-		if isSecretKey(normalized) && !strings.HasSuffix(normalized, "_env") {
-			return fmt.Errorf("project configuration key %q may contain a secret; use an environment reference", path)
-		}
-		if child, ok := value.(map[string]any); ok {
-			if err := validateProjectValues(child, path); err != nil {
-				return err
-			}
+		if err := validateProjectValue(value, path, normalized); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+func validateProjectValue(value any, path, normalizedKey string) error {
+	if child, ok := value.(map[string]any); ok {
+		return validateProjectValues(child, path)
+	}
+	if items, ok := value.([]any); ok {
+		for index, item := range items {
+			if err := validateProjectValue(item, fmt.Sprintf("%s[%d]", path, index), normalizedKey); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	text, isString := value.(string)
+	if isString && environmentReference.MatchString(text) {
+		return nil
+	}
+	if isSecretKey(normalizedKey) || (isString && isSecretValue(text)) {
+		return fmt.Errorf("project configuration key %q may contain a secret; use an environment reference", path)
+	}
+	return nil
+}
+
+func isSecretValue(value string) bool {
+	for _, prefix := range []string{"ghp_", "github_pat_", "gho_", "ghu_", "ghs_", "ghr_", "sk-", "xoxb-", "xoxp-", "xoxa-", "xoxr-", "xoxs-"} {
+		if strings.HasPrefix(value, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 func isSecretKey(key string) bool {

@@ -240,7 +240,7 @@ Nerd Font modes are `auto`, `never`, and `always`; `auto` enables icons when `NE
 
 Key overrides accept a single character, a tcell key name such as `Delete`, or a list of either. Every action must retain at least one binding, and conflicting keys are rejected. The configurable action IDs are `application.quit`, `navigation.parent`, `navigation.child`, `navigation.dependency`, `navigation.blocked`, `entity.create`, `entity.edit`, `entity.move`, `entity.dependencies`, `entity.toggle-complete`, `entity.delete`, `entity.trash`, `search.open`, `settings.open`, `diagnostics.open`, `help.open`, `agent.open`, `agent.project`, and `agent.pick-work`.
 
-Do not put credentials or tokens in `.tasking/config.yaml`. Project keys whose names suggest secrets are rejected; keep sensitive environment values in the user configuration or the parent process environment. Command-line and session changes are not written to configuration files.
+Do not put credentials or tokens in `.tasking/config.yaml`. Literal values under keys whose names suggest secrets are rejected, including keys ending in `_env`; recognizable credential formats are rejected under any key. Use an exact `$NAME` or `${NAME}` environment reference instead, for example `GITHUB_TOKEN: $GITHUB_TOKEN`. Ordinary non-sensitive environment values remain allowed. Command-line and session changes are not written to configuration files.
 
 The selected entity, expanded branches, and panel proportions are stored per project under `$XDG_STATE_HOME/tasking/projects`, or `$HOME/.local/state/tasking/projects`, rather than in the repository.
 

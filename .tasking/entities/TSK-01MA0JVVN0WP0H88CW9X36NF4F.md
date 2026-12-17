@@ -6,8 +6,8 @@ title: Детерминировать порядок blocked_candidates в PickW
 priority: 15
 parent: STO-01MA0JS0HMXS1A6CCWCXNXVNJ4
 created_at: 2026-12-16T23:26:40.8004357Z
-updated_at: 2026-12-16T23:26:40.8004357Z
-completed_at: null
+updated_at: 2026-12-17T07:43:41.562135143Z
+completed_at: 2026-12-17T07:43:41.562135143Z
 deleted_at: null
 ---
 

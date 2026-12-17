@@ -3,6 +3,7 @@ package service
 import (
 	"os"
 	"reflect"
+	"sort"
 	"testing"
 	"time"
 
@@ -35,6 +36,21 @@ func TestPickWorkRanking(t *testing.T) {
 	}
 	if len(result.Alternatives) == 0 || result.Alternatives[0].ID != lowImpact.ID {
 		t.Fatalf("alternatives = %#v", result.Alternatives)
+	}
+	wantBlocked := []domain.ID{blockedOne.ID, blockedTwo.ID, transitive.ID, lowBlocked.ID}
+	sort.Slice(wantBlocked, func(i, j int) bool { return wantBlocked[i] < wantBlocked[j] })
+	for range 50 {
+		result, err = PickWork(entities, PickWorkInput{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		gotBlocked := make([]domain.ID, len(result.BlockedCandidates))
+		for index, candidate := range result.BlockedCandidates {
+			gotBlocked[index] = candidate.Entity.ID
+		}
+		if !reflect.DeepEqual(gotBlocked, wantBlocked) {
+			t.Fatalf("blocked candidates = %#v, want %#v", gotBlocked, wantBlocked)
+		}
 	}
 	priority := newWorkTask(t, entities, story, "Highest priority", 0, time.Now())
 	result, _ = PickWork(entities, PickWorkInput{})

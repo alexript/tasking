@@ -99,17 +99,17 @@ func PickWork(entities map[domain.ID]*domain.Entity, input PickWorkInput) (PickW
 		}
 		return left.entity.ID < right.entity.ID
 	})
+	sort.Slice(result.BlockedCandidates, func(i, j int) bool {
+		left, right := result.BlockedCandidates[i], result.BlockedCandidates[j]
+		if len(left.BlockingDependencies) != len(right.BlockingDependencies) {
+			return len(left.BlockingDependencies) < len(right.BlockingDependencies)
+		}
+		if left.Entity.Priority != right.Entity.Priority {
+			return left.Entity.Priority < right.Entity.Priority
+		}
+		return left.Entity.ID < right.Entity.ID
+	})
 	if len(ranked) == 0 {
-		sort.Slice(result.BlockedCandidates, func(i, j int) bool {
-			left, right := result.BlockedCandidates[i], result.BlockedCandidates[j]
-			if len(left.BlockingDependencies) != len(right.BlockingDependencies) {
-				return len(left.BlockingDependencies) < len(right.BlockingDependencies)
-			}
-			if left.Entity.Priority != right.Entity.Priority {
-				return left.Entity.Priority < right.Entity.Priority
-			}
-			return left.Entity.ID < right.Entity.ID
-		})
 		return result, nil
 	}
 	result.Selected = ranked[0].entity.Clone()

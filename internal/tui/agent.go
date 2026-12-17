@@ -388,6 +388,8 @@ func (s *AgentScreen) append(text string) {
 }
 
 func (a *App) authorizeAgent(ctx context.Context, request acpclient.PermissionRequest) (bool, error) {
+	a.permissionMu.Lock()
+	defer a.permissionMu.Unlock()
 	decision := make(chan bool, 1)
 	a.queueUpdate(func() {
 		text := fmt.Sprintf("Allow %s?\n%s\n%s", request.Operation, request.Path, request.Detail)

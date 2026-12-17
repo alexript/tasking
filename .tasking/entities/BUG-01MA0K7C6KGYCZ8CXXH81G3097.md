@@ -6,8 +6,8 @@ title: Параллельные permission-запросы вытесняют д�
 priority: 35
 parent: TSK-01MA0JZ2F8KDX0MF3D3H9W4ZHG
 created_at: 2026-12-16T23:32:58.1951327Z
-updated_at: 2026-12-16T23:32:58.1951327Z
-completed_at: null
+updated_at: 2026-12-17T10:49:31.622825502Z
+completed_at: 2026-12-17T10:49:31.622825502Z
 deleted_at: null
 ---
 

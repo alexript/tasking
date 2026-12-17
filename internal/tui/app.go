@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"strings"
+	"sync"
 
 	"github.com/alexript/tasking/internal/acpclient"
 	"github.com/alexript/tasking/internal/config"
@@ -42,6 +43,7 @@ type App struct {
 	activeAgent        *AgentScreen
 	agentSelection     *tview.List
 	queueUpdate        func(func())
+	permissionMu       sync.Mutex
 	agentFactory       func(acpclient.AgentConfig, domain.ID) agentStart
 	defaultBindings    map[ActionID][]KeyBinding
 	layout             *tview.Flex

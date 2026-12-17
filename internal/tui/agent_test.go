@@ -75,6 +75,49 @@ func TestAgentScreenStreamingCancelAndClose(t *testing.T) {
 	}
 }
 
+func TestParallelPermissionRequestsReceiveSeparateAnswers(t *testing.T) {
+	app, _ := newTestApp(t)
+	var ui sync.Mutex
+	app.queueUpdate = func(update func()) { ui.Lock(); defer ui.Unlock(); update() }
+	fake := &fakeAgentSession{updates: make(chan acp.SessionNotification, 10), cancelled: make(chan struct{})}
+	screen := app.showAgentStart(func(context.Context) (promptSession, <-chan acp.SessionNotification, func() error, error) {
+		return fake, fake.updates, func() error { return nil }, nil
+	})
+	<-screen.ready
+	first := make(chan bool, 1)
+	second := make(chan bool, 1)
+	go func() {
+		allowed, _ := app.authorizeAgent(context.Background(), acpclient.PermissionRequest{Operation: "first"})
+		first <- allowed
+	}()
+	modal := waitPermissionModal(t, app)
+	go func() {
+		allowed, _ := app.authorizeAgent(context.Background(), acpclient.PermissionRequest{Operation: "second"})
+		second <- allowed
+	}()
+	modal.InputHandler()(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone), func(tview.Primitive) {})
+	select {
+	case allowed := <-first:
+		if !allowed {
+			t.Fatal("first request was denied")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("first permission request remains blocked")
+	}
+	modal = waitPermissionModal(t, app)
+	modal.InputHandler()(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone), func(tview.Primitive) {})
+	modal.InputHandler()(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone), func(tview.Primitive) {})
+	select {
+	case allowed := <-second:
+		if allowed {
+			t.Fatal("second request was allowed")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("second permission request remains blocked")
+	}
+	screen.Close()
+}
+
 func TestAgentStartShowsSpinner(t *testing.T) {
 	app, _ := newTestApp(t)
 	var ui sync.Mutex
@@ -346,4 +389,24 @@ func waitForSpinnerOperations(t *testing.T, screen *AgentScreen, want int) {
 		time.Sleep(5 * time.Millisecond)
 	}
 	t.Fatalf("spinner operations = %d, want %d", spinnerOperations(screen), want)
+}
+
+func waitPermissionModal(t *testing.T, app *App) *tview.Modal {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		var modal *tview.Modal
+		app.queueUpdate(func() {
+			name, page := app.Pages.GetFrontPage()
+			if name == "agent-permission" {
+				modal = page.(*tview.Modal)
+			}
+		})
+		if modal != nil {
+			return modal
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatal("permission modal was not shown")
+	return nil
 }

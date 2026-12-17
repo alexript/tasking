@@ -96,6 +96,9 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*domain.Entity
 	if err := domain.ValidateParent(entity, s.project.Entities[input.ParentID]); err != nil {
 		return nil, err
 	}
+	if err := domain.ValidateParentAvailability(s.project.Entities, input.ParentID); err != nil {
+		return nil, err
+	}
 	if _, err := storage.WriteEntityAtomic(s.root, entity, &storage.Version{}); err != nil {
 		return nil, err
 	}
@@ -181,6 +184,9 @@ func (s *Service) Move(ctx context.Context, id, parentID domain.ID) error {
 			return false, err
 		}
 		if err := domain.ValidateParent(candidate, entities[parentID]); err != nil {
+			return false, err
+		}
+		if err := domain.ValidateParentAvailability(entities, parentID); err != nil {
 			return false, err
 		}
 		entity.ParentID = parentID

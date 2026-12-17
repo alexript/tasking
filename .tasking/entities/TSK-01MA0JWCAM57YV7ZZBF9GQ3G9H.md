@@ -6,8 +6,8 @@ title: Запретить создание и перемещение под ск
 priority: 26
 parent: STO-01MA0JS0HMXS1A6CCWCXNXVNJ4
 created_at: 2026-12-16T23:26:57.8762062Z
-updated_at: 2026-12-16T23:26:57.8762062Z
-completed_at: null
+updated_at: 2026-12-17T08:48:23.06417535Z
+completed_at: 2026-12-17T08:48:23.06417535Z
 deleted_at: null
 ---
 

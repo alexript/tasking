@@ -78,7 +78,7 @@ Available configuration flags are `--theme`, `--nerdfont`, `--scrollbars`, `--se
 | `subtask` | task | none | yes |
 | `bug` | task | none | yes |
 
-IDs use `EPI-`, `STO-`, `TSK-`, `SUB-`, and `BUG-` prefixes followed by a ULID. An entity keeps its ID and filename when renamed or moved.
+IDs use `EPI-`, `STO-`, `TSK-`, `SUB-`, and `BUG-` prefixes followed by a ULID. An entity keeps its ID and filename when renamed or moved. Creating or moving an entity under a deleted or complete parent is rejected with an `invalid_parent` error.
 
 A task, subtask, or bug is `ready` when it is open, not deleted, and all of its active dependencies are complete. It is `blocked` while an active dependency is incomplete. Completing all active children completes their ancestors and synchronizes their `completed_at` markers; reopening a descendant reopens its ancestors and clears those markers. Empty epics and stories remain incomplete, while a task without active children can be completed directly.
 

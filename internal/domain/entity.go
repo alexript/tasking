@@ -25,6 +25,8 @@ const (
 
 type ID string
 
+var ErrInvalidParent = errors.New("invalid parent")
+
 type Entity struct {
 	ID          ID
 	Kind        Kind
@@ -156,6 +158,19 @@ func ValidateParent(child, parent *Entity) error {
 	}
 	if child.ID == parent.ID {
 		return errors.New("entity cannot be its own parent")
+	}
+	return nil
+}
+
+func ValidateParentAvailability(entities map[ID]*Entity, parentID ID) error {
+	if parentID == "" {
+		return nil
+	}
+	if IsHidden(parentID, entities) {
+		return fmt.Errorf("%w: %s is deleted", ErrInvalidParent, parentID)
+	}
+	if IsDone(entities, parentID) {
+		return fmt.Errorf("%w: %s is complete", ErrInvalidParent, parentID)
 	}
 	return nil
 }

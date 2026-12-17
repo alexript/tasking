@@ -47,6 +47,7 @@ func classifyError(err error) ErrorOutput {
 		code   string
 	}{
 		{domain.ErrEntityNotFound, "not_found"},
+		{domain.ErrInvalidParent, "invalid_parent"},
 		{domain.ErrDependencyCycle, "dependency_cycle"},
 		{domain.ErrInvalidDependency, "invalid_dependency"},
 		{storage.ErrVersionConflict, "version_conflict"},

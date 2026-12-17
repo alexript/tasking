@@ -241,6 +241,7 @@ func TestCompletionMarkersFollowDescendantLifecycle(t *testing.T) {
 	epic, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindEpic, Title: "Epic"})
 	story, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID})
 	task, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindTask, Title: "Task", ParentID: story.ID})
+	second, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindTask, Title: "Second", ParentID: story.ID})
 	assertCompletedMarkers := func(want bool, ids ...domain.ID) {
 		t.Helper()
 		for _, id := range ids {
@@ -256,7 +257,10 @@ func TestCompletionMarkersFollowDescendantLifecycle(t *testing.T) {
 	if err := service.Complete(t.Context(), task.ID); err != nil {
 		t.Fatal(err)
 	}
-	assertCompletedMarkers(true, task.ID, story.ID, epic.ID)
+	if err := service.Complete(t.Context(), second.ID); err != nil {
+		t.Fatal(err)
+	}
+	assertCompletedMarkers(true, task.ID, second.ID, story.ID, epic.ID)
 	for _, id := range []domain.ID{story.ID, epic.ID} {
 		stored, err := storage.ReadEntityFile(storage.EntityPath(service.Root(), id))
 		if err != nil || stored.CompletedAt == nil {
@@ -270,7 +274,9 @@ func TestCompletionMarkersFollowDescendantLifecycle(t *testing.T) {
 	if err := service.Complete(t.Context(), task.ID); err != nil {
 		t.Fatal(err)
 	}
-	second, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindTask, Title: "Second", ParentID: story.ID})
+	if err := service.Reopen(t.Context(), second.ID); err != nil {
+		t.Fatal(err)
+	}
 	assertCompletedMarkers(false, second.ID, story.ID, epic.ID)
 	if err := service.Delete(t.Context(), second.ID); err != nil {
 		t.Fatal(err)

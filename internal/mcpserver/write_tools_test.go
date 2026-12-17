@@ -12,6 +12,43 @@ import (
 	"github.com/alexript/tasking/internal/storage"
 )
 
+func TestWriteToolsRejectUnavailableParents(t *testing.T) {
+	root := t.TempDir()
+	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	entityService, _ := service.Open(root)
+	epic, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindEpic, Title: "Epic"})
+	doneStory, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindStory, Title: "Done", ParentID: epic.ID})
+	doneTask, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: "Done task", ParentID: doneStory.ID})
+	deletedStory, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindStory, Title: "Deleted", ParentID: epic.ID})
+	availableStory, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindStory, Title: "Available", ParentID: epic.ID})
+	movingTask, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: "Moving", ParentID: availableStory.ID})
+	if err := entityService.Complete(context.Background(), doneTask.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := entityService.Delete(context.Background(), deletedStory.ID); err != nil {
+		t.Fatal(err)
+	}
+	session := connectTestServer(t, root)
+	defer session.Close()
+	for _, parentID := range []domain.ID{doneStory.ID, deletedStory.ID} {
+		created := callRawTool(t, session, "tasking_create", map[string]any{
+			"kind": "task", "title": "Invalid child", "parent_id": parentID,
+		})
+		assertToolError(t, created, "invalid_parent", string(parentID))
+		moved := callRawTool(t, session, "tasking_move", map[string]any{"id": movingTask.ID, "parent_id": parentID})
+		assertToolError(t, moved, "invalid_parent", string(parentID))
+	}
+	actual, err := entityService.Get(movingTask.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if actual.ParentID != availableStory.ID {
+		t.Fatalf("moving task parent = %s", actual.ParentID)
+	}
+}
+
 func TestWriteToolsEndToEnd(t *testing.T) {
 	root := t.TempDir()
 	if _, err := storage.Initialize(root); err != nil {

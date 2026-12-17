@@ -6,8 +6,8 @@ title: Реализовать временные изменения настро
 priority: 35
 parent: STO-01MA0JRNJHZABAPDS3A8K3K0Z2
 created_at: 2026-12-16T23:29:50.4647971Z
-updated_at: 2026-12-16T23:29:50.4647971Z
-completed_at: null
+updated_at: 2026-12-17T10:27:43.218119456Z
+completed_at: 2026-12-17T10:27:43.218119456Z
 deleted_at: null
 ---
 

@@ -170,7 +170,7 @@ Configuration is merged from lowest to highest priority:
 5. Command-line values for the current invocation.
 6. Temporary session values.
 
-Project configuration requires `schema_version: 1`; missing or unsupported versions are rejected, and Tasking writes the field when creating the file. Project overrides can change presentation, search, key bindings, and ACP agents for everyone using the repository. The settings screen displays effective values and their sources, saves to the user or project layer, and resets individual project keys to their inherited values.
+Project configuration requires `schema_version: 1`; missing or unsupported versions are rejected, and Tasking writes the field when creating the file. Project overrides can change presentation, search, key bindings, and ACP agents for everyone using the repository. The settings screen displays effective values and their sources, saves to the user or project layer, and resets individual project keys to their inherited values. **Apply session** applies changes temporarily without writing configuration files and marks the status message as temporary.
 
 A project configuration example:
 

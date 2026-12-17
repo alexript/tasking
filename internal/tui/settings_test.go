@@ -1,8 +1,10 @@
 package tui
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -173,6 +175,41 @@ func readProjectSettings(t *testing.T, path string) map[string]any {
 		t.Fatal(err)
 	}
 	return values
+}
+
+func TestSettingsApplySessionDoesNotWriteFiles(t *testing.T) {
+	app, _ := newTestApp(t)
+	projectPath := filepath.Join(app.Service.Root(), ".tasking", "config.yaml")
+	before, err := os.ReadFile(projectPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := app.ShowSettings()
+	selectSettingsTheme(t, settings, "dark")
+	settings.SearchSort.SetText("priority")
+	if err := settings.ApplySession(); err != nil {
+		t.Fatal(err)
+	}
+	if app.Config.String("theme") != "dark" || app.Config.Source("theme") != "session" ||
+		app.Config.String("search.sort") != "priority" || app.Config.Source("search.sort") != "session" {
+		t.Fatalf("session config = %#v, sources = %#v", app.Config.Values, app.Config.Sources)
+	}
+	if !strings.Contains(app.Status.GetText(true), "temporary") {
+		t.Fatalf("status = %q", app.Status.GetText(true))
+	}
+	after, _ := os.ReadFile(projectPath)
+	if !reflect.DeepEqual(before, after) {
+		t.Fatal("session settings changed project configuration")
+	}
+	userPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "tasking", "config.yaml")
+	if _, err := os.Stat(userPath); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("session settings wrote user configuration: %v", err)
+	}
+	reopened := New(app.Service)
+	if reopened.Config.String("theme") != "default" || reopened.Config.String("search.sort") != "relevance" {
+		t.Fatalf("temporary settings survived restart: %#v", reopened.Config.Values)
+	}
+	settings.Close()
 }
 
 func TestSettingsReloadPreservesTransientLayers(t *testing.T) {

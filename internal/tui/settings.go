@@ -103,6 +103,10 @@ func (a *App) ShowSettings() *SettingsScreen {
 		if err := screen.Save(); err != nil {
 			a.setError(err)
 		}
+	}).AddButton("Apply session", func() {
+		if err := screen.ApplySession(); err != nil {
+			a.setError(err)
+		}
 	}).AddButton("Reset project key", func() {
 		if err := screen.Reset(); err != nil {
 			a.setError(err)
@@ -127,6 +131,33 @@ func (a *App) ShowSettings() *SettingsScreen {
 	a.Pages.AddAndSwitchToPage("settings", screen.Layout, true)
 	a.Application.SetFocus(screen.Form)
 	return screen
+}
+
+func (s *SettingsScreen) ApplySession() error {
+	patch, err := s.values()
+	if err != nil {
+		return err
+	}
+	patch = changedValues(patch, s.initial)
+	s.app.configOptions.Session = mergeSessionValues(s.app.configOptions.Session, patch)
+	return s.reloadWithMessage("Session settings applied (temporary)")
+}
+
+func mergeSessionValues(base, patch map[string]any) map[string]any {
+	result := map[string]any{}
+	for key, value := range base {
+		result[key] = value
+	}
+	for key, value := range patch {
+		patchMap, patchIsMap := value.(map[string]any)
+		baseMap, baseIsMap := result[key].(map[string]any)
+		if patchIsMap && baseIsMap {
+			result[key] = mergeSessionValues(baseMap, patchMap)
+		} else {
+			result[key] = value
+		}
+	}
+	return result
 }
 
 func (s *SettingsScreen) Save() error {
@@ -220,6 +251,10 @@ func (s *SettingsScreen) Reset() error {
 }
 
 func (s *SettingsScreen) reload() error {
+	return s.reloadWithMessage("Settings saved")
+}
+
+func (s *SettingsScreen) reloadWithMessage(message string) error {
 	options := s.app.configOptions
 	options.ProjectRoot = s.app.Service.Root()
 	loaded, err := config.Load(options)
@@ -242,7 +277,7 @@ func (s *SettingsScreen) reload() error {
 	if err != nil {
 		return err
 	}
-	s.app.Status.SetText("Settings saved")
+	s.app.Status.SetText(message)
 	return nil
 }
 

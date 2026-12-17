@@ -50,19 +50,13 @@ type AgentScreen struct {
 func (a *App) registerAgentAction() {
 	actions := []Action{
 		{ID: ActionAgent, Label: "agent for entity", Keys: []KeyBinding{runeBinding('A')}, Run: func() {
-			if config, ok := a.configuredAgent(); ok {
-				a.ShowAgent(config)
-			}
+			a.chooseAgent(a.ShowAgent)
 		}},
 		{ID: ActionProjectAgent, Label: "agent for project", Keys: []KeyBinding{runeBinding('P')}, Run: func() {
-			if config, ok := a.configuredAgent(); ok {
-				a.ShowProjectAgent(config)
-			}
+			a.chooseAgent(a.ShowProjectAgent)
 		}},
 		{ID: ActionPickWork, Label: "agent for recommended work", Keys: []KeyBinding{runeBinding('W')}, Run: func() {
-			if config, ok := a.configuredAgent(); ok {
-				a.showRecommendedAgent(config)
-			}
+			a.chooseAgent(a.showRecommendedAgent)
 		}},
 	}
 	for _, action := range actions {
@@ -72,21 +66,53 @@ func (a *App) registerAgentAction() {
 	}
 }
 
-func (a *App) configuredAgent() (acpclient.AgentConfig, bool) {
+func (a *App) chooseAgent(open func(acpclient.AgentConfig) *AgentScreen) {
 	agents, err := acpclient.AgentsFromConfig(a.Config)
 	if err != nil || len(agents) == 0 {
 		if err == nil {
 			err = fmt.Errorf("no ACP agents configured")
 		}
 		a.setError(err)
-		return acpclient.AgentConfig{}, false
+		return
 	}
 	names := make([]string, 0, len(agents))
 	for name := range agents {
 		names = append(names, name)
 	}
 	sort.Strings(names)
-	return agents[names[0]], true
+	if len(names) == 1 {
+		open(agents[names[0]])
+		return
+	}
+	list := tview.NewList().ShowSecondaryText(false)
+	list.SetBorder(true).SetTitle(" Select ACP agent ")
+	for _, name := range names {
+		list.AddItem(tview.Escape(name), "", 0, nil)
+	}
+	list.SetSelectedFunc(func(index int, _, _ string, _ rune) {
+		if index < 0 || index >= len(names) {
+			return
+		}
+		a.closeAgentSelection()
+		open(agents[names[index]])
+	})
+	list.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEscape {
+			a.closeAgentSelection()
+			return nil
+		}
+		return event
+	})
+	a.agentSelection = list
+	a.Pages.AddAndSwitchToPage("agent-selection", list, true)
+	a.Application.SetFocus(list)
+}
+
+func (a *App) closeAgentSelection() {
+	a.agentSelection = nil
+	a.Pages.RemovePage("agent-selection")
+	a.Pages.SwitchToPage("main")
+	a.Application.SetFocus(a.Tree)
 }
 
 func (a *App) ShowAgent(config acpclient.AgentConfig) *AgentScreen {
@@ -98,24 +124,27 @@ func (a *App) ShowProjectAgent(config acpclient.AgentConfig) *AgentScreen {
 }
 
 func (a *App) showAgentForEntity(config acpclient.AgentConfig, id domain.ID) *AgentScreen {
-	return a.showAgentStart(a.agentFactory(config, id))
+	screen := a.showAgentStart(a.agentFactory(config, id))
+	screen.Output.SetTitle(" ACP agent: " + tview.Escape(config.Name) + " ")
+	return screen
 }
 
-func (a *App) showRecommendedAgent(config acpclient.AgentConfig) {
+func (a *App) showRecommendedAgent(config acpclient.AgentConfig) *AgentScreen {
 	recommendation, err := a.Service.PickWork(service.PickWorkInput{})
 	if err != nil {
 		a.setError(err)
-		return
+		return nil
 	}
 	if recommendation.Selected == nil {
 		a.Status.SetText(fmt.Sprintf("No ready work candidates; %d blocked candidates", len(recommendation.BlockedCandidates)))
-		return
+		return nil
 	}
 	selected := recommendation.Selected
 	screen := a.showAgentForEntity(config, selected.ID)
 	screen.append(fmt.Sprintf("Recommended %s %s: priority %d, no blocking dependencies, unblocks %d entities (%d directly)\n",
 		selected.ID, selected.Title, recommendation.Reason.Priority,
 		recommendation.Reason.TransitivelyUnblockedCount, recommendation.Reason.DirectlyUnblockedCount))
+	return screen
 }
 
 func (a *App) startAgentSession(config acpclient.AgentConfig, id domain.ID) agentStart {

@@ -295,7 +295,7 @@ Tasking acts as an ACP client and starts configured external agent processes. Co
 
 The `allow_*` options advertise filesystem and terminal capabilities to the agent. Requests still require an Allow/Deny decision in the TUI. File access is confined to the project root, including checks for symlink escapes. Closing or cancelling a session also cancels associated operations and cleans up the agent process.
 
-Press `A` on a selected entity to start the first configured agent in lexicographic name order. The prompt includes the selected entity, its ancestors, direct children, and dependencies. Tasking also supplies an MCP server running the current executable with `tasking --root <project-root> mcp`, allowing the agent to call `tasking_pick_work` and the other Tasking tools.
+Press `A` on a selected entity to start an agent. A single configured agent starts immediately; multiple agents open a name-sorted selection list. The prompt includes the selected entity, its ancestors, direct children, and dependencies. Tasking also supplies an MCP server running the current executable with `tasking --root <project-root> mcp`, allowing the agent to call `tasking_pick_work` and the other Tasking tools.
 
 ## Release builds
 

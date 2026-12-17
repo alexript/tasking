@@ -132,6 +132,50 @@ func TestAgentScreenReconnectsAfterDisconnect(t *testing.T) {
 	screen.Close()
 }
 
+func TestAgentSelectionWithMultipleConfigurations(t *testing.T) {
+	app, _ := newTestApp(t)
+	var ui sync.Mutex
+	app.queueUpdate = func(update func()) { ui.Lock(); defer ui.Unlock(); update() }
+	app.Config.Values["agents"] = map[string]any{
+		"alpha": map[string]any{"command": "fake-alpha"},
+		"zeta":  map[string]any{"command": "fake-zeta"},
+	}
+	selectedName := ""
+	fake := &fakeAgentSession{updates: make(chan acp.SessionNotification, 10), cancelled: make(chan struct{})}
+	app.agentFactory = func(config acpclient.AgentConfig, _ domain.ID) agentStart {
+		selectedName = config.Name
+		return func(context.Context) (promptSession, <-chan acp.SessionNotification, func() error, error) {
+			return fake, fake.updates, func() error { return nil }, nil
+		}
+	}
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'A', tcell.ModNone))
+	if app.agentSelection == nil || app.activeAgent != nil {
+		t.Fatal("multiple agents did not open the selection screen")
+	}
+	simulation := tcell.NewSimulationScreen("UTF-8")
+	if err := simulation.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer simulation.Fini()
+	simulation.SetSize(100, 20)
+	app.agentSelection.SetRect(0, 0, 100, 20)
+	app.agentSelection.Draw(simulation)
+	if content := simulationText(simulation, 100, 20); !strings.Contains(content, "alpha") || !strings.Contains(content, "zeta") {
+		t.Fatalf("agent selection = %q", content)
+	}
+	app.agentSelection.SetCurrentItem(1)
+	app.agentSelection.InputHandler()(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone), func(tview.Primitive) {})
+	screen := app.activeAgent
+	if screen == nil {
+		t.Fatal("selected agent did not open")
+	}
+	<-screen.ready
+	if selectedName != "zeta" || !strings.Contains(screen.Output.GetTitle(), "zeta") {
+		t.Fatalf("selected agent = %q, title = %q", selectedName, screen.Output.GetTitle())
+	}
+	screen.Close()
+}
+
 func TestProjectAndRecommendedAgentActions(t *testing.T) {
 	t.Run("project", func(t *testing.T) {
 		app, _, selected, _ := newFakeAgentAction(t)

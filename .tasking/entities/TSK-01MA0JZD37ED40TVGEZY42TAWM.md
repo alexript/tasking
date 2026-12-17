@@ -6,8 +6,8 @@ title: Добавить выбор ACP-агента при нескольких 
 priority: 30
 parent: STO-01MA0JXYX8H8JYAJ7WDHGSBN4H
 created_at: 2026-12-16T23:28:36.9679671Z
-updated_at: 2026-12-16T23:28:36.9679671Z
-completed_at: null
+updated_at: 2026-12-17T09:09:51.162001272Z
+completed_at: 2026-12-17T09:09:51.162001272Z
 deleted_at: null
 ---
 

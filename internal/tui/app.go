@@ -39,6 +39,7 @@ type App struct {
 	activeTrash        *TrashView
 	activeDiagnostics  *DiagnosticsScreen
 	activeAgent        *AgentScreen
+	agentSelection     *tview.List
 	queueUpdate        func(func())
 	agentFactory       func(acpclient.AgentConfig, domain.ID) agentStart
 	defaultBindings    map[ActionID][]KeyBinding

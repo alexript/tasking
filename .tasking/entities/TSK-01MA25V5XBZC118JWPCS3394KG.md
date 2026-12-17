@@ -6,8 +6,8 @@ title: Передавать клавиши, текст, мышь и resize че�
 priority: 22
 parent: STO-01MA25S2TSQPY22YGY1P4GG525
 created_at: 2026-12-17T14:17:35.915972245Z
-updated_at: 2026-12-17T14:17:35.915972245Z
-completed_at: null
+updated_at: 2026-12-17T17:10:45.246682295Z
+completed_at: 2026-12-17T17:10:45.246682295Z
 deleted_at: null
 ---
 

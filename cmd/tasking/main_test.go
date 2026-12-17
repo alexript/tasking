@@ -96,6 +96,17 @@ func TestRunTUIRequiresInitializedProject(t *testing.T) {
 	}
 }
 
+func TestRunMCPRequiresInitializedProject(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	err := run([]string{"--root", root, "mcp"}, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "tasking init") {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
 func TestInitDoctorAndExitCodes(t *testing.T) {
 	root := t.TempDir()
 	if err := os.Mkdir(filepath.Join(root, ".git"), 0o755); err != nil {

@@ -76,7 +76,7 @@ func run(args []string, stdout io.Writer) error {
 		}
 		entityService, err := service.Open(projectRoot)
 		if err != nil {
-			return err
+			return fmt.Errorf("%w; run 'tasking init'", err)
 		}
 		return mcpserver.New(entityService, version).Run(context.Background())
 	case "doctor":

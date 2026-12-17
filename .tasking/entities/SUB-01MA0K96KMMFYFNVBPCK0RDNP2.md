@@ -6,8 +6,8 @@ title: Добавить двухпроцессный тест блокировк
 priority: 25
 parent: TSK-01MA0K0HJATYSNQ2M583HX7HQE
 created_at: 2026-12-16T23:33:58.0049386Z
-updated_at: 2026-12-16T23:33:58.0049386Z
-completed_at: null
+updated_at: 2026-12-17T08:31:21.076043182Z
+completed_at: 2026-12-17T08:31:21.076043182Z
 deleted_at: null
 ---
 

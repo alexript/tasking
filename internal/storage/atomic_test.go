@@ -1,9 +1,12 @@
 package storage
 
 import (
+	"bufio"
 	"context"
 	"errors"
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -141,6 +144,80 @@ func TestWriteEntityAtomic(t *testing.T) {
 	if loaded.ID != entity.ID {
 		t.Fatalf("ID = %q", loaded.ID)
 	}
+}
+
+func TestProjectLockAcrossProcesses(t *testing.T) {
+	root := t.TempDir()
+	command := exec.Command(os.Args[0], "-test.run=^TestProjectLockHelperProcess$")
+	command.Env = append(os.Environ(), "TASKING_LOCK_HELPER=1", "TASKING_LOCK_ROOT="+root)
+	stdout, err := command.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := command.Start(); err != nil {
+		t.Fatal(err)
+	}
+	locked := make(chan string, 1)
+	go func() {
+		line, err := bufio.NewReader(stdout).ReadString('\n')
+		if err != nil {
+			locked <- ""
+			return
+		}
+		locked <- line
+	}()
+	select {
+	case line := <-locked:
+		if line != "locked\n" {
+			t.Fatalf("helper lock output = %q", line)
+		}
+	case <-time.After(3 * time.Second):
+		_ = command.Process.Kill()
+		t.Fatal("helper did not acquire project lock")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Millisecond)
+	defer cancel()
+	if _, err := LockProject(ctx, root); err == nil {
+		t.Fatal("parent acquired lock held by another process")
+	}
+	wait := make(chan error, 1)
+	go func() { wait <- command.Wait() }()
+	select {
+	case err := <-wait:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(3 * time.Second):
+		_ = command.Process.Kill()
+		t.Fatal("helper did not release project lock")
+	}
+	lock, err := LockProject(context.Background(), root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := lock.Unlock(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestProjectLockHelperProcess(t *testing.T) {
+	if os.Getenv("TASKING_LOCK_HELPER") != "1" {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	lock, err := LockProject(ctx, os.Getenv("TASKING_LOCK_ROOT"))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	fmt.Println("locked")
+	time.Sleep(150 * time.Millisecond)
+	if err := lock.Unlock(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	os.Exit(0)
 }
 
 func TestProjectLockExcludesCompetingWriter(t *testing.T) {

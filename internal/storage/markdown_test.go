@@ -93,6 +93,9 @@ func TestParseEntityRejectsInvalidDocuments(t *testing.T) {
 		{"wrong type", func(s string) string { return strings.Replace(s, "priority: 9223372036854775807", "priority: high", 1) }},
 		{"unknown schema", func(s string) string { return strings.Replace(s, "schema: 1", "schema: 99", 1) }},
 		{"unknown field", func(s string) string { return strings.Replace(s, "kind: epic", "kind: epic\nunknown: value", 1) }},
+		{"missing created_at", func(s string) string { return removeFrontMatterField(s, "created_at") }},
+		{"missing updated_at", func(s string) string { return removeFrontMatterField(s, "updated_at") }},
+		{"zero created_at", func(s string) string { return setFrontMatterField(s, "created_at", "0001-01-01T00:00:00Z") }},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -101,6 +104,53 @@ func TestParseEntityRejectsInvalidDocuments(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestLoadProjectReportsMissingTimestamps(t *testing.T) {
+	root := t.TempDir()
+	if _, err := Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	entity, err := domain.NewEntity(domain.KindEpic, "Epic", "", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := MarshalEntity(entity)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := EntityPath(root, entity.ID)
+	if err := os.WriteFile(path, []byte(removeFrontMatterField(string(data), "created_at")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	project, err := LoadProject(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if project.Valid() || len(project.Issues) != 1 || project.Issues[0].Code != "parse" || project.Entities[entity.ID] != nil {
+		t.Fatalf("project = %#v", project)
+	}
+}
+
+func removeFrontMatterField(document, field string) string {
+	lines := strings.Split(document, "\n")
+	result := lines[:0]
+	for _, line := range lines {
+		if !strings.HasPrefix(line, field+":") {
+			result = append(result, line)
+		}
+	}
+	return strings.Join(result, "\n")
+}
+
+func setFrontMatterField(document, field, value string) string {
+	lines := strings.Split(document, "\n")
+	for index, line := range lines {
+		if strings.HasPrefix(line, field+":") {
+			lines[index] = field + ": " + value
+		}
+	}
+	return strings.Join(lines, "\n")
 }
 
 func TestReadEntityFileAndPath(t *testing.T) {

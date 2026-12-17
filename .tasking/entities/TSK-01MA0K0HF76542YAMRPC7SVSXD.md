@@ -6,8 +6,8 @@ title: Валидировать обязательные временные ме
 priority: 25
 parent: STO-01MA0JRGQVQNH48FJ1YBSAMB46
 created_at: 2026-12-16T23:29:14.215704Z
-updated_at: 2026-12-16T23:29:14.215704Z
-completed_at: null
+updated_at: 2026-12-17T08:40:03.683791443Z
+completed_at: 2026-12-17T08:40:03.683791443Z
 deleted_at: null
 ---
 

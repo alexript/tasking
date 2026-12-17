@@ -106,6 +106,12 @@ func parseEntity(data []byte, expectedSchema int) (*domain.Entity, error) {
 	if metadata.Schema != expectedSchema {
 		return nil, fmt.Errorf("unsupported entity schema %d, expected %d", metadata.Schema, expectedSchema)
 	}
+	if metadata.CreatedAt.IsZero() {
+		return nil, errors.New("entity created_at is required")
+	}
+	if metadata.UpdatedAt.IsZero() {
+		return nil, errors.New("entity updated_at is required")
+	}
 
 	entity := &domain.Entity{
 		ID:          metadata.ID,

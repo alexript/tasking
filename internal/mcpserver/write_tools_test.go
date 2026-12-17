@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/alexript/tasking/internal/domain"
@@ -61,6 +62,9 @@ func TestWriteToolsEndToEnd(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tool := range tools.Tools {
+		if tool.Name == "tasking_complete" && !strings.Contains(tool.Description, "without active children") {
+			t.Fatalf("complete description = %q", tool.Description)
+		}
 		if tool.Name != "tasking_create" {
 			continue
 		}

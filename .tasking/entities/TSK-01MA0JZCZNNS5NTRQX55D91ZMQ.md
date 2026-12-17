@@ -6,8 +6,8 @@ title: Уточнить описание tool tasking_complete
 priority: 40
 parent: STO-01MA0JXYX8H8JYAJ7WDHGSBN4H
 created_at: 2026-12-16T23:28:36.8536448Z
-updated_at: 2026-12-16T23:28:36.8536448Z
-completed_at: null
+updated_at: 2026-12-17T11:00:05.176771877Z
+completed_at: 2026-12-17T11:00:05.176771877Z
 deleted_at: null
 ---
 

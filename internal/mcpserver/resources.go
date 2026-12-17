@@ -113,14 +113,19 @@ func (s *Server) entityView(entity *domain.Entity, markdown bool) EntityView {
 }
 
 func nodeViews(service *service.Service, nodes []*service.Node) []*NodeView {
+	return nodeViewsWithEntities(service.Entities(), nodes)
+}
+
+func nodeViewsWithEntities(entities map[domain.ID]*domain.Entity, nodes []*service.Node) []*NodeView {
 	views := make([]*NodeView, 0, len(nodes))
 	for _, node := range nodes {
 		views = append(views, &NodeView{Entity: EntityView{
 			ID: node.Entity.ID, Kind: node.Entity.Kind, Title: node.Entity.Title, Description: node.Entity.Description,
 			Priority: node.Entity.Priority, ParentID: node.Entity.ParentID, DependsOn: node.Entity.DependsOn,
-			State: node.State, CreatedAt: node.Entity.CreatedAt, UpdatedAt: node.Entity.UpdatedAt,
+			Blocks: domain.Blocks(entities, node.Entity.ID),
+			State:  node.State, CreatedAt: node.Entity.CreatedAt, UpdatedAt: node.Entity.UpdatedAt,
 			CompletedAt: node.Entity.CompletedAt, DeletedAt: node.Entity.DeletedAt,
-		}, Children: nodeViews(service, node.Children)})
+		}, Children: nodeViewsWithEntities(entities, node.Children)})
 	}
 	return views
 }

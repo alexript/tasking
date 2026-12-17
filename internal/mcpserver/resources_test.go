@@ -2,6 +2,7 @@ package mcpserver_test
 
 import (
 	"context"
+	"encoding/json"
 	"runtime"
 	"strings"
 	"testing"
@@ -27,6 +28,10 @@ func TestResources(t *testing.T) {
 	epic, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindEpic, Title: "Resource epic"})
 	story, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindStory, Title: "Resource story", ParentID: epic.ID})
 	task, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: "Resource task", Description: "Markdown body", ParentID: story.ID})
+	dependent, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: "Dependent task", ParentID: story.ID})
+	if err := entityService.SetDependencies(context.Background(), dependent.ID, []domain.ID{task.ID}); err != nil {
+		t.Fatal(err)
+	}
 	session := connectTestServer(t, root)
 	defer session.Close()
 	ctx := context.Background()
@@ -60,6 +65,20 @@ func TestResources(t *testing.T) {
 	entityText := readTestResource(t, session, "tasking://entities/"+string(task.ID))
 	if !strings.Contains(entityText, "Markdown body") || !strings.Contains(entityText, "markdown") || !strings.Contains(entityText, "blocks") {
 		t.Fatalf("entity document = %s", entityText)
+	}
+	var tree []*mcpserver.NodeView
+	if err := json.Unmarshal([]byte(readTestResource(t, session, "tasking://tree")), &tree); err != nil {
+		t.Fatal(err)
+	}
+	node := findTreeNode(tree, task.ID)
+	if node == nil || len(node.Entity.Blocks) != 1 || node.Entity.Blocks[0] != dependent.ID {
+		t.Fatalf("dependent tree node = %#v", node)
+	}
+	var toolTree mcpserver.TreeOutput
+	callTestTool(t, session, "tasking_tree", map[string]any{}, &toolTree)
+	node = findTreeNode(toolTree.Nodes, task.ID)
+	if node == nil || len(node.Entity.Blocks) != 1 || node.Entity.Blocks[0] != dependent.ID {
+		t.Fatalf("dependent tool node = %#v", node)
 	}
 	if _, err := session.ReadResource(ctx, &mcp.ReadResourceParams{URI: "tasking://entities/BUG-01JEXAMPLE0000000000000"}); err == nil {
 		t.Fatal("unknown entity resource did not fail")
@@ -98,6 +117,18 @@ func testExecutableName(name string) string {
 		return name + ".exe"
 	}
 	return name
+}
+
+func findTreeNode(nodes []*mcpserver.NodeView, id domain.ID) *mcpserver.NodeView {
+	for _, node := range nodes {
+		if node.Entity.ID == id {
+			return node
+		}
+		if found := findTreeNode(node.Children, id); found != nil {
+			return found
+		}
+	}
+	return nil
 }
 
 func readTestResource(t *testing.T, session *mcp.ClientSession, uri string) string {

@@ -6,8 +6,8 @@ title: blocks всегда null в tasking://tree и tasking_tree
 priority: 30
 parent: TSK-01MA0JYD3G5P0HTJTBQ22471DT
 created_at: 2026-12-16T23:32:43.4797502Z
-updated_at: 2026-12-16T23:32:43.4797502Z
-completed_at: null
+updated_at: 2026-12-17T09:40:46.898757144Z
+completed_at: 2026-12-17T09:40:46.898757144Z
 deleted_at: null
 ---
 

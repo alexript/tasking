@@ -6,8 +6,8 @@ title: Определить системный конфигурационный 
 priority: 40
 parent: STO-01MA0JRNJHZABAPDS3A8K3K0Z2
 created_at: 2026-12-16T23:30:17.1143713Z
-updated_at: 2026-12-16T23:30:17.1143713Z
-completed_at: null
+updated_at: 2026-12-17T11:06:02.830653175Z
+completed_at: 2026-12-17T11:06:02.830653175Z
 deleted_at: null
 ---
 

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/gdamore/tcell/v2"
@@ -147,7 +148,7 @@ func customFiles() ([]string, error) {
 func systemDirectories() []string {
 	value := os.Getenv("XDG_CONFIG_DIRS")
 	if value == "" {
-		return []string{"/etc/xdg"}
+		return defaultSystemDirectories(runtime.GOOS)
 	}
 	parts := filepath.SplitList(value)
 	result := make([]string, 0, len(parts))
@@ -157,6 +158,16 @@ func systemDirectories() []string {
 		}
 	}
 	return result
+}
+
+func defaultSystemDirectories(goos string) []string {
+	if goos == "windows" {
+		if programData := os.Getenv("ProgramData"); programData != "" {
+			return []string{programData}
+		}
+		return []string{`C:\ProgramData`}
+	}
+	return []string{"/etc/xdg"}
 }
 
 func userDirectory() string {

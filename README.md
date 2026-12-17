@@ -164,7 +164,7 @@ On the ACP screen, Enter sends a prompt, Ctrl-X cancels the current prompt, Ctrl
 Configuration is merged from lowest to highest priority:
 
 1. Built-in defaults.
-2. System files at `tasking/config.yaml` under the directories in `XDG_CONFIG_DIRS` (normally `/etc/xdg/tasking/config.yaml`).
+2. System files at `tasking/config.yaml` under the directories in `XDG_CONFIG_DIRS` (normally `/etc/xdg/tasking/config.yaml`; on Windows, `%ProgramData%\tasking\config.yaml`).
 3. User configuration at `$XDG_CONFIG_HOME/tasking/config.yaml`, or `$HOME/.config/tasking/config.yaml`.
 4. Project overrides in `.tasking/config.yaml`.
 5. Command-line values for the current invocation.

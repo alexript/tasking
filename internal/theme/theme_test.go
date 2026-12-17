@@ -3,6 +3,7 @@ package theme
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -111,6 +112,20 @@ func TestSystemThemePriorityFollowsXDGDirectoryOrder(t *testing.T) {
 	shared, _ = registry.Get("shared")
 	if shared.Label != "Low" || shared.Accent != tcell.GetColor("#010203") {
 		t.Fatalf("reordered theme = %#v", shared)
+	}
+}
+
+func TestDefaultSystemDirectories(t *testing.T) {
+	t.Setenv("ProgramData", `D:\ProgramData`)
+	if got, want := defaultSystemDirectories("windows"), []string{`D:\ProgramData`}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("Windows directories = %#v, want %#v", got, want)
+	}
+	t.Setenv("ProgramData", "")
+	if got, want := defaultSystemDirectories("windows"), []string{`C:\ProgramData`}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("Windows default = %#v, want %#v", got, want)
+	}
+	if got, want := defaultSystemDirectories("linux"), []string{"/etc/xdg"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("Unix default = %#v, want %#v", got, want)
 	}
 }
 

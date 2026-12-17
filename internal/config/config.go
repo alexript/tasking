@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 
@@ -347,7 +348,7 @@ func isSecretKey(key string) bool {
 func systemConfigDirectories() []string {
 	value := os.Getenv("XDG_CONFIG_DIRS")
 	if value == "" {
-		return []string{"/etc/xdg"}
+		return defaultSystemConfigDirectories(runtime.GOOS)
 	}
 	parts := filepath.SplitList(value)
 	result := parts[:0]
@@ -357,6 +358,16 @@ func systemConfigDirectories() []string {
 		}
 	}
 	return result
+}
+
+func defaultSystemConfigDirectories(goos string) []string {
+	if goos == "windows" {
+		if programData := os.Getenv("ProgramData"); programData != "" {
+			return []string{programData}
+		}
+		return []string{`C:\ProgramData`}
+	}
+	return []string{"/etc/xdg"}
 }
 
 func userConfigDirectory() string {

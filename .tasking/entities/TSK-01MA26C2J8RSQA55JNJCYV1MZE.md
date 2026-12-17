@@ -6,8 +6,8 @@ title: Поддержка мыши в TUI
 priority: 25
 parent: STO-01MA25S2TSQPY22YGY1P4GG525
 created_at: 2026-12-17T14:26:49.544908614Z
-updated_at: 2026-12-17T14:26:49.544908614Z
-completed_at: null
+updated_at: 2026-12-17T18:06:44.962355635Z
+completed_at: 2026-12-17T18:06:44.962355635Z
 deleted_at: null
 ---
 

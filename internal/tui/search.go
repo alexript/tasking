@@ -36,7 +36,7 @@ type SearchScreen struct {
 	sort           *tview.DropDown
 	descending     *tview.Checkbox
 	includeDeleted *tview.Checkbox
-	Results        *tview.Table
+	Results        *MouseTable
 	Preview        *tview.TextView
 	result         service.SearchResult
 	rowResults     map[int]int
@@ -60,7 +60,7 @@ func (a *App) ShowSearch() *SearchScreen {
 		completedFrom: tview.NewInputField(), completedTo: tview.NewInputField(),
 		group: tview.NewDropDown(), sort: tview.NewDropDown(),
 		descending: tview.NewCheckbox(), includeDeleted: tview.NewCheckbox(),
-		Results: tview.NewTable(), Preview: tview.NewTextView(),
+		Results: NewMouseTable(), Preview: tview.NewTextView(),
 	}
 	screen.Query.SetLabel("Fuzzy: ").SetChangedFunc(func(string) { screen.Refresh() })
 	refresh := func(string, int) { screen.Refresh() }
@@ -103,6 +103,7 @@ func (a *App) ShowSearch() *SearchScreen {
 	screen.Results.SetFixed(1, 0)
 	screen.Results.SetSelectionChangedFunc(func(row, _ int) { screen.preview(row) })
 	screen.Results.SetSelectedFunc(func(row, _ int) { screen.OpenRow(row) })
+	screen.Results.SetMouseActivateFunc(func(row, _ int) { screen.OpenRow(row) })
 	screen.Preview.SetBorder(true)
 	screen.Preview.SetTitle(" Preview ")
 	screen.Preview.SetWrap(true)

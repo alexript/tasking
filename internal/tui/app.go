@@ -146,6 +146,10 @@ func newAppWithDependencies(service *service.Service, options config.LoadOptions
 		nodes:            map[domain.ID]*tview.TreeNode{},
 	}
 	app.queueUpdate = func(update func()) { app.Application.QueueUpdateDraw(update) }
+	app.Application.EnableMouse(true)
+	app.Application.SetMouseCapture(func(event *tcell.EventMouse, action tview.MouseAction) (*tcell.EventMouse, tview.MouseAction) {
+		return event, normalizeSingleClick(action)
+	})
 	app.agentFactory = app.startAgentSession
 	app.Header.SetText("tasking · " + service.Root()).SetTextColor(tcell.ColorAqua)
 	app.Tree.SetBorder(true).SetTitle(" Entities ")

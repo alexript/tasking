@@ -6,8 +6,8 @@ title: Изолированный SimulationScreen-драйвер
 priority: 20
 parent: EPI-01MA25QS6FDCG5H45R1AAG43QH
 created_at: 2026-12-17T14:16:27.225057262Z
-updated_at: 2026-12-17T14:16:27.225057262Z
-completed_at: null
+updated_at: 2026-12-17T18:06:44.962360235Z
+completed_at: 2026-12-17T18:06:44.962360235Z
 deleted_at: null
 ---
 

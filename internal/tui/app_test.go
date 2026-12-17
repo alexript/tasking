@@ -74,7 +74,7 @@ func TestNewWithOptionsAppliesCLIConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	configPath := filepath.Join(root, ".tasking", "config.yaml")
-	if err := os.WriteFile(configPath, []byte("theme: dark\nnerdfont: always\nscrollbars: true\n"), 0o644); err != nil {
+	if err := os.WriteFile(configPath, []byte("schema_version: 1\ntheme: dark\nnerdfont: always\nscrollbars: true\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	entityService, err := service.Open(root)

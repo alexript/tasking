@@ -43,7 +43,7 @@ func TestParseFlagsBuildsCLIConfigLayer(t *testing.T) {
 	if _, err := storage.Initialize(root); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, ".tasking", "config.yaml"), []byte("theme: project\nnerdfont: always\nscrollbars: true\nsearch:\n  limit: 10\ndefault_priority:\n  task: 20\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, ".tasking", "config.yaml"), []byte("schema_version: 1\ntheme: project\nnerdfont: always\nscrollbars: true\nsearch:\n  limit: 10\ndefault_priority:\n  task: 20\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	parsedRoot, command, cli, err := parseFlags([]string{

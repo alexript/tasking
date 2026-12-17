@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -138,6 +139,28 @@ func TestSaveScopes(t *testing.T) {
 	}
 }
 
+func TestProjectConfigSchemaVersion(t *testing.T) {
+	root := t.TempDir()
+	setConfigEnvironment(t, root)
+	projectRoot := filepath.Join(root, "project")
+	if _, err := Save(ScopeProject, projectRoot, map[string]any{"theme": "dark"}); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(projectRoot, ".tasking", "config.yaml")
+	data, err := os.ReadFile(path)
+	if err != nil || !strings.Contains(string(data), "schema_version: 1") {
+		t.Fatalf("saved config = %s, error = %v", data, err)
+	}
+	for _, content := range []string{"theme: dark\n", "schema_version: 999\ntheme: dark\n"} {
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Load(LoadOptions{ProjectRoot: projectRoot}); err == nil {
+			t.Fatalf("invalid project schema accepted:\n%s", content)
+		}
+	}
+}
+
 func TestProjectSecretValidation(t *testing.T) {
 	for _, test := range []struct {
 		name    string
@@ -186,6 +209,11 @@ func setConfigEnvironment(t *testing.T, root string) {
 
 func writeConfig(t *testing.T, path string, values map[string]any) {
 	t.Helper()
+	if filepath.Base(filepath.Dir(path)) == ".tasking" {
+		if _, exists := values["schema_version"]; !exists {
+			values["schema_version"] = 1
+		}
+	}
 	data, err := yamlMarshal(values)
 	if err != nil {
 		t.Fatal(err)

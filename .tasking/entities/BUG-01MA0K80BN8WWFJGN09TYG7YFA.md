@@ -6,8 +6,8 @@ title: schema_version проектного конфига не гарантир�
 priority: 30
 parent: TSK-01MA0K1MZJB9JQR1V8G5PCG5NX
 created_at: 2026-12-16T23:33:18.8370467Z
-updated_at: 2026-12-16T23:33:18.8370467Z
-completed_at: null
+updated_at: 2026-12-17T09:56:19.681210703Z
+completed_at: 2026-12-17T09:56:19.681210703Z
 deleted_at: null
 ---
 

@@ -90,9 +90,6 @@ func Save(scope Scope, projectRoot string, patch map[string]any) (string, error)
 			return "", errors.New("project root is required")
 		}
 		path = filepath.Join(projectRoot, ".tasking", "config.yaml")
-		if err := validateProjectValues(patch, ""); err != nil {
-			return "", err
-		}
 	default:
 		return "", fmt.Errorf("unknown configuration scope %q", scope)
 	}
@@ -102,6 +99,14 @@ func Save(scope Scope, projectRoot string, patch map[string]any) (string, error)
 		return "", err
 	}
 	merge(values, patch)
+	if scope == ScopeProject {
+		if _, exists := values["schema_version"]; !exists {
+			values["schema_version"] = 1
+		}
+		if err := validateProjectValues(values, ""); err != nil {
+			return "", err
+		}
+	}
 	data, err := yaml.Marshal(values)
 	if err != nil {
 		return "", fmt.Errorf("encode %s: %w", path, err)
@@ -267,6 +272,16 @@ func deleteNested(values map[string]any, parts []string) bool {
 var environmentReference = regexp.MustCompile(`^\$(?:[A-Za-z_][A-Za-z0-9_]*|\{[A-Za-z_][A-Za-z0-9_]*\})$`)
 
 func validateProjectValues(values map[string]any, prefix string) error {
+	if prefix == "" {
+		version, exists := values["schema_version"]
+		if !exists {
+			return fmt.Errorf("project configuration schema_version is required")
+		}
+		versionNumber, ok := version.(int)
+		if !ok || versionNumber != 1 {
+			return fmt.Errorf("unsupported project configuration schema_version %v", version)
+		}
+	}
 	for key, value := range values {
 		path := key
 		if prefix != "" {

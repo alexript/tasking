@@ -106,6 +106,7 @@ func (a *App) ShowSearch() *SearchScreen {
 	screen.Preview.SetBorder(true)
 	screen.Preview.SetTitle(" Preview ")
 	screen.Preview.SetWrap(true)
+	screen.Preview.SetDynamicColors(true)
 	body := tview.NewFlex().
 		AddItem(screen.Controls, 45, 0, true).
 		AddItem(screen.Results, 0, 1, false).
@@ -196,7 +197,7 @@ func (s *SearchScreen) renderResults() {
 			s.Results.SetCellSimple(row, 1, highlightTitle(result, s.app.ColorTheme.Highlight))
 			s.Results.SetCellSimple(row, 2, strconv.FormatInt(entity.Priority, 10))
 			s.Results.SetCellSimple(row, 3, string(state))
-			s.Results.SetCellSimple(row, 4, string(entity.ID))
+			s.Results.SetCellSimple(row, 4, highlightText(string(entity.ID), result.Highlights[query.MatchID], s.app.ColorTheme.Highlight))
 			s.rowResults[row] = flatIndex
 			row++
 			flatIndex++
@@ -220,7 +221,8 @@ func (s *SearchScreen) preview(row int) {
 		return
 	}
 	entity := result.Entity
-	s.Preview.SetText(fmt.Sprintf("%s\n\n%s · %s · priority %d\n\n%s", entity.Title, entity.ID, entity.Kind, entity.Priority, entity.Description))
+	description := highlightText(entity.Description, result.Highlights[query.MatchDescription], s.app.ColorTheme.Highlight)
+	s.Preview.SetText(fmt.Sprintf("%s\n\n%s · %s · priority %d\n\n%s", tview.Escape(entity.Title), entity.ID, entity.Kind, entity.Priority, description))
 }
 
 func (s *SearchScreen) OpenRow(row int) {
@@ -292,13 +294,17 @@ func parsePriorityFilter(value string) *int64 {
 }
 
 func highlightTitle(result query.Result, highlight tcell.Color) string {
+	return highlightText(result.Entity.Title, result.Highlights[query.MatchTitle], highlight)
+}
+
+func highlightText(text string, highlights []int, highlight tcell.Color) string {
 	indexes := map[int]bool{}
-	for _, index := range result.Highlights[query.MatchTitle] {
+	for _, index := range highlights {
 		indexes[index] = true
 	}
 	colorTag := theme.ColorTag(highlight)
 	var output strings.Builder
-	for index, char := range []rune(result.Entity.Title) {
+	for index, char := range []rune(text) {
 		text := tview.Escape(string(char))
 		if indexes[index] {
 			output.WriteString("[" + colorTag + "]")

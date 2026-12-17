@@ -63,6 +63,25 @@ func TestSearchScreenFiltersNavigationAndPreview(t *testing.T) {
 	}
 }
 
+func TestSearchHighlightsIDAndDescription(t *testing.T) {
+	app, task := newTestApp(t)
+	description := "Contains Needle in Markdown"
+	if err := app.Service.Update(t.Context(), task.ID, service.UpdateInput{Description: &description}); err != nil {
+		t.Fatal(err)
+	}
+	screen := app.ShowSearch()
+	defer screen.Close()
+	tag := "[" + theme.ColorTag(tcell.ColorYellow) + "]"
+	screen.Query.SetText("Needle")
+	if preview := screen.Preview.GetText(false); !strings.Contains(preview, tag+"N") {
+		t.Fatalf("description preview = %q", preview)
+	}
+	screen.Query.SetText(string(task.ID))
+	if cell := screen.Results.GetCell(1, 4); !strings.Contains(cell.Text, tag+"T") {
+		t.Fatalf("ID cell = %q", cell.Text)
+	}
+}
+
 func TestSearchScreenUsesConfiguredPreferences(t *testing.T) {
 	app, task := newTestApp(t)
 	storyID := app.Service.Tree(task.ID)[0].Entity.ParentID

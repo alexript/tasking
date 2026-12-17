@@ -6,8 +6,8 @@ title: Подсвечивать совпадения в ID и описании �
 priority: 40
 parent: STO-01MA0JRT2BNFPFXQS8CMR14YQX
 created_at: 2026-12-16T23:31:15.8921034Z
-updated_at: 2026-12-16T23:31:15.8921034Z
-completed_at: null
+updated_at: 2026-12-17T11:22:50.228387507Z
+completed_at: 2026-12-17T11:22:50.228387507Z
 deleted_at: null
 ---
 

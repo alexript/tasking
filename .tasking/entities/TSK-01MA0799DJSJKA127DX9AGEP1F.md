@@ -6,8 +6,8 @@ title: Обеспечить полное завершение ресурсов A
 priority: 0
 parent: STO-01MA076RHCET9X43G5S15WTKKX
 created_at: 2026-12-16T20:04:17.970885178Z
-updated_at: 2026-12-16T20:04:17.970885178Z
-completed_at: null
+updated_at: 2026-12-17T14:15:44.601567467Z
+completed_at: 2026-12-17T14:15:44.601567467Z
 deleted_at: null
 ---
 

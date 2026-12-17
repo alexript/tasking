@@ -6,8 +6,8 @@ title: Усилить тесты упорядочения XDG_CONFIG_DIRS
 priority: 35
 parent: STO-01MA0JRNJHZABAPDS3A8K3K0Z2
 created_at: 2026-12-16T23:30:01.9856244Z
-updated_at: 2026-12-16T23:30:01.9856244Z
-completed_at: null
+updated_at: 2026-12-17T14:15:44.601567467Z
+completed_at: 2026-12-17T14:15:44.601567467Z
 deleted_at: null
 ---
 

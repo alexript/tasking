@@ -6,8 +6,8 @@ title: Гарантировать и проверять schema_version прое�
 priority: 30
 parent: STO-01MA0JRNJHZABAPDS3A8K3K0Z2
 created_at: 2026-12-16T23:29:50.5788836Z
-updated_at: 2026-12-16T23:29:50.5788836Z
-completed_at: null
+updated_at: 2026-12-17T14:15:44.601567467Z
+completed_at: 2026-12-17T14:15:44.601567467Z
 deleted_at: null
 ---
 

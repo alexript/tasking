@@ -6,8 +6,8 @@ title: Исправить семантику зависимостей в пои�
 priority: 10
 parent: STO-01MA076RGA19AQZ0R8HXAZB624
 created_at: 2026-12-16T20:04:17.842501981Z
-updated_at: 2026-12-16T20:04:17.842501981Z
-completed_at: null
+updated_at: 2026-12-17T14:15:44.601567467Z
+completed_at: 2026-12-17T14:15:44.601567467Z
 deleted_at: null
 ---
 

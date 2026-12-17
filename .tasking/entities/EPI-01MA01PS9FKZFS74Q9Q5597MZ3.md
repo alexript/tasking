@@ -5,8 +5,8 @@ kind: epic
 title: Ошибки после реализации MVP
 priority: 10
 created_at: 2026-12-16T18:26:48.751439066Z
-updated_at: 2026-12-16T18:26:48.751439066Z
-completed_at: null
+updated_at: 2026-12-17T14:15:44.601567467Z
+completed_at: 2026-12-17T14:15:44.601567467Z
 deleted_at: null
 ---
 

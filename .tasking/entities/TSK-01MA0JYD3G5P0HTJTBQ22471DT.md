@@ -6,8 +6,8 @@ title: Вычислять blocks в tasking://tree и tasking_tree
 priority: 30
 parent: STO-01MA0JXYX8H8JYAJ7WDHGSBN4H
 created_at: 2026-12-16T23:28:04.2084211Z
-updated_at: 2026-12-16T23:28:04.2084211Z
-completed_at: null
+updated_at: 2026-12-17T14:15:44.601567467Z
+completed_at: 2026-12-17T14:15:44.601567467Z
 deleted_at: null
 ---
 

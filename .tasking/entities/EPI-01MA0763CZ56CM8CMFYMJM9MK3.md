@@ -5,8 +5,8 @@ kind: epic
 title: Устранение расхождений с PLAN.md
 priority: 10
 created_at: 2026-12-16T20:02:33.503378679Z
-updated_at: 2026-12-16T20:02:33.503378679Z
-completed_at: null
+updated_at: 2026-12-17T14:15:44.601567467Z
+completed_at: 2026-12-17T14:15:44.601567467Z
 deleted_at: null
 ---
 

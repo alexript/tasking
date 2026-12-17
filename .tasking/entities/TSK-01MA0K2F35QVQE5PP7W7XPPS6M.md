@@ -6,8 +6,8 @@ title: Исправить перехват клавиш a/r в редактор�
 priority: 10
 parent: STO-01MA0JRT2BNFPFXQS8CMR14YQX
 created_at: 2026-12-16T23:30:17.3178908Z
-updated_at: 2026-12-16T23:30:17.3178908Z
-completed_at: null
+updated_at: 2026-12-17T14:15:44.601567467Z
+completed_at: 2026-12-17T14:15:44.601567467Z
 deleted_at: null
 ---
 

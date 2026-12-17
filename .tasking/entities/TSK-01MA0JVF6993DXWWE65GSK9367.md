@@ -6,8 +6,8 @@ title: Гарантировать приоритет точного совпад
 priority: 35
 parent: STO-01MA0JRCCKE9NTVJF31G5STZBP
 created_at: 2026-12-16T23:26:28.0410472Z
-updated_at: 2026-12-16T23:26:28.0410472Z
-completed_at: null
+updated_at: 2026-12-17T14:15:44.601567467Z
+completed_at: 2026-12-17T14:15:44.601567467Z
 deleted_at: null
 ---
 

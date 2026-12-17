@@ -6,8 +6,8 @@ title: Сделать ApplyBindings атомарным при конфликта
 priority: 30
 parent: STO-01MA0JRT2BNFPFXQS8CMR14YQX
 created_at: 2026-12-16T23:30:51.9582458Z
-updated_at: 2026-12-16T23:30:51.9582458Z
-completed_at: null
+updated_at: 2026-12-17T14:15:44.601567467Z
+completed_at: 2026-12-17T14:15:44.601567467Z
 deleted_at: null
 ---
 

@@ -1,0 +1,839 @@
+package ux
+
+import (
+	"encoding/json"
+	"fmt"
+	"path"
+	"sort"
+	"strings"
+	"time"
+)
+
+const (
+	CurrentPersonaVersion  = 1
+	CurrentScenarioVersion = 1
+	CurrentFixtureVersion  = 1
+	CurrentRulesVersion    = 1
+	CurrentReportVersion   = 1
+)
+
+const (
+	FindingOriginAgent = "agent"
+	FindingOriginRule  = "rule"
+)
+
+type Persona struct {
+	ID          string   `json:"id" yaml:"id"`
+	Version     int      `json:"version" yaml:"version"`
+	Name        string   `json:"name" yaml:"name"`
+	Description string   `json:"description,omitempty" yaml:"description,omitempty"`
+	Experience  string   `json:"experience,omitempty" yaml:"experience,omitempty"`
+	Goals       []string `json:"goals,omitempty" yaml:"goals,omitempty"`
+}
+
+func (p Persona) Validate() error {
+	if strings.TrimSpace(p.ID) == "" {
+		return fmt.Errorf("id is required")
+	}
+	if p.Version <= 0 {
+		return fmt.Errorf("version must be positive")
+	}
+	if p.Version != CurrentPersonaVersion {
+		return fmt.Errorf("unsupported version %d", p.Version)
+	}
+	if strings.TrimSpace(p.Name) == "" {
+		return fmt.Errorf("name is required")
+	}
+	return nil
+}
+
+type Scenario struct {
+	ID              string            `json:"id" yaml:"id"`
+	Version         int               `json:"version" yaml:"version"`
+	Title           string            `json:"title,omitempty" yaml:"title,omitempty"`
+	Goal            string            `json:"goal" yaml:"goal"`
+	Fixture         Fixture           `json:"fixture" yaml:"fixture"`
+	SuccessCriteria []SuccessCriteria `json:"success_criteria" yaml:"success_criteria"`
+	MaxSteps        int               `json:"max_steps" yaml:"max_steps"`
+}
+
+func (s Scenario) Validate() error {
+	if strings.TrimSpace(s.ID) == "" {
+		return fmt.Errorf("id is required")
+	}
+	if s.Version <= 0 {
+		return fmt.Errorf("version must be positive")
+	}
+	if s.Version != CurrentScenarioVersion {
+		return fmt.Errorf("unsupported version %d", s.Version)
+	}
+	if strings.TrimSpace(s.Goal) == "" {
+		return fmt.Errorf("goal is required")
+	}
+	if err := s.Fixture.Validate(); err != nil {
+		return fmt.Errorf("fixture: %w", err)
+	}
+	if len(s.SuccessCriteria) == 0 {
+		return fmt.Errorf("success_criteria must contain at least one criterion")
+	}
+	seen := make(map[string]struct{}, len(s.SuccessCriteria))
+	for i, criterion := range s.SuccessCriteria {
+		if err := criterion.Validate(); err != nil {
+			return fmt.Errorf("success_criteria[%d]: %w", i, err)
+		}
+		if _, ok := seen[criterion.ID]; ok {
+			return fmt.Errorf("success_criteria[%d]: duplicate id %q", i, criterion.ID)
+		}
+		seen[criterion.ID] = struct{}{}
+	}
+	if s.MaxSteps <= 0 || s.MaxSteps > 1000 {
+		return fmt.Errorf("max_steps must be between 1 and 1000")
+	}
+	return nil
+}
+
+type SuccessCriteria struct {
+	ID          string `json:"id" yaml:"id"`
+	Description string `json:"description" yaml:"description"`
+	ControlID   string `json:"control_id,omitempty" yaml:"control_id,omitempty"`
+	Expected    string `json:"expected,omitempty" yaml:"expected,omitempty"`
+}
+
+func (c SuccessCriteria) Validate() error {
+	if strings.TrimSpace(c.ID) == "" {
+		return fmt.Errorf("id is required")
+	}
+	if strings.TrimSpace(c.Description) == "" {
+		return fmt.Errorf("description is required")
+	}
+	return nil
+}
+
+type Fixture struct {
+	Version  int             `json:"version" yaml:"version"`
+	Entities []FixtureEntity `json:"entities" yaml:"entities"`
+}
+
+func (f Fixture) Validate() error {
+	if f.Version <= 0 {
+		return fmt.Errorf("version must be positive")
+	}
+	if f.Version != CurrentFixtureVersion {
+		return fmt.Errorf("unsupported version %d", f.Version)
+	}
+	seen := make(map[string]struct{}, len(f.Entities))
+	for i, entity := range f.Entities {
+		if err := entity.Validate(); err != nil {
+			return fmt.Errorf("entities[%d]: %w", i, err)
+		}
+		if _, ok := seen[entity.ID]; ok {
+			return fmt.Errorf("entities[%d]: duplicate id %q", i, entity.ID)
+		}
+		seen[entity.ID] = struct{}{}
+	}
+	for i, entity := range f.Entities {
+		if entity.ParentID != "" {
+			if _, ok := seen[entity.ParentID]; !ok {
+				return fmt.Errorf("entities[%d].parent_id: unknown entity %q", i, entity.ParentID)
+			}
+		}
+		for _, dependencyID := range entity.DependsOn {
+			if _, ok := seen[dependencyID]; !ok {
+				return fmt.Errorf("entities[%d].depends_on: unknown entity %q", i, dependencyID)
+			}
+		}
+	}
+	return nil
+}
+
+type FixtureEntity struct {
+	ID          string   `json:"id" yaml:"id"`
+	Kind        string   `json:"kind" yaml:"kind"`
+	Title       string   `json:"title" yaml:"title"`
+	Description string   `json:"description,omitempty" yaml:"description,omitempty"`
+	ParentID    string   `json:"parent_id,omitempty" yaml:"parent_id,omitempty"`
+	Priority    int      `json:"priority,omitempty" yaml:"priority,omitempty"`
+	State       string   `json:"state,omitempty" yaml:"state,omitempty"`
+	DependsOn   []string `json:"depends_on,omitempty" yaml:"depends_on,omitempty"`
+}
+
+func (e FixtureEntity) Validate() error {
+	if strings.TrimSpace(e.ID) == "" {
+		return fmt.Errorf("id is required")
+	}
+	switch e.Kind {
+	case "epic", "story", "task", "subtask", "bug":
+	default:
+		return fmt.Errorf("kind must be epic, story, task, subtask, or bug")
+	}
+	if strings.TrimSpace(e.Title) == "" {
+		return fmt.Errorf("title is required")
+	}
+	return nil
+}
+
+type Rectangle struct {
+	X      int `json:"x"`
+	Y      int `json:"y"`
+	Width  int `json:"width"`
+	Height int `json:"height"`
+}
+
+type StyleSnapshot struct {
+	Role       string `json:"role,omitempty"`
+	Foreground string `json:"foreground,omitempty"`
+	Background string `json:"background,omitempty"`
+	Bold       bool   `json:"bold,omitempty"`
+	Underline  bool   `json:"underline,omitempty"`
+	Reverse    bool   `json:"reverse,omitempty"`
+}
+
+type ControlSnapshot struct {
+	ControlID string        `json:"control_id"`
+	Label     string        `json:"label"`
+	Value     string        `json:"value"`
+	Role      string        `json:"role"`
+	Bounds    Rectangle     `json:"bounds"`
+	Enabled   bool          `json:"enabled"`
+	Visible   bool          `json:"visible"`
+	Focused   bool          `json:"focused"`
+	Style     StyleSnapshot `json:"style"`
+}
+
+func (c ControlSnapshot) Validate() error {
+	if strings.TrimSpace(c.ControlID) == "" {
+		return fmt.Errorf("control_id is required")
+	}
+	if c.Bounds.Width < 0 || c.Bounds.Height < 0 {
+		return fmt.Errorf("bounds dimensions cannot be negative")
+	}
+	return nil
+}
+
+type StatusSnapshot struct {
+	Text  string `json:"text"`
+	Level string `json:"level,omitempty"`
+}
+
+type BindingSnapshot struct {
+	ID          string `json:"id"`
+	Key         string `json:"key"`
+	Description string `json:"description"`
+	Enabled     bool   `json:"enabled"`
+}
+
+type CursorSnapshot struct {
+	X       int  `json:"x"`
+	Y       int  `json:"y"`
+	Visible bool `json:"visible"`
+}
+
+type AppStateSnapshot struct {
+	Mode             string `json:"mode,omitempty"`
+	SelectedEntityID string `json:"selected_entity_id,omitempty"`
+	EntityCount      int    `json:"entity_count"`
+	Dirty            bool   `json:"dirty,omitempty"`
+	Busy             bool   `json:"busy,omitempty"`
+}
+
+type UXSnapshot struct {
+	Page           string            `json:"page"`
+	Width          int               `json:"width"`
+	Height         int               `json:"height"`
+	Text           string            `json:"text"`
+	Controls       []ControlSnapshot `json:"controls"`
+	FocusControlID string            `json:"focus_control_id,omitempty"`
+	Status         StatusSnapshot    `json:"status"`
+	Bindings       []BindingSnapshot `json:"bindings"`
+	Cursor         CursorSnapshot    `json:"cursor"`
+	State          AppStateSnapshot  `json:"state"`
+}
+
+func (s UXSnapshot) Validate() error {
+	if strings.TrimSpace(s.Page) == "" {
+		return fmt.Errorf("page is required")
+	}
+	if s.Width <= 0 || s.Height <= 0 {
+		return fmt.Errorf("width and height must be positive")
+	}
+	seen := make(map[string]struct{}, len(s.Controls))
+	focusedID := ""
+	for i, control := range s.Controls {
+		if err := control.Validate(); err != nil {
+			return fmt.Errorf("controls[%d]: %w", i, err)
+		}
+		if _, ok := seen[control.ControlID]; ok {
+			return fmt.Errorf("controls[%d]: duplicate control_id %q", i, control.ControlID)
+		}
+		seen[control.ControlID] = struct{}{}
+		if control.Focused {
+			if focusedID != "" {
+				return fmt.Errorf("controls[%d]: multiple focused controls", i)
+			}
+			focusedID = control.ControlID
+		}
+	}
+	if s.FocusControlID != "" {
+		if _, ok := seen[s.FocusControlID]; !ok {
+			return fmt.Errorf("focus_control_id references unknown control %q", s.FocusControlID)
+		}
+	}
+	if s.FocusControlID != focusedID {
+		return fmt.Errorf("focus_control_id must match the focused control")
+	}
+	bindingIDs := make(map[string]struct{}, len(s.Bindings))
+	for i, binding := range s.Bindings {
+		if strings.TrimSpace(binding.ID) == "" {
+			return fmt.Errorf("bindings[%d].id is required", i)
+		}
+		if _, ok := bindingIDs[binding.ID]; ok {
+			return fmt.Errorf("bindings[%d]: duplicate id %q", i, binding.ID)
+		}
+		bindingIDs[binding.ID] = struct{}{}
+	}
+	return nil
+}
+
+func (s UXSnapshot) Canonical() UXSnapshot {
+	canonical := s
+	canonical.Controls = append([]ControlSnapshot(nil), s.Controls...)
+	sort.Slice(canonical.Controls, func(i, j int) bool {
+		return canonical.Controls[i].ControlID < canonical.Controls[j].ControlID
+	})
+	canonical.Bindings = append([]BindingSnapshot(nil), s.Bindings...)
+	sort.Slice(canonical.Bindings, func(i, j int) bool {
+		left, right := canonical.Bindings[i], canonical.Bindings[j]
+		if left.ID != right.ID {
+			return left.ID < right.ID
+		}
+		if left.Key != right.Key {
+			return left.Key < right.Key
+		}
+		if left.Description != right.Description {
+			return left.Description < right.Description
+		}
+		return !left.Enabled && right.Enabled
+	})
+	return canonical
+}
+
+func (s UXSnapshot) MarshalJSON() ([]byte, error) {
+	type snapshotJSON UXSnapshot
+	return json.Marshal(snapshotJSON(s.Canonical()))
+}
+
+type KeyAction struct {
+	Key       string   `json:"key"`
+	Modifiers []string `json:"modifiers,omitempty"`
+}
+
+type TextAction struct {
+	Text string `json:"text"`
+}
+
+type ClickAction struct {
+	ControlID string `json:"control_id,omitempty"`
+	X         int    `json:"x,omitempty"`
+	Y         int    `json:"y,omitempty"`
+	Button    string `json:"button,omitempty"`
+}
+
+type ResizeAction struct {
+	Width  int `json:"width"`
+	Height int `json:"height"`
+}
+
+type Action struct {
+	Key    *KeyAction    `json:"key,omitempty"`
+	Text   *TextAction   `json:"text,omitempty"`
+	Click  *ClickAction  `json:"click,omitempty"`
+	Resize *ResizeAction `json:"resize,omitempty"`
+}
+
+func (a Action) Validate() error {
+	count := 0
+	if a.Key != nil {
+		count++
+		if strings.TrimSpace(a.Key.Key) == "" {
+			return fmt.Errorf("key.key is required")
+		}
+	}
+	if a.Text != nil {
+		count++
+		if a.Text.Text == "" {
+			return fmt.Errorf("text.text is required")
+		}
+	}
+	if a.Click != nil {
+		count++
+	}
+	if a.Resize != nil {
+		count++
+		if a.Resize.Width <= 0 || a.Resize.Height <= 0 {
+			return fmt.Errorf("resize width and height must be positive")
+		}
+	}
+	if count != 1 {
+		return fmt.Errorf("exactly one of key, text, click, or resize is required")
+	}
+	return nil
+}
+
+func (a Action) Canonical() Action {
+	canonical := a
+	if a.Key != nil {
+		key := *a.Key
+		key.Modifiers = append([]string(nil), a.Key.Modifiers...)
+		sort.Strings(key.Modifiers)
+		canonical.Key = &key
+	}
+	return canonical
+}
+
+type Evidence struct {
+	ID          string `json:"id"`
+	Kind        string `json:"kind"`
+	Path        string `json:"path,omitempty"`
+	StepNumber  int    `json:"step_number,omitempty"`
+	Description string `json:"description,omitempty"`
+	SHA256      string `json:"sha256,omitempty"`
+}
+
+func (e Evidence) Validate() error {
+	if strings.TrimSpace(e.ID) == "" {
+		return fmt.Errorf("id is required")
+	}
+	if strings.TrimSpace(e.Kind) == "" {
+		return fmt.Errorf("kind is required")
+	}
+	if e.Path != "" {
+		if strings.ContainsRune(e.Path, '\x00') || strings.Contains(e.Path, "\\") || path.IsAbs(e.Path) || path.Clean(e.Path) != e.Path || e.Path == ".." || strings.HasPrefix(e.Path, "../") {
+			return fmt.Errorf("path must be a clean relative path without traversal")
+		}
+	}
+	return nil
+}
+
+type StateChange struct {
+	Path   string `json:"path"`
+	Before string `json:"before,omitempty"`
+	After  string `json:"after,omitempty"`
+}
+
+type ServiceEvent struct {
+	Sequence  int       `json:"sequence"`
+	Timestamp time.Time `json:"timestamp"`
+	Operation string    `json:"operation"`
+	EntityID  string    `json:"entity_id,omitempty"`
+	Message   string    `json:"message,omitempty"`
+	Success   bool      `json:"success"`
+	Error     string    `json:"error,omitempty"`
+}
+
+type Step struct {
+	Number       int            `json:"number"`
+	Timestamp    time.Time      `json:"timestamp"`
+	Expectation  string         `json:"expectation"`
+	Action       Action         `json:"action"`
+	Before       *UXSnapshot    `json:"before,omitempty"`
+	After        *UXSnapshot    `json:"after"`
+	StateChanges []StateChange  `json:"state_changes,omitempty"`
+	EvidenceIDs  []string       `json:"evidence_ids,omitempty"`
+	Events       []ServiceEvent `json:"events,omitempty"`
+	LimitReached bool           `json:"limit_reached,omitempty"`
+}
+
+func (s Step) Validate() error {
+	if s.Number <= 0 {
+		return fmt.Errorf("number must be positive")
+	}
+	if strings.TrimSpace(s.Expectation) == "" {
+		return fmt.Errorf("expectation is required before action")
+	}
+	if err := s.Action.Validate(); err != nil {
+		return fmt.Errorf("action: %w", err)
+	}
+	if s.After == nil {
+		return fmt.Errorf("after snapshot is required")
+	}
+	if err := s.After.Validate(); err != nil {
+		return fmt.Errorf("after: %w", err)
+	}
+	if s.Before != nil {
+		if err := s.Before.Validate(); err != nil {
+			return fmt.Errorf("before: %w", err)
+		}
+	}
+	changePaths := make(map[string]struct{}, len(s.StateChanges))
+	for i, change := range s.StateChanges {
+		if strings.TrimSpace(change.Path) == "" {
+			return fmt.Errorf("state_changes[%d].path is required", i)
+		}
+		if _, ok := changePaths[change.Path]; ok {
+			return fmt.Errorf("state_changes[%d]: duplicate path %q", i, change.Path)
+		}
+		changePaths[change.Path] = struct{}{}
+	}
+	if err := validateEvents(s.Events); err != nil {
+		return fmt.Errorf("events: %w", err)
+	}
+	return nil
+}
+
+func (s Step) Canonical() Step {
+	canonical := s
+	canonical.Action = s.Action.Canonical()
+	if s.Before != nil {
+		before := s.Before.Canonical()
+		canonical.Before = &before
+	}
+	if s.After != nil {
+		after := s.After.Canonical()
+		canonical.After = &after
+	}
+	canonical.StateChanges = append([]StateChange(nil), s.StateChanges...)
+	sort.Slice(canonical.StateChanges, func(i, j int) bool {
+		left, right := canonical.StateChanges[i], canonical.StateChanges[j]
+		if left.Path != right.Path {
+			return left.Path < right.Path
+		}
+		if left.Before != right.Before {
+			return left.Before < right.Before
+		}
+		return left.After < right.After
+	})
+	canonical.EvidenceIDs = sortedStrings(s.EvidenceIDs)
+	canonical.Events = append([]ServiceEvent(nil), s.Events...)
+	sort.Slice(canonical.Events, func(i, j int) bool {
+		return serviceEventLess(canonical.Events[i], canonical.Events[j])
+	})
+	return canonical
+}
+
+func (s Step) MarshalJSON() ([]byte, error) {
+	type stepJSON Step
+	return json.Marshal(stepJSON(s.Canonical()))
+}
+
+type Finding struct {
+	ID           string   `json:"id"`
+	Origin       string   `json:"origin"`
+	RuleID       string   `json:"rule_id,omitempty"`
+	RulesVersion int      `json:"rules_version,omitempty"`
+	Category     string   `json:"category"`
+	Severity     string   `json:"severity"`
+	ScenarioID   string   `json:"scenario_id"`
+	Screen       string   `json:"screen"`
+	ControlID    string   `json:"control_id,omitempty"`
+	Expected     string   `json:"expected"`
+	Actual       string   `json:"actual"`
+	Impact       string   `json:"impact"`
+	Suggestion   string   `json:"suggestion,omitempty"`
+	EvidenceIDs  []string `json:"evidence_ids"`
+	Fingerprint  string   `json:"fingerprint,omitempty"`
+}
+
+func (f Finding) Validate() error {
+	if strings.TrimSpace(f.ID) == "" {
+		return fmt.Errorf("id is required")
+	}
+	if f.Origin != FindingOriginAgent && f.Origin != FindingOriginRule {
+		return fmt.Errorf("origin must be %q or %q", FindingOriginAgent, FindingOriginRule)
+	}
+	if f.Origin == FindingOriginRule {
+		if strings.TrimSpace(f.RuleID) == "" {
+			return fmt.Errorf("rule_id is required for rule findings")
+		}
+		if f.RulesVersion <= 0 {
+			return fmt.Errorf("rules_version must be positive for rule findings")
+		}
+	}
+	for _, field := range []struct {
+		name  string
+		value string
+	}{
+		{name: "category", value: f.Category},
+		{name: "severity", value: f.Severity},
+		{name: "scenario_id", value: f.ScenarioID},
+		{name: "screen", value: f.Screen},
+		{name: "expected", value: f.Expected},
+		{name: "actual", value: f.Actual},
+		{name: "impact", value: f.Impact},
+	} {
+		if strings.TrimSpace(field.value) == "" {
+			return fmt.Errorf("%s is required", field.name)
+		}
+	}
+	if len(f.EvidenceIDs) == 0 {
+		return fmt.Errorf("evidence_ids must contain at least one reference")
+	}
+	return nil
+}
+
+func (f Finding) Canonical() Finding {
+	canonical := f
+	canonical.EvidenceIDs = sortedStrings(f.EvidenceIDs)
+	return canonical
+}
+
+func (f Finding) MarshalJSON() ([]byte, error) {
+	type findingJSON Finding
+	return json.Marshal(findingJSON(f.Canonical()))
+}
+
+type CriterionResult struct {
+	CriterionID string   `json:"criterion_id"`
+	Achieved    bool     `json:"achieved"`
+	Actual      string   `json:"actual,omitempty"`
+	EvidenceIDs []string `json:"evidence_ids,omitempty"`
+}
+
+func (c CriterionResult) Validate() error {
+	if strings.TrimSpace(c.CriterionID) == "" {
+		return fmt.Errorf("criterion_id is required")
+	}
+	return nil
+}
+
+type Report struct {
+	ID               string            `json:"id"`
+	ReportVersion    int               `json:"report_version"`
+	PersonaID        string            `json:"persona_id"`
+	ScenarioID       string            `json:"scenario_id"`
+	ScenarioVersion  int               `json:"scenario_version"`
+	FixtureVersion   int               `json:"fixture_version"`
+	RulesVersion     int               `json:"rules_version"`
+	StartedAt        time.Time         `json:"started_at"`
+	FinishedAt       time.Time         `json:"finished_at"`
+	Summary          string            `json:"summary"`
+	GoalAchieved     bool              `json:"goal_achieved"`
+	EndReason        string            `json:"end_reason"`
+	InitialSnapshot  *UXSnapshot       `json:"initial_snapshot,omitempty"`
+	FinalSnapshot    *UXSnapshot       `json:"final_snapshot,omitempty"`
+	Steps            []Step            `json:"steps"`
+	Findings         []Finding         `json:"findings"`
+	Evidence         []Evidence        `json:"evidence"`
+	Events           []ServiceEvent    `json:"events,omitempty"`
+	Criteria         []CriterionResult `json:"criteria"`
+	ReplayOfReportID string            `json:"replay_of_report_id,omitempty"`
+}
+
+func (r Report) Validate() error {
+	if strings.TrimSpace(r.ID) == "" {
+		return fmt.Errorf("id is required")
+	}
+	if !safePathComponent(r.ID) {
+		return fmt.Errorf("id must be a safe single path component")
+	}
+	for _, field := range []struct {
+		name      string
+		value     int
+		supported int
+	}{
+		{name: "report_version", value: r.ReportVersion, supported: CurrentReportVersion},
+		{name: "scenario_version", value: r.ScenarioVersion, supported: CurrentScenarioVersion},
+		{name: "fixture_version", value: r.FixtureVersion, supported: CurrentFixtureVersion},
+		{name: "rules_version", value: r.RulesVersion, supported: CurrentRulesVersion},
+	} {
+		if field.value <= 0 {
+			return fmt.Errorf("%s must be positive", field.name)
+		}
+		if field.value != field.supported {
+			return fmt.Errorf("unsupported %s %d", field.name, field.value)
+		}
+	}
+	for _, field := range []struct {
+		name  string
+		value string
+	}{
+		{name: "persona_id", value: r.PersonaID},
+		{name: "scenario_id", value: r.ScenarioID},
+		{name: "end_reason", value: r.EndReason},
+	} {
+		if strings.TrimSpace(field.value) == "" {
+			return fmt.Errorf("%s is required", field.name)
+		}
+	}
+	if r.StartedAt.IsZero() {
+		return fmt.Errorf("started_at is required")
+	}
+	if r.FinishedAt.IsZero() {
+		return fmt.Errorf("finished_at is required")
+	}
+	if r.FinishedAt.Before(r.StartedAt) {
+		return fmt.Errorf("finished_at cannot precede started_at")
+	}
+	evidenceIDs := make(map[string]struct{}, len(r.Evidence))
+	for i, evidence := range r.Evidence {
+		if err := evidence.Validate(); err != nil {
+			return fmt.Errorf("evidence[%d]: %w", i, err)
+		}
+		if _, ok := evidenceIDs[evidence.ID]; ok {
+			return fmt.Errorf("evidence[%d]: duplicate id %q", i, evidence.ID)
+		}
+		evidenceIDs[evidence.ID] = struct{}{}
+	}
+	for i, step := range r.Steps {
+		if err := step.Validate(); err != nil {
+			return fmt.Errorf("steps[%d]: %w", i, err)
+		}
+		if step.Number != i+1 {
+			return fmt.Errorf("steps[%d].number must be %d", i, i+1)
+		}
+		if err := validateEvidenceRefs(step.EvidenceIDs, evidenceIDs); err != nil {
+			return fmt.Errorf("steps[%d].evidence_ids: %w", i, err)
+		}
+	}
+	findingIDs := make(map[string]struct{}, len(r.Findings))
+	for i, finding := range r.Findings {
+		if err := finding.Validate(); err != nil {
+			return fmt.Errorf("findings[%d]: %w", i, err)
+		}
+		if _, ok := findingIDs[finding.ID]; ok {
+			return fmt.Errorf("findings[%d]: duplicate id %q", i, finding.ID)
+		}
+		findingIDs[finding.ID] = struct{}{}
+		if err := validateEvidenceRefs(finding.EvidenceIDs, evidenceIDs); err != nil {
+			return fmt.Errorf("findings[%d].evidence_ids: %w", i, err)
+		}
+	}
+	criterionIDs := make(map[string]struct{}, len(r.Criteria))
+	for i, criterion := range r.Criteria {
+		if err := criterion.Validate(); err != nil {
+			return fmt.Errorf("criteria[%d]: %w", i, err)
+		}
+		if _, ok := criterionIDs[criterion.CriterionID]; ok {
+			return fmt.Errorf("criteria[%d]: duplicate criterion_id %q", i, criterion.CriterionID)
+		}
+		criterionIDs[criterion.CriterionID] = struct{}{}
+		if err := validateEvidenceRefs(criterion.EvidenceIDs, evidenceIDs); err != nil {
+			return fmt.Errorf("criteria[%d].evidence_ids: %w", i, err)
+		}
+	}
+	if err := validateEvents(r.Events); err != nil {
+		return fmt.Errorf("events: %w", err)
+	}
+	if r.InitialSnapshot != nil {
+		if err := r.InitialSnapshot.Validate(); err != nil {
+			return fmt.Errorf("initial_snapshot: %w", err)
+		}
+	}
+	if r.FinalSnapshot != nil {
+		if err := r.FinalSnapshot.Validate(); err != nil {
+			return fmt.Errorf("final_snapshot: %w", err)
+		}
+	}
+	return nil
+}
+
+func validateEvidenceRefs(refs []string, known map[string]struct{}) error {
+	for _, id := range refs {
+		if _, ok := known[id]; !ok {
+			return fmt.Errorf("unknown evidence %q", id)
+		}
+	}
+	return nil
+}
+
+func validateEvents(events []ServiceEvent) error {
+	sequences := make(map[int]struct{}, len(events))
+	for i, event := range events {
+		if event.Sequence <= 0 {
+			return fmt.Errorf("[%d].sequence must be positive", i)
+		}
+		if _, ok := sequences[event.Sequence]; ok {
+			return fmt.Errorf("[%d]: duplicate sequence %d", i, event.Sequence)
+		}
+		sequences[event.Sequence] = struct{}{}
+		if strings.TrimSpace(event.Operation) == "" {
+			return fmt.Errorf("[%d].operation is required", i)
+		}
+	}
+	return nil
+}
+
+func safePathComponent(value string) bool {
+	return value != "." && value != ".." && path.Base(value) == value && !strings.ContainsAny(value, "/\\\x00")
+}
+
+func serviceEventLess(left, right ServiceEvent) bool {
+	if left.Sequence != right.Sequence {
+		return left.Sequence < right.Sequence
+	}
+	if !left.Timestamp.Equal(right.Timestamp) {
+		return left.Timestamp.Before(right.Timestamp)
+	}
+	if left.Operation != right.Operation {
+		return left.Operation < right.Operation
+	}
+	if left.EntityID != right.EntityID {
+		return left.EntityID < right.EntityID
+	}
+	if left.Message != right.Message {
+		return left.Message < right.Message
+	}
+	if left.Error != right.Error {
+		return left.Error < right.Error
+	}
+	return !left.Success && right.Success
+}
+
+func (r Report) Canonical() Report {
+	canonical := r
+	if r.InitialSnapshot != nil {
+		initial := r.InitialSnapshot.Canonical()
+		canonical.InitialSnapshot = &initial
+	}
+	if r.FinalSnapshot != nil {
+		final := r.FinalSnapshot.Canonical()
+		canonical.FinalSnapshot = &final
+	}
+	canonical.Steps = append([]Step(nil), r.Steps...)
+	for i := range canonical.Steps {
+		canonical.Steps[i] = canonical.Steps[i].Canonical()
+	}
+	sort.Slice(canonical.Steps, func(i, j int) bool {
+		return canonical.Steps[i].Number < canonical.Steps[j].Number
+	})
+	canonical.Findings = append([]Finding(nil), r.Findings...)
+	for i := range canonical.Findings {
+		canonical.Findings[i] = canonical.Findings[i].Canonical()
+	}
+	sort.Slice(canonical.Findings, func(i, j int) bool {
+		return canonical.Findings[i].ID < canonical.Findings[j].ID
+	})
+	canonical.Evidence = append([]Evidence(nil), r.Evidence...)
+	sort.Slice(canonical.Evidence, func(i, j int) bool {
+		return canonical.Evidence[i].ID < canonical.Evidence[j].ID
+	})
+	canonical.Events = append([]ServiceEvent(nil), r.Events...)
+	sort.Slice(canonical.Events, func(i, j int) bool {
+		return serviceEventLess(canonical.Events[i], canonical.Events[j])
+	})
+	canonical.Criteria = append([]CriterionResult(nil), r.Criteria...)
+	for i := range canonical.Criteria {
+		canonical.Criteria[i].EvidenceIDs = sortedStrings(canonical.Criteria[i].EvidenceIDs)
+	}
+	sort.Slice(canonical.Criteria, func(i, j int) bool {
+		left, right := canonical.Criteria[i], canonical.Criteria[j]
+		if left.CriterionID != right.CriterionID {
+			return left.CriterionID < right.CriterionID
+		}
+		if left.Actual != right.Actual {
+			return left.Actual < right.Actual
+		}
+		return !left.Achieved && right.Achieved
+	})
+	return canonical
+}
+
+func (r Report) MarshalJSON() ([]byte, error) {
+	type reportJSON Report
+	return json.Marshal(reportJSON(r.Canonical()))
+}
+
+func sortedStrings(values []string) []string {
+	result := append([]string(nil), values...)
+	sort.Strings(result)
+	return result
+}

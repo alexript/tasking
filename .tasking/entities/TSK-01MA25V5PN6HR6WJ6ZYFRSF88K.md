@@ -6,8 +6,8 @@ title: Определить модели UX-снимков, шагов, нахо
 priority: 11
 parent: STO-01MA25S2PN1CT4S1T3ND4A9132
 created_at: 2026-12-17T14:17:35.701407436Z
-updated_at: 2026-12-17T14:17:35.701407436Z
-completed_at: null
+updated_at: 2026-12-17T15:37:46.545490263Z
+completed_at: 2026-12-17T15:37:46.545490263Z
 deleted_at: null
 ---
 

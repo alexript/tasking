@@ -2,14 +2,13 @@ package mcpserver_test
 
 import (
 	"context"
-	"os/exec"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/mcpserver"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -68,20 +67,21 @@ func TestResources(t *testing.T) {
 
 func connectTestServer(t *testing.T, root string) *mcp.ClientSession {
 	t.Helper()
-	moduleRoot, err := filepath.Abs(filepath.Join("..", ".."))
+	entityService, err := service.Open(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	binary := filepath.Join(t.TempDir(), testExecutableName("tasking"))
-	build := exec.Command("go", "build", "-o", binary, "./cmd/tasking")
-	build.Dir = moduleRoot
-	if output, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("build: %v\n%s", err, output)
-	}
+	server := mcpserver.New(entityService, "dev")
+	serverTransport, clientTransport := mcp.NewInMemoryTransports()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	t.Cleanup(cancel)
+	serverSession, err := server.MCP.Connect(ctx, serverTransport, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = serverSession.Close() })
 	client := mcp.NewClient(&mcp.Implementation{Name: "tasking-test-client", Version: "1.0.0"}, nil)
-	session, err := client.Connect(ctx, &mcp.CommandTransport{Command: exec.Command(binary, "--root", root, "mcp")}, nil)
+	session, err := client.Connect(ctx, clientTransport, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

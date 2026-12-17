@@ -18,8 +18,12 @@ if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
     echo "Release builds require a clean working tree" >&2
     exit 1
 fi
-if ! command -v sha256sum >/dev/null 2>&1; then
-    echo "sha256sum is required" >&2
+if command -v sha256sum >/dev/null 2>&1; then
+    checksum_command=(sha256sum)
+elif command -v shasum >/dev/null 2>&1; then
+    checksum_command=(shasum -a 256)
+else
+    echo "sha256sum or shasum is required" >&2
     exit 1
 fi
 
@@ -50,6 +54,6 @@ done
 
 (
     cd "$destination"
-    sha256sum LICENSE tasking_* > SHA256SUMS
+    "${checksum_command[@]}" LICENSE tasking_* > SHA256SUMS
 )
 echo "Release artifacts: $destination"

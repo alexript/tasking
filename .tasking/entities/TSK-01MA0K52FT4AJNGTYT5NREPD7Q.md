@@ -6,8 +6,8 @@ title: Поддержать shasum в release.sh для macOS
 priority: 10
 parent: STO-01MA0JS53GWEX2ZHKZ7FCWYAJM
 created_at: 2026-12-16T23:31:42.714099Z
-updated_at: 2026-12-16T23:31:42.714099Z
-completed_at: null
+updated_at: 2026-12-17T07:22:42.458906221Z
+completed_at: 2026-12-17T07:22:42.458906221Z
 deleted_at: null
 ---
 

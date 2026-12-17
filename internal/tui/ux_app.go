@@ -1,0 +1,198 @@
+package tui
+
+import (
+	"context"
+	"fmt"
+	"os"
+
+	"github.com/alexript/tasking/internal/config"
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/service"
+	"github.com/alexript/tasking/internal/state"
+	"github.com/alexript/tasking/internal/storage"
+	"github.com/alexript/tasking/internal/theme"
+	"github.com/alexript/tasking/internal/ux"
+)
+
+type UXAppOptions struct {
+	Config     *config.Config
+	Themes     *theme.Registry
+	Session    state.Session
+	TempParent string
+}
+
+func NewUXApp(ctx context.Context, fixture ux.Fixture, options UXAppOptions) (*App, error) {
+	if err := fixture.Validate(); err != nil {
+		return nil, fmt.Errorf("validate UX fixture: %w", err)
+	}
+	temporaryRoot, err := os.MkdirTemp(options.TempParent, "tasking-ux-*")
+	if err != nil {
+		return nil, fmt.Errorf("create UX project: %w", err)
+	}
+	initialized := false
+	defer func() {
+		if !initialized {
+			_ = os.RemoveAll(temporaryRoot)
+		}
+	}()
+	if _, err := storage.Initialize(temporaryRoot); err != nil {
+		return nil, fmt.Errorf("initialize UX project: %w", err)
+	}
+	researchService, err := service.Open(temporaryRoot)
+	if err != nil {
+		return nil, fmt.Errorf("open UX project: %w", err)
+	}
+	entityIDs, err := materializeUXFixture(ctx, researchService, fixture)
+	if err != nil {
+		return nil, err
+	}
+	baseConfig := options.Config
+	if baseConfig == nil {
+		baseConfig = config.Default()
+	}
+	themes := options.Themes
+	if themes == nil {
+		themes = theme.Builtins()
+	}
+	session := options.Session
+	if session.TreeProportion <= 0 {
+		session.TreeProportion = 1
+	}
+	if session.DetailProportion <= 0 {
+		session.DetailProportion = 2
+	}
+	app := newAppWithDependencies(researchService, config.LoadOptions{ProjectRoot: temporaryRoot}, appDependencies{
+		config: baseConfig, themes: themes, session: session,
+		loadConfig: func(options config.LoadOptions) (*config.Config, error) {
+			return config.LoadIsolated(baseConfig, options.ProjectRoot, options.Session)
+		},
+		saveConfig: func(scope config.Scope, projectRoot string, patch map[string]any) (string, error) {
+			if scope != config.ScopeProject {
+				return "", fmt.Errorf("user configuration is read-only during UX research")
+			}
+			return config.Save(scope, projectRoot, patch)
+		},
+		saveSessionState: func(string, state.Session) error { return nil },
+		watcherDisabled:  true,
+		researchRoot:     temporaryRoot,
+		uxEntityIDs:      entityIDs,
+	})
+	initialized = true
+	return app, nil
+}
+
+func (a *App) UXEntityID(fixtureID string) (domain.ID, bool) {
+	id, ok := a.uxEntityIDs[fixtureID]
+	return id, ok
+}
+
+func (a *App) CloseUX() error {
+	a.flushSession()
+	if a.researchRoot == "" {
+		return nil
+	}
+	root := a.researchRoot
+	if err := os.RemoveAll(root); err != nil {
+		return fmt.Errorf("remove UX project: %w", err)
+	}
+	a.researchRoot = ""
+	return nil
+}
+
+func materializeUXFixture(ctx context.Context, researchService *service.Service, fixture ux.Fixture) (map[string]domain.ID, error) {
+	definitions := make(map[string]ux.FixtureEntity, len(fixture.Entities))
+	for _, entity := range fixture.Entities {
+		definitions[entity.ID] = entity
+	}
+	ids := make(map[string]domain.ID, len(fixture.Entities))
+	visiting := map[string]bool{}
+	var create func(string) error
+	create = func(id string) error {
+		if _, ok := ids[id]; ok {
+			return nil
+		}
+		if visiting[id] {
+			return fmt.Errorf("fixture parent cycle at %q", id)
+		}
+		visiting[id] = true
+		defer delete(visiting, id)
+		definition := definitions[id]
+		parentID := domain.ID("")
+		if definition.ParentID != "" {
+			if err := create(definition.ParentID); err != nil {
+				return err
+			}
+			parentID = ids[definition.ParentID]
+		}
+		priority := int64(definition.Priority)
+		created, err := researchService.Create(ctx, service.CreateInput{
+			Kind: domain.Kind(definition.Kind), Title: definition.Title, Description: definition.Description,
+			Priority: &priority, ParentID: parentID,
+		})
+		if err != nil {
+			return fmt.Errorf("create fixture entity %q: %w", id, err)
+		}
+		ids[id] = created.ID
+		return nil
+	}
+	for _, definition := range fixture.Entities {
+		if err := create(definition.ID); err != nil {
+			return nil, err
+		}
+	}
+	for _, definition := range fixture.Entities {
+		if definition.State == string(domain.StateDeleted) {
+			if err := researchService.Delete(ctx, ids[definition.ID]); err != nil {
+				return nil, fmt.Errorf("delete fixture entity %q: %w", definition.ID, err)
+			}
+		}
+	}
+	for _, definition := range fixture.Entities {
+		if definition.State != string(domain.StateDone) || uxFixtureEntityHidden(definition.ID, definitions) || fixtureHasActiveChildren(definition.ID, fixture.Entities) || !domain.Kind(definition.Kind).CanHaveDependencies() {
+			continue
+		}
+		if err := researchService.Complete(ctx, ids[definition.ID]); err != nil {
+			return nil, fmt.Errorf("complete fixture entity %q: %w", definition.ID, err)
+		}
+	}
+	for _, definition := range fixture.Entities {
+		if len(definition.DependsOn) == 0 {
+			continue
+		}
+		dependencies := make([]domain.ID, 0, len(definition.DependsOn))
+		for _, dependencyID := range definition.DependsOn {
+			dependencies = append(dependencies, ids[dependencyID])
+		}
+		if err := researchService.SetDependencies(ctx, ids[definition.ID], dependencies); err != nil {
+			return nil, fmt.Errorf("set fixture dependencies for %q: %w", definition.ID, err)
+		}
+	}
+	entities := researchService.Entities()
+	for _, definition := range fixture.Entities {
+		if definition.State == "" || (definition.State != string(domain.StateDeleted) && uxFixtureEntityHidden(definition.ID, definitions)) {
+			continue
+		}
+		actual := domain.EntityState(entities, ids[definition.ID])
+		if string(actual) != definition.State {
+			return nil, fmt.Errorf("fixture entity %q state = %s, want %s", definition.ID, actual, definition.State)
+		}
+	}
+	return ids, nil
+}
+
+func uxFixtureEntityHidden(id string, definitions map[string]ux.FixtureEntity) bool {
+	entity := definitions[id]
+	if entity.State == string(domain.StateDeleted) {
+		return true
+	}
+	return entity.ParentID != "" && uxFixtureEntityHidden(entity.ParentID, definitions)
+}
+
+func fixtureHasActiveChildren(id string, entities []ux.FixtureEntity) bool {
+	for _, candidate := range entities {
+		if candidate.ParentID == id && candidate.State != string(domain.StateDeleted) {
+			return true
+		}
+	}
+	return false
+}

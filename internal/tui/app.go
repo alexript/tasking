@@ -58,6 +58,26 @@ type App struct {
 	sessionTimer       *time.Timer
 	sessionDirty       bool
 	saveSessionState   func(string, state.Session) error
+	loadConfig         func(config.LoadOptions) (*config.Config, error)
+	saveConfig         func(config.Scope, string, map[string]any) (string, error)
+	watcherDisabled    bool
+	researchRoot       string
+	uxEntityIDs        map[string]domain.ID
+}
+
+type appDependencies struct {
+	config           *config.Config
+	themes           *theme.Registry
+	session          state.Session
+	configErr        error
+	themeErr         error
+	sessionErr       error
+	loadConfig       func(config.LoadOptions) (*config.Config, error)
+	saveConfig       func(config.Scope, string, map[string]any) (string, error)
+	saveSessionState func(string, state.Session) error
+	watcherDisabled  bool
+	researchRoot     string
+	uxEntityIDs      map[string]domain.ID
 }
 
 func New(service *service.Service) *App {
@@ -74,6 +94,24 @@ func NewWithOptions(service *service.Service, options config.LoadOptions) *App {
 	if themeErr != nil {
 		themeRegistry = theme.Builtins()
 	}
+	session, sessionErr := state.Load(service.Root())
+	if sessionErr != nil {
+		session = state.DefaultSession()
+	}
+	return newAppWithDependencies(service, options, appDependencies{
+		config: loadedConfig, themes: themeRegistry, session: session,
+		configErr: configErr, themeErr: themeErr, sessionErr: sessionErr,
+		loadConfig: config.Load, saveConfig: config.Save, saveSessionState: state.Save,
+	})
+}
+
+func newAppWithDependencies(service *service.Service, options config.LoadOptions, dependencies appDependencies) *App {
+	loadedConfig := dependencies.config
+	themeRegistry := dependencies.themes
+	session := dependencies.session
+	configErr := dependencies.configErr
+	themeErr := dependencies.themeErr
+	sessionErr := dependencies.sessionErr
 	selectedTheme, themeExists := themeRegistry.Get(loadedConfig.String("theme"))
 	if !themeExists {
 		if themeErr == nil {
@@ -82,10 +120,6 @@ func NewWithOptions(service *service.Service, options config.LoadOptions) *App {
 		selectedTheme = theme.Default()
 	}
 	tview.Styles = selectedTheme.Styles
-	session, sessionErr := state.Load(service.Root())
-	if sessionErr != nil {
-		session = state.DefaultSession()
-	}
 	app := &App{
 		Service:          service,
 		Config:           loadedConfig,
@@ -103,7 +137,12 @@ func NewWithOptions(service *service.Service, options config.LoadOptions) *App {
 		Status:           NewStatusView(),
 		Spinner:          tvxwidgets.NewSpinner(),
 		Actions:          NewActionRegistry(),
-		saveSessionState: state.Save,
+		saveSessionState: dependencies.saveSessionState,
+		loadConfig:       dependencies.loadConfig,
+		saveConfig:       dependencies.saveConfig,
+		watcherDisabled:  dependencies.watcherDisabled,
+		researchRoot:     dependencies.researchRoot,
+		uxEntityIDs:      dependencies.uxEntityIDs,
 		nodes:            map[domain.ID]*tview.TreeNode{},
 	}
 	app.queueUpdate = func(update func()) { app.Application.QueueUpdateDraw(update) }
@@ -172,11 +211,13 @@ func NewWithOptions(service *service.Service, options config.LoadOptions) *App {
 }
 
 func (a *App) Run() error {
-	watcher, err := a.runWatcher()
-	if err != nil {
-		return err
+	if !a.watcherDisabled {
+		watcher, err := a.runWatcher()
+		if err != nil {
+			return err
+		}
+		defer watcher.Close()
 	}
-	defer watcher.Close()
 	defer a.flushSession()
 	defer func() {
 		if a.activeAgent != nil {

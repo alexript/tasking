@@ -1,0 +1,248 @@
+package tui
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/alexript/tasking/internal/config"
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/service"
+	"github.com/alexript/tasking/internal/state"
+	"github.com/alexript/tasking/internal/storage"
+	"github.com/alexript/tasking/internal/theme"
+	"github.com/alexript/tasking/internal/ux"
+)
+
+func TestUXAppMaterializesFixtureInIsolation(t *testing.T) {
+	root := t.TempDir()
+	sourceRoot := filepath.Join(root, "source")
+	if err := os.MkdirAll(sourceRoot, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := storage.Initialize(sourceRoot); err != nil {
+		t.Fatal(err)
+	}
+	sourceService, err := service.Open(sourceRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sourceEpic, err := sourceService.Create(context.Background(), service.CreateInput{Kind: domain.KindEpic, Title: "Source epic"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sourceEntityPath := storage.EntityPath(sourceRoot, sourceEpic.ID)
+	sourceEntity, err := os.ReadFile(sourceEntityPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sourceConfig, err := os.ReadFile(filepath.Join(sourceRoot, ".tasking", "config.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	stateHome := filepath.Join(root, "state")
+	configHome := filepath.Join(root, "config")
+	t.Setenv("XDG_STATE_HOME", stateHome)
+	t.Setenv("XDG_CONFIG_HOME", configHome)
+	if err := os.MkdirAll(filepath.Join(configHome, "tasking"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(configHome, "tasking", "config.yaml"), []byte("[invalid user config"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	baseConfig := config.Default()
+	baseConfig.Values["theme"] = "dark"
+	themes := theme.Builtins()
+	fixture := ux.Fixture{
+		Version: ux.CurrentFixtureVersion,
+		Entities: []ux.FixtureEntity{
+			{ID: "task", Kind: "task", Title: "Task", Description: "Fixture description", ParentID: "story", Priority: 30, State: "ready", DependsOn: []string{"other"}},
+			{ID: "deleted-bug", Kind: "bug", Title: "Deleted bug", ParentID: "task", Priority: 40, State: "deleted"},
+			{ID: "other", Kind: "task", Title: "Other", ParentID: "story", Priority: 20, State: "done"},
+			{ID: "story", Kind: "story", Title: "Story", ParentID: "epic", Priority: 10, State: "open"},
+			{ID: "epic", Kind: "epic", Title: "Epic", Priority: 5, State: "open"},
+		},
+	}
+	tempParent := filepath.Join(root, "temporary")
+	if err := os.MkdirAll(tempParent, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	app, err := NewUXApp(context.Background(), fixture, UXAppOptions{
+		Config: baseConfig, Themes: themes,
+		Session: state.Session{TreeProportion: 3, DetailProportion: 4}, TempParent: tempParent,
+	})
+	if err != nil {
+		t.Fatalf("NewUXApp(): %v", err)
+	}
+	t.Cleanup(func() { _ = app.CloseUX() })
+	temporaryRoot := app.Service.Root()
+	if temporaryRoot == sourceRoot || filepath.Dir(temporaryRoot) != tempParent {
+		t.Fatalf("UX root = %q, source = %q", temporaryRoot, sourceRoot)
+	}
+	if app.Config != baseConfig || app.Themes != themes || app.Session.TreeProportion != 3 || app.Session.DetailProportion != 4 {
+		t.Fatalf("explicit dependencies were not applied: config=%p themes=%p session=%#v", app.Config, app.Themes, app.Session)
+	}
+	if !app.watcherDisabled {
+		t.Fatal("UX watcher is enabled")
+	}
+
+	ids := map[string]domain.ID{}
+	for _, fixtureID := range []string{"epic", "story", "task", "other", "deleted-bug"} {
+		id, ok := app.UXEntityID(fixtureID)
+		if !ok {
+			t.Fatalf("fixture ID %q was not materialized", fixtureID)
+		}
+		ids[fixtureID] = id
+	}
+	entities := app.Service.Entities()
+	if entities[ids["story"]].ParentID != ids["epic"] || entities[ids["task"]].ParentID != ids["story"] {
+		t.Fatalf("fixture hierarchy = %#v", entities)
+	}
+	if strings.TrimSpace(entities[ids["task"]].Description) != "Fixture description" || entities[ids["task"]].Priority != 30 {
+		t.Fatalf("fixture task = %#v", entities[ids["task"]])
+	}
+	if len(entities[ids["task"]].DependsOn) != 1 || entities[ids["task"]].DependsOn[0] != ids["other"] {
+		t.Fatalf("fixture dependencies = %#v", entities[ids["task"]].DependsOn)
+	}
+	for fixtureID, expected := range map[string]domain.State{
+		"epic": domain.StateOpen, "story": domain.StateOpen, "task": domain.StateReady,
+		"other": domain.StateDone, "deleted-bug": domain.StateDeleted,
+	} {
+		if actual := domain.EntityState(entities, ids[fixtureID]); actual != expected {
+			t.Errorf("state %s = %s, want %s", fixtureID, actual, expected)
+		}
+	}
+
+	app.Select(ids["task"])
+	app.flushSession()
+	for _, projectRoot := range []string{sourceRoot, temporaryRoot} {
+		if _, err := os.Stat(state.Path(projectRoot)); !os.IsNotExist(err) {
+			t.Errorf("session state written for %s: %v", projectRoot, err)
+		}
+	}
+	if os.Getenv("XDG_STATE_HOME") != stateHome || os.Getenv("XDG_CONFIG_HOME") != configHome {
+		t.Fatal("NewUXApp changed XDG environment")
+	}
+	settings := app.ShowSettings()
+	settings.Scope.SetCurrentOption(0)
+	selectSettingsTheme(t, settings, "light")
+	if err := settings.Save(); err == nil {
+		t.Fatal("UX user settings write was allowed")
+	}
+	settings.Scope.SetCurrentOption(1)
+	if err := settings.Save(); err != nil {
+		t.Fatalf("save temporary project settings: %v", err)
+	}
+	if app.Config.String("theme") != "light" {
+		t.Fatalf("saved project theme = %q", app.Config.String("theme"))
+	}
+	projectConfigPath := filepath.Join(temporaryRoot, ".tasking", "config.yaml")
+	savedProjectConfig, err := os.ReadFile(projectConfigPath)
+	if err != nil || !strings.Contains(string(savedProjectConfig), "theme: light") {
+		t.Fatalf("temporary project config = %q, %v", savedProjectConfig, err)
+	}
+	selectSettingsTheme(t, settings, "dark")
+	if err := settings.ApplySession(); err != nil {
+		t.Fatalf("ApplySession(): %v", err)
+	}
+	if app.Config.String("theme") != "dark" {
+		t.Fatalf("session theme = %q", app.Config.String("theme"))
+	}
+	afterSessionConfig, err := os.ReadFile(projectConfigPath)
+	if err != nil || string(afterSessionConfig) != string(savedProjectConfig) {
+		t.Fatalf("ApplySession changed project config: %q, %v", afterSessionConfig, err)
+	}
+	settings.ResetKey.SetCurrentOption(0)
+	if err := settings.Reset(); err != nil {
+		t.Fatalf("Reset(): %v", err)
+	}
+	afterResetConfig, err := os.ReadFile(projectConfigPath)
+	if err != nil || strings.Contains(string(afterResetConfig), "theme:") {
+		t.Fatalf("Reset did not remove temporary project theme: %q, %v", afterResetConfig, err)
+	}
+	settings.Close()
+	if baseConfig.String("theme") != "dark" {
+		t.Fatal("base configuration was mutated")
+	}
+
+	actualSourceEntity, err := os.ReadFile(sourceEntityPath)
+	if err != nil || string(actualSourceEntity) != string(sourceEntity) {
+		t.Fatalf("source entity changed: %q, %v", actualSourceEntity, err)
+	}
+	actualSourceConfig, err := os.ReadFile(filepath.Join(sourceRoot, ".tasking", "config.yaml"))
+	if err != nil || string(actualSourceConfig) != string(sourceConfig) {
+		t.Fatalf("source config changed: %q, %v", actualSourceConfig, err)
+	}
+	if len(sourceService.Entities()) != 1 {
+		t.Fatal("source service entities changed")
+	}
+	if err := app.CloseUX(); err != nil {
+		t.Fatalf("CloseUX(): %v", err)
+	}
+	if _, err := os.Stat(temporaryRoot); !os.IsNotExist(err) {
+		t.Fatalf("temporary UX root remains: %v", err)
+	}
+	if err := app.CloseUX(); err != nil {
+		t.Fatalf("second CloseUX(): %v", err)
+	}
+}
+
+func TestUXAppMaterializesDoneParentWithDeletedChild(t *testing.T) {
+	fixture := ux.Fixture{
+		Version: ux.CurrentFixtureVersion,
+		Entities: []ux.FixtureEntity{
+			{ID: "epic", Kind: "epic", Title: "Epic", State: "done"},
+			{ID: "story", Kind: "story", Title: "Story", ParentID: "epic", State: "done"},
+			{ID: "task", Kind: "task", Title: "Task", ParentID: "story", State: "done"},
+			{ID: "bug", Kind: "bug", Title: "Bug", ParentID: "task", State: "deleted"},
+		},
+	}
+	app, err := NewUXApp(context.Background(), fixture, UXAppOptions{TempParent: t.TempDir()})
+	if err != nil {
+		t.Fatalf("NewUXApp(): %v", err)
+	}
+	t.Cleanup(func() { _ = app.CloseUX() })
+	for _, fixtureID := range []string{"epic", "story", "task"} {
+		id, _ := app.UXEntityID(fixtureID)
+		if state := domain.EntityState(app.Service.Entities(), id); state != domain.StateDone {
+			t.Errorf("%s state = %s, want done", fixtureID, state)
+		}
+	}
+}
+
+func TestUXAppAllowsDeclaredStatesInsideDeletedSubtree(t *testing.T) {
+	fixture := ux.Fixture{
+		Version: ux.CurrentFixtureVersion,
+		Entities: []ux.FixtureEntity{
+			{ID: "epic", Kind: "epic", Title: "Epic", State: "deleted"},
+			{ID: "story", Kind: "story", Title: "Story", ParentID: "epic", State: "open"},
+			{ID: "task", Kind: "task", Title: "Task", ParentID: "story", State: "ready"},
+		},
+	}
+	app, err := NewUXApp(context.Background(), fixture, UXAppOptions{TempParent: t.TempDir()})
+	if err != nil {
+		t.Fatalf("NewUXApp(): %v", err)
+	}
+	t.Cleanup(func() { _ = app.CloseUX() })
+	for _, fixtureID := range []string{"epic", "story", "task"} {
+		id, _ := app.UXEntityID(fixtureID)
+		if state := domain.EntityState(app.Service.Entities(), id); state != domain.StateDeleted {
+			t.Errorf("%s state = %s, want deleted", fixtureID, state)
+		}
+	}
+}
+
+func TestUXAppRejectsInvalidFixtureWithoutTemporaryArtifacts(t *testing.T) {
+	root := t.TempDir()
+	_, err := NewUXApp(context.Background(), ux.Fixture{}, UXAppOptions{TempParent: root})
+	if err == nil || !strings.Contains(err.Error(), "validate UX fixture") {
+		t.Fatalf("NewUXApp() error = %v", err)
+	}
+	entries, readErr := os.ReadDir(root)
+	if readErr != nil || len(entries) != 0 {
+		t.Fatalf("temporary artifacts = %#v, %v", entries, readErr)
+	}
+}

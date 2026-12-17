@@ -81,6 +81,22 @@ func Load(options LoadOptions) (*Config, error) {
 	return config, nil
 }
 
+func LoadIsolated(base *Config, projectRoot string, session map[string]any) (*Config, error) {
+	if base == nil {
+		base = Default()
+	}
+	config := &Config{Values: map[string]any{}, Sources: map[string]string{}}
+	config.apply(base.Values, "base")
+	if projectRoot != "" {
+		path := filepath.Join(projectRoot, ".tasking", "config.yaml")
+		if err := config.applyFileChecked(path, "project", true); err != nil {
+			return nil, err
+		}
+	}
+	config.apply(session, "session")
+	return config, nil
+}
+
 func Save(scope Scope, projectRoot string, patch map[string]any) (string, error) {
 	var path string
 	switch scope {

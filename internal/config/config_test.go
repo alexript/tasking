@@ -8,6 +8,43 @@ import (
 	"testing"
 )
 
+func TestLoadIsolatedIgnoresXDGAndPreservesBase(t *testing.T) {
+	root := t.TempDir()
+	setConfigEnvironment(t, root)
+	if err := os.MkdirAll(filepath.Join(root, "user", "tasking"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "user", "tasking", "config.yaml"), []byte("[invalid"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	projectRoot := filepath.Join(root, "project")
+	writeConfig(t, filepath.Join(projectRoot, ".tasking", "config.yaml"), map[string]any{
+		"schema_version": 1, "theme": "project", "search": map[string]any{"sort": "priority"},
+	})
+	base := Default()
+	base.Values["theme"] = "base"
+	loaded, err := LoadIsolated(base, projectRoot, map[string]any{"theme": "session"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.String("theme") != "session" || loaded.String("search.sort") != "priority" {
+		t.Fatalf("isolated values = %#v", loaded.Values)
+	}
+	if loaded.Source("theme") != "session" || loaded.Source("search.sort") != "project" {
+		t.Fatalf("isolated sources = %#v", loaded.Sources)
+	}
+	if base.String("theme") != "base" {
+		t.Fatal("base configuration was mutated")
+	}
+	if base.String("search.sort") != "relevance" {
+		t.Fatal("project values leaked into base configuration")
+	}
+	withoutSession, err := LoadIsolated(base, projectRoot, nil)
+	if err != nil || withoutSession.String("theme") != "project" {
+		t.Fatalf("project-only isolated config = %q, %v", withoutSession.String("theme"), err)
+	}
+}
+
 func TestLoadLayerPriorityAndSources(t *testing.T) {
 	root := t.TempDir()
 	setConfigEnvironment(t, root)

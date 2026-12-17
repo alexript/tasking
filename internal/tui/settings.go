@@ -170,7 +170,7 @@ func (s *SettingsScreen) Save() error {
 		scope = config.ScopeProject
 	}
 	patch = changedValues(patch, s.initial)
-	if _, err := config.Save(scope, s.app.Service.Root(), patch); err != nil {
+	if _, err := s.app.saveConfig(scope, s.app.Service.Root(), patch); err != nil {
 		return err
 	}
 	return s.reload()
@@ -257,7 +257,7 @@ func (s *SettingsScreen) reload() error {
 func (s *SettingsScreen) reloadWithMessage(message string) error {
 	options := s.app.configOptions
 	options.ProjectRoot = s.app.Service.Root()
-	loaded, err := config.Load(options)
+	loaded, err := s.app.loadConfig(options)
 	if err != nil {
 		return err
 	}

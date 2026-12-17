@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 
+	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/mcpserver"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
@@ -34,25 +35,19 @@ func execute(args []string, stdout, stderr io.Writer) int {
 }
 
 func run(args []string, stdout io.Writer) error {
-	flags := flag.NewFlagSet("tasking", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
-	root := flags.String("root", "", "project root")
-	if err := flags.Parse(args); err != nil {
+	root, command, cli, err := parseFlags(args)
+	if err != nil {
 		return err
-	}
-
-	command := "tui"
-	if flags.NArg() > 0 {
-		command = flags.Arg(0)
 	}
 	if command == "version" {
 		_, err := fmt.Fprintf(stdout, "tasking %s (storage schema %d)\n", version, storageSchemaVersion)
 		return err
 	}
-	projectRoot, err := resolveRoot(*root)
+	projectRoot, err := resolveRoot(root)
 	if err != nil {
 		return fmt.Errorf("%w; run 'tasking init' in a project directory", err)
 	}
+	loadOptions := config.LoadOptions{ProjectRoot: projectRoot, CLI: cli}
 
 	switch command {
 	case "tui":
@@ -60,7 +55,7 @@ func run(args []string, stdout io.Writer) error {
 		if err != nil {
 			return fmt.Errorf("%w; run 'tasking init'", err)
 		}
-		return tui.New(entityService).Run()
+		return tui.NewWithOptions(entityService, loadOptions).Run()
 	case "init":
 		created, err := storage.Initialize(projectRoot)
 		if err != nil {
@@ -73,16 +68,78 @@ func run(args []string, stdout io.Writer) error {
 		}
 		return err
 	case "mcp":
+		if _, err := config.Load(loadOptions); err != nil {
+			return err
+		}
 		entityService, err := service.Open(projectRoot)
 		if err != nil {
 			return err
 		}
 		return mcpserver.New(entityService, version).Run(context.Background())
 	case "doctor":
+		if _, err := config.Load(loadOptions); err != nil {
+			return err
+		}
 		return runDoctor(projectRoot, stdout)
 	default:
 		return fmt.Errorf("unknown command %q", command)
 	}
+}
+
+func parseFlags(args []string) (string, string, map[string]any, error) {
+	flags := flag.NewFlagSet("tasking", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	root := flags.String("root", "", "project root")
+	theme := flags.String("theme", "", "color theme")
+	nerdfont := flags.String("nerdfont", "", "Nerd Font mode: auto, never, or always")
+	scrollbars := flags.Bool("scrollbars", false, "show scrollbars")
+	searchGroup := flags.String("search-group", "", "search grouping")
+	searchSort := flags.String("search-sort", "", "search sorting")
+	searchLimit := flags.Int("search-limit", 0, "maximum search results")
+	defaultPriority := map[string]*int{}
+	for _, kind := range []string{"epic", "story", "task", "subtask", "bug"} {
+		defaultPriority[kind] = flags.Int("default-priority-"+kind, 0, "default "+kind+" priority")
+	}
+	if err := flags.Parse(args); err != nil {
+		return "", "", nil, err
+	}
+	command := "tui"
+	if flags.NArg() > 0 {
+		command = flags.Arg(0)
+	}
+	cli := map[string]any{}
+	flags.Visit(func(visited *flag.Flag) {
+		switch visited.Name {
+		case "theme":
+			cli["theme"] = *theme
+		case "nerdfont":
+			cli["nerdfont"] = *nerdfont
+		case "scrollbars":
+			cli["scrollbars"] = *scrollbars
+		case "search-group":
+			setNestedCLIValue(cli, "search", "group", *searchGroup)
+		case "search-sort":
+			setNestedCLIValue(cli, "search", "sort", *searchSort)
+		case "search-limit":
+			setNestedCLIValue(cli, "search", "limit", *searchLimit)
+		default:
+			for kind, value := range defaultPriority {
+				if visited.Name == "default-priority-"+kind {
+					setNestedCLIValue(cli, "default_priority", kind, *value)
+				}
+			}
+		}
+	})
+	return *root, command, cli, nil
+}
+
+func setNestedCLIValue(cli map[string]any, section, key string, value any) {
+	patch, _ := cli[section].(map[string]any)
+	if patch == nil {
+		patch = map[string]any{}
+		cli[section] = patch
+	}
+	patch[key] = value
 }
 
 func resolveRoot(explicit string) (string, error) {

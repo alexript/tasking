@@ -48,7 +48,12 @@ type App struct {
 }
 
 func New(service *service.Service) *App {
-	loadedConfig, configErr := config.Load(config.LoadOptions{ProjectRoot: service.Root()})
+	return NewWithOptions(service, config.LoadOptions{})
+}
+
+func NewWithOptions(service *service.Service, options config.LoadOptions) *App {
+	options.ProjectRoot = service.Root()
+	loadedConfig, configErr := config.Load(options)
 	if configErr != nil {
 		loadedConfig = config.Default()
 	}

@@ -2,10 +2,12 @@ package tui
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
@@ -32,6 +34,33 @@ func TestMainScreenRendersOnSimulationScreen(t *testing.T) {
 	app.Select(task.ID)
 	if details := app.Details.GetText(true); !strings.Contains(details, "Task title") || !strings.Contains(details, string(task.ID)) {
 		t.Fatalf("details = %q", details)
+	}
+}
+
+func TestNewWithOptionsAppliesCLIConfig(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "user"))
+	t.Setenv("XDG_CONFIG_DIRS", filepath.Join(root, "system"))
+	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))
+	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	configPath := filepath.Join(root, ".tasking", "config.yaml")
+	if err := os.WriteFile(configPath, []byte("theme: dark\nnerdfont: always\nscrollbars: true\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	entityService, err := service.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := NewWithOptions(entityService, config.LoadOptions{CLI: map[string]any{
+		"theme": "light", "scrollbars": false,
+	}})
+	if app.Config.String("theme") != "light" || app.Config.Source("theme") != "cli" || app.Config.Bool("scrollbars") {
+		t.Fatalf("CLI config = %#v", app.Config.Values)
+	}
+	if app.Config.String("nerdfont") != "always" || app.Config.Source("nerdfont") != "project" {
+		t.Fatalf("project config = %#v", app.Config.Values)
 	}
 }
 

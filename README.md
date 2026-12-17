@@ -58,6 +58,15 @@ tasking --root /absolute/path/to/project mcp
 
 Running `tasking` without a command opens the TUI. Other commands are `init`, `doctor`, `mcp`, and `version`.
 
+Configuration flags also go before the command and override project and user settings only for the current invocation:
+
+```bash
+tasking --theme light --nerdfont never --scrollbars=false
+tasking --search-sort priority --search-limit 50 --default-priority-task 10 doctor
+```
+
+Available configuration flags are `--theme`, `--nerdfont`, `--scrollbars`, `--search-group`, `--search-sort`, `--search-limit`, and `--default-priority-{epic,story,task,subtask,bug}`. Boolean values use forms such as `--scrollbars` or `--scrollbars=false`.
+
 ## Data model
 
 | Kind | Allowed parent | Allowed children | Dependencies |

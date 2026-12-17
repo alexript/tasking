@@ -6,8 +6,8 @@ title: Подключить CLI-слой конфигурации к production-
 priority: 10
 parent: STO-01MA0JRNJHZABAPDS3A8K3K0Z2
 created_at: 2026-12-16T23:29:39.2734196Z
-updated_at: 2026-12-16T23:29:39.2734196Z
-completed_at: null
+updated_at: 2026-12-17T07:07:27.562608486Z
+completed_at: 2026-12-17T07:07:27.562608486Z
 deleted_at: null
 ---
 

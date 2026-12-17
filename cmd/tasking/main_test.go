@@ -7,6 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/alexript/tasking/internal/config"
+	"github.com/alexript/tasking/internal/storage"
 )
 
 func TestRunVersion(t *testing.T) {
@@ -16,6 +19,55 @@ func TestRunVersion(t *testing.T) {
 	}
 	if got, want := output.String(), "tasking dev (storage schema 1)\n"; got != want {
 		t.Fatalf("output = %q, want %q", got, want)
+	}
+}
+
+func TestParseFlagsBuildsCLIConfigLayer(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "user"))
+	t.Setenv("XDG_CONFIG_DIRS", filepath.Join(root, "system"))
+	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".tasking", "config.yaml"), []byte("theme: project\nnerdfont: always\nscrollbars: true\nsearch:\n  limit: 10\ndefault_priority:\n  task: 20\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	parsedRoot, command, cli, err := parseFlags([]string{
+		"--root", root,
+		"--theme", "cli",
+		"--nerdfont", "never",
+		"--scrollbars=false",
+		"--search-group", "state",
+		"--search-sort", "priority",
+		"--search-limit", "25",
+		"--default-priority-task", "5",
+		"doctor",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if parsedRoot != root || command != "doctor" {
+		t.Fatalf("root = %q, command = %q", parsedRoot, command)
+	}
+	effective, err := config.Load(config.LoadOptions{ProjectRoot: root, CLI: cli})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if effective.String("theme") != "cli" || effective.Source("theme") != "cli" ||
+		effective.String("nerdfont") != "never" || effective.Bool("scrollbars") ||
+		effective.String("search.group") != "state" || effective.String("search.sort") != "priority" ||
+		effective.Int("search.limit") != 25 || effective.Int("default_priority.task") != 5 {
+		t.Fatalf("effective config = %#v", effective.Values)
+	}
+}
+
+func TestParseFlagsOmitsUnsetConfigValues(t *testing.T) {
+	_, _, cli, err := parseFlags([]string{"version"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cli) != 0 {
+		t.Fatalf("CLI layer = %#v", cli)
 	}
 }
 

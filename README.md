@@ -208,6 +208,8 @@ agents:
 
 `default_priority` controls the initial priority in the entity creation form. Every kind defaults to `20` and can be changed independently in the settings dialog or in any configuration layer. Values must be non-negative integers.
 
+`search.sort`, `search.group`, and `search.limit` control the initial TUI search view. The MCP `tasking_search` tool inherits the configured limit; its optional `limit` argument overrides it, and `0` disables the limit. Sort and group values are validated in the settings dialog.
+
 ### Color themes
 
 The settings screen provides a drop-down with display labels for all available themes. Built-in names are `default`, `dark`, `light`, `catppuccin-latte`, `catppuccin-frappe`, `catppuccin-macchiato`, and `catppuccin-mocha`. Selecting a theme applies its complete tview palette and semantic colors immediately; the selected name is saved in the chosen user or project configuration layer.

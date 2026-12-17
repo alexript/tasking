@@ -37,6 +37,7 @@ type SearchInput struct {
 	Sort            string          `json:"sort,omitempty"`
 	Descending      bool            `json:"descending,omitempty"`
 	Group           string          `json:"group,omitempty"`
+	Limit           *int            `json:"limit,omitempty"`
 }
 
 type SearchMatch struct {
@@ -108,6 +109,13 @@ func (s *Server) searchTool(_ context.Context, _ *mcp.CallToolRequest, input Sea
 	if !validGroup(groupField) {
 		return nil, SearchOutput{}, fmt.Errorf("invalid group field %q", input.Group)
 	}
+	if input.Limit != nil && *input.Limit < 0 {
+		return nil, SearchOutput{}, fmt.Errorf("limit must not be negative")
+	}
+	limit := s.Config.Int("search.limit")
+	if input.Limit != nil {
+		limit = *input.Limit
+	}
 	result := s.Service.Search(service.SearchInput{
 		Pattern: input.Pattern,
 		Filter: query.Filter{
@@ -116,7 +124,7 @@ func (s *Server) searchTool(_ context.Context, _ *mcp.CallToolRequest, input Sea
 			DependsOn: input.DependsOn, Blocks: input.Blocks, Created: created, Updated: updated, Completed: completed,
 			IncludeDeleted: input.IncludeDeleted,
 		},
-		Sort: query.SortSpec{Field: sortField, Descending: input.Descending}, Group: query.GroupOptions{Field: groupField},
+		Sort: query.SortSpec{Field: sortField, Descending: input.Descending}, Group: query.GroupOptions{Field: groupField}, Limit: limit,
 	})
 	return nil, s.searchOutput(result), nil
 }

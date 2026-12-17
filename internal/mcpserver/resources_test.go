@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/mcpserver"
 	"github.com/alexript/tasking/internal/service"
@@ -66,12 +67,16 @@ func TestResources(t *testing.T) {
 }
 
 func connectTestServer(t *testing.T, root string) *mcp.ClientSession {
+	return connectTestServerWithConfig(t, root, nil)
+}
+
+func connectTestServerWithConfig(t *testing.T, root string, effectiveConfig *config.Config) *mcp.ClientSession {
 	t.Helper()
 	entityService, err := service.Open(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := mcpserver.New(entityService, "dev")
+	server := mcpserver.NewWithConfig(entityService, "dev", effectiveConfig)
 	serverTransport, clientTransport := mcp.NewInMemoryTransports()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	t.Cleanup(cancel)

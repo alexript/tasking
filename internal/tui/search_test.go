@@ -63,6 +63,22 @@ func TestSearchScreenFiltersNavigationAndPreview(t *testing.T) {
 	}
 }
 
+func TestSearchScreenUsesConfiguredPreferences(t *testing.T) {
+	app, task := newTestApp(t)
+	storyID := app.Service.Tree(task.ID)[0].Entity.ParentID
+	if _, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "Another", ParentID: storyID}); err != nil {
+		t.Fatal(err)
+	}
+	app.Config.Values["search"] = map[string]any{"sort": "title", "group": "kind", "limit": 1}
+	screen := app.ShowSearch()
+	defer screen.Close()
+	_, sortOption := screen.sort.GetCurrentOption()
+	_, groupOption := screen.group.GetCurrentOption()
+	if sortOption != "title" || groupOption != "kind" || len(screen.result.Results) != 1 || len(screen.result.Groups) != 1 {
+		t.Fatalf("configured search = sort %q, group %q, result %#v", sortOption, groupOption, screen.result)
+	}
+}
+
 func TestSearchScreenDateFiltersAndInvalidInput(t *testing.T) {
 	app, task := newTestApp(t)
 	search := app.ShowSearch()

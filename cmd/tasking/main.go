@@ -71,14 +71,15 @@ func run(args []string, stdout io.Writer) error {
 		}
 		return err
 	case "mcp":
-		if _, err := config.Load(loadOptions); err != nil {
+		effectiveConfig, err := config.Load(loadOptions)
+		if err != nil {
 			return err
 		}
 		entityService, err := service.Open(projectRoot)
 		if err != nil {
 			return fmt.Errorf("%w; run 'tasking init'", err)
 		}
-		return mcpserver.New(entityService, version).Run(context.Background())
+		return mcpserver.NewWithConfig(entityService, version, effectiveConfig).Run(context.Background())
 	case "doctor":
 		if _, err := config.Load(loadOptions); err != nil {
 			return err

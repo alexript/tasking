@@ -6,6 +6,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -14,10 +15,18 @@ import (
 type Server struct {
 	Service *service.Service
 	MCP     *mcp.Server
+	Config  *config.Config
 	logger  *slog.Logger
 }
 
 func New(entityService *service.Service, version string) *Server {
+	return NewWithConfig(entityService, version, config.Default())
+}
+
+func NewWithConfig(entityService *service.Service, version string, effectiveConfig *config.Config) *Server {
+	if effectiveConfig == nil {
+		effectiveConfig = config.Default()
+	}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	server := &Server{
 		Service: entityService,
@@ -25,7 +34,7 @@ func New(entityService *service.Service, version string) *Server {
 			Instructions: "Manage project epics, stories, tasks, subtasks, and bugs stored in .tasking.",
 			Logger:       logger,
 		}),
-		logger: logger,
+		logger: logger, Config: effectiveConfig,
 	}
 	server.registerResources()
 	server.registerReadTools()

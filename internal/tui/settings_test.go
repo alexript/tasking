@@ -24,6 +24,7 @@ func TestSettingsScopesSourcesAndReset(t *testing.T) {
 	settings.Scope.SetCurrentOption(0)
 	selectSettingsTheme(t, settings, "dark")
 	settings.SearchSort.SetText("priority")
+	settings.SearchLimit.SetText("2")
 	if err := settings.Save(); err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +32,7 @@ func TestSettingsScopesSourcesAndReset(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if loaded.String("theme") != "dark" || loaded.Source("theme") != "user" {
+	if loaded.String("theme") != "dark" || loaded.Source("theme") != "user" || loaded.Int("search.limit") != 2 {
 		t.Fatalf("user settings = %#v", loaded.Values)
 	}
 
@@ -172,6 +173,31 @@ func readProjectSettings(t *testing.T, path string) map[string]any {
 		t.Fatal(err)
 	}
 	return values
+}
+
+func TestSettingsValidateSearchPreferences(t *testing.T) {
+	app, _ := newTestApp(t)
+	settings := app.ShowSettings()
+	defer settings.Close()
+	for _, test := range []struct {
+		name  string
+		apply func()
+	}{
+		{name: "sort", apply: func() { settings.SearchSort.SetText("banana") }},
+		{name: "group", apply: func() { settings.SearchGroup.SetText("banana") }},
+		{name: "negative limit", apply: func() { settings.SearchLimit.SetText("-1") }},
+		{name: "non-numeric limit", apply: func() { settings.SearchLimit.SetText("banana") }},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			settings.SearchSort.SetText("relevance")
+			settings.SearchGroup.SetText("none")
+			settings.SearchLimit.SetText("100")
+			test.apply()
+			if err := settings.Save(); err == nil {
+				t.Fatal("invalid search preference was accepted")
+			}
+		})
+	}
 }
 
 func TestSettingsRejectsInvalidAgentsYAML(t *testing.T) {

@@ -85,6 +85,8 @@ func (a *App) ShowSearch() *SearchScreen {
 	}
 	screen.group.SetLabel("Group: ").SetOptions([]string{"none", "parent", "kind", "state", "priority"}, refresh)
 	screen.sort.SetLabel("Sort: ").SetOptions([]string{"relevance", "priority", "title", "id", "created", "updated", "dependencies"}, refresh)
+	screen.group.SetCurrentOption(max(indexOf([]string{"none", "parent", "kind", "state", "priority"}, a.Config.String("search.group")), 0))
+	screen.sort.SetCurrentOption(max(indexOf([]string{"relevance", "priority", "title", "id", "created", "updated", "dependencies"}, a.Config.String("search.sort")), 0))
 	screen.descending.SetLabel("Descending: ").SetChangedFunc(func(bool) { screen.Refresh() })
 	screen.includeDeleted.SetLabel("Include deleted: ").SetChangedFunc(func(bool) { screen.Refresh() })
 	for _, item := range []tview.FormItem{
@@ -161,6 +163,7 @@ func (s *SearchScreen) Refresh() {
 			Descending: s.descending.IsChecked(),
 		},
 		Group: query.GroupOptions{Field: []query.GroupField{query.GroupNone, query.GroupParent, query.GroupKind, query.GroupState, query.GroupPriority}[max(groupIndex, 0)]},
+		Limit: s.app.Config.Int("search.limit"),
 	})
 	s.renderResults()
 }

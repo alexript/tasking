@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -30,6 +31,7 @@ type SettingsScreen struct {
 	Scrollbars        *tview.Checkbox
 	SearchSort        *tview.InputField
 	SearchGroup       *tview.InputField
+	SearchLimit       *tview.InputField
 	DefaultPriorities map[domain.Kind]*tview.InputField
 	Agents            *tview.TextArea
 	Keys              *tview.TextArea
@@ -64,7 +66,7 @@ func (a *App) ShowSettings() *SettingsScreen {
 	screen := &SettingsScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), Form: tview.NewForm(),
 		Scope: tview.NewDropDown(), Theme: tview.NewDropDown(), NerdFont: tview.NewDropDown(),
-		Scrollbars: tview.NewCheckbox(), SearchSort: tview.NewInputField(), SearchGroup: tview.NewInputField(),
+		Scrollbars: tview.NewCheckbox(), SearchSort: tview.NewInputField(), SearchGroup: tview.NewInputField(), SearchLimit: tview.NewInputField(),
 		Agents: tview.NewTextArea(), Keys: tview.NewTextArea(), ResetKey: tview.NewDropDown(), Sources: tview.NewTextView(),
 		DefaultPriorities: priorityFields,
 		themes:            availableThemes,
@@ -76,6 +78,7 @@ func (a *App) ShowSettings() *SettingsScreen {
 	screen.Scrollbars.SetLabel("Scrollbars: ").SetChecked(a.Config.Bool("scrollbars"))
 	screen.SearchSort.SetLabel("Search sort: ").SetText(a.Config.String("search.sort"))
 	screen.SearchGroup.SetLabel("Search group: ").SetText(a.Config.String("search.group"))
+	screen.SearchLimit.SetLabel("Search limit: ").SetText(strconv.Itoa(a.Config.Int("search.limit")))
 	for _, kind := range defaultPriorityKinds {
 		key := "default_priority." + string(kind)
 		screen.DefaultPriorities[kind].SetLabel(fmt.Sprintf("%s default priority: ", kind)).SetText(strconv.Itoa(a.Config.Int(key)))
@@ -86,8 +89,8 @@ func (a *App) ShowSettings() *SettingsScreen {
 	keys, _ := a.Config.Value("keys")
 	keyData, _ := yaml.Marshal(keys)
 	screen.Keys.SetText(string(keyData), true)
-	screen.ResetKey.SetLabel("Project key to reset: ").SetOptions([]string{"theme", "nerdfont", "scrollbars", "default_priority", "search.sort", "search.group", "agents", "keys"}, nil)
-	for _, item := range []tview.FormItem{screen.Scope, screen.Theme, screen.NerdFont, screen.Scrollbars, screen.SearchSort, screen.SearchGroup} {
+	screen.ResetKey.SetLabel("Project key to reset: ").SetOptions([]string{"theme", "nerdfont", "scrollbars", "default_priority", "search.sort", "search.group", "search.limit", "agents", "keys"}, nil)
+	for _, item := range []tview.FormItem{screen.Scope, screen.Theme, screen.NerdFont, screen.Scrollbars, screen.SearchSort, screen.SearchGroup, screen.SearchLimit} {
 		screen.Form.AddFormItem(item)
 	}
 	for _, kind := range defaultPriorityKinds {
@@ -163,12 +166,24 @@ func (s *SettingsScreen) values() (map[string]any, error) {
 		}
 		priorities[string(kind)] = priority
 	}
+	sortField := strings.TrimSpace(s.SearchSort.GetText())
+	if !slices.Contains([]string{"relevance", "priority", "title", "id", "created", "updated", "dependencies"}, sortField) {
+		return nil, fmt.Errorf("invalid search sort %q", sortField)
+	}
+	groupField := strings.TrimSpace(s.SearchGroup.GetText())
+	if !slices.Contains([]string{"none", "parent", "kind", "state", "priority"}, groupField) {
+		return nil, fmt.Errorf("invalid search group %q", groupField)
+	}
+	limit, err := strconv.Atoi(strings.TrimSpace(s.SearchLimit.GetText()))
+	if err != nil || limit < 0 {
+		return nil, fmt.Errorf("search limit must be a non-negative integer")
+	}
 	return map[string]any{
 		"theme":            s.themes[themeIndex].Name,
 		"nerdfont":         []string{"auto", "never", "always"}[max(currentKindIndex(s.NerdFont), 0)],
 		"scrollbars":       s.Scrollbars.IsChecked(),
 		"default_priority": priorities,
-		"search":           map[string]any{"sort": strings.TrimSpace(s.SearchSort.GetText()), "group": strings.TrimSpace(s.SearchGroup.GetText())},
+		"search":           map[string]any{"sort": sortField, "group": groupField, "limit": limit},
 		"agents":           agents,
 		"keys":             keys,
 	}, nil
@@ -194,7 +209,7 @@ func changedValues(current, initial map[string]any) map[string]any {
 
 func (s *SettingsScreen) Reset() error {
 	index, _ := s.ResetKey.GetCurrentOption()
-	keys := []string{"theme", "nerdfont", "scrollbars", "default_priority", "search.sort", "search.group", "agents", "keys"}
+	keys := []string{"theme", "nerdfont", "scrollbars", "default_priority", "search.sort", "search.group", "search.limit", "agents", "keys"}
 	if index < 0 || index >= len(keys) {
 		return nil
 	}
@@ -215,6 +230,7 @@ func (s *SettingsScreen) reload() error {
 	}
 	s.app.ApplyPreferences()
 	s.selectTheme(s.app.Config.String("theme"))
+	s.SearchLimit.SetText(strconv.Itoa(s.app.Config.Int("search.limit")))
 	for _, kind := range defaultPriorityKinds {
 		key := "default_priority." + string(kind)
 		s.DefaultPriorities[kind].SetText(strconv.Itoa(s.app.Config.Int(key)))
@@ -229,7 +245,7 @@ func (s *SettingsScreen) reload() error {
 }
 
 func (s *SettingsScreen) refreshSources() {
-	keys := []string{"theme", "nerdfont", "scrollbars", "search.sort", "search.group"}
+	keys := []string{"theme", "nerdfont", "scrollbars", "search.sort", "search.group", "search.limit"}
 	for _, kind := range defaultPriorityKinds {
 		keys = append(keys, "default_priority."+string(kind))
 	}

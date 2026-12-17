@@ -214,6 +214,28 @@ func TestServiceIndexedSearchMatchesFullScan(t *testing.T) {
 	}
 }
 
+func TestSearchLimitAppliesBeforeGrouping(t *testing.T) {
+	service := newTestService(t)
+	epic, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindEpic, Title: "Epic"})
+	story, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID})
+	for _, title := range []string{"Second", "First"} {
+		if _, err := service.Create(t.Context(), CreateInput{Kind: domain.KindTask, Title: title, ParentID: story.ID}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	result := service.Search(SearchInput{
+		Filter: query.Filter{Kinds: []domain.Kind{domain.KindTask}},
+		Sort:   query.SortSpec{Field: query.SortTitle}, Group: query.GroupOptions{Field: query.GroupKind}, Limit: 1,
+	})
+	if len(result.Results) != 1 || result.Results[0].Entity.Title != "First" || len(result.Groups) != 1 || len(result.Groups[0].Results) != 1 {
+		t.Fatalf("limited result = %#v", result)
+	}
+	result = service.Search(SearchInput{Limit: 0})
+	if len(result.Results) != 4 {
+		t.Fatalf("unlimited result count = %d", len(result.Results))
+	}
+}
+
 func assertServiceIndexMatches(t *testing.T, service *Service) {
 	t.Helper()
 	rebuilt := query.NewIndex(service.project.Entities)

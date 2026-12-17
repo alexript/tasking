@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/mcpserver"
 	"github.com/alexript/tasking/internal/service"
@@ -124,6 +125,42 @@ func TestReadOnlyTools(t *testing.T) {
 	callTestTool(t, session, "tasking_validate", map[string]any{}, &validation)
 	if !validation.Valid || len(validation.Issues) != 0 {
 		t.Fatalf("validation output = %#v", validation)
+	}
+}
+
+func TestSearchLimitConfiguration(t *testing.T) {
+	root := t.TempDir()
+	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	entityService, _ := service.Open(root)
+	epic, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindEpic, Title: "Epic"})
+	story, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID})
+	for _, title := range []string{"First", "Second"} {
+		if _, err := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: title, ParentID: story.ID}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	effectiveConfig := config.Default()
+	effectiveConfig.Values["search"] = map[string]any{"limit": 1}
+	session := connectTestServerWithConfig(t, root, effectiveConfig)
+	defer session.Close()
+	var search mcpserver.SearchOutput
+	raw := callRawTool(t, session, "tasking_search", map[string]any{"pattern": ""})
+	if raw.IsError {
+		t.Fatalf("configured search error: %s", raw.Content[0].(*mcp.TextContent).Text)
+	}
+	callTestTool(t, session, "tasking_search", map[string]any{"pattern": ""}, &search)
+	if len(search.Results) != 1 {
+		t.Fatalf("configured limit results = %d", len(search.Results))
+	}
+	callTestTool(t, session, "tasking_search", map[string]any{"pattern": "", "limit": 0}, &search)
+	if len(search.Results) != 4 {
+		t.Fatalf("unlimited results = %d", len(search.Results))
+	}
+	result := callRawTool(t, session, "tasking_search", map[string]any{"pattern": "", "limit": -1})
+	if !result.IsError {
+		t.Fatal("negative search limit was accepted")
 	}
 }
 

@@ -6,8 +6,8 @@ title: Применять поисковые настройки из конфи�
 priority: 20
 parent: STO-01MA0JRT2BNFPFXQS8CMR14YQX
 created_at: 2026-12-16T23:30:31.0522042Z
-updated_at: 2026-12-16T23:30:31.0522042Z
-completed_at: null
+updated_at: 2026-12-17T08:25:53.052704082Z
+completed_at: 2026-12-17T08:25:53.052704082Z
 deleted_at: null
 ---
 

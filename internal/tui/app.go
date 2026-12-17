@@ -63,6 +63,7 @@ type App struct {
 	watcherDisabled    bool
 	researchRoot       string
 	uxEntityIDs        map[string]domain.ID
+	uxDisabled         map[string]bool
 }
 
 type appDependencies struct {
@@ -143,6 +144,7 @@ func newAppWithDependencies(service *service.Service, options config.LoadOptions
 		watcherDisabled:  dependencies.watcherDisabled,
 		researchRoot:     dependencies.researchRoot,
 		uxEntityIDs:      dependencies.uxEntityIDs,
+		uxDisabled:       map[string]bool{},
 		nodes:            map[domain.ID]*tview.TreeNode{},
 	}
 	app.queueUpdate = func(update func()) { app.Application.QueueUpdateDraw(update) }

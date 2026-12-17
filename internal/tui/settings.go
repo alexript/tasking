@@ -22,23 +22,27 @@ var defaultPriorityKinds = []domain.Kind{
 }
 
 type SettingsScreen struct {
-	app               *App
-	Layout            *tview.Flex
-	Form              *tview.Form
-	Scope             *tview.DropDown
-	Theme             *tview.DropDown
-	NerdFont          *tview.DropDown
-	Scrollbars        *tview.Checkbox
-	SearchSort        *tview.InputField
-	SearchGroup       *tview.InputField
-	SearchLimit       *tview.InputField
-	DefaultPriorities map[domain.Kind]*tview.InputField
-	Agents            *tview.TextArea
-	Keys              *tview.TextArea
-	ResetKey          *tview.DropDown
-	Sources           *tview.TextView
-	themes            []theme.Theme
-	initial           map[string]any
+	app                *App
+	Layout             *tview.Flex
+	Form               *tview.Form
+	Scope              *tview.DropDown
+	Theme              *tview.DropDown
+	NerdFont           *tview.DropDown
+	Scrollbars         *tview.Checkbox
+	SearchSort         *tview.InputField
+	SearchGroup        *tview.InputField
+	SearchLimit        *tview.InputField
+	DefaultPriorities  map[domain.Kind]*tview.InputField
+	Agents             *tview.TextArea
+	Keys               *tview.TextArea
+	ResetKey           *tview.DropDown
+	Sources            *tview.TextView
+	saveButton         *tview.Button
+	applySessionButton *tview.Button
+	resetButton        *tview.Button
+	cancelButton       *tview.Button
+	themes             []theme.Theme
+	initial            map[string]any
 }
 
 func (a *App) registerSettingsAction() {
@@ -112,6 +116,10 @@ func (a *App) ShowSettings() *SettingsScreen {
 			a.setError(err)
 		}
 	}).AddButton("Cancel", screen.Close)
+	screen.saveButton = screen.Form.GetButton(0)
+	screen.applySessionButton = screen.Form.GetButton(1)
+	screen.resetButton = screen.Form.GetButton(2)
+	screen.cancelButton = screen.Form.GetButton(3)
 	screen.Form.SetBorder(true)
 	screen.Form.SetTitle(" Settings ")
 	a.styleForm(screen.Form)

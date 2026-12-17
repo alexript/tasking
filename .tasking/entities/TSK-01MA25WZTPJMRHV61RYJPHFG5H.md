@@ -6,8 +6,8 @@ title: Зарегистрировать стабильные идентифик�
 priority: 31
 parent: STO-01MA25S2XRPBVY2PYFSM1GZZ4K
 created_at: 2026-12-17T14:18:35.222064857Z
-updated_at: 2026-12-17T14:18:35.222064857Z
-completed_at: null
+updated_at: 2026-12-17T19:29:41.635457533Z
+completed_at: 2026-12-17T19:29:41.635457533Z
 deleted_at: null
 ---
 

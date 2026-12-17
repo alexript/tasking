@@ -29,18 +29,20 @@ const (
 )
 
 type EntityForm struct {
-	app         *App
-	Form        *tview.Form
-	kind        *tview.DropDown
-	title       *tview.InputField
-	description *tview.TextArea
-	priority    *tview.InputField
-	parent      *tview.DropDown
-	mode        formMode
-	entityID    domain.ID
-	parentID    domain.ID
-	parentIDs   []domain.ID
-	version     storage.Version
+	app          *App
+	Form         *tview.Form
+	kind         *tview.DropDown
+	title        *tview.InputField
+	description  *tview.TextArea
+	priority     *tview.InputField
+	parent       *tview.DropDown
+	saveButton   *tview.Button
+	cancelButton *tview.Button
+	mode         formMode
+	entityID     domain.ID
+	parentID     domain.ID
+	parentIDs    []domain.ID
+	version      storage.Version
 }
 
 func (a *App) registerFormActions() {
@@ -162,6 +164,8 @@ func newEntityForm(app *App, mode formMode) *EntityForm {
 		}
 	}).
 		AddButton("Cancel", entityForm.cancel)
+	entityForm.saveButton = entityForm.Form.GetButton(0)
+	entityForm.cancelButton = entityForm.Form.GetButton(1)
 	entityForm.Form.SetButtonsAlign(tview.AlignCenter)
 	entityForm.Form.SetBorder(true)
 	entityForm.Form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {

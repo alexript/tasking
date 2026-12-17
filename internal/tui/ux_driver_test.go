@@ -152,6 +152,16 @@ func TestUXDriverRejectsInvalidInput(t *testing.T) {
 	if err := driver.Perform(ctx, ux.Action{Click: &ux.ClickAction{ControlID: "missing"}}); err == nil {
 		t.Fatal("unknown control accepted")
 	}
+	performUXAction(t, driver, ctx, ux.Action{Key: &ux.KeyAction{Key: "Insert"}})
+	if err := driver.Perform(ctx, ux.Action{Click: &ux.ClickAction{ControlID: "main.entities"}}); err == nil {
+		t.Fatal("covered main control accepted")
+	}
+	if err := driver.App.SetUXControlEnabled("entity-form.title", false); err != nil {
+		t.Fatal(err)
+	}
+	if err := driver.Perform(ctx, ux.Action{Click: &ux.ClickAction{ControlID: "entity-form.title"}}); err == nil {
+		t.Fatal("disabled control accepted")
+	}
 	if err := driver.Perform(ctx, ux.Action{Click: &ux.ClickAction{X: -1, Y: 0}}); err == nil {
 		t.Fatal("negative click accepted")
 	}

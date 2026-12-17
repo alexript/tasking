@@ -1,0 +1,162 @@
+package tui
+
+import (
+	"fmt"
+	"sort"
+	"strconv"
+
+	"github.com/alexript/tasking/internal/ux"
+	"github.com/rivo/tview"
+)
+
+type uxControlAdapter struct {
+	id        string
+	role      string
+	primitive tview.Primitive
+	label     func() string
+	value     func() string
+	enabled   func() bool
+	visible   bool
+}
+
+func (a *App) UXControls() []ux.ControlSnapshot {
+	adapters := a.uxControlAdapters()
+	controls := make([]ux.ControlSnapshot, 0, len(adapters))
+	for _, adapter := range adapters {
+		x, y, width, height := adapter.primitive.GetRect()
+		enabled := true
+		if adapter.enabled != nil {
+			enabled = adapter.enabled()
+		}
+		controls = append(controls, ux.ControlSnapshot{
+			ControlID: adapter.id, Role: adapter.role, Label: adapter.label(), Value: adapter.value(),
+			Bounds: ux.Rectangle{X: x, Y: y, Width: width, Height: height}, Enabled: enabled,
+			Visible: adapter.visible && width > 0 && height > 0, Focused: adapter.primitive.HasFocus(),
+			Style: ux.StyleSnapshot{Role: adapter.role},
+		})
+	}
+	sort.Slice(controls, func(i, j int) bool { return controls[i].ControlID < controls[j].ControlID })
+	return controls
+}
+
+func (a *App) uxControlAdapters() []uxControlAdapter {
+	mainVisible := a.activeForm == nil && a.activeSearch == nil && a.activeSettings == nil
+	adapters := []uxControlAdapter{
+		primitiveUXControl("main.entities", "tree", "Entities", a.Tree, func() string { return string(a.selected) }, mainVisible),
+		primitiveUXControl("main.details", "details", "Details", a.Details, func() string { return a.Details.GetText(false) }, mainVisible),
+		primitiveUXControl("main.dependencies", "dependencies", "Dependencies", a.Dependencies, func() string { return a.Dependencies.GetText(false) }, mainVisible),
+	}
+	if form := a.activeForm; form != nil {
+		switch form.mode {
+		case formCreate:
+			adapters = append(adapters,
+				formItemUXControl("entity-form.kind", "selector", form.kind),
+				formItemUXControl("entity-form.title", "input", form.title),
+				formItemUXControl("entity-form.description", "text", form.description),
+				formItemUXControl("entity-form.priority", "number", form.priority),
+				formItemUXControl("entity-form.parent", "selector", form.parent),
+			)
+		case formEdit:
+			adapters = append(adapters,
+				formItemUXControl("entity-form.title", "input", form.title),
+				formItemUXControl("entity-form.description", "text", form.description),
+				formItemUXControl("entity-form.priority", "number", form.priority),
+			)
+		case formMove:
+			adapters = append(adapters, formItemUXControl("entity-form.parent", "selector", form.parent))
+		}
+		adapters = append(adapters,
+			buttonUXControl("entity-form.save", form.saveButton),
+			buttonUXControl("entity-form.cancel", form.cancelButton),
+		)
+	}
+	if search := a.activeSearch; search != nil {
+		adapters = append(adapters,
+			formItemUXControl("search.query", "search", search.Query),
+			primitiveUXControl("search.filters", "form", "Filters and view", search.Controls, func() string { return "" }, true),
+			primitiveUXControl("search.results", "table", "Results", search.Results, func() string {
+				row, _ := search.Results.GetSelection()
+				return strconv.Itoa(row)
+			}, true),
+			primitiveUXControl("search.preview", "preview", "Preview", search.Preview, func() string { return search.Preview.GetText(false) }, true),
+		)
+	}
+	if settings := a.activeSettings; settings != nil {
+		adapters = append(adapters,
+			formItemUXControl("settings.scope", "selector", settings.Scope),
+			formItemUXControl("settings.theme", "selector", settings.Theme),
+			formItemUXControl("settings.nerdfont", "selector", settings.NerdFont),
+			formItemUXControl("settings.scrollbars", "checkbox", settings.Scrollbars),
+			formItemUXControl("settings.search.sort", "input", settings.SearchSort),
+			formItemUXControl("settings.search.group", "input", settings.SearchGroup),
+			formItemUXControl("settings.search.limit", "number", settings.SearchLimit),
+			formItemUXControl("settings.agents", "yaml", settings.Agents),
+			formItemUXControl("settings.keys", "yaml", settings.Keys),
+			formItemUXControl("settings.reset-key", "selector", settings.ResetKey),
+			buttonUXControl("settings.save", settings.saveButton),
+			buttonUXControl("settings.apply-session", settings.applySessionButton),
+			buttonUXControl("settings.reset", settings.resetButton),
+			buttonUXControl("settings.cancel", settings.cancelButton),
+		)
+		for _, kind := range defaultPriorityKinds {
+			adapters = append(adapters, formItemUXControl("settings.default-priority."+string(kind), "number", settings.DefaultPriorities[kind]))
+		}
+	}
+	for i := range adapters {
+		if _, ok := adapters[i].primitive.(tview.FormItem); ok {
+			id := adapters[i].id
+			adapters[i].enabled = func() bool { return !a.uxDisabled[id] }
+		}
+	}
+	return adapters
+}
+
+func (a *App) SetUXControlEnabled(controlID string, enabled bool) error {
+	for _, adapter := range a.uxControlAdapters() {
+		if adapter.id != controlID {
+			continue
+		}
+		switch primitive := adapter.primitive.(type) {
+		case tview.FormItem:
+			primitive.SetDisabled(!enabled)
+		case *tview.Button:
+			primitive.SetDisabled(!enabled)
+		default:
+			return fmt.Errorf("control %q cannot be disabled", controlID)
+		}
+		a.uxDisabled[controlID] = !enabled
+		return nil
+	}
+	return fmt.Errorf("unknown UX control %q", controlID)
+}
+
+func primitiveUXControl(id, role, label string, primitive tview.Primitive, value func() string, visible bool) uxControlAdapter {
+	return uxControlAdapter{id: id, role: role, primitive: primitive, label: func() string { return label }, value: value, visible: visible}
+}
+
+func formItemUXControl(id, role string, item tview.FormItem) uxControlAdapter {
+	return uxControlAdapter{
+		id: id, role: role, primitive: item, label: item.GetLabel, value: func() string {
+			switch field := item.(type) {
+			case *tview.InputField:
+				return field.GetText()
+			case *tview.DropDown:
+				_, value := field.GetCurrentOption()
+				return value
+			case *tview.TextArea:
+				return field.GetText()
+			case *tview.Checkbox:
+				return strconv.FormatBool(field.IsChecked())
+			default:
+				return ""
+			}
+		}, visible: true,
+	}
+}
+
+func buttonUXControl(id string, button *tview.Button) uxControlAdapter {
+	return uxControlAdapter{
+		id: id, role: "button", primitive: button, label: button.GetLabel, value: func() string { return "" },
+		enabled: func() bool { return !button.IsDisabled() }, visible: true,
+	}
+}

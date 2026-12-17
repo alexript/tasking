@@ -82,7 +82,14 @@ func (d *UXDriver) resize(ctx context.Context, action ux.ResizeAction) error {
 func (d *UXDriver) controlCenter(ctx context.Context, controlID string) (int, int, error) {
 	var x, y, width, height int
 	var primitive tview.Primitive
+	var snapshot ux.ControlSnapshot
 	if err := d.syncWith(ctx, func() {
+		for _, control := range d.App.UXControls() {
+			if control.ControlID == controlID {
+				snapshot = control
+				break
+			}
+		}
 		primitive = d.uxControlPrimitive(controlID)
 		if primitive != nil {
 			x, y, width, height = primitive.GetRect()
@@ -90,85 +97,22 @@ func (d *UXDriver) controlCenter(ctx context.Context, controlID string) (int, in
 	}); err != nil {
 		return 0, 0, err
 	}
-	if primitive == nil {
+	if primitive == nil || snapshot.ControlID == "" {
 		return 0, 0, fmt.Errorf("unknown UX control %q", controlID)
 	}
-	if width <= 0 || height <= 0 {
+	if !snapshot.Visible || width <= 0 || height <= 0 {
 		return 0, 0, fmt.Errorf("UX control %q is not visible", controlID)
+	}
+	if !snapshot.Enabled {
+		return 0, 0, fmt.Errorf("UX control %q is disabled", controlID)
 	}
 	return x + width/2, y + height/2, nil
 }
 
 func (d *UXDriver) uxControlPrimitive(controlID string) tview.Primitive {
-	app := d.App
-	switch controlID {
-	case "main.entities":
-		return app.Tree
-	case "main.details":
-		return app.Details
-	case "main.dependencies":
-		return app.Dependencies
-	}
-	if form := app.activeForm; form != nil {
-		switch controlID {
-		case "entity-form.kind":
-			return form.kind
-		case "entity-form.title":
-			return form.title
-		case "entity-form.description":
-			return form.description
-		case "entity-form.priority":
-			return form.priority
-		case "entity-form.parent":
-			return form.parent
-		case "entity-form.save":
-			return form.Form.GetButton(0)
-		case "entity-form.cancel":
-			return form.Form.GetButton(1)
-		}
-	}
-	if search := app.activeSearch; search != nil {
-		switch controlID {
-		case "search.query":
-			return search.Query
-		case "search.filters":
-			return search.Controls
-		case "search.results":
-			return search.Results
-		case "search.preview":
-			return search.Preview
-		}
-	}
-	if settings := app.activeSettings; settings != nil {
-		switch controlID {
-		case "settings.scope":
-			return settings.Scope
-		case "settings.theme":
-			return settings.Theme
-		case "settings.nerdfont":
-			return settings.NerdFont
-		case "settings.scrollbars":
-			return settings.Scrollbars
-		case "settings.search.sort":
-			return settings.SearchSort
-		case "settings.search.group":
-			return settings.SearchGroup
-		case "settings.search.limit":
-			return settings.SearchLimit
-		case "settings.agents":
-			return settings.Agents
-		case "settings.keys":
-			return settings.Keys
-		case "settings.reset-key":
-			return settings.ResetKey
-		case "settings.save":
-			return settings.Form.GetButton(0)
-		case "settings.apply-session":
-			return settings.Form.GetButton(1)
-		case "settings.reset":
-			return settings.Form.GetButton(2)
-		case "settings.cancel":
-			return settings.Form.GetButton(3)
+	for _, adapter := range d.App.uxControlAdapters() {
+		if adapter.id == controlID {
+			return adapter.primitive
 		}
 	}
 	return nil

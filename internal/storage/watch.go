@@ -38,13 +38,17 @@ func WatchProject(parent context.Context, projectRoot string, debounce time.Dura
 		return nil, err
 	}
 	directory := filepath.Join(projectRoot, ".tasking", "entities")
+	if err := filesystem.Add(filepath.Dir(directory)); err != nil {
+		filesystem.Close()
+		return nil, err
+	}
 	if err := filesystem.Add(directory); err != nil {
 		filesystem.Close()
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(parent)
 	watcher := &Watcher{events: make(chan WatchEvent, 16), cancel: cancel, close: filesystem.Close, done: make(chan struct{})}
-	go watcher.run(ctx, filesystem, debounce)
+	go watcher.run(ctx, filesystem, directory, debounce)
 	return watcher, nil
 }
 
@@ -60,7 +64,7 @@ func (w *Watcher) Close() error {
 	return err
 }
 
-func (w *Watcher) run(ctx context.Context, filesystem *fsnotify.Watcher, debounce time.Duration) {
+func (w *Watcher) run(ctx context.Context, filesystem *fsnotify.Watcher, directory string, debounce time.Duration) {
 	defer close(w.done)
 	defer close(w.events)
 	pending := map[string]time.Time{}
@@ -76,6 +80,12 @@ func (w *Watcher) run(ctx context.Context, filesystem *fsnotify.Watcher, debounc
 		case event, ok := <-filesystem.Events:
 			if !ok {
 				return
+			}
+			if event.Name == directory && event.Op&fsnotify.Create != 0 {
+				if err := filesystem.Add(directory); err == nil {
+					w.emitExisting(ctx, directory)
+				}
+				continue
 			}
 			if filepath.Ext(event.Name) != ".md" || event.Op&(fsnotify.Write|fsnotify.Create|fsnotify.Remove|fsnotify.Rename) == 0 {
 				continue
@@ -104,6 +114,18 @@ func (w *Watcher) run(ctx context.Context, filesystem *fsnotify.Watcher, debounc
 			} else {
 				timerChannel = nil
 			}
+		}
+	}
+}
+
+func (w *Watcher) emitExisting(ctx context.Context, directory string) {
+	entries, err := os.ReadDir(directory)
+	if err != nil {
+		return
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() && filepath.Ext(entry.Name()) == ".md" {
+			w.emit(ctx, filepath.Join(directory, entry.Name()))
 		}
 	}
 }

@@ -6,8 +6,8 @@ title: Переподписывать watcher при пересоздании en
 priority: 30
 parent: STO-01MA0JRGQVQNH48FJ1YBSAMB46
 created_at: 2026-12-16T23:29:24.8749474Z
-updated_at: 2026-12-16T23:29:24.8749474Z
-completed_at: null
+updated_at: 2026-12-17T09:20:52.928286008Z
+completed_at: 2026-12-17T09:20:52.928286008Z
 deleted_at: null
 ---
 

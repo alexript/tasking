@@ -2,6 +2,7 @@ package storage
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -74,6 +75,41 @@ func TestWatchProjectDebounceCreateRemoveAndClose(t *testing.T) {
 	}
 	if err := watcher.Close(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestWatchProjectResubscribesToRecreatedDirectory(t *testing.T) {
+	root := t.TempDir()
+	if _, err := Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	watcher, err := WatchProject(t.Context(), root, 20*time.Millisecond)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = watcher.Close() })
+	directory := filepath.Join(root, ".tasking", "entities")
+	if err := os.RemoveAll(directory); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(directory, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	entity, err := domain.NewEntity(domain.KindEpic, "After recreate", "", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := WriteEntityAtomic(root, entity, nil); err != nil {
+		t.Fatal(err)
+	}
+	for {
+		event := awaitWatchEvent(t, watcher)
+		if event.Entity != nil && event.Entity.ID == entity.ID {
+			if event.Entity.Title != "After recreate" {
+				t.Fatalf("recreated entity = %#v", event.Entity)
+			}
+			break
+		}
 	}
 }
 

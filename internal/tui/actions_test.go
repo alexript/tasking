@@ -55,6 +55,30 @@ func TestNavigationActions(t *testing.T) {
 	}
 }
 
+func TestApplyBindingsConflictLeavesRegistryUnchanged(t *testing.T) {
+	registry := NewActionRegistry()
+	firstCalls := 0
+	secondCalls := 0
+	if err := registry.Register(Action{ID: "first", Label: "first", Keys: []KeyBinding{runeBinding('x')}, Run: func() { firstCalls++ }}); err != nil {
+		t.Fatal(err)
+	}
+	if err := registry.Register(Action{ID: "second", Label: "second", Keys: []KeyBinding{runeBinding('y')}, Run: func() { secondCalls++ }}); err != nil {
+		t.Fatal(err)
+	}
+	err := registry.ApplyBindings(map[ActionID][]KeyBinding{
+		"first": {runeBinding('x')}, "second": {runeBinding('x')},
+	})
+	if err == nil {
+		t.Fatal("conflicting bindings were accepted")
+	}
+	if hints := registry.Hints(); !strings.Contains(hints, "x first") || !strings.Contains(hints, "y second") {
+		t.Fatalf("hints after conflict = %q", hints)
+	}
+	if !registry.Handle(tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModNone)) || firstCalls != 1 || secondCalls != 0 {
+		t.Fatalf("calls after conflict: first = %d, second = %d", firstCalls, secondCalls)
+	}
+}
+
 func TestActionRegistryRejectsConflicts(t *testing.T) {
 	registry := NewActionRegistry()
 	if err := registry.Register(Action{ID: "first", Label: "First", Keys: []KeyBinding{runeBinding('x')}, Run: func() {}}); err != nil {

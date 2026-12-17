@@ -6,8 +6,8 @@ title: ApplyBindings частично мутирует реестр при ко�
 priority: 30
 parent: TSK-01MA0K3GXPEM90Z7E972QDS9C7
 created_at: 2026-12-16T23:33:38.4918585Z
-updated_at: 2026-12-16T23:33:38.4918585Z
-completed_at: null
+updated_at: 2026-12-17T10:10:58.126537926Z
+completed_at: 2026-12-17T10:10:58.126537926Z
 deleted_at: null
 ---
 

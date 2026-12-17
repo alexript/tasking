@@ -17,6 +17,10 @@ func (r *ActionRegistry) Bindings() map[ActionID][]KeyBinding {
 
 func (r *ActionRegistry) ApplyBindings(bindings map[ActionID][]KeyBinding) error {
 	byKey := map[KeyBinding]ActionID{}
+	updated := make(map[ActionID]Action, len(r.actions))
+	for id, action := range r.actions {
+		updated[id] = action
+	}
 	for id, keys := range bindings {
 		action, exists := r.actions[id]
 		if !exists {
@@ -32,7 +36,7 @@ func (r *ActionRegistry) ApplyBindings(bindings map[ActionID][]KeyBinding) error
 			byKey[key] = id
 		}
 		action.Keys = append([]KeyBinding(nil), keys...)
-		r.actions[id] = action
+		updated[id] = action
 	}
 	for id, action := range r.actions {
 		if _, overridden := bindings[id]; !overridden {
@@ -44,6 +48,7 @@ func (r *ActionRegistry) ApplyBindings(bindings map[ActionID][]KeyBinding) error
 			}
 		}
 	}
+	r.actions = updated
 	r.byKey = byKey
 	return nil
 }

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/alexript/tasking/internal/acpclient"
 	"github.com/alexript/tasking/internal/config"
@@ -53,6 +54,10 @@ type App struct {
 	selected           domain.ID
 	spinnerOps         int
 	spinnerDone        chan struct{}
+	sessionMu          sync.Mutex
+	sessionTimer       *time.Timer
+	sessionDirty       bool
+	saveSessionState   func(string, state.Session) error
 }
 
 func New(service *service.Service) *App {
@@ -82,23 +87,24 @@ func NewWithOptions(service *service.Service, options config.LoadOptions) *App {
 		session = state.DefaultSession()
 	}
 	app := &App{
-		Service:       service,
-		Config:        loadedConfig,
-		configOptions: options,
-		Themes:        themeRegistry,
-		ColorTheme:    selectedTheme,
-		Session:       session,
-		Index:         query.NewIndex(service.Entities()),
-		selected:      domain.ID(session.Selected),
-		Application:   tview.NewApplication(),
-		Header:        tview.NewTextView(),
-		Tree:          NewTreeView(),
-		Details:       tview.NewTextView(),
-		Dependencies:  tview.NewTextView(),
-		Status:        NewStatusView(),
-		Spinner:       tvxwidgets.NewSpinner(),
-		Actions:       NewActionRegistry(),
-		nodes:         map[domain.ID]*tview.TreeNode{},
+		Service:          service,
+		Config:           loadedConfig,
+		configOptions:    options,
+		Themes:           themeRegistry,
+		ColorTheme:       selectedTheme,
+		Session:          session,
+		Index:            query.NewIndex(service.Entities()),
+		selected:         domain.ID(session.Selected),
+		Application:      tview.NewApplication(),
+		Header:           tview.NewTextView(),
+		Tree:             NewTreeView(),
+		Details:          tview.NewTextView(),
+		Dependencies:     tview.NewTextView(),
+		Status:           NewStatusView(),
+		Spinner:          tvxwidgets.NewSpinner(),
+		Actions:          NewActionRegistry(),
+		saveSessionState: state.Save,
+		nodes:            map[domain.ID]*tview.TreeNode{},
 	}
 	app.queueUpdate = func(update func()) { app.Application.QueueUpdateDraw(update) }
 	app.agentFactory = app.startAgentSession
@@ -171,7 +177,7 @@ func (a *App) Run() error {
 		return err
 	}
 	defer watcher.Close()
-	defer state.Save(a.Service.Root(), a.Session)
+	defer a.flushSession()
 	defer func() {
 		if a.activeAgent != nil {
 			a.activeAgent.shutdown()

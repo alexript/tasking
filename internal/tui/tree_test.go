@@ -109,6 +109,7 @@ func TestTreeBranchKeyboardMouseAndSession(t *testing.T) {
 	if _, _, visible := app.Tree.verticalScrollbar(); visible {
 		t.Fatal("collapsed tree still has a vertical scrollbar")
 	}
+	app.flushSession()
 	loaded, err := state.Load(app.Service.Root())
 	if err != nil || !containsString(loaded.Collapsed, string(storyID)) {
 		t.Fatalf("saved session = %#v, error = %v", loaded, err)
@@ -122,6 +123,7 @@ func TestTreeBranchKeyboardMouseAndSession(t *testing.T) {
 	}
 
 	app.handleKey(tcell.NewEventKey(tcell.KeyRune, '-', tcell.ModNone))
+	app.flushSession()
 	reopenedService, err := service.Open(app.Service.Root())
 	if err != nil {
 		t.Fatal(err)

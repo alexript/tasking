@@ -6,8 +6,8 @@ title: Дебаунсить сохранение сессионного сост
 priority: 40
 parent: STO-01MA0JRT2BNFPFXQS8CMR14YQX
 created_at: 2026-12-16T23:31:02.6217101Z
-updated_at: 2026-12-16T23:31:02.6217101Z
-completed_at: null
+updated_at: 2026-12-17T11:17:56.080594742Z
+completed_at: 2026-12-17T11:17:56.080594742Z
 deleted_at: null
 ---
 

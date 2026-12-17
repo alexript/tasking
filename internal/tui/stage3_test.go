@@ -97,6 +97,7 @@ func TestStageThreeKeyboardEndToEnd(t *testing.T) {
 	}
 	settings.Close()
 
+	app.flushSession()
 	reopenedService, err := service.Open(app.Service.Root())
 	if err != nil {
 		t.Fatal(err)

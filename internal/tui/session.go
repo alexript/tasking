@@ -2,9 +2,9 @@ package tui
 
 import (
 	"sort"
+	"time"
 
 	"github.com/alexript/tasking/internal/domain"
-	"github.com/alexript/tasking/internal/state"
 )
 
 func (a *App) isExpanded(id domain.ID) bool {
@@ -59,9 +59,35 @@ func (a *App) expandAncestors(id domain.ID) {
 	a.Session.Collapsed = sortedIDs(collapsedIDs)
 }
 
+const sessionSaveDelay = 350 * time.Millisecond
+
 func (a *App) rememberSelection() {
 	a.Session.Selected = string(a.selected)
-	if err := state.Save(a.Service.Root(), a.Session); err != nil {
+	a.sessionMu.Lock()
+	defer a.sessionMu.Unlock()
+	a.sessionDirty = true
+	if a.sessionTimer != nil {
+		a.sessionTimer.Stop()
+	}
+	a.sessionTimer = time.AfterFunc(sessionSaveDelay, func() {
+		a.queueUpdate(a.flushSession)
+	})
+}
+
+func (a *App) flushSession() {
+	a.sessionMu.Lock()
+	if a.sessionTimer != nil {
+		a.sessionTimer.Stop()
+		a.sessionTimer = nil
+	}
+	if !a.sessionDirty {
+		a.sessionMu.Unlock()
+		return
+	}
+	session := a.Session
+	a.sessionDirty = false
+	a.sessionMu.Unlock()
+	if err := a.saveSessionState(a.Service.Root(), session); err != nil {
 		a.setError(err)
 	}
 }

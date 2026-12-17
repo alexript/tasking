@@ -3,6 +3,7 @@ package tui
 import (
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/alexript/tasking/internal/domain"
@@ -64,12 +65,29 @@ func TestConfiguredKeyConflictIsRejected(t *testing.T) {
 	}
 }
 
+func TestSessionSaveIsDebounced(t *testing.T) {
+	app, task := newTestApp(t)
+	var calls atomic.Int32
+	app.saveSessionState = func(string, state.Session) error {
+		calls.Add(1)
+		return nil
+	}
+	for range 20 {
+		app.Select(task.ID)
+	}
+	app.flushSession()
+	if got := calls.Load(); got != 1 {
+		t.Fatalf("session writes = %d, want 1", got)
+	}
+}
+
 func TestPanelResizePersistsSession(t *testing.T) {
 	app, _ := newTestApp(t)
 	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ']', tcell.ModNone))
 	if app.Session.TreeProportion != 2 {
 		t.Fatalf("tree proportion = %d", app.Session.TreeProportion)
 	}
+	app.flushSession()
 	loaded, err := state.Load(app.Service.Root())
 	if err != nil || loaded.TreeProportion != 2 {
 		t.Fatalf("saved session = %#v, error = %v", loaded, err)
@@ -80,6 +98,7 @@ func TestPanelResizePersistsSession(t *testing.T) {
 		t.Fatalf("minimum tree proportion = %d", app.Session.TreeProportion)
 	}
 	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ']', tcell.ModNone))
+	app.flushSession()
 	reopenedService, err := service.Open(app.Service.Root())
 	if err != nil {
 		t.Fatal(err)

@@ -61,13 +61,21 @@ func WriteFileAtomic(path string, data []byte, expected *Version) (bool, error) 
 		return false, fmt.Errorf("create parent directory: %w", err)
 	}
 
+	mode := os.FileMode(0o644)
+	if current.Exists {
+		info, err := os.Stat(path)
+		if err != nil {
+			return false, err
+		}
+		mode = info.Mode().Perm()
+	}
 	temporary, err := os.CreateTemp(filepath.Dir(path), ".tasking-*.tmp")
 	if err != nil {
 		return false, fmt.Errorf("create temporary file: %w", err)
 	}
 	temporaryPath := temporary.Name()
 	defer os.Remove(temporaryPath)
-	if err := temporary.Chmod(0o644); err != nil {
+	if err := temporary.Chmod(mode); err != nil {
 		temporary.Close()
 		return false, err
 	}

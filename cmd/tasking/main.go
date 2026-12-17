@@ -36,6 +36,9 @@ func execute(args []string, stdout, stderr io.Writer) int {
 
 func run(args []string, stdout io.Writer) error {
 	root, command, cli, err := parseFlags(args)
+	if errors.Is(err, flag.ErrHelp) {
+		return writeUsage(stdout)
+	}
 	if err != nil {
 		return err
 	}
@@ -84,6 +87,34 @@ func run(args []string, stdout io.Writer) error {
 	default:
 		return fmt.Errorf("unknown command %q", command)
 	}
+}
+
+func writeUsage(output io.Writer) error {
+	_, err := fmt.Fprint(output, `Usage: tasking [options] [command]
+
+Commands:
+  tui       Open the terminal interface (default)
+  init      Initialize .tasking storage
+  mcp       Run the MCP server over stdin/stdout
+  doctor    Validate project storage
+  version   Print version and storage schema
+
+Options:
+  --root string                    Project root
+  --theme string                   Color theme
+  --nerdfont string                Nerd Font mode: auto, never, or always
+  --scrollbars[=bool]              Show scrollbars
+  --search-group string            Search grouping
+  --search-sort string             Search sorting
+  --search-limit int               Maximum search results
+  --default-priority-epic int      Default epic priority
+  --default-priority-story int     Default story priority
+  --default-priority-task int      Default task priority
+  --default-priority-subtask int   Default subtask priority
+  --default-priority-bug int       Default bug priority
+  -h, --help                       Show this help
+`)
+	return err
 }
 
 func parseFlags(args []string) (string, string, map[string]any, error) {

@@ -22,6 +22,20 @@ func TestRunVersion(t *testing.T) {
 	}
 }
 
+func TestHelpPrintsUsageAndSucceeds(t *testing.T) {
+	for _, argument := range []string{"--help", "-h"} {
+		var output, stderr bytes.Buffer
+		if code := execute([]string{argument}, &output, &stderr); code != 0 {
+			t.Fatalf("%s code = %d, stderr = %s", argument, code, &stderr)
+		}
+		for _, wanted := range []string{"Usage:", "tui", "init", "mcp", "doctor", "version", "--root", "--theme", "--nerdfont", "--scrollbars", "--search-limit", "--default-priority-subtask"} {
+			if !strings.Contains(output.String(), wanted) {
+				t.Fatalf("%s usage does not contain %q:\n%s", argument, wanted, &output)
+			}
+		}
+	}
+}
+
 func TestParseFlagsBuildsCLIConfigLayer(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "user"))

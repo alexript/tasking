@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/alexript/tasking/internal/storage"
 	"gopkg.in/yaml.v3"
 )
 
@@ -108,7 +109,7 @@ func Save(scope Scope, projectRoot string, patch map[string]any) (string, error)
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return "", err
 	}
-	if err := os.WriteFile(path, data, 0o644); err != nil {
+	if _, err := storage.WriteFileAtomic(path, data, nil); err != nil {
 		return "", fmt.Errorf("write %s: %w", path, err)
 	}
 	return path, nil
@@ -126,7 +127,8 @@ func ResetProjectOverride(projectRoot, key string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, data, 0o644)
+	_, err = storage.WriteFileAtomic(path, data, nil)
+	return err
 }
 
 func (c *Config) Value(key string) (any, bool) {

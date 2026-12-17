@@ -6,8 +6,8 @@ title: Сделать запись конфигурации атомарной
 priority: 30
 parent: STO-01MA0JRNJHZABAPDS3A8K3K0Z2
 created_at: 2026-12-16T23:30:01.7675343Z
-updated_at: 2026-12-16T23:30:01.7675343Z
-completed_at: null
+updated_at: 2026-12-17T09:23:12.184626544Z
+completed_at: 2026-12-17T09:23:12.184626544Z
 deleted_at: null
 ---
 

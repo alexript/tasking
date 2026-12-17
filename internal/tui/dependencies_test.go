@@ -8,6 +8,8 @@ import (
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
+	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
 )
 
 func TestDependencyEditorAddRemoveAndDuplicate(t *testing.T) {
@@ -47,6 +49,39 @@ func TestDependencyEditorAddRemoveAndDuplicate(t *testing.T) {
 		t.Fatalf("dependencies after remove = %#v", entity.DependsOn)
 	}
 	editor.Close()
+}
+
+func TestDependencyEditorSearchAcceptsShortcutRunes(t *testing.T) {
+	app, task := newTestApp(t)
+	storyID := app.Service.Tree(task.ID)[0].Entity.ParentID
+	target, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "rear target", ParentID: storyID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	editor := app.ShowDependencies(task.ID)
+	defer editor.Close()
+	handler := editor.Layout.InputHandler()
+	setFocus := func(primitive tview.Primitive) { app.Application.SetFocus(primitive) }
+	for _, char := range "rear" {
+		handler(tcell.NewEventKey(tcell.KeyRune, char, tcell.ModNone), setFocus)
+	}
+	if got := editor.Search.GetText(); got != "rear" {
+		t.Fatalf("search text = %q, want rear", got)
+	}
+	selectDependencyMatch(t, editor, target.ID)
+	app.Application.SetFocus(editor.Candidates)
+	handler(tcell.NewEventKey(tcell.KeyRune, 'a', tcell.ModNone), setFocus)
+	entity, _ := app.Service.Get(task.ID)
+	if len(entity.DependsOn) != 1 || entity.DependsOn[0] != target.ID {
+		t.Fatalf("dependencies after add key = %#v", entity.DependsOn)
+	}
+	selectCurrentDependency(t, editor, target.ID)
+	app.Application.SetFocus(editor.Current)
+	handler(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModNone), setFocus)
+	entity, _ = app.Service.Get(task.ID)
+	if len(entity.DependsOn) != 0 {
+		t.Fatalf("dependencies after remove key = %#v", entity.DependsOn)
+	}
 }
 
 func TestDependencyEditorRejectsSelfAndCycle(t *testing.T) {

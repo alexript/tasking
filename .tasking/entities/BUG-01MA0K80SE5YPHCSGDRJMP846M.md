@@ -6,8 +6,8 @@ title: Буквы a и r не вводятся в fuzzy-поле редакто�
 priority: 10
 parent: TSK-01MA0K2F35QVQE5PP7W7XPPS6M
 created_at: 2026-12-16T23:33:19.2783119Z
-updated_at: 2026-12-16T23:33:19.2783119Z
-completed_at: null
+updated_at: 2026-12-17T07:34:55.676428847Z
+completed_at: 2026-12-17T07:34:55.676428847Z
 deleted_at: null
 ---
 

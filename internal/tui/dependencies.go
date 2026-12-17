@@ -60,6 +60,9 @@ func (a *App) ShowDependencies(id domain.ID) *DependencyEditor {
 			editor.Close()
 			return nil
 		}
+		if editor.app.Application.GetFocus() == editor.Search {
+			return event
+		}
 		if event.Key() == tcell.KeyRune && event.Rune() == 'a' {
 			_ = editor.AddSelected()
 			return nil

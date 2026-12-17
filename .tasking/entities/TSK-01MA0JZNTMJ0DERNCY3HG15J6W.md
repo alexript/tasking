@@ -6,8 +6,8 @@ title: Добавить TUI-сценарий переподключения по
 priority: 20
 parent: STO-01MA0JXYX8H8JYAJ7WDHGSBN4H
 created_at: 2026-12-16T23:28:45.9089284Z
-updated_at: 2026-12-16T23:28:45.9089284Z
-completed_at: null
+updated_at: 2026-12-17T08:02:32.230911869Z
+completed_at: 2026-12-17T08:02:32.230911869Z
 deleted_at: null
 ---
 

@@ -156,7 +156,7 @@ In the dependency editor, type to filter candidates, Enter or `a` adds the selec
 
 The search screen provides kind, state, parent, priority, creation/update/completion date-range, and deleted-entity filters; grouping by parent, kind, state, or priority; and sorting by relevance, priority, title, ID, creation date, update date, or dependency count. Date boundaries are inclusive RFC3339 timestamps, such as `2026-12-16T12:00:00Z`. Fuzzy matching covers IDs, titles, and Markdown descriptions, with exact ID matches ranked first.
 
-On the ACP screen, Enter sends a prompt, Ctrl-X cancels the current prompt, and Esc closes the session.
+On the ACP screen, Enter sends a prompt, Ctrl-X cancels the current prompt, Ctrl-R reconnects after a failure with the same entity context, and Esc closes the session.
 
 ## Configuration
 

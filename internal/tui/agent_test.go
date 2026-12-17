@@ -11,6 +11,7 @@ import (
 	"github.com/alexript/tasking/internal/domain"
 	acp "github.com/coder/acp-go-sdk"
 	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
 )
 
 type fakeAgentSession struct {
@@ -66,6 +67,69 @@ func TestAgentScreenStreamingCancelAndClose(t *testing.T) {
 	if app.activeAgent != nil {
 		t.Fatal("agent screen was not closed")
 	}
+}
+
+func TestAgentScreenReconnectsAfterDisconnect(t *testing.T) {
+	app, _ := newTestApp(t)
+	var ui sync.Mutex
+	app.queueUpdate = func(update func()) { ui.Lock(); defer ui.Unlock(); update() }
+	first := &fakeAgentSession{updates: make(chan acp.SessionNotification, 10), cancelled: make(chan struct{})}
+	second := &fakeAgentSession{updates: make(chan acp.SessionNotification, 10), cancelled: make(chan struct{})}
+	starts := 0
+	firstClosed := make(chan struct{})
+	var closeFirst sync.Once
+	screen := app.showAgentStart(func(context.Context) (promptSession, <-chan acp.SessionNotification, func() error, error) {
+		starts++
+		fake := first
+		closeAgent := func() error { return nil }
+		if starts == 1 {
+			closeAgent = func() error {
+				closeFirst.Do(func() { close(firstClosed) })
+				return nil
+			}
+		} else {
+			fake = second
+		}
+		return fake, fake.updates, closeAgent, nil
+	})
+	<-screen.ready
+	simulation := tcell.NewSimulationScreen("UTF-8")
+	if err := simulation.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer simulation.Fini()
+	simulation.SetSize(120, 20)
+	screen.Layout.SetRect(0, 0, 120, 20)
+	screen.Layout.Draw(simulation)
+	if content := simulationText(simulation, 120, 20); !strings.Contains(content, "Ctrl-R reconnect") {
+		t.Fatalf("agent footer = %q", content)
+	}
+	close(first.updates)
+	waitForAgentOutput(t, screen, "Agent disconnected")
+	screen.Layout.InputHandler()(tcell.NewEventKey(tcell.KeyCtrlR, 0, tcell.ModNone), func(tview.Primitive) {})
+	select {
+	case <-firstClosed:
+	case <-time.After(2 * time.Second):
+		t.Fatal("disconnected agent was not closed")
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		screen.mu.Lock()
+		current := screen.session
+		screen.mu.Unlock()
+		if current == second {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("reconnected session = %#v", current)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	screen.Prompt.SetText("second connection")
+	screen.Send()
+	waitForAgentOutput(t, screen, "second connection")
+	waitForAgentOutput(t, screen, "end_turn")
+	screen.Close()
 }
 
 func TestProjectAndRecommendedAgentActions(t *testing.T) {

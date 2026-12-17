@@ -30,18 +30,21 @@ type promptSession interface {
 type agentStart func(context.Context) (promptSession, <-chan acp.SessionNotification, func() error, error)
 
 type AgentScreen struct {
-	app     *App
-	Layout  *tview.Flex
-	Output  *tview.TextView
-	Prompt  *tview.InputField
-	ctx     context.Context
-	cancel  context.CancelFunc
-	start   agentStart
-	ready   chan struct{}
-	once    sync.Once
-	mu      sync.Mutex
-	session promptSession
-	close   func() error
+	app              *App
+	Layout           *tview.Flex
+	Output           *tview.TextView
+	Prompt           *tview.InputField
+	ctx              context.Context
+	cancel           context.CancelFunc
+	start            agentStart
+	ready            chan struct{}
+	once             sync.Once
+	mu               sync.Mutex
+	session          promptSession
+	close            func() error
+	connectionCtx    context.Context
+	connectionCancel context.CancelFunc
+	generation       uint64
 }
 
 func (a *App) registerAgentAction() {
@@ -157,7 +160,7 @@ func (a *App) showAgentStart(start agentStart) *AgentScreen {
 		}
 	})
 	screen.Layout.AddItem(screen.Output, 0, 1, false).AddItem(screen.Prompt, 1, 0, true).
-		AddItem(tview.NewTextView().SetText(" Enter send · Ctrl-X cancel · Esc close "), 1, 0, false)
+		AddItem(tview.NewTextView().SetText(" Enter send · Ctrl-X cancel · Ctrl-R reconnect · Esc close "), 1, 0, false)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			screen.Close()
@@ -165,6 +168,10 @@ func (a *App) showAgentStart(start agentStart) *AgentScreen {
 		}
 		if event.Key() == tcell.KeyCtrlX {
 			screen.Cancel()
+			return nil
+		}
+		if event.Key() == tcell.KeyCtrlR {
+			screen.Reconnect()
 			return nil
 		}
 		return event
@@ -177,27 +184,61 @@ func (a *App) showAgentStart(start agentStart) *AgentScreen {
 }
 
 func (s *AgentScreen) open() {
-	session, updates, closeAgent, err := s.start(s.ctx)
+	s.mu.Lock()
+	s.generation++
+	generation := s.generation
+	connectionCtx, connectionCancel := context.WithCancel(s.ctx)
+	s.connectionCtx, s.connectionCancel = connectionCtx, connectionCancel
+	s.session, s.close = nil, nil
+	s.mu.Unlock()
+
+	session, updates, closeAgent, err := s.start(connectionCtx)
 	if err != nil {
-		s.append("Error: " + err.Error() + "\n")
+		connectionCancel()
+		s.mu.Lock()
+		current := s.generation == generation && s.ctx.Err() == nil
+		s.mu.Unlock()
+		if current {
+			s.append("Error: " + err.Error() + "; Ctrl-R reconnect\n")
+		}
 		s.once.Do(func() { close(s.ready) })
 		return
 	}
 	s.mu.Lock()
+	if s.generation != generation || s.ctx.Err() != nil {
+		s.mu.Unlock()
+		connectionCancel()
+		_ = closeAgent()
+		s.once.Do(func() { close(s.ready) })
+		return
+	}
 	s.session, s.close = session, closeAgent
 	s.mu.Unlock()
 	s.once.Do(func() { close(s.ready) })
 	s.append("Agent connected\n")
 	for {
 		select {
-		case <-s.ctx.Done():
+		case <-connectionCtx.Done():
 			return
 		case update, ok := <-updates:
 			if !ok {
+				s.disconnect(generation)
 				return
 			}
 			s.append(formatSessionUpdate(update))
 		}
+	}
+}
+
+func (s *AgentScreen) disconnect(generation uint64) {
+	s.mu.Lock()
+	current := s.generation == generation && s.ctx.Err() == nil
+	if current {
+		s.session = nil
+	}
+	s.mu.Unlock()
+	if current {
+		s.append("Agent disconnected; Ctrl-R reconnect\n")
 	}
 }
 
@@ -207,16 +248,16 @@ func (s *AgentScreen) Send() {
 		return
 	}
 	s.mu.Lock()
-	session := s.session
+	session, connectionCtx := s.session, s.connectionCtx
 	s.mu.Unlock()
 	if session == nil {
-		s.append("Agent is not ready\n")
+		s.append("Agent is not ready; Ctrl-R reconnect\n")
 		return
 	}
 	s.Prompt.SetText("")
 	s.append("> " + text + "\n")
 	go func() {
-		response, err := session.Prompt(s.ctx, text)
+		response, err := session.Prompt(connectionCtx, text)
 		if err != nil {
 			s.append("Error: " + err.Error() + "\n")
 			return
@@ -227,18 +268,42 @@ func (s *AgentScreen) Send() {
 
 func (s *AgentScreen) Cancel() {
 	s.mu.Lock()
-	session := s.session
+	session, connectionCtx := s.session, s.connectionCtx
 	s.mu.Unlock()
 	if session != nil {
-		go session.Cancel(s.ctx)
+		go session.Cancel(connectionCtx)
 	}
+}
+
+func (s *AgentScreen) Reconnect() {
+	if s.ctx.Err() != nil {
+		return
+	}
+	s.mu.Lock()
+	s.generation++
+	connectionCancel, closeAgent := s.connectionCancel, s.close
+	s.session, s.close, s.connectionCancel = nil, nil, nil
+	s.mu.Unlock()
+	if connectionCancel != nil {
+		connectionCancel()
+	}
+	if closeAgent != nil {
+		go closeAgent()
+	}
+	s.append("Reconnecting agent\n")
+	go s.open()
 }
 
 func (s *AgentScreen) Close() {
 	s.cancel()
 	s.mu.Lock()
-	closeAgent := s.close
+	s.generation++
+	connectionCancel, closeAgent := s.connectionCancel, s.close
+	s.session, s.close, s.connectionCancel = nil, nil, nil
 	s.mu.Unlock()
+	if connectionCancel != nil {
+		connectionCancel()
+	}
 	if closeAgent != nil {
 		go closeAgent()
 	}

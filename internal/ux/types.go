@@ -122,6 +122,7 @@ func (f Fixture) Validate() error {
 		return fmt.Errorf("unsupported version %d", f.Version)
 	}
 	seen := make(map[string]struct{}, len(f.Entities))
+	entityIndexes := make(map[string]int, len(f.Entities))
 	for i, entity := range f.Entities {
 		if err := entity.Validate(); err != nil {
 			return fmt.Errorf("entities[%d]: %w", i, err)
@@ -130,6 +131,7 @@ func (f Fixture) Validate() error {
 			return fmt.Errorf("entities[%d]: duplicate id %q", i, entity.ID)
 		}
 		seen[entity.ID] = struct{}{}
+		entityIndexes[entity.ID] = i
 	}
 	for i, entity := range f.Entities {
 		if entity.ParentID != "" {
@@ -137,13 +139,127 @@ func (f Fixture) Validate() error {
 				return fmt.Errorf("entities[%d].parent_id: unknown entity %q", i, entity.ParentID)
 			}
 		}
+		expectedParent := map[string]string{
+			"epic": "", "story": "epic", "task": "story", "subtask": "task", "bug": "task",
+		}[entity.Kind]
+		if entity.ParentID == "" {
+			if expectedParent != "" {
+				return fmt.Errorf("entities[%d].parent_id: %s requires parent %s", i, entity.Kind, expectedParent)
+			}
+		} else {
+			if expectedParent == "" {
+				return fmt.Errorf("entities[%d].parent_id: epic must not have a parent", i)
+			}
+			parent := f.Entities[entityIndexes[entity.ParentID]]
+			if parent.Kind != expectedParent {
+				return fmt.Errorf("entities[%d].parent_id: %s requires parent %s, got %s", i, entity.Kind, expectedParent, parent.Kind)
+			}
+		}
+		if len(entity.DependsOn) > 0 && entity.Kind != "task" && entity.Kind != "subtask" && entity.Kind != "bug" {
+			return fmt.Errorf("entities[%d].depends_on: %s cannot have dependencies", i, entity.Kind)
+		}
 		for _, dependencyID := range entity.DependsOn {
-			if _, ok := seen[dependencyID]; !ok {
+			dependencyIndex, ok := entityIndexes[dependencyID]
+			if !ok {
 				return fmt.Errorf("entities[%d].depends_on: unknown entity %q", i, dependencyID)
+			}
+			if dependencyID == entity.ID {
+				return fmt.Errorf("entities[%d].depends_on: entity cannot depend on itself", i)
+			}
+			dependencyKind := f.Entities[dependencyIndex].Kind
+			if dependencyKind != "task" && dependencyKind != "subtask" && dependencyKind != "bug" {
+				return fmt.Errorf("entities[%d].depends_on: dependency %q has unsupported kind %s", i, dependencyID, dependencyKind)
 			}
 		}
 	}
+	states := make(map[string]int, len(f.Entities))
+	for i, entity := range f.Entities {
+		if fixtureDependencyCycle(entity.ID, f.Entities, entityIndexes, states) {
+			return fmt.Errorf("entities[%d].depends_on: dependency cycle detected", i)
+		}
+	}
+	for i, entity := range f.Entities {
+		if entity.State == "" || fixtureEntityHidden(entity.ID, f.Entities, entityIndexes) {
+			continue
+		}
+		derived := fixtureEntityState(entity.ID, f.Entities, entityIndexes)
+		if entity.State != derived {
+			return fmt.Errorf("entities[%d].state: declared %s, derived %s", i, entity.State, derived)
+		}
+	}
 	return nil
+}
+
+func fixtureDependencyCycle(id string, entities []FixtureEntity, indexes map[string]int, states map[string]int) bool {
+	if states[id] == 1 {
+		return true
+	}
+	if states[id] == 2 {
+		return false
+	}
+	states[id] = 1
+	for _, dependencyID := range entities[indexes[id]].DependsOn {
+		if fixtureDependencyCycle(dependencyID, entities, indexes, states) {
+			return true
+		}
+	}
+	states[id] = 2
+	return false
+}
+
+func fixtureEntityHidden(id string, entities []FixtureEntity, indexes map[string]int) bool {
+	entity := entities[indexes[id]]
+	if entity.State == "deleted" {
+		return true
+	}
+	return entity.ParentID != "" && fixtureEntityHidden(entity.ParentID, entities, indexes)
+}
+
+func fixtureEntityDone(id string, entities []FixtureEntity, indexes map[string]int) bool {
+	entity := entities[indexes[id]]
+	if entity.State == "deleted" {
+		return true
+	}
+	activeChildren := fixtureActiveChildren(id, entities)
+	if len(activeChildren) == 0 {
+		return entity.Kind != "epic" && entity.Kind != "story" && entity.State == "done"
+	}
+	for _, childID := range activeChildren {
+		if !fixtureEntityDone(childID, entities, indexes) {
+			return false
+		}
+	}
+	return true
+}
+
+func fixtureEntityState(id string, entities []FixtureEntity, indexes map[string]int) string {
+	if fixtureEntityHidden(id, entities, indexes) {
+		return "deleted"
+	}
+	if fixtureEntityDone(id, entities, indexes) {
+		return "done"
+	}
+	entity := entities[indexes[id]]
+	for _, dependencyID := range entity.DependsOn {
+		dependency := entities[indexes[dependencyID]]
+		if dependency.State != "deleted" && !fixtureEntityDone(dependencyID, entities, indexes) {
+			return "blocked"
+		}
+	}
+	if len(fixtureActiveChildren(id, entities)) > 0 {
+		return "open"
+	}
+	return "ready"
+}
+
+func fixtureActiveChildren(id string, entities []FixtureEntity) []string {
+	children := []string{}
+	for _, candidate := range entities {
+		if candidate.ParentID == id && candidate.State != "deleted" {
+			children = append(children, candidate.ID)
+		}
+	}
+	return children
 }
 
 type FixtureEntity struct {
@@ -168,6 +284,14 @@ func (e FixtureEntity) Validate() error {
 	}
 	if strings.TrimSpace(e.Title) == "" {
 		return fmt.Errorf("title is required")
+	}
+	if e.Priority < 0 {
+		return fmt.Errorf("priority must not be negative")
+	}
+	switch e.State {
+	case "", "open", "ready", "blocked", "done", "deleted":
+	default:
+		return fmt.Errorf("state must be open, ready, blocked, done, or deleted")
 	}
 	return nil
 }

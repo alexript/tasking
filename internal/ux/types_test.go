@@ -2,6 +2,7 @@ package ux
 
 import (
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"slices"
 	"strings"
@@ -30,12 +31,13 @@ func TestDefinitionsJSONRoundTrip(t *testing.T) {
 		Fixture: Fixture{
 			Version: CurrentFixtureVersion,
 			Entities: []FixtureEntity{
-				{ID: "epic", Kind: "epic", Title: "Delivery", Priority: 10},
-				{ID: "story", Kind: "story", Title: "First release", ParentID: "epic", Priority: 20},
+				{ID: "epic", Kind: "epic", Title: "Delivery", Priority: 10, State: "open"},
+				{ID: "story", Kind: "story", Title: "First release", ParentID: "epic", Priority: 20, State: "open"},
+				{ID: "other-task", Kind: "task", Title: "Prepare environment", ParentID: "story", Priority: 25, State: "done"},
 				{
 					ID: "task", Kind: "task", Title: "Prepare release", ParentID: "story",
-					Description: "Use the public interface", Priority: 30, State: "open",
-					DependsOn: []string{"epic"},
+					Description: "Use the public interface", Priority: 30, State: "ready",
+					DependsOn: []string{"other-task"},
 				},
 			},
 		},
@@ -171,10 +173,35 @@ func TestFixtureValidateReferences(t *testing.T) {
 		t.Fatalf("Validate() parent error = %v", err)
 	}
 
-	fixture = validScenario().Fixture
-	fixture.Entities[0].DependsOn = []string{"missing"}
-	if err := fixture.Validate(); err == nil || !strings.Contains(err.Error(), "entities[0].depends_on") {
+	fixture = validWorkFixture()
+	fixture.Entities[2].DependsOn = []string{"missing"}
+	if err := fixture.Validate(); err == nil || !strings.Contains(err.Error(), "entities[2].depends_on: unknown entity") {
 		t.Fatalf("Validate() dependency error = %v", err)
+	}
+}
+
+func TestFixtureValidateDependencyCycles(t *testing.T) {
+	t.Parallel()
+
+	for _, count := range []int{2, 3} {
+		t.Run(fmt.Sprintf("%d entities", count), func(t *testing.T) {
+			fixture := Fixture{
+				Version: CurrentFixtureVersion,
+				Entities: []FixtureEntity{
+					{ID: "epic", Kind: "epic", Title: "Epic", State: "open"},
+					{ID: "story", Kind: "story", Title: "Story", ParentID: "epic", State: "open"},
+				},
+			}
+			for i := 0; i < count; i++ {
+				fixture.Entities = append(fixture.Entities, FixtureEntity{
+					ID: fmt.Sprintf("task-%d", i), Kind: "task", Title: "Task", ParentID: "story",
+					State: "ready", DependsOn: []string{fmt.Sprintf("task-%d", (i+1)%count)},
+				})
+			}
+			if err := fixture.Validate(); err == nil || !strings.Contains(err.Error(), "dependency cycle") {
+				t.Fatalf("Validate() error = %v", err)
+			}
+		})
 	}
 }
 
@@ -358,6 +385,18 @@ func TestActionJSONRoundTrip(t *testing.T) {
 			t.Errorf("Validate(%#v): %v", action, err)
 		}
 		assertJSONRoundTrip(t, action)
+	}
+}
+
+func validWorkFixture() Fixture {
+	return Fixture{
+		Version: CurrentFixtureVersion,
+		Entities: []FixtureEntity{
+			{ID: "epic", Kind: "epic", Title: "Epic", State: "open"},
+			{ID: "story", Kind: "story", Title: "Story", ParentID: "epic", State: "open"},
+			{ID: "task", Kind: "task", Title: "Task", ParentID: "story", State: "ready"},
+			{ID: "other-task", Kind: "task", Title: "Other task", ParentID: "story", State: "done"},
+		},
 	}
 }
 

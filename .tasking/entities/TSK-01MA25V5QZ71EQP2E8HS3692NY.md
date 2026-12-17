@@ -6,8 +6,8 @@ title: Реализовать строгую загрузку персон, сц
 priority: 12
 parent: STO-01MA25S2PN1CT4S1T3ND4A9132
 created_at: 2026-12-17T14:17:35.743630705Z
-updated_at: 2026-12-17T14:17:35.743630705Z
-completed_at: null
+updated_at: 2026-12-17T15:59:57.829818703Z
+completed_at: 2026-12-17T15:59:57.829818703Z
 deleted_at: null
 ---
 

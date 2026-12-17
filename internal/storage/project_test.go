@@ -35,7 +35,7 @@ func TestLoadProjectDiagnostics(t *testing.T) {
 		code    string
 		prepare func(t *testing.T, root string)
 	}{
-		{"duplicate ID", "duplicate_id", func(t *testing.T, root string) {
+		{"duplicate ID with mismatched filename", "invalid_filename", func(t *testing.T, root string) {
 			epic, _, _ := validHierarchy(t, root)
 			data, _ := MarshalEntity(epic)
 			if err := os.WriteFile(filepath.Join(root, ".tasking", "entities", "duplicate.md"), data, 0o644); err != nil {
@@ -177,6 +177,27 @@ func TestMigrateFileAtomicWritesValidatedSchema(t *testing.T) {
 	}
 	if version, err := entitySchema(data); err != nil || version != 2 {
 		t.Fatalf("migrated schema = %d, error = %v", version, err)
+	}
+}
+
+func TestLoadProjectRejectsFilenameIDMismatch(t *testing.T) {
+	root := t.TempDir()
+	epic, _ := domain.NewEntity(domain.KindEpic, "Epic", "", time.Now())
+	writeEntity(t, root, epic)
+	path := EntityPath(root, epic.ID)
+	mismatched := filepath.Join(filepath.Dir(path), "EPI-01JEXAMPLE0000000000000.md")
+	if err := os.Rename(path, mismatched); err != nil {
+		t.Fatal(err)
+	}
+	project, err := LoadProject(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(project.Issues) != 1 || project.Issues[0].Code != "invalid_filename" || project.Issues[0].EntityID != string(epic.ID) {
+		t.Fatalf("issues = %#v", project.Issues)
+	}
+	if project.Entities[epic.ID] != nil {
+		t.Fatal("entity with mismatched filename was indexed")
 	}
 }
 

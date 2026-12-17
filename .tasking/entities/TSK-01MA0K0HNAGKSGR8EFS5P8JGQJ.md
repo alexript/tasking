@@ -6,8 +6,8 @@ title: Проверять соответствие имени файла и ID �
 priority: 30
 parent: STO-01MA0JRGQVQNH48FJ1YBSAMB46
 created_at: 2026-12-16T23:29:14.4102692Z
-updated_at: 2026-12-16T23:29:14.4102692Z
-completed_at: null
+updated_at: 2026-12-17T09:13:42.691053587Z
+completed_at: 2026-12-17T09:13:42.691053587Z
 deleted_at: null
 ---
 

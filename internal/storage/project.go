@@ -59,6 +59,13 @@ func LoadProject(projectRoot string) (*Project, error) {
 			project.Issues = append(project.Issues, Issue{Code: "parse", Path: path, Message: err.Error()})
 			continue
 		}
+		if expected := string(entity.ID) + ".md"; entry.Name() != expected {
+			project.Issues = append(project.Issues, Issue{
+				Code: "invalid_filename", Path: path, EntityID: string(entity.ID),
+				Message: fmt.Sprintf("entity ID %s requires filename %s", entity.ID, expected),
+			})
+			continue
+		}
 		if _, exists := project.Entities[entity.ID]; exists {
 			project.Issues = append(project.Issues, Issue{
 				Code: "duplicate_id", Path: path, EntityID: string(entity.ID),

@@ -124,7 +124,7 @@ The front matter parser rejects unknown fields, duplicate YAML keys, invalid ide
 
 ## Keyboard controls
 
-Up and Down navigate trees and lists. Left and Right scroll the main tree horizontally; a scrollbar on its bottom border shows the position. Tab and Backtab move between form fields, Enter activates the selected item, and Esc closes the current screen or form. Ctrl-C quits the application. When the footer is too narrow for every binding, it ends with `… ? all keys`; press `?` for the full list.
+Up and Down navigate trees and lists. Left and Right scroll the main tree horizontally; a scrollbar on its bottom border shows the position. Space or a mouse click toggles a parent branch. Tab and Backtab move between form fields, Enter activates the selected item, and Esc closes the current screen or form. Ctrl-C quits the application. When the footer is too narrow for every binding, it ends with `… ? all keys`; press `?` for the full list.
 
 Default actions on the main tree:
 
@@ -132,6 +132,8 @@ Default actions on the main tree:
 |---|---|
 | `u` | Select parent |
 | `n` | Select first child |
+| `+` | Expand the selected branch |
+| `-` | Collapse the selected branch |
 | `d` | Select first dependency |
 | `b` | Select first entity blocked by the current entity |
 | `Insert` | Create an entity |
@@ -238,11 +240,11 @@ error: "#f08090"
 
 Nerd Font modes are `auto`, `never`, and `always`; `auto` enables icons when `NERDFONT=1`.
 
-Key overrides accept a single character, a tcell key name such as `Delete`, or a list of either. Every action must retain at least one binding, and conflicting keys are rejected. The configurable action IDs are `application.quit`, `navigation.parent`, `navigation.child`, `navigation.dependency`, `navigation.blocked`, `entity.create`, `entity.edit`, `entity.move`, `entity.dependencies`, `entity.toggle-complete`, `entity.delete`, `entity.trash`, `search.open`, `settings.open`, `diagnostics.open`, `help.open`, `agent.open`, `agent.project`, and `agent.pick-work`.
+Key overrides accept a single character, a tcell key name such as `Delete`, or a list of either. Every action must retain at least one binding, and conflicting keys are rejected. The configurable action IDs are `application.quit`, `navigation.parent`, `navigation.child`, `navigation.expand`, `navigation.collapse`, `navigation.dependency`, `navigation.blocked`, `entity.create`, `entity.edit`, `entity.move`, `entity.dependencies`, `entity.toggle-complete`, `entity.delete`, `entity.trash`, `search.open`, `settings.open`, `diagnostics.open`, `help.open`, `agent.open`, `agent.project`, and `agent.pick-work`.
 
 Do not put credentials or tokens in `.tasking/config.yaml`. Literal values under keys whose names suggest secrets are rejected, including keys ending in `_env`; recognizable credential formats are rejected under any key. Use an exact `$NAME` or `${NAME}` environment reference instead, for example `GITHUB_TOKEN: $GITHUB_TOKEN`. Ordinary non-sensitive environment values remain allowed. Command-line and session changes are not written to configuration files.
 
-The selected entity, expanded branches, and panel proportions are stored per project under `$XDG_STATE_HOME/tasking/projects`, or `$HOME/.local/state/tasking/projects`, rather than in the repository.
+The selected entity, expanded and collapsed branches, and panel proportions are stored per project under `$XDG_STATE_HOME/tasking/projects`, or `$HOME/.local/state/tasking/projects`, rather than in the repository.
 
 ## MCP server
 

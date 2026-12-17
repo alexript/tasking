@@ -13,12 +13,13 @@ import (
 type Session struct {
 	Selected         string   `yaml:"selected"`
 	Expanded         []string `yaml:"expanded,omitempty"`
+	Collapsed        []string `yaml:"collapsed,omitempty"`
 	TreeProportion   int      `yaml:"tree_proportion"`
 	DetailProportion int      `yaml:"detail_proportion"`
 }
 
 func DefaultSession() Session {
-	return Session{Expanded: []string{}, TreeProportion: 1, DetailProportion: 2}
+	return Session{Expanded: []string{}, Collapsed: []string{}, TreeProportion: 1, DetailProportion: 2}
 }
 
 func Load(projectRoot string) (Session, error) {

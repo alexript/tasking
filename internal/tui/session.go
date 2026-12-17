@@ -8,37 +8,77 @@ import (
 )
 
 func (a *App) isExpanded(id domain.ID) bool {
-	if len(a.Session.Expanded) == 0 {
-		return true
-	}
 	for _, expanded := range a.Session.Expanded {
 		if expanded == string(id) {
 			return true
 		}
 	}
-	return false
+	for _, collapsed := range a.Session.Collapsed {
+		if collapsed == string(id) {
+			return false
+		}
+	}
+	return true
+}
+
+func (a *App) setBranchExpanded(id domain.ID, expanded bool) {
+	expandedIDs := stringSet(a.Session.Expanded)
+	collapsedIDs := stringSet(a.Session.Collapsed)
+	if expanded {
+		expandedIDs[string(id)] = true
+		delete(collapsedIDs, string(id))
+	} else {
+		collapsedIDs[string(id)] = true
+		delete(expandedIDs, string(id))
+	}
+	a.Session.Expanded = sortedIDs(expandedIDs)
+	a.Session.Collapsed = sortedIDs(collapsedIDs)
+	if node := a.nodes[id]; node != nil {
+		node.SetExpanded(expanded)
+	}
+	a.rememberSelection()
+}
+
+func (a *App) expandAncestors(id domain.ID) {
+	entities := a.Service.Entities()
+	entity := entities[id]
+	visited := map[domain.ID]bool{}
+	expandedIDs := stringSet(a.Session.Expanded)
+	collapsedIDs := stringSet(a.Session.Collapsed)
+	for entity != nil && entity.ParentID != "" && !visited[entity.ID] {
+		visited[entity.ID] = true
+		parentID := entity.ParentID
+		expandedIDs[string(parentID)] = true
+		delete(collapsedIDs, string(parentID))
+		if node := a.nodes[parentID]; node != nil {
+			node.SetExpanded(true)
+		}
+		entity = entities[parentID]
+	}
+	a.Session.Expanded = sortedIDs(expandedIDs)
+	a.Session.Collapsed = sortedIDs(collapsedIDs)
 }
 
 func (a *App) rememberSelection() {
 	a.Session.Selected = string(a.selected)
-	entities := a.Service.Entities()
-	expanded := map[string]bool{}
-	for _, id := range a.Session.Expanded {
-		expanded[id] = true
-	}
-	entity := entities[a.selected]
-	visited := map[domain.ID]bool{}
-	for entity != nil && !visited[entity.ID] {
-		visited[entity.ID] = true
-		expanded[string(entity.ID)] = true
-		entity = entities[entity.ParentID]
-	}
-	a.Session.Expanded = a.Session.Expanded[:0]
-	for id := range expanded {
-		a.Session.Expanded = append(a.Session.Expanded, id)
-	}
-	sort.Strings(a.Session.Expanded)
 	if err := state.Save(a.Service.Root(), a.Session); err != nil {
 		a.setError(err)
 	}
+}
+
+func stringSet(ids []string) map[string]bool {
+	result := map[string]bool{}
+	for _, id := range ids {
+		result[id] = true
+	}
+	return result
+}
+
+func sortedIDs(set map[string]bool) []string {
+	ids := make([]string, 0, len(set))
+	for id := range set {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	return ids
 }

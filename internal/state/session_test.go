@@ -17,6 +17,7 @@ func TestSessionRoundTrip(t *testing.T) {
 	}
 	session.Selected = "TSK-1"
 	session.Expanded = []string{"EPI-1", "STO-1"}
+	session.Collapsed = []string{"STO-2"}
 	session.TreeProportion = 3
 	session.DetailProportion = 4
 	if err := Save(project, session); err != nil {

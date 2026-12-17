@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alexript/tasking/internal/service"
+	"github.com/alexript/tasking/internal/state"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
@@ -76,6 +78,96 @@ func TestTreeViewVerticalScrollbar(t *testing.T) {
 	if _, _, visible := tree.verticalScrollbar(); visible {
 		t.Fatal("updated short tree still has a vertical scrollbar")
 	}
+}
+
+func TestTreeBranchKeyboardMouseAndSession(t *testing.T) {
+	app, task := newTestApp(t)
+	storyID := task.ParentID
+	app.selectNode(storyID)
+	app.Application.SetFocus(app.Tree)
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	screen.SetSize(120, 20)
+	app.Layout().SetRect(0, 0, 120, 7)
+	app.Layout().Draw(screen)
+	if _, _, visible := app.Tree.verticalScrollbar(); !visible {
+		t.Fatal("expanded tree should have a vertical scrollbar")
+	}
+
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, '-', tcell.ModNone))
+	if app.nodes[storyID].IsExpanded() || app.isExpanded(storyID) {
+		t.Fatal("collapse key left the branch expanded")
+	}
+	screen.Clear()
+	app.Layout().Draw(screen)
+	if content := simulationText(screen, 120, 20); strings.Contains(content, "Task title") {
+		t.Fatalf("collapsed branch still shows its child:\n%s", content)
+	}
+	if _, _, visible := app.Tree.verticalScrollbar(); visible {
+		t.Fatal("collapsed tree still has a vertical scrollbar")
+	}
+	loaded, err := state.Load(app.Service.Root())
+	if err != nil || !containsString(loaded.Collapsed, string(storyID)) {
+		t.Fatalf("saved session = %#v, error = %v", loaded, err)
+	}
+
+	x, y, _, _ := app.Tree.GetInnerRect()
+	mouse := app.Tree.MouseHandler()
+	consumed, _ := mouse(tview.MouseLeftClick, tcell.NewEventMouse(x+1, y+2, tcell.Button1, tcell.ModNone), func(tview.Primitive) {})
+	if !consumed || !app.nodes[storyID].IsExpanded() || containsString(app.Session.Collapsed, string(storyID)) {
+		t.Fatal("mouse click did not expand the collapsed branch")
+	}
+
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, '-', tcell.ModNone))
+	reopenedService, err := service.Open(app.Service.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened := New(reopenedService)
+	if reopened.isExpanded(storyID) {
+		t.Fatal("collapsed branch was not restored")
+	}
+	reopened.selectNode(task.ID)
+	if !reopened.isExpanded(storyID) || !reopened.nodes[storyID].IsExpanded() {
+		t.Fatal("selecting a descendant did not expand its collapsed ancestor")
+	}
+
+	reopened.selectNode(storyID)
+	reopened.Application.SetFocus(reopened.Tree)
+	event := reopened.handleKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
+	if event == nil {
+		t.Fatal("space was consumed before the tree")
+	}
+	reopened.Tree.InputHandler()(event, func(tview.Primitive) {})
+	if reopened.nodes[storyID].IsExpanded() || !containsString(reopened.Session.Collapsed, string(storyID)) {
+		t.Fatal("space did not collapse the selected branch")
+	}
+}
+
+func TestTreePartialExpansionKeepsUnlistedBranchesExpanded(t *testing.T) {
+	app, task := newTestApp(t)
+	storyID := task.ParentID
+	app.Session.Expanded = []string{string(storyID)}
+	app.Session.Collapsed = []string{}
+	if !app.isExpanded(task.ID) {
+		t.Fatal("an unlisted branch collapsed in a partial session")
+	}
+	app.setBranchExpanded(storyID, false)
+	if app.isExpanded(storyID) || !app.isExpanded(task.ID) {
+		t.Fatal("explicit and default expansion states are inconsistent")
+	}
+}
+
+func containsString(values []string, wanted string) bool {
+	for _, value := range values {
+		if value == wanted {
+			return true
+		}
+	}
+	return false
 }
 
 func TestTreeScrollbarPreference(t *testing.T) {

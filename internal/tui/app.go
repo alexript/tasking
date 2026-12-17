@@ -120,6 +120,7 @@ func NewWithOptions(service *service.Service, options config.LoadOptions) *App {
 		if id, ok := node.GetReference().(domain.ID); ok {
 			app.Select(id)
 		}
+		app.toggleSelectedBranch(node)
 	})
 	app.registerDefaultActions()
 	app.registerFormActions()

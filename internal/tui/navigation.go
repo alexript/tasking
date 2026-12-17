@@ -3,6 +3,7 @@ package tui
 import (
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
 )
 
 func (a *App) registerDefaultActions() {
@@ -17,6 +18,12 @@ func (a *App) registerDefaultActions() {
 			if len(nodes) > 0 && len(nodes[0].Children) > 0 {
 				a.selectNode(nodes[0].Children[0].Entity.ID)
 			}
+		}},
+		{ID: ActionExpand, Label: "expand", Keys: []KeyBinding{runeBinding('+')}, Run: func() {
+			a.setSelectedBranchExpanded(true)
+		}},
+		{ID: ActionCollapse, Label: "collapse", Keys: []KeyBinding{runeBinding('-')}, Run: func() {
+			a.setSelectedBranchExpanded(false)
 		}},
 		{ID: ActionDependency, Label: "dependency", Keys: []KeyBinding{runeBinding('d')}, Run: func() {
 			if entity, err := a.Service.Get(a.selected); err == nil && len(entity.DependsOn) > 0 {
@@ -52,7 +59,29 @@ func (a *App) handleKey(event *tcell.EventKey) *tcell.EventKey {
 	return event
 }
 
+func (a *App) setSelectedBranchExpanded(expanded bool) {
+	node := a.Tree.GetCurrentNode()
+	if node == nil || len(node.GetChildren()) == 0 {
+		return
+	}
+	id, ok := node.GetReference().(domain.ID)
+	if ok {
+		a.setBranchExpanded(id, expanded)
+	}
+}
+
+func (a *App) toggleSelectedBranch(node *tview.TreeNode) {
+	if node == nil || len(node.GetChildren()) == 0 {
+		return
+	}
+	id, ok := node.GetReference().(domain.ID)
+	if ok {
+		a.setBranchExpanded(id, !node.IsExpanded())
+	}
+}
+
 func (a *App) selectNode(id domain.ID) {
+	a.expandAncestors(id)
 	if node := a.nodes[id]; node != nil {
 		a.Tree.SetCurrentNode(node)
 	}

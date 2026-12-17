@@ -13,6 +13,8 @@ type ActionID string
 const (
 	ActionParent     ActionID = "navigation.parent"
 	ActionChild      ActionID = "navigation.child"
+	ActionExpand     ActionID = "navigation.expand"
+	ActionCollapse   ActionID = "navigation.collapse"
 	ActionDependency ActionID = "navigation.dependency"
 	ActionBlocked    ActionID = "navigation.blocked"
 	ActionQuit       ActionID = "application.quit"

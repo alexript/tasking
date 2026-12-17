@@ -64,7 +64,7 @@ func (a *App) ShowHelp() *tview.TextView {
 	help.SetTitle(" Help and active key bindings ")
 	var text strings.Builder
 	text.WriteString("Tasking keyboard controls\n\n")
-	text.WriteString("Up/Down: navigate the tree and lists\nLeft/Right: scroll the tree horizontally\nTab/Backtab: move between form fields\nEnter: select or activate\nEsc: close the current screen\n\n")
+	text.WriteString("Up/Down: navigate the tree and lists\nLeft/Right: scroll the tree horizontally\nSpace or mouse click: toggle a parent branch\nTab/Backtab: move between form fields\nEnter: select or activate\nEsc: close the current screen\n\n")
 	text.WriteString("Actions:\n")
 	ids := make([]string, 0, len(a.Actions.actions))
 	for id := range a.Actions.actions {

@@ -193,7 +193,7 @@ func TestTreeViewHorizontalScroll(t *testing.T) {
 	tree.SetRect(0, 0, 30, 6)
 	tree.SetBorder(true)
 	root := tview.NewTreeNode("root").SetExpanded(true)
-	longNode := tview.NewTreeNode("a very long entity title with a hidden END-MARKER")
+	longNode := tview.NewTreeNode("󰙅 Очень длинное название сущности с далёким END-MARKER")
 	root.AddChild(longNode)
 	tree.SetRoot(root).SetCurrentNode(longNode)
 	tree.Draw(screen)

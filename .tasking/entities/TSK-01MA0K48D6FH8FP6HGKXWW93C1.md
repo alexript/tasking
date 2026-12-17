@@ -6,8 +6,8 @@ title: Определить отображение удалённых сущно
 priority: 40
 parent: STO-01MA0JRT2BNFPFXQS8CMR14YQX
 created_at: 2026-12-16T23:31:16.0060873Z
-updated_at: 2026-12-16T23:31:16.0060873Z
-completed_at: null
+updated_at: 2026-12-17T11:32:37.427071894Z
+completed_at: 2026-12-17T11:32:37.427071894Z
 deleted_at: null
 ---
 

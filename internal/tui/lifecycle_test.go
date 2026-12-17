@@ -50,6 +50,12 @@ func TestLifecycleActionsAndTrash(t *testing.T) {
 	}
 
 	trash := app.ShowTrash()
+	screen.SetSize(100, 20)
+	trash.Layout.SetRect(0, 0, 100, 20)
+	trash.Layout.Draw(screen)
+	if content := simulationText(screen, 100, 20); !strings.Contains(content, "[deleted]") || !strings.Contains(content, "Task title") {
+		t.Fatalf("trash content = %q", content)
+	}
 	if len(trash.ids) != 1 || trash.ids[0] != task.ID {
 		t.Fatalf("trash IDs = %#v", trash.ids)
 	}

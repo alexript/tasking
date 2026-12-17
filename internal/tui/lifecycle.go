@@ -133,7 +133,7 @@ func (t *TrashView) Refresh() {
 	sort.Slice(t.ids, func(i, j int) bool { return t.ids[i] < t.ids[j] })
 	entities := t.app.Service.Entities()
 	for _, id := range t.ids {
-		t.List.AddItem(fmt.Sprintf("%s %s", entities[id].Kind, entities[id].Title), string(id), 0, nil)
+		t.List.AddItem(tview.Escape(fmt.Sprintf("%s %s [deleted]", entities[id].Kind, entities[id].Title)), string(id), 0, nil)
 	}
 }
 

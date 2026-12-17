@@ -6,8 +6,8 @@ title: Переходы к сущности не раскрывают предк
 priority: 15
 parent: TSK-01MA0K2WCVJNWP3CWZCPW4DKN7
 created_at: 2026-12-16T23:33:29.1932445Z
-updated_at: 2026-12-16T23:33:29.1932445Z
-completed_at: null
+updated_at: 2026-12-17T07:53:03.625945766Z
+completed_at: 2026-12-17T07:53:03.625945766Z
 deleted_at: null
 ---
 

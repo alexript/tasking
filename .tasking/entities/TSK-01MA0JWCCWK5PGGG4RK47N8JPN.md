@@ -6,8 +6,8 @@ title: Поддержать проверку версии для Move и опе�
 priority: 30
 parent: STO-01MA0JS0HMXS1A6CCWCXNXVNJ4
 created_at: 2026-12-16T23:26:57.9482368Z
-updated_at: 2026-12-16T23:26:57.9482368Z
-completed_at: null
+updated_at: 2026-12-17T08:57:02.139330503Z
+completed_at: 2026-12-17T08:57:02.139330503Z
 deleted_at: null
 ---
 

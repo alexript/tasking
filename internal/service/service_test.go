@@ -301,6 +301,80 @@ func TestCompletionMarkersFollowDescendantLifecycle(t *testing.T) {
 	assertCompletedMarkers(false, newStory.ID, epic.ID)
 }
 
+func TestVersionedOperationsRejectStaleVersion(t *testing.T) {
+	type fixture struct {
+		service *Service
+		task    *domain.Entity
+		other   *domain.Entity
+		parent  *domain.Entity
+		version storage.Version
+	}
+	tests := []struct {
+		name    string
+		prepare func(*fixture)
+		run     func(*fixture) error
+	}{
+		{name: "move", run: func(f *fixture) error {
+			return f.service.MoveWithVersion(t.Context(), f.task.ID, f.parent.ID, &f.version)
+		}},
+		{name: "set dependencies", run: func(f *fixture) error {
+			return f.service.SetDependenciesWithVersion(t.Context(), f.task.ID, []domain.ID{f.other.ID}, &f.version)
+		}},
+		{name: "add dependencies", run: func(f *fixture) error {
+			return f.service.AddDependenciesWithVersion(t.Context(), f.task.ID, []domain.ID{f.other.ID}, &f.version)
+		}},
+		{name: "remove dependencies", prepare: func(f *fixture) {
+			if err := f.service.SetDependencies(t.Context(), f.task.ID, []domain.ID{f.other.ID}); err != nil {
+				t.Fatal(err)
+			}
+		}, run: func(f *fixture) error {
+			return f.service.RemoveDependenciesWithVersion(t.Context(), f.task.ID, []domain.ID{f.other.ID}, &f.version)
+		}},
+		{name: "complete", run: func(f *fixture) error { return f.service.CompleteWithVersion(t.Context(), f.task.ID, &f.version) }},
+		{name: "reopen", prepare: func(f *fixture) {
+			if err := f.service.Complete(t.Context(), f.task.ID); err != nil {
+				t.Fatal(err)
+			}
+		}, run: func(f *fixture) error { return f.service.ReopenWithVersion(t.Context(), f.task.ID, &f.version) }},
+		{name: "delete", run: func(f *fixture) error { return f.service.DeleteWithVersion(t.Context(), f.task.ID, &f.version) }},
+		{name: "restore", prepare: func(f *fixture) {
+			if err := f.service.Delete(t.Context(), f.task.ID); err != nil {
+				t.Fatal(err)
+			}
+		}, run: func(f *fixture) error { return f.service.RestoreWithVersion(t.Context(), f.task.ID, &f.version) }},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			service := newTestService(t)
+			epic, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindEpic, Title: "Epic"})
+			story, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID})
+			parent, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindStory, Title: "Other story", ParentID: epic.ID})
+			task, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindTask, Title: "Task", ParentID: story.ID})
+			other, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindTask, Title: "Other", ParentID: story.ID})
+			f := &fixture{service: service, task: task, other: other, parent: parent}
+			if test.prepare != nil {
+				test.prepare(f)
+			}
+			f.version, _ = service.Version(task.ID)
+			external, err := Open(service.Root())
+			if err != nil {
+				t.Fatal(err)
+			}
+			title := "External update"
+			if err := external.Update(t.Context(), task.ID, UpdateInput{Title: &title}); err != nil {
+				t.Fatal(err)
+			}
+			if err := test.run(f); !errors.Is(err, storage.ErrVersionConflict) {
+				t.Fatalf("operation error = %v", err)
+			}
+			stored, err := storage.ReadEntityFile(storage.EntityPath(service.Root(), task.ID))
+			if err != nil || stored.Title != title {
+				t.Fatalf("stored task = %#v, error = %v", stored, err)
+			}
+		})
+	}
+}
+
 func assertServiceIndexMatches(t *testing.T, service *Service) {
 	t.Helper()
 	rebuilt := query.NewIndex(service.project.Entities)

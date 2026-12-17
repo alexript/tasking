@@ -117,6 +117,7 @@ func (a *App) ShowMove(id domain.ID) *EntityForm {
 	}
 	form := newEntityForm(a, formMove)
 	form.entityID = id
+	form.version, _ = a.Service.Version(id)
 	form.kind.SetCurrentOption(kindIndex(entity.Kind))
 	form.parentID = entity.ParentID
 	form.updateParents()
@@ -213,7 +214,7 @@ func (f *EntityForm) save() (err error) {
 			return err
 		}
 	case formMove:
-		if err := f.app.Service.Move(ctx, f.entityID, f.parentID); err != nil {
+		if err := f.app.Service.MoveWithVersion(ctx, f.entityID, f.parentID, &f.version); err != nil {
 			return err
 		}
 	}

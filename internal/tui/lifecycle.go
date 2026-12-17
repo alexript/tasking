@@ -51,10 +51,11 @@ func (a *App) toggleComplete(id domain.ID) {
 		return
 	}
 	ctx := context.Background()
+	version, _ := a.Service.Version(id)
 	if entity.CompletedAt != nil {
-		err = a.Service.Reopen(ctx, id)
+		err = a.Service.ReopenWithVersion(ctx, id, &version)
 	} else {
-		err = a.Service.Complete(ctx, id)
+		err = a.Service.CompleteWithVersion(ctx, id, &version)
 	}
 	if err != nil {
 		a.setError(err)
@@ -84,7 +85,8 @@ func (a *App) finishDelete(entity *domain.Entity, confirmed bool) {
 	a.Pages.RemovePage("confirm-delete")
 	a.Pages.SwitchToPage("main")
 	if confirmed {
-		if err := a.Service.Delete(context.Background(), entity.ID); err != nil {
+		version, _ := a.Service.Version(entity.ID)
+		if err := a.Service.DeleteWithVersion(context.Background(), entity.ID, &version); err != nil {
 			a.setError(err)
 			return
 		}
@@ -141,7 +143,8 @@ func (t *TrashView) RestoreSelected() error {
 		return nil
 	}
 	id := t.ids[index]
-	if err := t.app.Service.Restore(context.Background(), id); err != nil {
+	version, _ := t.app.Service.Version(id)
+	if err := t.app.Service.RestoreWithVersion(context.Background(), id, &version); err != nil {
 		t.app.setError(err)
 		return err
 	}

@@ -7,6 +7,7 @@ import (
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/query"
+	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
@@ -23,6 +24,7 @@ type DependencyEditor struct {
 	Summary    *tview.TextView
 	matches    []query.Result
 	currentIDs []domain.ID
+	version    storage.Version
 }
 
 func (a *App) registerDependencyAction() {
@@ -44,6 +46,7 @@ func (a *App) ShowDependencies(id domain.ID) *DependencyEditor {
 		Search: tview.NewInputField(), Candidates: tview.NewList(), Current: tview.NewList(),
 		Summary: tview.NewTextView(),
 	}
+	editor.version, _ = a.Service.Version(id)
 	editor.Search.SetLabel("Fuzzy: ").SetChangedFunc(func(string) { editor.refreshCandidates() })
 	editor.Candidates.SetBorder(true).SetTitle(" Candidates (Enter adds) ")
 	editor.Current.SetBorder(true).SetTitle(" Current dependencies (Enter removes) ")
@@ -87,10 +90,11 @@ func (e *DependencyEditor) AddSelected() error {
 		return nil
 	}
 	id := e.matches[index].Entity.ID
-	if err := e.app.Service.AddDependencies(context.Background(), e.entityID, []domain.ID{id}); err != nil {
+	if err := e.app.Service.AddDependenciesWithVersion(context.Background(), e.entityID, []domain.ID{id}, &e.version); err != nil {
 		e.app.setError(err)
 		return err
 	}
+	e.version, _ = e.app.Service.Version(e.entityID)
 	e.refreshCandidates()
 	e.refreshCurrent()
 	e.app.Refresh()
@@ -102,10 +106,11 @@ func (e *DependencyEditor) RemoveSelected() error {
 	if index < 0 || index >= len(e.currentIDs) {
 		return nil
 	}
-	if err := e.app.Service.RemoveDependencies(context.Background(), e.entityID, []domain.ID{e.currentIDs[index]}); err != nil {
+	if err := e.app.Service.RemoveDependenciesWithVersion(context.Background(), e.entityID, []domain.ID{e.currentIDs[index]}, &e.version); err != nil {
 		e.app.setError(err)
 		return err
 	}
+	e.version, _ = e.app.Service.Version(e.entityID)
 	e.refreshCandidates()
 	e.refreshCurrent()
 	e.app.Refresh()

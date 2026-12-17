@@ -95,6 +95,30 @@ func TestFormValidationAndConflict(t *testing.T) {
 	}
 }
 
+func TestMoveFormDetectsExternalConflict(t *testing.T) {
+	app, task := newTestApp(t)
+	epicID := app.Service.Tree(task.ID)[0].Entity.ParentID
+	epicID = app.Service.Tree(epicID)[0].Entity.ParentID
+	secondStory, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindStory, Title: "Second story", ParentID: epicID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	form := app.ShowMove(task.ID)
+	selectParent(t, form, secondStory.ID)
+	title := "External update"
+	if err := app.Service.Update(t.Context(), task.ID, service.UpdateInput{Title: &title}); err != nil {
+		t.Fatal(err)
+	}
+	if err := form.save(); !errors.Is(err, storage.ErrVersionConflict) {
+		t.Fatalf("move conflict error = %v", err)
+	}
+	entity, _ := app.Service.Get(task.ID)
+	if entity.ParentID == secondStory.ID || app.activeForm == nil {
+		t.Fatal("conflicting move changed the entity or closed the form")
+	}
+	form.cancel()
+}
+
 func selectParent(t *testing.T, form *EntityForm, id domain.ID) {
 	t.Helper()
 	for index, candidate := range form.parentIDs {

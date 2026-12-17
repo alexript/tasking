@@ -175,7 +175,11 @@ func (s *Service) Update(ctx context.Context, id domain.ID, input UpdateInput) e
 }
 
 func (s *Service) Move(ctx context.Context, id, parentID domain.ID) error {
-	return s.mutate(ctx, id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+	return s.MoveWithVersion(ctx, id, parentID, nil)
+}
+
+func (s *Service) MoveWithVersion(ctx context.Context, id, parentID domain.ID, expected *storage.Version) error {
+	return s.mutate(ctx, id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		if entity.ParentID == parentID {
 			return false, nil
 		}
@@ -196,25 +200,41 @@ func (s *Service) Move(ctx context.Context, id, parentID domain.ID) error {
 }
 
 func (s *Service) SetDependencies(ctx context.Context, id domain.ID, dependencies []domain.ID) error {
-	return s.mutate(ctx, id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+	return s.SetDependenciesWithVersion(ctx, id, dependencies, nil)
+}
+
+func (s *Service) SetDependenciesWithVersion(ctx context.Context, id domain.ID, dependencies []domain.ID, expected *storage.Version) error {
+	return s.mutate(ctx, id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		return domain.SetDependencies(entities, id, dependencies, s.now())
 	})
 }
 
 func (s *Service) AddDependencies(ctx context.Context, id domain.ID, dependencies []domain.ID) error {
-	return s.mutate(ctx, id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+	return s.AddDependenciesWithVersion(ctx, id, dependencies, nil)
+}
+
+func (s *Service) AddDependenciesWithVersion(ctx context.Context, id domain.ID, dependencies []domain.ID, expected *storage.Version) error {
+	return s.mutate(ctx, id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		return domain.AddDependencies(entities, id, dependencies, s.now())
 	})
 }
 
 func (s *Service) RemoveDependencies(ctx context.Context, id domain.ID, dependencies []domain.ID) error {
-	return s.mutate(ctx, id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+	return s.RemoveDependenciesWithVersion(ctx, id, dependencies, nil)
+}
+
+func (s *Service) RemoveDependenciesWithVersion(ctx context.Context, id domain.ID, dependencies []domain.ID, expected *storage.Version) error {
+	return s.mutate(ctx, id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		return domain.RemoveDependencies(entities, id, dependencies, s.now())
 	})
 }
 
 func (s *Service) Complete(ctx context.Context, id domain.ID) error {
-	return s.mutate(ctx, id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+	return s.CompleteWithVersion(ctx, id, nil)
+}
+
+func (s *Service) CompleteWithVersion(ctx context.Context, id domain.ID, expected *storage.Version) error {
+	return s.mutate(ctx, id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		if entity.CompletedAt != nil {
 			return false, nil
 		}
@@ -223,7 +243,11 @@ func (s *Service) Complete(ctx context.Context, id domain.ID) error {
 }
 
 func (s *Service) Reopen(ctx context.Context, id domain.ID) error {
-	return s.mutate(ctx, id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+	return s.ReopenWithVersion(ctx, id, nil)
+}
+
+func (s *Service) ReopenWithVersion(ctx context.Context, id domain.ID, expected *storage.Version) error {
+	return s.mutate(ctx, id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		if entity.CompletedAt == nil {
 			return false, nil
 		}
@@ -232,13 +256,21 @@ func (s *Service) Reopen(ctx context.Context, id domain.ID) error {
 }
 
 func (s *Service) Delete(ctx context.Context, id domain.ID) error {
-	return s.mutate(ctx, id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+	return s.DeleteWithVersion(ctx, id, nil)
+}
+
+func (s *Service) DeleteWithVersion(ctx context.Context, id domain.ID, expected *storage.Version) error {
+	return s.mutate(ctx, id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		return entity.SoftDelete(s.now()), nil
 	})
 }
 
 func (s *Service) Restore(ctx context.Context, id domain.ID) error {
-	return s.mutate(ctx, id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+	return s.RestoreWithVersion(ctx, id, nil)
+}
+
+func (s *Service) RestoreWithVersion(ctx context.Context, id domain.ID, expected *storage.Version) error {
+	return s.mutate(ctx, id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		return entity.Restore(s.now()), nil
 	})
 }

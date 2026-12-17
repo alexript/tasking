@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"sort"
 	"sync"
 	"time"
@@ -109,6 +110,11 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*domain.Entity
 	s.project.Entities[entity.ID] = stored
 	s.project.Versions[entity.ID] = version
 	s.index.Apply(stored)
+	entities := cloneEntities(s.project.Entities)
+	synchronizeCompletion(entities, s.now())
+	if err := s.persistChangedEntities(s.project.Entities, entities); err != nil {
+		return nil, err
+	}
 	return stored.Clone(), nil
 }
 
@@ -326,21 +332,60 @@ func (s *Service) mutate(ctx context.Context, id domain.ID, expected *storage.Ve
 	if err != nil || !changed {
 		return err
 	}
-	if _, err := storage.WriteEntityAtomic(s.root, entity, &version); err != nil {
-		return err
+	synchronizeCompletion(entities, s.now())
+	return s.persistChangedEntities(s.project.Entities, entities)
+}
+
+func synchronizeCompletion(entities map[domain.ID]*domain.Entity, now time.Time) {
+	for id, entity := range entities {
+		if entity.DeletedAt != nil || len(domain.ActiveChildren(entities, id)) == 0 {
+			continue
+		}
+		done := domain.IsDone(entities, id)
+		if done == (entity.CompletedAt != nil) {
+			continue
+		}
+		if done {
+			completedAt := now.UTC()
+			entity.CompletedAt = &completedAt
+		} else {
+			entity.CompletedAt = nil
+		}
+		entity.UpdatedAt = now.UTC()
 	}
-	stored, err := storage.ReadEntityFile(storage.EntityPath(s.root, id))
-	if err != nil {
-		return err
+}
+
+func (s *Service) persistChangedEntities(original, entities map[domain.ID]*domain.Entity) error {
+	ids := make([]domain.ID, 0)
+	for id, entity := range entities {
+		if !reflect.DeepEqual(entity, original[id]) {
+			ids = append(ids, id)
+		}
 	}
-	entities[id] = stored
-	newVersion, err := storage.FileVersion(storage.EntityPath(s.root, id))
-	if err != nil {
-		return err
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	for _, id := range ids {
+		version := s.project.Versions[id]
+		if _, err := storage.WriteEntityAtomic(s.root, entities[id], &version); err != nil {
+			_ = s.reloadLocked()
+			return err
+		}
+		stored, err := storage.ReadEntityFile(storage.EntityPath(s.root, id))
+		if err != nil {
+			_ = s.reloadLocked()
+			return err
+		}
+		newVersion, err := storage.FileVersion(storage.EntityPath(s.root, id))
+		if err != nil {
+			_ = s.reloadLocked()
+			return err
+		}
+		entities[id] = stored
+		s.project.Versions[id] = newVersion
 	}
 	s.project.Entities = entities
-	s.project.Versions[id] = newVersion
-	s.index.Apply(stored)
+	for _, id := range ids {
+		s.index.Apply(entities[id])
+	}
 	return nil
 }
 

@@ -80,7 +80,7 @@ Available configuration flags are `--theme`, `--nerdfont`, `--scrollbars`, `--se
 
 IDs use `EPI-`, `STO-`, `TSK-`, `SUB-`, and `BUG-` prefixes followed by a ULID. An entity keeps its ID and filename when renamed or moved.
 
-A task, subtask, or bug is `ready` when it is open, not deleted, and all of its active dependencies are complete. It is `blocked` while an active dependency is incomplete. Completing all active children completes their ancestors; reopening a descendant reopens its ancestors. Empty epics and stories remain incomplete, while a task without active children can be completed directly.
+A task, subtask, or bug is `ready` when it is open, not deleted, and all of its active dependencies are complete. It is `blocked` while an active dependency is incomplete. Completing all active children completes their ancestors and synchronizes their `completed_at` markers; reopening a descendant reopens its ancestors and clears those markers. Empty epics and stories remain incomplete, while a task without active children can be completed directly.
 
 Soft deletion sets `deleted_at`. Deleting an ancestor hides its branch without rewriting descendants. Restoring the ancestor reveals descendants that were not deleted independently.
 

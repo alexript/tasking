@@ -6,8 +6,8 @@ title: Синхронизировать completed_at предков при жи�
 priority: 25
 parent: STO-01MA0JS0HMXS1A6CCWCXNXVNJ4
 created_at: 2026-12-16T23:26:57.805566Z
-updated_at: 2026-12-16T23:26:57.805566Z
-completed_at: null
+updated_at: 2026-12-17T08:36:50.967540372Z
+completed_at: 2026-12-17T08:36:50.967540372Z
 deleted_at: null
 ---
 

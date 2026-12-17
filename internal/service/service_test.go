@@ -236,6 +236,65 @@ func TestSearchLimitAppliesBeforeGrouping(t *testing.T) {
 	}
 }
 
+func TestCompletionMarkersFollowDescendantLifecycle(t *testing.T) {
+	service := newTestService(t)
+	epic, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindEpic, Title: "Epic"})
+	story, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID})
+	task, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindTask, Title: "Task", ParentID: story.ID})
+	assertCompletedMarkers := func(want bool, ids ...domain.ID) {
+		t.Helper()
+		for _, id := range ids {
+			entity, err := service.Get(id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if (entity.CompletedAt != nil) != want {
+				t.Fatalf("entity %s completed_at = %v, want set = %t", id, entity.CompletedAt, want)
+			}
+		}
+	}
+	if err := service.Complete(t.Context(), task.ID); err != nil {
+		t.Fatal(err)
+	}
+	assertCompletedMarkers(true, task.ID, story.ID, epic.ID)
+	for _, id := range []domain.ID{story.ID, epic.ID} {
+		stored, err := storage.ReadEntityFile(storage.EntityPath(service.Root(), id))
+		if err != nil || stored.CompletedAt == nil {
+			t.Fatalf("stored ancestor %s = %#v, error = %v", id, stored, err)
+		}
+	}
+	if err := service.Reopen(t.Context(), task.ID); err != nil {
+		t.Fatal(err)
+	}
+	assertCompletedMarkers(false, task.ID, story.ID, epic.ID)
+	if err := service.Complete(t.Context(), task.ID); err != nil {
+		t.Fatal(err)
+	}
+	second, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindTask, Title: "Second", ParentID: story.ID})
+	assertCompletedMarkers(false, second.ID, story.ID, epic.ID)
+	if err := service.Delete(t.Context(), second.ID); err != nil {
+		t.Fatal(err)
+	}
+	assertCompletedMarkers(true, story.ID, epic.ID)
+	if err := service.Restore(t.Context(), second.ID); err != nil {
+		t.Fatal(err)
+	}
+	assertCompletedMarkers(false, story.ID, epic.ID)
+	if err := service.Complete(t.Context(), second.ID); err != nil {
+		t.Fatal(err)
+	}
+	assertCompletedMarkers(true, story.ID, epic.ID)
+	if err := service.Reopen(t.Context(), second.ID); err != nil {
+		t.Fatal(err)
+	}
+	newStory, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindStory, Title: "New story", ParentID: epic.ID})
+	if err := service.Move(t.Context(), second.ID, newStory.ID); err != nil {
+		t.Fatal(err)
+	}
+	assertCompletedMarkers(true, story.ID)
+	assertCompletedMarkers(false, newStory.ID, epic.ID)
+}
+
 func assertServiceIndexMatches(t *testing.T, service *Service) {
 	t.Helper()
 	rebuilt := query.NewIndex(service.project.Entities)

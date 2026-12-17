@@ -6,8 +6,8 @@ title: Модель UX-исследований и хранение отчёто
 priority: 10
 parent: EPI-01MA25QS6FDCG5H45R1AAG43QH
 created_at: 2026-12-17T14:16:27.093904677Z
-updated_at: 2026-12-17T14:16:27.093904677Z
-completed_at: null
+updated_at: 2026-12-17T16:18:23.453150172Z
+completed_at: 2026-12-17T16:18:23.453150172Z
 deleted_at: null
 ---
 

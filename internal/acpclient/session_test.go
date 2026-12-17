@@ -8,15 +8,18 @@ import (
 	acp "github.com/coder/acp-go-sdk"
 )
 
-func TestSessionsPromptCancelAndReconnect(t *testing.T) {
-	manager := NewManager(AgentConfig{Command: buildTestAgent(t)})
+func TestSessionsPromptCancelAndRestart(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	agent, err := manager.Connect(ctx)
+	root := t.TempDir()
+	agent, err := StartSecure(ctx, AgentConfig{Command: buildTestAgent(t)}, root, func(context.Context, PermissionRequest) (bool, error) {
+		return true, nil
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	session, err := agent.NewSession(ctx, t.TempDir(), []acp.McpServer{})
+	defer agent.Close()
+	session, err := agent.NewSession(ctx, root, []acp.McpServer{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,19 +54,22 @@ func TestSessionsPromptCancelAndReconnect(t *testing.T) {
 	if _, err := session.Prompt(ctx, "disconnect"); err == nil {
 		t.Fatal("disconnect did not fail")
 	}
-	agent, err = manager.Reconnect(ctx)
+	_ = agent.Close()
+	agent, err = StartSecure(ctx, AgentConfig{Command: buildTestAgent(t)}, root, func(context.Context, PermissionRequest) (bool, error) {
+		return true, nil
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	session, err = agent.NewSession(ctx, t.TempDir(), []acp.McpServer{})
+	session, err = agent.NewSession(ctx, root, []acp.McpServer{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	response, err = session.Prompt(ctx, "after reconnect")
+	response, err = session.Prompt(ctx, "after restart")
 	if err != nil || response.StopReason != acp.StopReasonEndTurn {
-		t.Fatalf("reconnect response = %#v, error = %v", response, err)
+		t.Fatalf("restart response = %#v, error = %v", response, err)
 	}
-	if err := manager.Close(); err != nil {
+	if err := agent.Close(); err != nil {
 		t.Fatal(err)
 	}
 }

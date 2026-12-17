@@ -3,7 +3,6 @@ package acpclient
 import (
 	"context"
 	"fmt"
-	"sync"
 
 	acp "github.com/coder/acp-go-sdk"
 )
@@ -44,52 +43,4 @@ func (s *Session) Cancel(ctx context.Context) error {
 		s.agent.Secure.cancelPrompt(s.ID)
 	}
 	return s.agent.Connection.Cancel(ctx, acp.CancelNotification{SessionId: s.ID})
-}
-
-type Manager struct {
-	config AgentConfig
-	mu     sync.Mutex
-	agent  *Agent
-}
-
-func NewManager(config AgentConfig) *Manager { return &Manager{config: config} }
-
-func (m *Manager) Connect(ctx context.Context) (*Agent, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.agent != nil {
-		return m.agent, nil
-	}
-	agent, err := Start(ctx, m.config)
-	if err != nil {
-		return nil, err
-	}
-	m.agent = agent
-	return agent, nil
-}
-
-func (m *Manager) Reconnect(ctx context.Context) (*Agent, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.agent != nil {
-		m.agent.Close()
-		m.agent = nil
-	}
-	agent, err := Start(ctx, m.config)
-	if err != nil {
-		return nil, err
-	}
-	m.agent = agent
-	return agent, nil
-}
-
-func (m *Manager) Close() error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.agent == nil {
-		return nil
-	}
-	err := m.agent.Close()
-	m.agent = nil
-	return err
 }

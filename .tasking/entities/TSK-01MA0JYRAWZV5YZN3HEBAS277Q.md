@@ -6,8 +6,8 @@ title: Устранить небезопасный публичный Connect/Re
 priority: 35
 parent: STO-01MA0JXYX8H8JYAJ7WDHGSBN4H
 created_at: 2026-12-16T23:28:15.7080108Z
-updated_at: 2026-12-16T23:28:15.7080108Z
-completed_at: null
+updated_at: 2026-12-17T10:18:35.287960781Z
+completed_at: 2026-12-17T10:18:35.287960781Z
 deleted_at: null
 ---
 

@@ -118,6 +118,49 @@ func TestProjectSettingsSaveOnlyChangedOverrides(t *testing.T) {
 	settings.Close()
 }
 
+func TestUserSettingsSaveOnlyChangedOverrides(t *testing.T) {
+	app, _ := newTestApp(t)
+	systemDirectory := filepath.Join(os.Getenv("XDG_CONFIG_DIRS"), "tasking")
+	if err := os.MkdirAll(systemDirectory, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(systemDirectory, "config.yaml"), []byte("nerdfont: never\nscrollbars: false\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := config.Save(config.ScopeProject, app.Service.Root(), map[string]any{
+		"theme": "dark", "search": map[string]any{"group": "kind"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := config.Load(config.LoadOptions{ProjectRoot: app.Service.Root()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.Config = loaded
+	settings := app.ShowSettings()
+	settings.Scope.SetCurrentOption(0)
+	selectSettingsTheme(t, settings, "light")
+	if err := settings.Save(); err != nil {
+		t.Fatal(err)
+	}
+	userPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "tasking", "config.yaml")
+	userValues := readProjectSettings(t, userPath)
+	if userValues["theme"] != "light" || len(userValues) != 1 {
+		t.Fatalf("user settings contain inherited values: %#v", userValues)
+	}
+	if err := config.ResetProjectOverride(app.Service.Root(), "theme"); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err = config.Load(config.LoadOptions{ProjectRoot: app.Service.Root()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.String("theme") != "light" || loaded.String("nerdfont") != "never" || loaded.String("search.group") != "kind" {
+		t.Fatalf("effective settings = %#v", loaded.Values)
+	}
+	settings.Close()
+}
+
 func readProjectSettings(t *testing.T, path string) map[string]any {
 	t.Helper()
 	data, err := os.ReadFile(path)

@@ -134,8 +134,8 @@ func (s *SettingsScreen) Save() error {
 	scope := config.ScopeUser
 	if index, _ := s.Scope.GetCurrentOption(); index == 1 {
 		scope = config.ScopeProject
-		patch = changedValues(patch, s.initial)
 	}
+	patch = changedValues(patch, s.initial)
 	if _, err := config.Save(scope, s.app.Service.Root(), patch); err != nil {
 		return err
 	}

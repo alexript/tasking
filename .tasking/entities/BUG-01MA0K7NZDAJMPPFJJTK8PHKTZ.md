@@ -6,8 +6,8 @@ title: Rename падает Access denied под конкурентной наг�
 priority: 15
 parent: TSK-01MA0JZNXD28CZV7ZT1P14M62C
 created_at: 2026-12-16T23:33:08.2052745Z
-updated_at: 2026-12-16T23:33:08.2052745Z
-completed_at: null
+updated_at: 2026-12-17T07:50:11.135399112Z
+completed_at: 2026-12-17T07:50:11.135399112Z
 deleted_at: null
 ---
 

@@ -10,11 +10,14 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"time"
 
 	"github.com/alexript/tasking/internal/domain"
 )
 
 var ErrVersionConflict = errors.New("file version conflict")
+
+const renameAttempts = 6
 
 type Version struct {
 	Digest string `json:"digest"`
@@ -79,7 +82,7 @@ func WriteFileAtomic(path string, data []byte, expected *Version) (bool, error) 
 	if err := temporary.Close(); err != nil {
 		return false, fmt.Errorf("close temporary file: %w", err)
 	}
-	if err := os.Rename(temporaryPath, path); err != nil {
+	if err := renameWithRetry(temporaryPath, path, runtime.GOOS == "windows", os.Rename, time.Sleep); err != nil {
 		return false, fmt.Errorf("replace %s: %w", path, err)
 	}
 	if runtime.GOOS != "windows" {
@@ -95,6 +98,22 @@ func WriteFileAtomic(path string, data []byte, expected *Version) (bool, error) 
 		}
 	}
 	return true, nil
+}
+
+func renameWithRetry(source, target string, windows bool, rename func(string, string) error, sleep func(time.Duration)) error {
+	delay := 10 * time.Millisecond
+	var err error
+	for attempt := 0; attempt < renameAttempts; attempt++ {
+		err = rename(source, target)
+		if err == nil || !windows || !os.IsPermission(err) {
+			return err
+		}
+		if attempt+1 < renameAttempts {
+			sleep(delay)
+			delay *= 2
+		}
+	}
+	return err
 }
 
 func WriteEntityAtomic(projectRoot string, entity *domain.Entity, expected *Version) (bool, error) {

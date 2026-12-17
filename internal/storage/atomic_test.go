@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -42,6 +43,60 @@ func TestWriteFileAtomicAndNoOp(t *testing.T) {
 			t.Fatalf("temporary file remains: %s", entry.Name())
 		}
 	}
+}
+
+func TestRenameWithRetry(t *testing.T) {
+	permission := &os.PathError{Op: "rename", Err: os.ErrPermission}
+	t.Run("transient Windows access denied", func(t *testing.T) {
+		attempts := 0
+		var delays []time.Duration
+		err := renameWithRetry("source", "target", true, func(string, string) error {
+			attempts++
+			if attempts < 4 {
+				return permission
+			}
+			return nil
+		}, func(delay time.Duration) { delays = append(delays, delay) })
+		if err != nil || attempts != 4 {
+			t.Fatalf("attempts = %d, error = %v", attempts, err)
+		}
+		want := []time.Duration{10 * time.Millisecond, 20 * time.Millisecond, 40 * time.Millisecond}
+		if !reflect.DeepEqual(delays, want) {
+			t.Fatalf("delays = %#v, want %#v", delays, want)
+		}
+	})
+	t.Run("other platforms do not retry", func(t *testing.T) {
+		attempts := 0
+		err := renameWithRetry("source", "target", false, func(string, string) error {
+			attempts++
+			return permission
+		}, func(time.Duration) { t.Fatal("unexpected sleep") })
+		if !errors.Is(err, os.ErrPermission) || attempts != 1 {
+			t.Fatalf("attempts = %d, error = %v", attempts, err)
+		}
+	})
+	t.Run("persistent denial is bounded", func(t *testing.T) {
+		attempts := 0
+		sleeps := 0
+		err := renameWithRetry("source", "target", true, func(string, string) error {
+			attempts++
+			return permission
+		}, func(time.Duration) { sleeps++ })
+		if !errors.Is(err, os.ErrPermission) || attempts != renameAttempts || sleeps != renameAttempts-1 {
+			t.Fatalf("attempts = %d, sleeps = %d, error = %v", attempts, sleeps, err)
+		}
+	})
+	t.Run("other errors do not retry", func(t *testing.T) {
+		expected := errors.New("rename failed")
+		attempts := 0
+		err := renameWithRetry("source", "target", true, func(string, string) error {
+			attempts++
+			return expected
+		}, func(time.Duration) { t.Fatal("unexpected sleep") })
+		if !errors.Is(err, expected) || attempts != 1 {
+			t.Fatalf("attempts = %d, error = %v", attempts, err)
+		}
+	})
 }
 
 func TestWriteFileAtomicDetectsConflict(t *testing.T) {

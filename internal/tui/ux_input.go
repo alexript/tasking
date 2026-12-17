@@ -41,19 +41,15 @@ func (d *UXDriver) injectText(ctx context.Context, text string) error {
 }
 
 func (d *UXDriver) injectKeyEvent(ctx context.Context, key tcell.Key, character rune, modifiers tcell.ModMask) error {
-	previous := d.keys.Value()
 	d.Screen.InjectKey(key, character, modifiers)
-	if err := d.keys.WaitNext(ctx, previous); err != nil {
-		return err
-	}
-	return d.barrier()
+	return d.syncWith(ctx, nil)
 }
 
 func (d *UXDriver) injectClick(ctx context.Context, action ux.ClickAction) error {
 	x, y := action.X, action.Y
 	if action.ControlID != "" {
 		var err error
-		x, y, err = d.controlCenter(action.ControlID)
+		x, y, err = d.controlCenter(ctx, action.ControlID)
 		if err != nil {
 			return err
 		}
@@ -73,34 +69,27 @@ func (d *UXDriver) injectClick(ctx context.Context, action ux.ClickAction) error
 }
 
 func (d *UXDriver) injectMouse(ctx context.Context, x, y int, button tcell.ButtonMask) error {
-	previous := d.mice.Value()
 	d.Screen.InjectMouse(x, y, button, tcell.ModNone)
-	if err := d.mice.WaitNext(ctx, previous); err != nil {
-		return err
-	}
-	return d.barrier()
+	return d.syncWith(ctx, nil)
 }
 
 func (d *UXDriver) resize(ctx context.Context, action ux.ResizeAction) error {
-	previous := d.keys.Value()
 	d.Screen.SetSize(action.Width, action.Height)
 	d.Screen.PostEvent(tcell.NewEventResize(action.Width, action.Height))
-	d.Screen.InjectKey(tcell.KeyRune, uxSynchronizationRune, uxSynchronizationModifiers)
-	if err := d.keys.WaitNext(ctx, previous); err != nil {
-		return err
-	}
-	return d.barrier()
+	return d.syncWith(ctx, nil)
 }
 
-func (d *UXDriver) controlCenter(controlID string) (int, int, error) {
+func (d *UXDriver) controlCenter(ctx context.Context, controlID string) (int, int, error) {
 	var x, y, width, height int
 	var primitive tview.Primitive
-	d.App.Application.QueueUpdateDraw(func() {
+	if err := d.syncWith(ctx, func() {
 		primitive = d.uxControlPrimitive(controlID)
 		if primitive != nil {
 			x, y, width, height = primitive.GetRect()
 		}
-	})
+	}); err != nil {
+		return 0, 0, err
+	}
 	if primitive == nil {
 		return 0, 0, fmt.Errorf("unknown UX control %q", controlID)
 	}

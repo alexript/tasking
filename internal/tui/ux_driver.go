@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 
@@ -10,9 +11,20 @@ import (
 	"github.com/rivo/tview"
 )
 
-const uxSynchronizationRune rune = 0
+const uxSynchronizationRune rune = '\ue000'
 
 const uxSynchronizationModifiers = tcell.ModShift | tcell.ModCtrl | tcell.ModAlt | tcell.ModMeta | tcell.ModHyper
+
+func isUXSynchronizationRune(value rune) bool {
+	return value > uxSynchronizationRune && value < uxSynchronizationRune+0x1900
+}
+
+var ErrUXSessionActive = errors.New("a UX session is already active")
+
+var uxSessionState = struct {
+	sync.Mutex
+	active bool
+}{}
 
 type UXDriverOptions struct {
 	App    UXAppOptions
@@ -24,20 +36,38 @@ type UXDriver struct {
 	App    *App
 	Screen tcell.SimulationScreen
 
-	actionMu  sync.Mutex
-	closeMu   sync.Mutex
-	closed    bool
-	closeErr  error
-	closeDone chan struct{}
-	runDone   chan struct{}
-	errors    chan error
-	runErr    error
-	draws     *uxEventSignal
-	keys      *uxEventSignal
-	mice      *uxEventSignal
+	actionMu    sync.Mutex
+	closeMu     sync.Mutex
+	closed      bool
+	closeErr    error
+	closeDone   chan struct{}
+	watcherDone chan struct{}
+	runDone     chan struct{}
+	errors      chan error
+	runErr      error
+	cancel      context.CancelFunc
+
+	previousStyles tview.Theme
+	draws          *uxEventSignal
+	startupDone    chan struct{}
+	startupOnce    sync.Once
+	syncMu         sync.Mutex
+	syncSequence   uint16
+	pendingSync    *uxSyncRequest
+}
+
+type uxSyncRequest struct {
+	id        rune
+	callback  func()
+	done      chan struct{}
+	executed  bool
+	cancelled bool
 }
 
 func StartUXDriver(ctx context.Context, fixture ux.Fixture, options UXDriverOptions) (*UXDriver, error) {
+	if err := acquireUXSession(); err != nil {
+		return nil, err
+	}
 	width, height := options.Width, options.Height
 	if width == 0 {
 		width = 120
@@ -46,40 +76,48 @@ func StartUXDriver(ctx context.Context, fixture ux.Fixture, options UXDriverOpti
 		height = 40
 	}
 	if width <= 0 || height <= 0 {
+		releaseUXSession()
 		return nil, fmt.Errorf("UX screen dimensions must be positive")
 	}
+	previousStyles := tview.Styles
 	app, err := NewUXApp(ctx, fixture, options.App)
 	if err != nil {
+		tview.Styles = previousStyles
+		releaseUXSession()
 		return nil, err
 	}
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
+	baseScreen := tcell.NewSimulationScreen("UTF-8")
+	if err := baseScreen.Init(); err != nil {
 		_ = app.CloseUX()
+		tview.Styles = previousStyles
+		releaseUXSession()
 		return nil, fmt.Errorf("initialize UX simulation screen: %w", err)
 	}
+	lifetimeContext, cancel := context.WithCancel(ctx)
 	driver := &UXDriver{
-		App: app, Screen: screen, closeDone: make(chan struct{}), runDone: make(chan struct{}), errors: make(chan error, 1),
-		draws: newUXEventSignal(), keys: newUXEventSignal(), mice: newUXEventSignal(),
+		App: app, closeDone: make(chan struct{}), watcherDone: make(chan struct{}), runDone: make(chan struct{}), errors: make(chan error, 1),
+		cancel: cancel, previousStyles: previousStyles, draws: newUXEventSignal(), startupDone: make(chan struct{}),
 	}
+	driver.Screen = baseScreen
 	previousDraw := app.Application.GetAfterDrawFunc()
 	app.Application.SetAfterDrawFunc(func(screen tcell.Screen) {
 		if previousDraw != nil {
 			previousDraw(screen)
 		}
+		driver.finishSyncAfterDraw()
 		driver.draws.Signal()
+		driver.startupOnce.Do(func() { close(driver.startupDone) })
 	})
 	previousKeys := app.Application.GetInputCapture()
 	app.Application.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
-		if event.Key() == tcell.KeyRune && event.Rune() == uxSynchronizationRune && event.Modifiers() == uxSynchronizationModifiers {
-			driver.keys.Signal()
+		if event.Key() == tcell.KeyRune && isUXSynchronizationRune(event.Rune()) && event.Modifiers() == uxSynchronizationModifiers {
+			driver.runSyncInEventLoop(event.Rune())
 			return nil
 		}
-		result := event
 		if previousKeys != nil {
-			result = previousKeys(event)
+			return previousKeys(event)
 		}
-		driver.keys.Signal()
-		return result
+		return event
 	})
 	previousMouse := app.Application.GetMouseCapture()
 	app.Application.SetMouseCapture(func(event *tcell.EventMouse, action tview.MouseAction) (*tcell.EventMouse, tview.MouseAction) {
@@ -94,12 +132,12 @@ func StartUXDriver(ctx context.Context, fixture ux.Fixture, options UXDriverOpti
 		case tview.MouseRightDoubleClick:
 			action = tview.MouseRightClick
 		}
-		driver.mice.Signal()
 		return event, action
 	})
 	app.Application.EnableMouse(true)
-	app.Application.SetScreen(screen)
-	screen.SetSize(width, height)
+	app.Application.SetScreen(baseScreen)
+	baseScreen.SetSize(width, height)
+	initialDraw := driver.draws.Value()
 	go func() {
 		driver.runErr = app.Run()
 		if driver.runErr != nil {
@@ -107,19 +145,47 @@ func StartUXDriver(ctx context.Context, fixture ux.Fixture, options UXDriverOpti
 		}
 		close(driver.errors)
 		close(driver.runDone)
+		driver.initiateClose()
 	}()
-	initialDraw := driver.draws.Value()
-	if err := driver.draws.WaitNext(ctx, initialDraw); err != nil {
+	if err := driver.draws.WaitNextWithDone(ctx, initialDraw, driver.runDone); err != nil {
 		_ = driver.Close(context.Background())
-		return nil, err
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		return nil, driver.stoppedError()
 	}
+	baseScreen.Show()
 	select {
 	case <-driver.runDone:
-		_ = app.CloseUX()
-		return nil, fmt.Errorf("UX application stopped during startup: %w", driver.runErr)
+		_ = driver.Close(context.Background())
+		return nil, driver.stoppedError()
 	default:
 	}
+	go func() {
+		defer close(driver.watcherDone)
+		select {
+		case <-lifetimeContext.Done():
+			_ = driver.Close(context.Background())
+		case <-driver.closeDone:
+		}
+	}()
 	return driver, nil
+}
+
+func acquireUXSession() error {
+	uxSessionState.Lock()
+	defer uxSessionState.Unlock()
+	if uxSessionState.active {
+		return ErrUXSessionActive
+	}
+	uxSessionState.active = true
+	return nil
+}
+
+func releaseUXSession() {
+	uxSessionState.Lock()
+	uxSessionState.active = false
+	uxSessionState.Unlock()
 }
 
 func (d *UXDriver) Errors() <-chan error {
@@ -153,48 +219,131 @@ func (d *UXDriver) Perform(ctx context.Context, action ux.Action) error {
 }
 
 func (d *UXDriver) Close(ctx context.Context) error {
-	d.actionMu.Lock()
-	d.closeMu.Lock()
-	if d.closed {
-		done := d.closeDone
-		d.closeMu.Unlock()
-		d.actionMu.Unlock()
+	d.initiateClose()
+	select {
+	case <-d.closeDone:
+		return d.closeErr
+	default:
+	}
+	select {
+	case <-d.closeDone:
+		return d.closeErr
+	case <-ctx.Done():
 		select {
-		case <-done:
+		case <-d.closeDone:
 			return d.closeErr
-		case <-ctx.Done():
+		default:
 			return ctx.Err()
 		}
 	}
-	d.closed = true
-	d.closeMu.Unlock()
-	d.App.Application.Stop()
-	select {
-	case <-d.runDone:
-	case <-ctx.Done():
-		d.actionMu.Unlock()
-		return ctx.Err()
+}
+
+func (d *UXDriver) initiateClose() {
+	d.closeMu.Lock()
+	if d.closed {
+		d.closeMu.Unlock()
+		return
 	}
+	d.closed = true
+	d.cancel()
+	d.closeMu.Unlock()
+	go d.closeResources()
+}
+
+func (d *UXDriver) closeResources() {
+	select {
+	case <-d.startupDone:
+		select {
+		case <-d.runDone:
+		default:
+			d.App.Application.Stop()
+		}
+	case <-d.runDone:
+	}
+	<-d.runDone
+	d.actionMu.Lock()
+	defer d.actionMu.Unlock()
 	d.closeErr = d.runErr
 	if err := d.App.CloseUX(); d.closeErr == nil && err != nil {
 		d.closeErr = err
 	}
+	tview.Styles = d.previousStyles
+	releaseUXSession()
 	close(d.closeDone)
-	d.actionMu.Unlock()
-	return d.closeErr
 }
 
-func (d *UXDriver) barrier() error {
+func (d *UXDriver) stoppedError() error {
+	if d.runErr != nil {
+		return fmt.Errorf("UX application stopped: %w", d.runErr)
+	}
+	return fmt.Errorf("UX application stopped")
+}
+
+func (d *UXDriver) syncWith(ctx context.Context, callback func()) error {
 	select {
 	case <-d.runDone:
-		if d.runErr != nil {
-			return d.runErr
-		}
-		return fmt.Errorf("UX application stopped")
+		return d.stoppedError()
 	default:
 	}
-	d.App.Application.QueueUpdateDraw(func() {})
-	return nil
+	d.syncMu.Lock()
+	if d.pendingSync != nil {
+		d.syncMu.Unlock()
+		return fmt.Errorf("UX synchronization is already pending")
+	}
+	d.syncSequence++
+	if d.syncSequence == 0 || d.syncSequence >= 0x1900 {
+		d.syncSequence = 1
+	}
+	request := &uxSyncRequest{
+		id: uxSynchronizationRune + rune(d.syncSequence), callback: callback, done: make(chan struct{}),
+	}
+	d.pendingSync = request
+	d.syncMu.Unlock()
+	d.Screen.InjectKey(tcell.KeyRune, request.id, uxSynchronizationModifiers)
+	select {
+	case <-request.done:
+		d.Screen.Show()
+		return nil
+	case <-d.runDone:
+		return d.stoppedError()
+	case <-ctx.Done():
+		d.syncMu.Lock()
+		request.cancelled = true
+		if d.pendingSync == request {
+			d.pendingSync = nil
+		}
+		d.syncMu.Unlock()
+		return ctx.Err()
+	}
+}
+
+func (d *UXDriver) runSyncInEventLoop(id rune) {
+	d.syncMu.Lock()
+	request := d.pendingSync
+	if request != nil && request.id != id {
+		request = nil
+	}
+	var callback func()
+	if request != nil {
+		request.executed = true
+		if !request.cancelled {
+			callback = request.callback
+		}
+	}
+	d.syncMu.Unlock()
+	if callback != nil {
+		callback()
+	}
+}
+
+func (d *UXDriver) finishSyncAfterDraw() {
+	d.syncMu.Lock()
+	request := d.pendingSync
+	if request != nil && request.executed {
+		d.pendingSync = nil
+		close(request.done)
+	}
+	d.syncMu.Unlock()
 }
 
 type uxEventSignal struct {
@@ -222,6 +371,10 @@ func (s *uxEventSignal) Value() uint64 {
 }
 
 func (s *uxEventSignal) WaitNext(ctx context.Context, previous uint64) error {
+	return s.WaitNextWithDone(ctx, previous, nil)
+}
+
+func (s *uxEventSignal) WaitNextWithDone(ctx context.Context, previous uint64, done <-chan struct{}) error {
 	for {
 		s.mu.Lock()
 		if s.value > previous {
@@ -232,6 +385,8 @@ func (s *uxEventSignal) WaitNext(ctx context.Context, previous uint64) error {
 		s.mu.Unlock()
 		select {
 		case <-changed:
+		case <-done:
+			return fmt.Errorf("event source stopped")
 		case <-ctx.Done():
 			return ctx.Err()
 		}

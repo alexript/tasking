@@ -6,8 +6,8 @@ title: Гарантировать завершение UX-драйвера и и
 priority: 23
 parent: STO-01MA25S2TSQPY22YGY1P4GG525
 created_at: 2026-12-17T14:17:35.974351709Z
-updated_at: 2026-12-17T14:17:35.974351709Z
-completed_at: null
+updated_at: 2026-12-17T17:48:46.722092774Z
+completed_at: 2026-12-17T17:48:46.722092774Z
 deleted_at: null
 ---
 

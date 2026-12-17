@@ -2,12 +2,16 @@ package tui
 
 import (
 	"context"
+	"errors"
+	"os"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/ux"
+	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
 )
 
 func TestUXDriverKeyboardCreatesEntity(t *testing.T) {
@@ -156,17 +160,198 @@ func TestUXDriverRejectsInvalidInput(t *testing.T) {
 	}
 }
 
+func TestUXDriverSingleSessionCloseAndRestart(t *testing.T) {
+	originalStyles := tview.Styles
+	driver, err := StartUXDriver(context.Background(), testUXFixture(), UXDriverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := driver.App.Service.Root()
+	if _, err := StartUXDriver(context.Background(), testUXFixture(), UXDriverOptions{}); !errors.Is(err, ErrUXSessionActive) {
+		t.Fatalf("second Start() error = %v", err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := driver.Close(ctx); err != nil {
+		t.Fatalf("Close(): %v", err)
+	}
+	if _, err := os.Stat(root); !os.IsNotExist(err) {
+		t.Fatalf("temporary project remains: %v", err)
+	}
+	if tview.Styles != originalStyles {
+		t.Fatal("tview.Styles was not restored")
+	}
+	select {
+	case <-driver.watcherDone:
+	case <-ctx.Done():
+		t.Fatal("lifetime watcher did not stop")
+	}
+
+	restarted, err := StartUXDriver(context.Background(), testUXFixture(), UXDriverOptions{})
+	if err != nil {
+		t.Fatalf("Start() after Close: %v", err)
+	}
+	if err := restarted.Close(ctx); err != nil {
+		t.Fatalf("Close(restarted): %v", err)
+	}
+}
+
+func TestUXDriverContextCancellationCleansResources(t *testing.T) {
+	lifetime, cancelLifetime := context.WithCancel(context.Background())
+	driver, err := StartUXDriver(lifetime, testUXFixture(), UXDriverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := driver.App.Service.Root()
+	cancelLifetime()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := driver.Close(ctx); err != nil {
+		t.Fatalf("Close() after cancellation: %v", err)
+	}
+	if _, err := os.Stat(root); !os.IsNotExist(err) {
+		t.Fatalf("temporary project remains: %v", err)
+	}
+	if err := driver.Perform(ctx, ux.Action{Key: &ux.KeyAction{Key: "Down"}}); err == nil {
+		t.Fatal("Perform after cancellation succeeded")
+	}
+	select {
+	case <-driver.watcherDone:
+	case <-ctx.Done():
+		t.Fatal("cancellation watcher did not stop")
+	}
+}
+
+func TestUXDriverApplicationErrorIsReportedAndCleaned(t *testing.T) {
+	driver, err := StartUXDriver(context.Background(), testUXFixture(), UXDriverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := driver.App.Service.Root()
+	driver.Screen.PostEvent(tcell.NewEventError(errors.New("injected failure")))
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	select {
+	case err, ok := <-driver.Errors():
+		if !ok || err == nil || !strings.Contains(err.Error(), "injected failure") {
+			t.Fatalf("Errors() = %v, open=%t", err, ok)
+		}
+	case <-ctx.Done():
+		t.Fatal("application error was not reported")
+	}
+	if err := driver.Close(ctx); err == nil || !strings.Contains(err.Error(), "injected failure") {
+		t.Fatalf("Close() error = %v", err)
+	}
+	if _, err := os.Stat(root); !os.IsNotExist(err) {
+		t.Fatalf("temporary project remains: %v", err)
+	}
+	restarted, err := StartUXDriver(context.Background(), testUXFixture(), UXDriverOptions{})
+	if err != nil {
+		t.Fatalf("Start() after application error: %v", err)
+	}
+	if err := restarted.Close(ctx); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestUXDriverUnexpectedStopAndCanceledCloseStillCleanUp(t *testing.T) {
+	driver, err := StartUXDriver(context.Background(), testUXFixture(), UXDriverOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := driver.App.Service.Root()
+	driver.Screen.InjectKey(tcell.KeyRune, 'q', tcell.ModNone)
+	waitContext, cancelWaitForRun := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancelWaitForRun()
+	select {
+	case <-driver.runDone:
+	case <-waitContext.Done():
+		t.Fatal("application did not stop after quit event")
+	}
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := driver.Close(canceled); err != nil && !errors.Is(err, context.Canceled) {
+		t.Fatalf("Close(canceled) error = %v", err)
+	}
+	ctx, cancelWait := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancelWait()
+	if err := driver.Close(ctx); err != nil {
+		t.Fatalf("eventual Close() error = %v", err)
+	}
+	if _, err := os.Stat(root); !os.IsNotExist(err) {
+		t.Fatalf("temporary project remains: %v", err)
+	}
+}
+
+func TestUXDriverCanceledSyncCannotCompleteNextAction(t *testing.T) {
+	driver := startTestUXDriver(t)
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	updateDone := make(chan struct{})
+	go func() {
+		driver.App.Application.QueueUpdateDraw(func() {
+			close(entered)
+			<-release
+		})
+		close(updateDone)
+	}()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	select {
+	case <-entered:
+	case <-ctx.Done():
+		t.Fatal("UI loop did not enter blocking update")
+	}
+	canceled, cancelAction := context.WithCancel(context.Background())
+	cancelAction()
+	if err := driver.Perform(canceled, ux.Action{Key: &ux.KeyAction{Key: "Down"}}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled Perform() error = %v", err)
+	}
+	secondDone := make(chan error, 1)
+	go func() {
+		secondDone <- driver.Perform(context.Background(), ux.Action{Key: &ux.KeyAction{Key: "Insert"}})
+	}()
+	close(release)
+	select {
+	case err := <-secondDone:
+		if err != nil {
+			t.Fatalf("second Perform(): %v", err)
+		}
+	case <-ctx.Done():
+		t.Fatal("second action did not complete")
+	}
+	if driver.App.activeForm == nil {
+		t.Fatal("second action returned before Insert was processed")
+	}
+	select {
+	case <-updateDone:
+	case <-ctx.Done():
+		t.Fatal("blocking update did not finish")
+	}
+}
+
+func TestUXDriverStartWithCanceledContextReleasesSession(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err := StartUXDriver(ctx, ux.Fixture{Version: ux.CurrentFixtureVersion, Entities: []ux.FixtureEntity{}}, UXDriverOptions{})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("Start(canceled) error = %v", err)
+	}
+	driver, err := StartUXDriver(context.Background(), testUXFixture(), UXDriverOptions{})
+	if err != nil {
+		t.Fatalf("Start() after canceled startup: %v", err)
+	}
+	closeContext, cancelClose := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancelClose()
+	if err := driver.Close(closeContext); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func startTestUXDriver(t *testing.T) *UXDriver {
 	t.Helper()
 
-	fixture := ux.Fixture{
-		Version: ux.CurrentFixtureVersion,
-		Entities: []ux.FixtureEntity{
-			{ID: "epic", Kind: "epic", Title: "Epic", State: "open", Priority: 10},
-			{ID: "story", Kind: "story", Title: "Story", ParentID: "epic", State: "ready", Priority: 20},
-		},
-	}
-	driver, err := StartUXDriver(context.Background(), fixture, UXDriverOptions{Width: 120, Height: 40})
+	driver, err := StartUXDriver(context.Background(), testUXFixture(), UXDriverOptions{Width: 120, Height: 40})
 	if err != nil {
 		t.Fatalf("StartUXDriver(): %v", err)
 	}
@@ -181,6 +366,16 @@ func startTestUXDriver(t *testing.T) *UXDriver {
 		}
 	})
 	return driver
+}
+
+func testUXFixture() ux.Fixture {
+	return ux.Fixture{
+		Version: ux.CurrentFixtureVersion,
+		Entities: []ux.FixtureEntity{
+			{ID: "epic", Kind: "epic", Title: "Epic", State: "open", Priority: 10},
+			{ID: "story", Kind: "story", Title: "Story", ParentID: "epic", State: "ready", Priority: 20},
+		},
+	}
 }
 
 func performUXAction(t *testing.T, driver *UXDriver, ctx context.Context, action ux.Action) {

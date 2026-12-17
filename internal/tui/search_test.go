@@ -63,6 +63,19 @@ func TestSearchScreenFiltersNavigationAndPreview(t *testing.T) {
 	}
 }
 
+func TestSearchGroupHeaderClearsPreview(t *testing.T) {
+	app, _ := newTestApp(t)
+	screen := app.ShowSearch()
+	defer screen.Close()
+	if preview := screen.Preview.GetText(true); preview == "" {
+		t.Fatal("initial preview is empty")
+	}
+	screen.group.SetCurrentOption(2)
+	if preview := screen.Preview.GetText(true); preview != "" {
+		t.Fatalf("group header preview = %q", preview)
+	}
+}
+
 func TestSearchHighlightsIDAndDescription(t *testing.T) {
 	app, task := newTestApp(t)
 	description := "Contains Needle in Markdown"

@@ -214,6 +214,7 @@ func (s *SearchScreen) renderResults() {
 func (s *SearchScreen) preview(row int) {
 	index, ok := s.rowResults[row]
 	if !ok {
+		s.Preview.SetText("")
 		return
 	}
 	result := s.flattenedResult(index)

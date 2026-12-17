@@ -6,8 +6,8 @@ title: Добавить различающий ассерт порядка в th
 priority: 35
 parent: TSK-01MA0K2041GA0B0AQZ9CZX415J
 created_at: 2026-12-16T23:34:04.9368382Z
-updated_at: 2026-12-16T23:34:04.9368382Z
-completed_at: null
+updated_at: 2026-12-17T10:57:24.772393623Z
+completed_at: 2026-12-17T10:57:24.772393623Z
 deleted_at: null
 ---
 

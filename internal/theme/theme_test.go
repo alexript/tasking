@@ -86,6 +86,34 @@ func TestLoadCustomThemesAndXDGPriority(t *testing.T) {
 	}
 }
 
+func TestSystemThemePriorityFollowsXDGDirectoryOrder(t *testing.T) {
+	low := t.TempDir()
+	high := t.TempDir()
+	user := t.TempDir()
+	writeTheme(t, low, "shared.yaml", "name: shared\nlabel: Low\naccent: '#010203'\n")
+	writeTheme(t, high, "shared.yaml", "name: shared\nlabel: High\naccent: '#112233'\n")
+
+	useThemeDirectories(t, user, high, low)
+	registry, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	shared, _ := registry.Get("shared")
+	if shared.Label != "High" || shared.Accent != tcell.GetColor("#112233") {
+		t.Fatalf("high-priority theme = %#v", shared)
+	}
+
+	useThemeDirectories(t, user, low, high)
+	registry, err = Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	shared, _ = registry.Get("shared")
+	if shared.Label != "Low" || shared.Accent != tcell.GetColor("#010203") {
+		t.Fatalf("reordered theme = %#v", shared)
+	}
+}
+
 func TestLoadCustomThemeErrors(t *testing.T) {
 	tests := []struct {
 		name     string

@@ -6,8 +6,8 @@ title: Строить текстовые и семантические UX-сни
 priority: 32
 parent: STO-01MA25S2XRPBVY2PYFSM1GZZ4K
 created_at: 2026-12-17T14:18:35.291329121Z
-updated_at: 2026-12-17T14:18:35.291329121Z
-completed_at: null
+updated_at: 2026-12-17T19:53:38.659853334Z
+completed_at: 2026-12-17T19:53:38.659853334Z
 deleted_at: null
 ---
 

@@ -22,6 +22,7 @@ type uxControlAdapter struct {
 func (a *App) UXControls() []ux.ControlSnapshot {
 	adapters := a.uxControlAdapters()
 	controls := make([]ux.ControlSnapshot, 0, len(adapters))
+	clipX, clipY, clipWidth, clipHeight, clipped := a.uxActiveViewport()
 	for _, adapter := range adapters {
 		x, y, width, height := adapter.primitive.GetRect()
 		enabled := true
@@ -31,12 +32,32 @@ func (a *App) UXControls() []ux.ControlSnapshot {
 		controls = append(controls, ux.ControlSnapshot{
 			ControlID: adapter.id, Role: adapter.role, Label: adapter.label(), Value: adapter.value(),
 			Bounds: ux.Rectangle{X: x, Y: y, Width: width, Height: height}, Enabled: enabled,
-			Visible: adapter.visible && width > 0 && height > 0, Focused: adapter.primitive.HasFocus(),
+			Visible: adapter.visible && width > 0 && height > 0 && (!clipped || rectanglesOverlap(x, y, width, height, clipX, clipY, clipWidth, clipHeight)), Focused: adapter.primitive.HasFocus(),
 			Style: ux.StyleSnapshot{Role: adapter.role},
 		})
 	}
 	sort.Slice(controls, func(i, j int) bool { return controls[i].ControlID < controls[j].ControlID })
 	return controls
+}
+
+func (a *App) uxActiveViewport() (int, int, int, int, bool) {
+	if a.activeForm != nil {
+		x, y, width, height := a.activeForm.Form.GetInnerRect()
+		return x, y, width, height, true
+	}
+	if a.activeSearch != nil {
+		x, y, width, height := a.activeSearch.Layout.GetRect()
+		return x, y, width, height, true
+	}
+	if a.activeSettings != nil {
+		x, y, width, height := a.activeSettings.Form.GetInnerRect()
+		return x, y, width, height, true
+	}
+	return 0, 0, 0, 0, false
+}
+
+func rectanglesOverlap(leftX, leftY, leftWidth, leftHeight, rightX, rightY, rightWidth, rightHeight int) bool {
+	return leftX < rightX+rightWidth && leftX+leftWidth > rightX && leftY < rightY+rightHeight && leftY+leftHeight > rightY
 }
 
 func (a *App) uxControlAdapters() []uxControlAdapter {

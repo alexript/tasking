@@ -25,6 +25,28 @@ type Result struct {
 	Highlights map[MatchField][]int
 }
 
+type entityFieldSource struct {
+	entities map[domain.ID]*domain.Entity
+	ids      []domain.ID
+	field    MatchField
+}
+
+func (s entityFieldSource) Len() int { return len(s.ids) }
+
+func (s entityFieldSource) String(index int) string {
+	entity := s.entities[s.ids[index]]
+	switch s.field {
+	case MatchID:
+		return string(entity.ID)
+	case MatchTitle:
+		return entity.Title
+	case MatchDescription:
+		return entity.Description
+	default:
+		return ""
+	}
+}
+
 func Fuzzy(entities map[domain.ID]*domain.Entity, pattern string) []Result {
 	ids := make([]domain.ID, 0, len(entities))
 	for id := range entities {
@@ -41,19 +63,8 @@ func Fuzzy(entities map[domain.ID]*domain.Entity, pattern string) []Result {
 
 	matches := map[domain.ID]Result{}
 	for _, field := range []MatchField{MatchID, MatchTitle, MatchDescription} {
-		values := make([]string, len(ids))
-		for index, id := range ids {
-			entity := entities[id]
-			switch field {
-			case MatchID:
-				values[index] = string(entity.ID)
-			case MatchTitle:
-				values[index] = entity.Title
-			case MatchDescription:
-				values[index] = entity.Description
-			}
-		}
-		for _, match := range fuzzy.Find(pattern, values) {
+		source := entityFieldSource{entities: entities, ids: ids, field: field}
+		for _, match := range fuzzy.FindFrom(pattern, source) {
 			id := ids[match.Index]
 			score := weightedScore(field, normalizedScore(match))
 			if score >= exactIDScore {

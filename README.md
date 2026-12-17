@@ -48,17 +48,18 @@ Run Tasking inside an existing project. Root discovery walks upward and prefers 
 
 `tasking init` creates `.tasking/entities` and an initial `.tasking/config.yaml`. Running it again preserves the existing configuration. `tasking doctor` prints a JSON validation report and exits with status 1 when storage is missing or invalid.
 
-Use an explicit project root by placing `--root` before the command:
+Use an explicit project root by placing `--root` before or after the command:
 
 ```bash
 tasking --root /absolute/path/to/project init
 tasking --root /absolute/path/to/project doctor
 tasking --root /absolute/path/to/project mcp
+tasking doctor --root /absolute/path/to/project
 ```
 
 Running `tasking` without a command opens the TUI. Other commands are `init`, `doctor`, `mcp`, and `version`. Run `tasking --help` for the complete command and option summary; help exits with status 0.
 
-Configuration flags also go before the command and override project and user settings only for the current invocation:
+Configuration flags may appear before or after the command and override project and user settings only for the current invocation:
 
 ```bash
 tasking --theme light --nerdfont never --scrollbars=false

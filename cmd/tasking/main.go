@@ -138,11 +138,14 @@ func parseFlags(args []string) (string, string, map[string]any, error) {
 	command := "tui"
 	if flags.NArg() > 0 {
 		command = flags.Arg(0)
+		if err := flags.Parse(flags.Args()[1:]); err != nil {
+			return "", "", nil, err
+		}
 	}
 	if !knownCommand(command) {
 		return "", "", nil, fmt.Errorf("unknown command %q", command)
 	}
-	if flags.NArg() > 1 {
+	if flags.NArg() > 0 {
 		return "", "", nil, fmt.Errorf("command %q does not accept positional arguments", command)
 	}
 	cli := map[string]any{}

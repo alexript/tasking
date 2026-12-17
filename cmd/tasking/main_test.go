@@ -75,6 +75,26 @@ func TestParseFlagsBuildsCLIConfigLayer(t *testing.T) {
 	}
 }
 
+func TestFlagsAfterCommand(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "user"))
+	t.Setenv("XDG_CONFIG_DIRS", filepath.Join(root, "system"))
+	var output bytes.Buffer
+	if err := run([]string{"init", "--root", root, "--theme", "light"}, &output); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(root, ".tasking", "entities")); err != nil {
+		t.Fatal(err)
+	}
+	effective, err := config.Load(config.LoadOptions{ProjectRoot: root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if effective.String("theme") != "default" {
+		t.Fatalf("transient theme was persisted: %q", effective.String("theme"))
+	}
+}
+
 func TestParseFlagsOmitsUnsetConfigValues(t *testing.T) {
 	_, _, cli, err := parseFlags([]string{"version"})
 	if err != nil {

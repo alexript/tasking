@@ -6,8 +6,8 @@ title: --root после подкоманды молча игнорируетс�
 priority: 25
 parent: TSK-01MA0K4HSMWTWKP39ZGN3R6MZM
 created_at: 2026-12-16T23:33:49.2223336Z
-updated_at: 2026-12-16T23:33:49.2223336Z
-completed_at: null
+updated_at: 2026-12-17T08:28:49.461008093Z
+completed_at: 2026-12-17T08:28:49.461008093Z
 deleted_at: null
 ---
 

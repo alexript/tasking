@@ -5,7 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -120,6 +123,33 @@ func TestTerminalOutputKillAndCancellation(t *testing.T) {
 	}
 }
 
+func TestTerminalExitDoesNotWaitForGrandchild(t *testing.T) {
+	handler := NewSecureHandler(t.TempDir(), func(context.Context, PermissionRequest) (bool, error) { return true, nil })
+	t.Cleanup(handler.Close)
+	created, err := handler.CreateTerminal(context.Background(), terminalHelperRequest("orphan"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	exit, err := handler.WaitForTerminalExit(ctx, acp.WaitForTerminalExitRequest{TerminalId: created.TerminalId})
+	if err != nil || exit.ExitCode == nil || *exit.ExitCode != 0 {
+		t.Fatalf("exit = %#v, error = %v", exit, err)
+	}
+	output, err := handler.TerminalOutput(context.Background(), acp.TerminalOutputRequest{TerminalId: created.TerminalId})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pid, err := strconv.Atoi(strings.TrimSpace(output.Output))
+	if err != nil {
+		t.Fatalf("orphan PID output = %q: %v", output.Output, err)
+	}
+	process, err := os.FindProcess(pid)
+	if err == nil {
+		t.Cleanup(func() { _ = process.Kill() })
+	}
+}
+
 func TestSecureTerminalLifecycle(t *testing.T) {
 	for _, mode := range []string{"cancel", "close"} {
 		t.Run(mode, func(t *testing.T) {
@@ -184,9 +214,20 @@ func TestTerminalHelperProcess(t *testing.T) {
 	if os.Getenv("ACP_TERMINAL_HELPER") != "1" {
 		return
 	}
-	if os.Args[len(os.Args)-1] == "sleep" {
+	switch os.Args[len(os.Args)-1] {
+	case "sleep":
 		time.Sleep(10 * time.Second)
-	} else {
+	case "orphan":
+		command := exec.Command(os.Args[0], "-test.run=^TestTerminalHelperProcess$", "--", "sleep")
+		command.Env = os.Environ()
+		command.Stdout = os.Stdout
+		command.Stderr = os.Stderr
+		if err := command.Start(); err != nil {
+			fmt.Fprint(os.Stderr, err)
+			os.Exit(1)
+		}
+		fmt.Print(command.Process.Pid)
+	default:
 		fmt.Print("terminal-output")
 	}
 	os.Exit(0)

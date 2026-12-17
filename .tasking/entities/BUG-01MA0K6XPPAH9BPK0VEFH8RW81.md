@@ -6,8 +6,8 @@ title: Отмена prompt висит бесконечно при выживши
 priority: 10
 parent: TSK-01MA0JYD10043CCY7EN6MMC8K0
 created_at: 2026-12-16T23:32:43.3509851Z
-updated_at: 2026-12-16T23:32:43.3509851Z
-completed_at: null
+updated_at: 2026-12-17T07:32:37.263902497Z
+completed_at: 2026-12-17T07:32:37.263902497Z
 deleted_at: null
 ---
 

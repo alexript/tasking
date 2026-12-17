@@ -11,12 +11,15 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	acp "github.com/coder/acp-go-sdk"
 )
 
 var ErrPermissionDenied = errors.New("ACP permission denied")
 var ErrOutsideProject = errors.New("path escapes project root")
+
+const terminalWaitDelay = 100 * time.Millisecond
 
 type PermissionRequest struct {
 	Operation string
@@ -132,6 +135,7 @@ func (h *SecureHandler) CreateTerminal(ctx context.Context, params acp.CreateTer
 	}
 	ctx, cancel := context.WithCancel(scope.ctx)
 	command := exec.CommandContext(ctx, params.Command, params.Args...)
+	command.WaitDelay = terminalWaitDelay
 	command.Dir = cwd
 	command.Env = os.Environ()
 	for _, variable := range params.Env {

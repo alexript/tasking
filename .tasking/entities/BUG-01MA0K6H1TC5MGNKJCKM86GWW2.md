@@ -6,8 +6,8 @@ title: Байтовые смещения fuzzy используются как �
 priority: 10
 parent: TSK-01MA0JVF43N82MJAACPAX7BZ02
 created_at: 2026-12-16T23:32:30.3943515Z
-updated_at: 2026-12-16T23:32:30.3943515Z
-completed_at: null
+updated_at: 2026-12-17T07:27:49.083350056Z
+completed_at: 2026-12-17T07:27:49.083350056Z
 deleted_at: null
 ---
 

@@ -3,6 +3,7 @@ package query
 import (
 	"sort"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/sahilm/fuzzy"
@@ -52,7 +53,7 @@ func Fuzzy(entities map[domain.ID]*domain.Entity, pattern string) []Result {
 		}
 		for _, match := range fuzzy.Find(pattern, values) {
 			id := ids[match.Index]
-			score := weightedScore(field, match.Score)
+			score := weightedScore(field, normalizedScore(match))
 			result, exists := matches[id]
 			if !exists {
 				result = Result{Entity: entities[id].Clone(), Highlights: map[MatchField][]int{}}
@@ -60,7 +61,7 @@ func Fuzzy(entities map[domain.ID]*domain.Entity, pattern string) []Result {
 			if score >= result.Score {
 				result.Score = score
 			}
-			result.Highlights[field] = append([]int(nil), match.MatchedIndexes...)
+			result.Highlights[field] = runeIndexes(match.Str, match.MatchedIndexes)
 			matches[id] = result
 		}
 	}
@@ -87,6 +88,26 @@ func Fuzzy(entities map[domain.ID]*domain.Entity, pattern string) []Result {
 		return results[i].Entity.ID < results[j].Entity.ID
 	})
 	return results
+}
+
+func normalizedScore(match fuzzy.Match) int {
+	return match.Score + len(match.Str) - utf8.RuneCountInString(match.Str)
+}
+
+func runeIndexes(value string, byteIndexes []int) []int {
+	positions := map[int]int{}
+	runeIndex := 0
+	for byteIndex := range value {
+		positions[byteIndex] = runeIndex
+		runeIndex++
+	}
+	indexes := make([]int, 0, len(byteIndexes))
+	for _, byteIndex := range byteIndexes {
+		if runeIndex, exists := positions[byteIndex]; exists {
+			indexes = append(indexes, runeIndex)
+		}
+	}
+	return indexes
 }
 
 func weightedScore(field MatchField, score int) int {

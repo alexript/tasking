@@ -1,10 +1,12 @@
 package query
 
 import (
+	"reflect"
 	"testing"
 	"time"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/sahilm/fuzzy"
 )
 
 func TestFuzzyRanksTitleAboveDescription(t *testing.T) {
@@ -19,8 +21,8 @@ func TestFuzzyRanksTitleAboveDescription(t *testing.T) {
 	if len(results) < 2 || results[0].Entity.ID != title.ID {
 		t.Fatalf("results = %#v", results)
 	}
-	if got := results[0].Highlights[MatchTitle]; len(got) != len([]rune("поиск")) {
-		t.Fatalf("title highlights = %#v", got)
+	if got, want := results[0].Highlights[MatchTitle], []int{0, 1, 2, 3, 4}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("title highlights = %#v, want %#v", got, want)
 	}
 
 	results = Fuzzy(entities, "IFS")
@@ -29,6 +31,27 @@ func TestFuzzyRanksTitleAboveDescription(t *testing.T) {
 	}
 	if len(results[0].Highlights[MatchTitle]) == 0 {
 		t.Fatal("English title has no highlights")
+	}
+}
+
+func TestFuzzyUnicodeIndexesAndScore(t *testing.T) {
+	entity, _ := domain.NewEntity(domain.KindTask, "Задача: поиск", "STO-01JEXAMPLE0000000000000", time.Now())
+	entity.Description = "поиск"
+	results := Fuzzy(map[domain.ID]*domain.Entity{entity.ID: entity}, "поиск")
+	if len(results) != 1 {
+		t.Fatalf("results = %#v", results)
+	}
+	if got, want := results[0].Highlights[MatchTitle], []int{8, 9, 10, 11, 12}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("title highlights = %#v, want %#v", got, want)
+	}
+	if got, want := results[0].Highlights[MatchDescription], []int{0, 1, 2, 3, 4}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("description highlights = %#v, want %#v", got, want)
+	}
+
+	unicodeMatch := fuzzy.Find("поиск", []string{"Поиск"})[0]
+	asciiMatch := fuzzy.Find("query", []string{"query"})[0]
+	if got, want := normalizedScore(unicodeMatch), asciiMatch.Score; got != want {
+		t.Fatalf("normalized Unicode score = %d, want %d (raw %d)", got, want, unicodeMatch.Score)
 	}
 }
 

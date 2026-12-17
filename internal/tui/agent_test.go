@@ -9,6 +9,7 @@ import (
 
 	"github.com/alexript/tasking/internal/acpclient"
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/service"
 	acp "github.com/coder/acp-go-sdk"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
@@ -176,6 +177,33 @@ func TestAgentSelectionWithMultipleConfigurations(t *testing.T) {
 	screen.Close()
 }
 
+func TestBlockedWorkShowsDependenciesAndFilters(t *testing.T) {
+	app, task := newTestApp(t)
+	blocker := domain.ID("BUG-01JEXAMPLE0000000000000")
+	view := app.showBlockedWork(service.PickWorkResult{
+		BlockedCandidates: []service.BlockedCandidate{{Entity: task, BlockingDependencies: []domain.ID{blocker}}},
+		Reason:            service.WorkReason{AppliedFilters: service.PickWorkInput{Kinds: []domain.Kind{domain.KindTask}}},
+	})
+	simulation := tcell.NewSimulationScreen("UTF-8")
+	if err := simulation.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer simulation.Fini()
+	simulation.SetSize(120, 20)
+	view.SetRect(0, 0, 120, 20)
+	view.Draw(simulation)
+	content := simulationText(simulation, 120, 20)
+	for _, wanted := range []string{"No ready work candidates", string(task.ID), string(blocker), "kinds: [task]"} {
+		if !strings.Contains(content, wanted) {
+			t.Fatalf("blocked work view does not contain %q:\n%s", wanted, content)
+		}
+	}
+	view.InputHandler()(tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone), func(tview.Primitive) {})
+	if name, _ := app.Pages.GetFrontPage(); name != "main" {
+		t.Fatalf("page after Escape = %q", name)
+	}
+}
+
 func TestProjectAndRecommendedAgentActions(t *testing.T) {
 	t.Run("project", func(t *testing.T) {
 		app, _, selected, _ := newFakeAgentAction(t)
@@ -211,8 +239,9 @@ func TestProjectAndRecommendedAgentActions(t *testing.T) {
 			t.Fatal(err)
 		}
 		app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'W', tcell.ModNone))
-		if app.activeAgent != nil || !strings.Contains(app.Status.GetText(true), "No ready work candidates") {
-			t.Fatalf("status = %q", app.Status.GetText(true))
+		name, page := app.Pages.GetFrontPage()
+		if app.activeAgent != nil || name != "blocked-work" || !strings.Contains(page.(*tview.TextView).GetText(true), "No blocked candidates") {
+			t.Fatalf("page = %q, content = %q", name, page.(*tview.TextView).GetText(true))
 		}
 	})
 }

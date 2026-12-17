@@ -6,8 +6,8 @@ title: Показывать blocked_candidates и причины в TUI при �
 priority: 30
 parent: STO-01MA0JRT2BNFPFXQS8CMR14YQX
 created_at: 2026-12-16T23:30:40.6502134Z
-updated_at: 2026-12-16T23:30:40.6502134Z
-completed_at: null
+updated_at: 2026-12-17T09:35:02.023552223Z
+completed_at: 2026-12-17T09:35:02.023552223Z
 deleted_at: null
 ---
 

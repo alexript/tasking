@@ -149,7 +149,7 @@ Default actions on the main tree:
 | `v` | Open storage diagnostics; `r` revalidates |
 | `A` | Open an ACP session for the selected entity |
 | `P` | Open an ACP session for the whole project without entity context |
-| `W` | Pick recommended work and open its ACP session with the selection reason |
+| `W` | Pick recommended work and open its ACP session with the selection reason, or show blocked candidates and their dependencies |
 | `?` | Open help and active bindings |
 | `q` | Quit |
 

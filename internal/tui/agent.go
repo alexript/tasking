@@ -136,7 +136,7 @@ func (a *App) showRecommendedAgent(config acpclient.AgentConfig) *AgentScreen {
 		return nil
 	}
 	if recommendation.Selected == nil {
-		a.Status.SetText(fmt.Sprintf("No ready work candidates; %d blocked candidates", len(recommendation.BlockedCandidates)))
+		a.showBlockedWork(recommendation)
 		return nil
 	}
 	selected := recommendation.Selected
@@ -145,6 +145,37 @@ func (a *App) showRecommendedAgent(config acpclient.AgentConfig) *AgentScreen {
 		selected.ID, selected.Title, recommendation.Reason.Priority,
 		recommendation.Reason.TransitivelyUnblockedCount, recommendation.Reason.DirectlyUnblockedCount))
 	return screen
+}
+
+func (a *App) showBlockedWork(recommendation service.PickWorkResult) *tview.TextView {
+	var text strings.Builder
+	text.WriteString("No ready work candidates.\n\n")
+	if len(recommendation.BlockedCandidates) == 0 {
+		text.WriteString("No blocked candidates. Create or reopen work to continue.\n")
+	}
+	for _, candidate := range recommendation.BlockedCandidates {
+		entity := candidate.Entity
+		fmt.Fprintf(&text, "%s %s · priority %d\n", entity.ID, tview.Escape(entity.Title), entity.Priority)
+		fmt.Fprintf(&text, "  blocked by: %v\n", candidate.BlockingDependencies)
+	}
+	filters := recommendation.Reason.AppliedFilters
+	fmt.Fprintf(&text, "\nApplied filters:\n  ancestor: %s\n  kinds: %v\n  excluded: %v\n",
+		filters.AncestorID, filters.Kinds, filters.ExcludeIDs)
+	view := tview.NewTextView().SetWrap(true)
+	view.SetBorder(true).SetTitle(" No ready work ")
+	view.SetText(text.String())
+	view.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEscape {
+			a.Pages.RemovePage("blocked-work")
+			a.Pages.SwitchToPage("main")
+			a.Application.SetFocus(a.Tree)
+			return nil
+		}
+		return event
+	})
+	a.Pages.AddAndSwitchToPage("blocked-work", view, true)
+	a.Application.SetFocus(view)
+	return view
 }
 
 func (a *App) startAgentSession(config acpclient.AgentConfig, id domain.ID) agentStart {

@@ -6,8 +6,8 @@ title: Строка подсказок навсегда заменяется п�
 priority: 15
 parent: TSK-01MA0K2W9AWEJ82NX4VRSF6SNZ
 created_at: 2026-12-16T23:33:28.9106511Z
-updated_at: 2026-12-16T23:33:28.9106511Z
-completed_at: null
+updated_at: 2026-12-17T07:52:20.656672914Z
+completed_at: 2026-12-17T07:52:20.656672914Z
 deleted_at: null
 ---
 

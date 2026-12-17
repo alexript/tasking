@@ -1,11 +1,30 @@
 package tui
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
 )
+
+func TestStatusMessagesRestoreHintsOnNextKey(t *testing.T) {
+	app, _ := newTestApp(t)
+	for _, showMessage := range []func(){
+		func() { app.setError(errors.New("failed")) },
+		func() { app.Status.SetText("Settings saved") },
+		func() { app.Status.SetText("External change reloaded; unsaved form preserved") },
+	} {
+		showMessage()
+		if app.Status.hints {
+			t.Fatal("status message did not replace hints")
+		}
+		app.handleKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
+		if !app.Status.hints || !strings.Contains(app.Status.text, "q quit") {
+			t.Fatalf("restored status = %#v", app.Status)
+		}
+	}
+}
 
 func TestStatusHintsShowHelpIndicatorWhenClipped(t *testing.T) {
 	app, _ := newTestApp(t)

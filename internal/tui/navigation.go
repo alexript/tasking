@@ -50,6 +50,10 @@ func (a *App) handleKey(event *tcell.EventKey) *tcell.EventKey {
 		a.Application.Stop()
 		return nil
 	}
+	if !a.Status.hints {
+		a.Status.SetHints(a.Actions.Hints())
+		a.Status.SetTextColor(a.ColorTheme.Highlight)
+	}
 	if focus := a.Application.GetFocus(); focus != nil && focus != a.Tree {
 		return event
 	}

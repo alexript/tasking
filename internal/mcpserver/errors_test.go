@@ -3,10 +3,13 @@ package mcpserver_test
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/mcpserver"
+	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -38,12 +41,40 @@ func TestStructuredToolErrorsAndProtocolIntegrity(t *testing.T) {
 	invalidParent := callRawTool(t, session, "tasking_create", map[string]any{
 		"kind": "task", "title": "Wrong", "parent_id": epic.Entity.ID,
 	})
-	assertToolError(t, invalidParent, "invalid_parent", "")
+	assertToolError(t, invalidParent, "invalid_parent", string(epic.Entity.ID))
 
 	var validation mcpserver.ValidateOutput
 	callTestTool(t, session, "tasking_validate", map[string]any{}, &validation)
 	if !validation.Valid {
 		t.Fatalf("protocol did not recover after tool errors: %#v", validation)
+	}
+}
+
+func TestInvalidProjectReturnsAllViolations(t *testing.T) {
+	root := t.TempDir()
+	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	entityService, _ := service.Open(root)
+	epic, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindEpic, Title: "Epic"})
+	story, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID})
+	task, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: "Task", ParentID: story.ID})
+	for _, name := range []string{"first.md", "second.md"} {
+		if err := os.WriteFile(filepath.Join(root, ".tasking", "entities", name), []byte("broken"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	session := connectTestServer(t, root)
+	defer session.Close()
+	title := "Rejected"
+	result := callRawTool(t, session, "tasking_update", map[string]any{"id": task.ID, "title": title})
+	assertToolError(t, result, "invalid_project", "")
+	var output mcpserver.ErrorOutput
+	if err := json.Unmarshal([]byte(result.Content[0].(*mcp.TextContent).Text), &output); err != nil {
+		t.Fatal(err)
+	}
+	if len(output.Violations) != 2 || output.Violations[0].Rule != "parse" || output.Violations[1].Rule != "parse" {
+		t.Fatalf("project violations = %#v", output.Violations)
 	}
 }
 

@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"regexp"
-	"strings"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/service"
@@ -60,17 +58,25 @@ func classifyError(err error) ErrorOutput {
 			break
 		}
 	}
-	if strings.Contains(err.Error(), "requires parent") || strings.Contains(err.Error(), "must have a parent") {
-		code = "invalid_parent"
+	entityID := ""
+	var entityError *domain.EntityError
+	if errors.As(err, &entityError) {
+		entityID = string(entityError.ID)
 	}
-	return ErrorOutput{
-		Code: code, Message: err.Error(), EntityID: extractEntityID(err.Error()),
-		Violations: []Violation{{Rule: code, Detail: err.Error()}},
+	violations := []Violation{{Rule: code, Detail: err.Error()}}
+	var projectError *service.ProjectValidationError
+	if errors.As(err, &projectError) && len(projectError.Issues) > 0 {
+		violations = make([]Violation, 0, len(projectError.Issues))
+		for _, issue := range projectError.Issues {
+			detail := issue.Message
+			if issue.Path != "" {
+				detail = issue.Path + ": " + detail
+			}
+			violations = append(violations, Violation{Rule: issue.Code, Detail: detail})
+			if entityID == "" {
+				entityID = issue.EntityID
+			}
+		}
 	}
-}
-
-var entityIDPattern = regexp.MustCompile(`(?:EPI|STO|TSK|SUB|BUG)-[0-9A-Z]+`)
-
-func extractEntityID(message string) string {
-	return entityIDPattern.FindString(message)
+	return ErrorOutput{Code: code, Message: err.Error(), EntityID: entityID, Violations: violations}
 }

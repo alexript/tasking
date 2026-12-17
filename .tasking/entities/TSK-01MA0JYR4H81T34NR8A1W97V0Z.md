@@ -6,8 +6,8 @@ title: Типизировать структурированные ошибки 
 priority: 30
 parent: STO-01MA0JXYX8H8JYAJ7WDHGSBN4H
 created_at: 2026-12-16T23:28:15.5058386Z
-updated_at: 2026-12-16T23:28:15.5058386Z
-completed_at: null
+updated_at: 2026-12-17T09:05:46.648361024Z
+completed_at: 2026-12-17T09:05:46.648361024Z
 deleted_at: null
 ---
 

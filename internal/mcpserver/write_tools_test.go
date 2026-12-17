@@ -182,7 +182,7 @@ func TestWriteToolsEndToEnd(t *testing.T) {
 	invalid := callRawTool(t, session, "tasking_create", map[string]any{
 		"kind": "bug", "title": "Invalid bug", "parent_id": epic.Entity.ID,
 	})
-	assertToolError(t, invalid, "invalid_parent", "")
+	assertToolError(t, invalid, "invalid_parent", string(epic.Entity.ID))
 	filesAfter, err := filepath.Glob(filepath.Join(root, ".tasking", "entities", "*.md"))
 	if err != nil {
 		t.Fatal(err)

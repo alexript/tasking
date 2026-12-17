@@ -16,6 +16,16 @@ import (
 
 var ErrInvalidProject = errors.New("project has validation errors")
 
+type ProjectValidationError struct {
+	Issues []storage.Issue
+}
+
+func (e *ProjectValidationError) Error() string {
+	return fmt.Sprintf("%s: %v", ErrInvalidProject, e.Issues)
+}
+
+func (e *ProjectValidationError) Unwrap() error { return ErrInvalidProject }
+
 type Service struct {
 	root    string
 	now     func() time.Time
@@ -94,10 +104,10 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*domain.Entity
 		return nil, err
 	}
 	if err := domain.ValidateParent(entity, s.project.Entities[input.ParentID]); err != nil {
-		return nil, err
+		return nil, domain.WithEntityID(input.ParentID, err)
 	}
 	if err := domain.ValidateParentAvailability(s.project.Entities, input.ParentID); err != nil {
-		return nil, err
+		return nil, domain.WithEntityID(input.ParentID, err)
 	}
 	if _, err := storage.WriteEntityAtomic(s.root, entity, &storage.Version{}); err != nil {
 		return nil, err
@@ -126,7 +136,7 @@ func (s *Service) Get(id domain.ID) (*domain.Entity, error) {
 	defer s.mu.RUnlock()
 	entity, ok := s.index.Entity(id)
 	if !ok {
-		return nil, fmt.Errorf("%w: %s", domain.ErrEntityNotFound, id)
+		return nil, domain.WithEntityID(id, domain.ErrEntityNotFound)
 	}
 	return entity, nil
 }
@@ -136,7 +146,7 @@ func (s *Service) Version(id domain.ID) (storage.Version, error) {
 	defer s.mu.RUnlock()
 	version, ok := s.project.Versions[id]
 	if !ok {
-		return storage.Version{}, fmt.Errorf("%w: %s", domain.ErrEntityNotFound, id)
+		return storage.Version{}, domain.WithEntityID(id, domain.ErrEntityNotFound)
 	}
 	return version, nil
 }
@@ -188,10 +198,10 @@ func (s *Service) MoveWithVersion(ctx context.Context, id, parentID domain.ID, e
 			return false, err
 		}
 		if err := domain.ValidateParent(candidate, entities[parentID]); err != nil {
-			return false, err
+			return false, domain.WithEntityID(parentID, err)
 		}
 		if err := domain.ValidateParentAvailability(entities, parentID); err != nil {
-			return false, err
+			return false, domain.WithEntityID(parentID, err)
 		}
 		entity.ParentID = parentID
 		entity.UpdatedAt = s.now().UTC()
@@ -358,17 +368,20 @@ func (s *Service) mutate(ctx context.Context, id domain.ID, expected *storage.Ve
 	}
 	current := s.project.Entities[id]
 	if current == nil {
-		return fmt.Errorf("%w: %s", domain.ErrEntityNotFound, id)
+		return domain.WithEntityID(id, domain.ErrEntityNotFound)
 	}
 	version := s.project.Versions[id]
 	if expected != nil && version != *expected {
-		return fmt.Errorf("%w: %s", storage.ErrVersionConflict, id)
+		return domain.WithEntityID(id, storage.ErrVersionConflict)
 	}
 	entities := cloneEntities(s.project.Entities)
 	entity := entities[id]
 	changed, err := change(entities, entity)
-	if err != nil || !changed {
-		return err
+	if err != nil {
+		return domain.WithEntityID(id, err)
+	}
+	if !changed {
+		return nil
 	}
 	synchronizeCompletion(entities, s.now())
 	return s.persistChangedEntities(s.project.Entities, entities)
@@ -405,7 +418,7 @@ func (s *Service) persistChangedEntities(original, entities map[domain.ID]*domai
 		version := s.project.Versions[id]
 		if _, err := storage.WriteEntityAtomic(s.root, entities[id], &version); err != nil {
 			_ = s.reloadLocked()
-			return err
+			return domain.WithEntityID(id, err)
 		}
 		stored, err := storage.ReadEntityFile(storage.EntityPath(s.root, id))
 		if err != nil {
@@ -432,7 +445,7 @@ func (s *Service) reloadForWrite() error {
 		return err
 	}
 	if !s.project.Valid() {
-		return fmt.Errorf("%w: %v", ErrInvalidProject, s.project.Issues)
+		return &ProjectValidationError{Issues: append([]storage.Issue(nil), s.project.Issues...)}
 	}
 	return nil
 }

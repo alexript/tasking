@@ -27,6 +27,28 @@ type ID string
 
 var ErrInvalidParent = errors.New("invalid parent")
 
+type EntityError struct {
+	ID  ID
+	Err error
+}
+
+func (e *EntityError) Error() string {
+	return fmt.Sprintf("%s: %v", e.ID, e.Err)
+}
+
+func (e *EntityError) Unwrap() error { return e.Err }
+
+func WithEntityID(id ID, err error) error {
+	if err == nil {
+		return nil
+	}
+	var existing *EntityError
+	if errors.As(err, &existing) {
+		return err
+	}
+	return &EntityError{ID: id, Err: err}
+}
+
 type Entity struct {
 	ID          ID
 	Kind        Kind
@@ -141,23 +163,23 @@ func (e *Entity) Validate() error {
 
 func ValidateParent(child, parent *Entity) error {
 	if child == nil {
-		return errors.New("child entity is nil")
+		return fmt.Errorf("%w: child entity is nil", ErrInvalidParent)
 	}
 	expected := validParent[child.Kind]
 	if expected == "" {
 		if parent != nil {
-			return errors.New("epic must not have a parent")
+			return fmt.Errorf("%w: epic must not have a parent", ErrInvalidParent)
 		}
 		return nil
 	}
 	if parent == nil {
-		return fmt.Errorf("%s requires parent %s", child.Kind, expected)
+		return fmt.Errorf("%w: %s requires parent %s", ErrInvalidParent, child.Kind, expected)
 	}
 	if parent.Kind != expected {
-		return fmt.Errorf("%s requires parent %s, got %s", child.Kind, expected, parent.Kind)
+		return fmt.Errorf("%w: %s requires parent %s, got %s", ErrInvalidParent, child.Kind, expected, parent.Kind)
 	}
 	if child.ID == parent.ID {
-		return errors.New("entity cannot be its own parent")
+		return fmt.Errorf("%w: entity cannot be its own parent", ErrInvalidParent)
 	}
 	return nil
 }

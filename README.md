@@ -333,7 +333,7 @@ scripts/check-coverage.sh coverage.out
 
 The required minimum total coverage is 60%, with a target of approximately 80%. Set `COVERAGE_MIN` to override the threshold for a local check. GitHub Actions runs tests, the race detector, vet, build, and coverage validation, then uploads `coverage.out` as a build artifact.
 
-See [PLAN.md](PLAN.md) for the implementation design, [TASKS.md](TASKS.md) for implementation progress, and [AGENTS.md](AGENTS.md) for contributor and automation guidance.
+See [PLAN.md](PLAN.md) for the implementation design, [`.tasking/entities`](.tasking/entities) for implementation progress, and [AGENTS.md](AGENTS.md) for contributor and automation guidance.
 
 ## License
 

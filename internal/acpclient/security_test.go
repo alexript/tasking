@@ -47,6 +47,43 @@ func TestSecureFilesPermissionsAndRoot(t *testing.T) {
 	}
 }
 
+func TestRequestPermissionSelectsOptionByKind(t *testing.T) {
+	allowOnce := acp.PermissionOption{OptionId: "once", Name: "Allow once", Kind: acp.PermissionOptionKindAllowOnce}
+	allowAlways := acp.PermissionOption{OptionId: "always", Name: "Allow always", Kind: acp.PermissionOptionKindAllowAlways}
+	rejectOnce := acp.PermissionOption{OptionId: "reject", Name: "Reject", Kind: acp.PermissionOptionKindRejectOnce}
+	for _, test := range []struct {
+		name     string
+		options  []acp.PermissionOption
+		allowed  bool
+		selected acp.PermissionOptionId
+	}{
+		{name: "reject first", options: []acp.PermissionOption{rejectOnce, allowOnce}, allowed: true, selected: "once"},
+		{name: "once before always", options: []acp.PermissionOption{allowAlways, allowOnce}, allowed: true, selected: "once"},
+		{name: "always fallback", options: []acp.PermissionOption{rejectOnce, allowAlways}, allowed: true, selected: "always"},
+		{name: "no allow option", options: []acp.PermissionOption{rejectOnce}, allowed: true},
+		{name: "denied", options: []acp.PermissionOption{allowOnce}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			handler := NewSecureHandler(t.TempDir(), func(context.Context, PermissionRequest) (bool, error) {
+				return test.allowed, nil
+			})
+			response, err := handler.RequestPermission(context.Background(), acp.RequestPermissionRequest{Options: test.options})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if test.selected == "" {
+				if response.Outcome.Cancelled == nil || response.Outcome.Selected != nil {
+					t.Fatalf("outcome = %#v", response.Outcome)
+				}
+				return
+			}
+			if response.Outcome.Selected == nil || response.Outcome.Selected.OptionId != test.selected {
+				t.Fatalf("outcome = %#v, want selected %q", response.Outcome, test.selected)
+			}
+		})
+	}
+}
+
 func TestTerminalOutputKillAndCancellation(t *testing.T) {
 	root := t.TempDir()
 	handler := NewSecureHandler(root, func(context.Context, PermissionRequest) (bool, error) { return true, nil })

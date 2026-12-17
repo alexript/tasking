@@ -6,8 +6,8 @@ title: Permission-диалог вслепую выбирает первую оп
 priority: 10
 parent: TSK-01MA0JYCYG6XKVEJSH06T8Y07Q
 created_at: 2026-12-16T23:32:43.2240588Z
-updated_at: 2026-12-16T23:32:43.2240588Z
-completed_at: null
+updated_at: 2026-12-17T07:29:54.995755026Z
+completed_at: 2026-12-17T07:29:54.995755026Z
 deleted_at: null
 ---
 

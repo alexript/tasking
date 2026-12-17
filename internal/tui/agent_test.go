@@ -75,6 +75,44 @@ func TestAgentScreenStreamingCancelAndClose(t *testing.T) {
 	}
 }
 
+func TestApplicationExitClosesAgent(t *testing.T) {
+	app, _ := newTestApp(t)
+	var ui sync.Mutex
+	app.queueUpdate = func(update func()) { ui.Lock(); defer ui.Unlock(); update() }
+	fake := &fakeAgentSession{updates: make(chan acp.SessionNotification, 10), cancelled: make(chan struct{})}
+	closed := make(chan struct{})
+	screen := app.showAgentStart(func(context.Context) (promptSession, <-chan acp.SessionNotification, func() error, error) {
+		return fake, fake.updates, func() error {
+			close(closed)
+			return nil
+		}, nil
+	})
+	<-screen.ready
+	simulation := tcell.NewSimulationScreen("UTF-8")
+	if err := simulation.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer simulation.Fini()
+	simulation.SetSize(100, 20)
+	app.Application.SetScreen(simulation)
+	done := make(chan error, 1)
+	go func() { done <- app.Run() }()
+	app.Application.QueueUpdateDraw(func() { app.Application.Stop() })
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("application did not stop")
+	}
+	select {
+	case <-closed:
+	case <-time.After(2 * time.Second):
+		t.Fatal("agent close was not called during application exit")
+	}
+}
+
 func TestParallelPermissionRequestsReceiveSeparateAnswers(t *testing.T) {
 	app, _ := newTestApp(t)
 	var ui sync.Mutex

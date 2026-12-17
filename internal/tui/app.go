@@ -170,6 +170,11 @@ func (a *App) Run() error {
 	}
 	defer watcher.Close()
 	defer state.Save(a.Service.Root(), a.Session)
+	defer func() {
+		if a.activeAgent != nil {
+			a.activeAgent.shutdown()
+		}
+	}()
 	return a.Application.Run()
 }
 

@@ -361,7 +361,7 @@ func (s *AgentScreen) Reconnect() {
 	go s.open()
 }
 
-func (s *AgentScreen) Close() {
+func (s *AgentScreen) shutdown() {
 	s.cancel()
 	s.mu.Lock()
 	s.generation++
@@ -372,8 +372,12 @@ func (s *AgentScreen) Close() {
 		connectionCancel()
 	}
 	if closeAgent != nil {
-		go closeAgent()
+		_ = closeAgent()
 	}
+}
+
+func (s *AgentScreen) Close() {
+	go s.shutdown()
 	s.app.activeAgent = nil
 	s.app.Pages.RemovePage("agent")
 	s.app.Pages.SwitchToPage("main")

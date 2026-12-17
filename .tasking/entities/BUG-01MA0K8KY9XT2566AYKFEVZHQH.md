@@ -6,8 +6,8 @@ title: Выход из приложения не завершает агентс
 priority: 35
 parent: TSK-01MA0K3V3MPJVE77DX964X4GP5
 created_at: 2026-12-16T23:33:38.8892161Z
-updated_at: 2026-12-16T23:33:38.8892161Z
-completed_at: null
+updated_at: 2026-12-17T10:55:23.518007294Z
+completed_at: 2026-12-17T10:55:23.518007294Z
 deleted_at: null
 ---
 

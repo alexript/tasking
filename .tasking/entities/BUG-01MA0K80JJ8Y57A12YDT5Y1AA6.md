@@ -6,8 +6,8 @@ title: Config.Int молча возвращает 0 для нечисловых 
 priority: 30
 parent: TSK-01MA0K200KPPDY92Q1FYS0KNKX
 created_at: 2026-12-16T23:33:19.0582468Z
-updated_at: 2026-12-16T23:33:19.0582468Z
-completed_at: null
+updated_at: 2026-12-17T10:04:15.374030378Z
+completed_at: 2026-12-17T10:04:15.374030378Z
 deleted_at: null
 ---
 

@@ -70,7 +70,7 @@ func TestParseFlagsBuildsCLIConfigLayer(t *testing.T) {
 	if effective.String("theme") != "cli" || effective.Source("theme") != "cli" ||
 		effective.String("nerdfont") != "never" || effective.Bool("scrollbars") ||
 		effective.String("search.group") != "state" || effective.String("search.sort") != "priority" ||
-		effective.Int("search.limit") != 25 || effective.Int("default_priority.task") != 5 {
+		mustMainInt(t, effective, "search.limit") != 25 || mustMainInt(t, effective, "default_priority.task") != 5 {
 		t.Fatalf("effective config = %#v", effective.Values)
 	}
 }
@@ -209,4 +209,13 @@ func TestRunRejectsPositionalArguments(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "does not accept positional arguments") {
 		t.Fatalf("unexpected error: %v", err)
 	}
+}
+
+func mustMainInt(t *testing.T, cfg *config.Config, key string) int {
+	t.Helper()
+	value, err := cfg.Int(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return value
 }

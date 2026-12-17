@@ -163,7 +163,7 @@ func (s *SearchScreen) Refresh() {
 			Descending: s.descending.IsChecked(),
 		},
 		Group: query.GroupOptions{Field: []query.GroupField{query.GroupNone, query.GroupParent, query.GroupKind, query.GroupState, query.GroupPriority}[max(groupIndex, 0)]},
-		Limit: s.app.Config.Int("search.limit"),
+		Limit: s.app.configInt("search.limit"),
 	})
 	s.renderResults()
 }

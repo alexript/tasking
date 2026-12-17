@@ -119,6 +119,16 @@ func TestMoveFormDetectsExternalConflict(t *testing.T) {
 	form.cancel()
 }
 
+func TestCreateFormReportsInvalidConfiguredPriority(t *testing.T) {
+	app, task := newTestApp(t)
+	app.Config.Values["default_priority"] = map[string]any{"task": "banana"}
+	form := app.ShowCreate(domain.KindTask, task.ParentID)
+	defer form.cancel()
+	if form.priority.GetText() != "" || !strings.Contains(app.Status.GetText(true), "must be an integer") {
+		t.Fatalf("priority = %q, status = %q", form.priority.GetText(), app.Status.GetText(true))
+	}
+}
+
 func selectParent(t *testing.T, form *EntityForm, id domain.ID) {
 	t.Helper()
 	for index, candidate := range form.parentIDs {

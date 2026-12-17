@@ -112,7 +112,10 @@ func (s *Server) searchTool(_ context.Context, _ *mcp.CallToolRequest, input Sea
 	if input.Limit != nil && *input.Limit < 0 {
 		return nil, SearchOutput{}, fmt.Errorf("limit must not be negative")
 	}
-	limit := s.Config.Int("search.limit")
+	limit, err := s.Config.Int("search.limit")
+	if err != nil {
+		return nil, SearchOutput{}, err
+	}
 	if input.Limit != nil {
 		limit = *input.Limit
 	}

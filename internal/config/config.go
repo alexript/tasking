@@ -164,20 +164,29 @@ func (c *Config) Bool(key string) bool {
 	return result
 }
 
-func (c *Config) Int(key string) int {
-	value, _ := c.Value(key)
+func (c *Config) Int(key string) (int, error) {
+	value, exists := c.Value(key)
+	if !exists {
+		return 0, fmt.Errorf("configuration value %q is missing", key)
+	}
 	switch number := value.(type) {
 	case int:
-		return number
+		return number, nil
 	case int64:
-		return int(number)
+		return int(number), nil
 	case float64:
-		return int(number)
+		if number != float64(int(number)) {
+			return 0, fmt.Errorf("configuration value %q must be an integer", key)
+		}
+		return int(number), nil
 	case string:
-		result, _ := strconv.Atoi(number)
-		return result
+		result, err := strconv.Atoi(number)
+		if err != nil {
+			return 0, fmt.Errorf("configuration value %q must be an integer: %w", key, err)
+		}
+		return result, nil
 	default:
-		return 0
+		return 0, fmt.Errorf("configuration value %q must be an integer", key)
 	}
 }
 

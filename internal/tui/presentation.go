@@ -41,6 +41,15 @@ func (a *App) setMode(mode string) {
 	a.Header.SetText("tasking · " + a.Service.Root() + " · " + mode)
 }
 
+func (a *App) configInt(key string) int {
+	value, err := a.Config.Int(key)
+	if err != nil {
+		a.setError(err)
+		return 0
+	}
+	return value
+}
+
 func (a *App) ApplyPreferences() {
 	selected, ok := a.Themes.Get(a.Config.String("theme"))
 	if !ok {

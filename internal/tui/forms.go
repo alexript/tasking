@@ -167,7 +167,12 @@ func newEntityForm(app *App, mode formMode) *EntityForm {
 
 func (f *EntityForm) setDefaultPriority() {
 	kind := domain.Kind([]string{"epic", "story", "task", "subtask", "bug"}[currentKindIndex(f.kind)])
-	priority := f.app.Config.Int("default_priority." + string(kind))
+	priority, err := f.app.Config.Int("default_priority." + string(kind))
+	if err != nil {
+		f.app.setError(err)
+		f.priority.SetText("")
+		return
+	}
 	f.priority.SetText(strconv.Itoa(priority))
 }
 

@@ -43,7 +43,7 @@ func TestLoadLayerPriorityAndSources(t *testing.T) {
 	if got := config.Bool("scrollbars"); got {
 		t.Fatal("scrollbars should inherit false from system")
 	}
-	if got := config.Int("search.limit"); got != 25 {
+	if got := mustConfigInt(t, config, "search.limit"); got != 25 {
 		t.Fatalf("search.limit = %d", got)
 	}
 	if got := config.String("search.sort"); got != "priority" {
@@ -52,13 +52,13 @@ func TestLoadLayerPriorityAndSources(t *testing.T) {
 	if got := config.Source("search.limit"); got != "user" {
 		t.Fatalf("search.limit source = %q", got)
 	}
-	if got := config.Int("default_priority.task"); got != 10 {
+	if got := mustConfigInt(t, config, "default_priority.task"); got != 10 {
 		t.Fatalf("default_priority.task = %d", got)
 	}
-	if got := config.Int("default_priority.bug"); got != 30 {
+	if got := mustConfigInt(t, config, "default_priority.bug"); got != 30 {
 		t.Fatalf("default_priority.bug = %d", got)
 	}
-	if got := config.Int("default_priority.epic"); got != 20 {
+	if got := mustConfigInt(t, config, "default_priority.epic"); got != 20 {
 		t.Fatalf("default_priority.epic = %d", got)
 	}
 	if got := config.Source("default_priority.task"); got != "user" {
@@ -134,7 +134,7 @@ func TestSaveScopes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if config.String("theme") != "saved-user" || config.Int("search.limit") != 10 {
+	if config.String("theme") != "saved-user" || mustConfigInt(t, config, "search.limit") != 10 {
 		t.Fatalf("unexpected values: %#v", config.Values)
 	}
 }
@@ -199,6 +199,34 @@ func TestProjectSecretValidation(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestConfigIntRejectsInvalidValues(t *testing.T) {
+	config := Default()
+	config.Values["search"] = map[string]any{"limit": "banana"}
+	if _, err := config.Int("search.limit"); err == nil {
+		t.Fatal("non-numeric value returned no error")
+	}
+	config.Values["search"] = map[string]any{"limit": "20.5"}
+	if _, err := config.Int("search.limit"); err == nil {
+		t.Fatal("fractional value returned no error")
+	}
+	if _, err := config.Int("missing"); err == nil {
+		t.Fatal("missing value returned no error")
+	}
+	config.Values["search"] = map[string]any{"limit": 20}
+	if got, err := config.Int("search.limit"); err != nil || got != 20 {
+		t.Fatalf("integer = %d, error = %v", got, err)
+	}
+}
+
+func mustConfigInt(t *testing.T, config *Config, key string) int {
+	t.Helper()
+	value, err := config.Int(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return value
 }
 
 func setConfigEnvironment(t *testing.T, root string) {

@@ -32,7 +32,7 @@ func TestSettingsScopesSourcesAndReset(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if loaded.String("theme") != "dark" || loaded.Source("theme") != "user" || loaded.Int("search.limit") != 2 {
+	if loaded.String("theme") != "dark" || loaded.Source("theme") != "user" || mustSettingsInt(t, loaded, "search.limit") != 2 {
 		t.Fatalf("user settings = %#v", loaded.Values)
 	}
 
@@ -101,7 +101,7 @@ func TestProjectSettingsSaveOnlyChangedOverrides(t *testing.T) {
 		t.Fatal(err)
 	}
 	if loaded.String("theme") != "dark" || loaded.String("search.sort") != "priority" ||
-		loaded.Int("default_priority.task") != 7 || loaded.Bool("scrollbars") || loaded.Source("scrollbars") != "system" {
+		mustSettingsInt(t, loaded, "default_priority.task") != 7 || loaded.Bool("scrollbars") || loaded.Source("scrollbars") != "system" {
 		t.Fatalf("effective settings = %#v, sources = %#v", loaded.Values, loaded.Sources)
 	}
 
@@ -276,7 +276,7 @@ func TestDefaultPrioritySettingsAndCreateForm(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if loaded.Int("default_priority.subtask") != 5 || loaded.Int("default_priority.bug") != 9 || loaded.Source("default_priority.bug") != "user" {
+	if mustSettingsInt(t, loaded, "default_priority.subtask") != 5 || mustSettingsInt(t, loaded, "default_priority.bug") != 9 || loaded.Source("default_priority.bug") != "user" {
 		t.Fatalf("saved priorities = %#v", loaded.Values)
 	}
 }
@@ -362,4 +362,13 @@ func selectSettingsTheme(t *testing.T, settings *SettingsScreen, name string) {
 		}
 	}
 	t.Fatalf("theme %q is not available", name)
+}
+
+func mustSettingsInt(t *testing.T, cfg *config.Config, key string) int {
+	t.Helper()
+	value, err := cfg.Int(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return value
 }

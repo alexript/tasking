@@ -78,10 +78,10 @@ func (a *App) ShowSettings() *SettingsScreen {
 	screen.Scrollbars.SetLabel("Scrollbars: ").SetChecked(a.Config.Bool("scrollbars"))
 	screen.SearchSort.SetLabel("Search sort: ").SetText(a.Config.String("search.sort"))
 	screen.SearchGroup.SetLabel("Search group: ").SetText(a.Config.String("search.group"))
-	screen.SearchLimit.SetLabel("Search limit: ").SetText(strconv.Itoa(a.Config.Int("search.limit")))
+	screen.SearchLimit.SetLabel("Search limit: ").SetText(strconv.Itoa(a.configInt("search.limit")))
 	for _, kind := range defaultPriorityKinds {
 		key := "default_priority." + string(kind)
-		screen.DefaultPriorities[kind].SetLabel(fmt.Sprintf("%s default priority: ", kind)).SetText(strconv.Itoa(a.Config.Int(key)))
+		screen.DefaultPriorities[kind].SetLabel(fmt.Sprintf("%s default priority: ", kind)).SetText(strconv.Itoa(a.configInt(key)))
 	}
 	agents, _ := a.Config.Value("agents")
 	agentData, _ := yaml.Marshal(agents)
@@ -232,10 +232,10 @@ func (s *SettingsScreen) reload() error {
 	}
 	s.app.ApplyPreferences()
 	s.selectTheme(s.app.Config.String("theme"))
-	s.SearchLimit.SetText(strconv.Itoa(s.app.Config.Int("search.limit")))
+	s.SearchLimit.SetText(strconv.Itoa(s.app.configInt("search.limit")))
 	for _, kind := range defaultPriorityKinds {
 		key := "default_priority." + string(kind)
-		s.DefaultPriorities[kind].SetText(strconv.Itoa(s.app.Config.Int(key)))
+		s.DefaultPriorities[kind].SetText(strconv.Itoa(s.app.configInt(key)))
 	}
 	s.refreshSources()
 	s.initial, err = s.values()

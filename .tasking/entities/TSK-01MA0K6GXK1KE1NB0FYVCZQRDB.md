@@ -6,8 +6,8 @@ title: Проверять CanHaveDependencies в RemoveDependencies
 priority: 45
 parent: STO-01MA0JS0HMXS1A6CCWCXNXVNJ4
 created_at: 2026-12-16T23:32:30.2594756Z
-updated_at: 2026-12-16T23:32:30.2594756Z
-completed_at: null
+updated_at: 2026-12-17T11:50:27.447406641Z
+completed_at: 2026-12-17T11:50:27.447406641Z
 deleted_at: null
 ---
 

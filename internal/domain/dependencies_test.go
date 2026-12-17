@@ -65,6 +65,9 @@ func TestDependencyValidationDoesNotMutateGraph(t *testing.T) {
 	if _, err := SetDependencies(entities, epic.ID, []ID{first.ID}, time.Now()); !errors.Is(err, ErrInvalidDependency) {
 		t.Fatalf("epic dependency error = %v", err)
 	}
+	if changed, err := RemoveDependencies(entities, epic.ID, []ID{first.ID}, time.Now()); changed || !errors.Is(err, ErrInvalidDependency) {
+		t.Fatalf("epic dependency removal: changed = %t, error = %v", changed, err)
+	}
 }
 
 func TestDeletedDependencyRemainsValid(t *testing.T) {

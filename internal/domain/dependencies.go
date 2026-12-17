@@ -67,6 +67,9 @@ func RemoveDependencies(entities map[ID]*Entity, id ID, dependencies []ID, now t
 	if entity == nil {
 		return false, fmt.Errorf("%w: %s", ErrEntityNotFound, id)
 	}
+	if !entity.Kind.CanHaveDependencies() {
+		return false, fmt.Errorf("%w: %s cannot have dependencies", ErrInvalidDependency, entity.Kind)
+	}
 	remove := map[ID]bool{}
 	for _, dependencyID := range dependencies {
 		remove[dependencyID] = true

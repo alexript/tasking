@@ -1,0 +1,100 @@
+package storage
+
+import (
+	"os"
+	"testing"
+	"time"
+
+	"github.com/alexript/tasking/internal/domain"
+)
+
+func TestWatchProjectDebounceCreateRemoveAndClose(t *testing.T) {
+	root := t.TempDir()
+	if _, err := Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	entity, err := domain.NewEntity(domain.KindTask, "Initial", "STO-01JEXAMPLE0000000000000", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := WriteEntityAtomic(root, entity, nil); err != nil {
+		t.Fatal(err)
+	}
+	watcher, err := WatchProject(t.Context(), root, 40*time.Millisecond)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = watcher.Close() })
+
+	entity.Title = "First update"
+	if _, err := WriteEntityAtomic(root, entity, nil); err != nil {
+		t.Fatal(err)
+	}
+	entity.Title = "Debounced update"
+	if _, err := WriteEntityAtomic(root, entity, nil); err != nil {
+		t.Fatal(err)
+	}
+	event := awaitWatchEvent(t, watcher)
+	if event.Err != nil || event.Entity == nil || event.Entity.Title != "Debounced update" {
+		t.Fatalf("debounced event = %#v", event)
+	}
+	if WatchEventID(event) != entity.ID {
+		t.Fatalf("event ID = %s", WatchEventID(event))
+	}
+	select {
+	case unexpected := <-watcher.Events():
+		t.Fatalf("unexpected extra write event: %#v", unexpected)
+	case <-time.After(120 * time.Millisecond):
+	}
+
+	if err := os.Remove(EntityPath(root, entity.ID)); err != nil {
+		t.Fatal(err)
+	}
+	event = awaitWatchEvent(t, watcher)
+	if event.Err != nil || !event.Removed || WatchEventID(event) != entity.ID {
+		t.Fatalf("remove event = %#v", event)
+	}
+	entity.Title = "Recreated"
+	if _, err := WriteEntityAtomic(root, entity, nil); err != nil {
+		t.Fatal(err)
+	}
+	event = awaitWatchEvent(t, watcher)
+	if event.Err != nil || event.Entity == nil || event.Entity.Title != "Recreated" || event.Removed {
+		t.Fatalf("create event = %#v", event)
+	}
+	if !event.Version.Exists || event.Version.Digest == "" {
+		t.Fatalf("event version = %#v", event.Version)
+	}
+
+	if err := watcher.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, open := <-watcher.Events(); open {
+		t.Fatal("events channel remains open after Close")
+	}
+	if err := watcher.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestWatchEventIDFromPath(t *testing.T) {
+	id := domain.ID("TSK-01JEXAMPLE0000000000000")
+	event := WatchEvent{Path: EntityPath("/project", id)}
+	if got := WatchEventID(event); got != id {
+		t.Fatalf("WatchEventID() = %s, want %s", got, id)
+	}
+}
+
+func awaitWatchEvent(t *testing.T, watcher *Watcher) WatchEvent {
+	t.Helper()
+	select {
+	case event, open := <-watcher.Events():
+		if !open {
+			t.Fatal("watcher closed unexpectedly")
+		}
+		return event
+	case <-time.After(3 * time.Second):
+		t.Fatal("timed out waiting for watch event")
+		return WatchEvent{}
+	}
+}

@@ -32,6 +32,23 @@ func TestSessionRoundTrip(t *testing.T) {
 	}
 }
 
+func TestUXRunsDirectoryUsesProjectState(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))
+	project := filepath.Join(root, "project")
+	directory := ProjectDirectory(project)
+	if Path(project) != directory+".yaml" {
+		t.Fatalf("Path() = %q, project directory = %q", Path(project), directory)
+	}
+	expected := filepath.Join(directory, "ux", "runs")
+	if got := UXRunsDirectory(project); got != expected {
+		t.Fatalf("UXRunsDirectory() = %q, want %q", got, expected)
+	}
+	if UXRunsDirectory(filepath.Join(root, "other")) == expected {
+		t.Fatal("different projects share a UX runs directory")
+	}
+}
+
 func TestLoadRejectsInvalidSession(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))

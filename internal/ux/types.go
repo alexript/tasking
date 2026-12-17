@@ -877,7 +877,22 @@ func validateEvents(events []ServiceEvent) error {
 }
 
 func safePathComponent(value string) bool {
-	return value != "." && value != ".." && path.Base(value) == value && !strings.ContainsAny(value, "/\\\x00")
+	if value == "" || value == "." || value == ".." || path.Base(value) != value || strings.HasSuffix(value, ".") {
+		return false
+	}
+	for _, character := range value {
+		if (character < 'a' || character > 'z') && (character < 'A' || character > 'Z') && (character < '0' || character > '9') && character != '-' && character != '_' && character != '.' {
+			return false
+		}
+	}
+	base := strings.ToUpper(strings.Split(value, ".")[0])
+	if base == "CON" || base == "PRN" || base == "AUX" || base == "NUL" {
+		return false
+	}
+	if len(base) == 4 && (strings.HasPrefix(base, "COM") || strings.HasPrefix(base, "LPT")) && base[3] >= '1' && base[3] <= '9' {
+		return false
+	}
+	return true
 }
 
 func serviceEventLess(left, right ServiceEvent) bool {

@@ -69,8 +69,16 @@ func Save(projectRoot string, session Session) error {
 }
 
 func Path(projectRoot string) string {
+	return ProjectDirectory(projectRoot) + ".yaml"
+}
+
+func ProjectDirectory(projectRoot string) string {
 	digest := sha256.Sum256([]byte(projectRoot))
-	return filepath.Join(stateDirectory(), "tasking", "projects", hex.EncodeToString(digest[:])+".yaml")
+	return filepath.Join(stateDirectory(), "tasking", "projects", hex.EncodeToString(digest[:]))
+}
+
+func UXRunsDirectory(projectRoot string) string {
+	return filepath.Join(ProjectDirectory(projectRoot), "ux", "runs")
 }
 
 func stateDirectory() string {

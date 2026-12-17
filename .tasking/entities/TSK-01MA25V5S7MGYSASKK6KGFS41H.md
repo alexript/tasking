@@ -6,8 +6,8 @@ title: Сохранять UX-запуски и отчёты в XDG state
 priority: 13
 parent: STO-01MA25S2PN1CT4S1T3ND4A9132
 created_at: 2026-12-17T14:17:35.783251927Z
-updated_at: 2026-12-17T14:17:35.783251927Z
-completed_at: null
+updated_at: 2026-12-17T16:18:23.453144671Z
+completed_at: 2026-12-17T16:18:23.453144671Z
 deleted_at: null
 ---
 

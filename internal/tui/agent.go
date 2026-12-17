@@ -255,7 +255,9 @@ func (s *AgentScreen) open() {
 	s.session, s.close = nil, nil
 	s.mu.Unlock()
 
+	s.app.beginOperation()
 	session, updates, closeAgent, err := s.start(connectionCtx)
+	s.app.endOperation()
 	if err != nil {
 		connectionCancel()
 		s.mu.Lock()
@@ -319,7 +321,9 @@ func (s *AgentScreen) Send() {
 	}
 	s.Prompt.SetText("")
 	s.append("> " + text + "\n")
+	s.app.beginOperation()
 	go func() {
+		defer s.app.endOperation()
 		response, err := session.Prompt(connectionCtx, text)
 		if err != nil {
 			s.append("Error: " + err.Error() + "\n")

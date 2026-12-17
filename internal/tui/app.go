@@ -48,6 +48,8 @@ type App struct {
 	rootLayout         *tview.Flex
 	nodes              map[domain.ID]*tview.TreeNode
 	selected           domain.ID
+	spinnerOps         int
+	spinnerDone        chan struct{}
 }
 
 func New(service *service.Service) *App {
@@ -112,8 +114,7 @@ func NewWithOptions(service *service.Service, options config.LoadOptions) *App {
 		AddItem(app.Status, 0, 1, false).
 		AddItem(app.Spinner, 2, 0, false)
 	app.layout = tview.NewFlex().SetDirection(tview.FlexRow).
-		AddItem(body, 0, 1, true).
-		AddItem(footer, 1, 0, false)
+		AddItem(body, 0, 1, true)
 	app.Tree.SetChangedFunc(func(node *tview.TreeNode) {
 		if id, ok := node.GetReference().(domain.ID); ok {
 			app.Select(id)
@@ -141,7 +142,8 @@ func NewWithOptions(service *service.Service, options config.LoadOptions) *App {
 	app.Pages.AddPage("main", app.layout, true, true)
 	app.rootLayout = tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(app.Header, 1, 0, false).
-		AddItem(app.Pages, 0, 1, true)
+		AddItem(app.Pages, 0, 1, true).
+		AddItem(footer, 1, 0, false)
 	app.Application.SetRoot(app.rootLayout, true)
 	if err := app.applyConfiguredKeys(); err != nil {
 		app.setError(err)

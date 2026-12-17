@@ -5,6 +5,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/theme"
@@ -48,6 +49,43 @@ func (a *App) configInt(key string) int {
 		return 0
 	}
 	return value
+}
+
+func (a *App) beginOperation() {
+	a.queueUpdate(func() {
+		a.spinnerOps++
+		if a.spinnerOps > 1 {
+			return
+		}
+		done := make(chan struct{})
+		a.spinnerDone = done
+		go func() {
+			ticker := time.NewTicker(80 * time.Millisecond)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-done:
+					return
+				case <-ticker.C:
+					a.queueUpdate(a.Spinner.Pulse)
+				}
+			}
+		}()
+	})
+}
+
+func (a *App) endOperation() {
+	a.queueUpdate(func() {
+		if a.spinnerOps == 0 {
+			return
+		}
+		a.spinnerOps--
+		if a.spinnerOps == 0 {
+			close(a.spinnerDone)
+			a.spinnerDone = nil
+			a.Spinner.Reset()
+		}
+	})
 }
 
 func (a *App) ApplyPreferences() {

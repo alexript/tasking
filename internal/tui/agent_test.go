@@ -63,12 +63,49 @@ func TestAgentScreenStreamingCancelAndClose(t *testing.T) {
 	screen.Prompt.SetText("wait")
 	screen.Send()
 	waitForAgentOutput(t, screen, "wait")
+	if got := spinnerOperations(screen); got != 1 {
+		t.Fatalf("operations during prompt = %d", got)
+	}
 	screen.Cancel()
 	waitForAgentOutput(t, screen, "cancelled")
+	waitForSpinnerOperations(t, screen, 0)
 	screen.Close()
 	if app.activeAgent != nil {
 		t.Fatal("agent screen was not closed")
 	}
+}
+
+func TestAgentStartShowsSpinner(t *testing.T) {
+	app, _ := newTestApp(t)
+	var ui sync.Mutex
+	app.queueUpdate = func(update func()) { ui.Lock(); defer ui.Unlock(); update() }
+	fake := &fakeAgentSession{updates: make(chan acp.SessionNotification, 10), cancelled: make(chan struct{})}
+	started := make(chan struct{})
+	release := make(chan struct{})
+	screen := app.showAgentStart(func(context.Context) (promptSession, <-chan acp.SessionNotification, func() error, error) {
+		close(started)
+		<-release
+		return fake, fake.updates, func() error { return nil }, nil
+	})
+	<-started
+	if got := spinnerOperations(screen); got != 1 {
+		t.Fatalf("operations during start = %d", got)
+	}
+	simulation := tcell.NewSimulationScreen("UTF-8")
+	if err := simulation.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer simulation.Fini()
+	simulation.SetSize(120, 10)
+	app.Layout().SetRect(0, 0, 120, 10)
+	app.Layout().Draw(simulation)
+	if content := simulationText(simulation, 120, 10); !strings.Contains(content, "⠋") {
+		t.Fatalf("spinner is not visible:\n%s", content)
+	}
+	close(release)
+	<-screen.ready
+	waitForSpinnerOperations(t, screen, 0)
+	screen.Close()
 }
 
 func TestAgentStartFailsWithoutTaskingExecutable(t *testing.T) {
@@ -291,4 +328,22 @@ func waitForAgentOutput(t *testing.T, screen *AgentScreen, text string) {
 	var output string
 	screen.app.queueUpdate(func() { output = screen.Output.GetText(true) })
 	t.Fatalf("output %q does not contain %q", output, text)
+}
+
+func spinnerOperations(screen *AgentScreen) int {
+	var operations int
+	screen.app.queueUpdate(func() { operations = screen.app.spinnerOps })
+	return operations
+}
+
+func waitForSpinnerOperations(t *testing.T, screen *AgentScreen, want int) {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if spinnerOperations(screen) == want {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatalf("spinner operations = %d, want %d", spinnerOperations(screen), want)
 }

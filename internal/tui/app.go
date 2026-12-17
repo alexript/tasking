@@ -47,6 +47,7 @@ type App struct {
 	agentFactory       func(acpclient.AgentConfig, domain.ID) agentStart
 	defaultBindings    map[ActionID][]KeyBinding
 	layout             *tview.Flex
+	body               *tview.Flex
 	rootLayout         *tview.Flex
 	nodes              map[domain.ID]*tview.TreeNode
 	selected           domain.ID
@@ -112,6 +113,7 @@ func NewWithOptions(service *service.Service, options config.LoadOptions) *App {
 	body := tview.NewFlex().
 		AddItem(app.Tree, 0, session.TreeProportion, true).
 		AddItem(right, 0, session.DetailProportion, false)
+	app.body = body
 	footer := tview.NewFlex().
 		AddItem(app.Status, 0, 1, false).
 		AddItem(app.Spinner, 2, 0, false)

@@ -25,6 +25,12 @@ func (a *App) registerDefaultActions() {
 		{ID: ActionCollapse, Label: "collapse", Keys: []KeyBinding{runeBinding('-')}, Run: func() {
 			a.setSelectedBranchExpanded(false)
 		}},
+		{ID: ActionTreeNarrower, Label: "narrower tree", Keys: []KeyBinding{runeBinding('[')}, Run: func() {
+			a.resizeTree(-1)
+		}},
+		{ID: ActionTreeWider, Label: "wider tree", Keys: []KeyBinding{runeBinding(']')}, Run: func() {
+			a.resizeTree(1)
+		}},
 		{ID: ActionDependency, Label: "dependency", Keys: []KeyBinding{runeBinding('d')}, Run: func() {
 			if entity, err := a.Service.Get(a.selected); err == nil && len(entity.DependsOn) > 0 {
 				a.selectNode(entity.DependsOn[0])
@@ -43,6 +49,16 @@ func (a *App) registerDefaultActions() {
 			panic(err)
 		}
 	}
+}
+
+func (a *App) resizeTree(delta int) {
+	proportion := max(1, a.Session.TreeProportion+delta)
+	if proportion == a.Session.TreeProportion {
+		return
+	}
+	a.Session.TreeProportion = proportion
+	a.body.ResizeItem(a.Tree, 0, proportion)
+	a.rememberSelection()
 }
 
 func (a *App) handleKey(event *tcell.EventKey) *tcell.EventKey {

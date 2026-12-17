@@ -135,6 +135,7 @@ Default actions on the main tree:
 | `n` | Select first child |
 | `+` | Expand the selected branch |
 | `-` | Collapse the selected branch |
+| `[` / `]` | Narrow / widen the tree panel and save the proportions |
 | `d` | Select first dependency |
 | `b` | Select first entity blocked by the current entity |
 | `Insert` | Create an entity |
@@ -243,7 +244,7 @@ error: "#f08090"
 
 Nerd Font modes are `auto`, `never`, and `always`; `auto` enables icons when `NERDFONT=1`.
 
-Key overrides accept a single character, a tcell key name such as `Delete`, or a list of either. Every action must retain at least one binding, and conflicting keys are rejected. The configurable action IDs are `application.quit`, `navigation.parent`, `navigation.child`, `navigation.expand`, `navigation.collapse`, `navigation.dependency`, `navigation.blocked`, `entity.create`, `entity.edit`, `entity.move`, `entity.dependencies`, `entity.toggle-complete`, `entity.delete`, `entity.trash`, `search.open`, `settings.open`, `diagnostics.open`, `help.open`, `agent.open`, `agent.project`, and `agent.pick-work`.
+Key overrides accept a single character, a tcell key name such as `Delete`, or a list of either. Every action must retain at least one binding, and conflicting keys are rejected. The configurable action IDs are `application.quit`, `navigation.parent`, `navigation.child`, `navigation.expand`, `navigation.collapse`, `layout.tree-narrower`, `layout.tree-wider`, `navigation.dependency`, `navigation.blocked`, `entity.create`, `entity.edit`, `entity.move`, `entity.dependencies`, `entity.toggle-complete`, `entity.delete`, `entity.trash`, `search.open`, `settings.open`, `diagnostics.open`, `help.open`, `agent.open`, `agent.project`, and `agent.pick-work`.
 
 Do not put credentials or tokens in `.tasking/config.yaml`. Literal values under keys whose names suggest secrets are rejected, including keys ending in `_env`; recognizable credential formats are rejected under any key. Use an exact `$NAME` or `${NAME}` environment reference instead, for example `GITHUB_TOKEN: $GITHUB_TOKEN`. Ordinary non-sensitive environment values remain allowed. Command-line and session changes are not written to configuration files.
 

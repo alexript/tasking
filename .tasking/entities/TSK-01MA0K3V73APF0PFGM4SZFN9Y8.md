@@ -6,8 +6,8 @@ title: Реализовать изменение и сохранение про�
 priority: 40
 parent: STO-01MA0JRT2BNFPFXQS8CMR14YQX
 created_at: 2026-12-16T23:31:02.4990257Z
-updated_at: 2026-12-16T23:31:02.4990257Z
-completed_at: null
+updated_at: 2026-12-17T11:10:50.834382038Z
+completed_at: 2026-12-17T11:10:50.834382038Z
 deleted_at: null
 ---
 

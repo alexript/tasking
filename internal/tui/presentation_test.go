@@ -64,6 +64,32 @@ func TestConfiguredKeyConflictIsRejected(t *testing.T) {
 	}
 }
 
+func TestPanelResizePersistsSession(t *testing.T) {
+	app, _ := newTestApp(t)
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ']', tcell.ModNone))
+	if app.Session.TreeProportion != 2 {
+		t.Fatalf("tree proportion = %d", app.Session.TreeProportion)
+	}
+	loaded, err := state.Load(app.Service.Root())
+	if err != nil || loaded.TreeProportion != 2 {
+		t.Fatalf("saved session = %#v, error = %v", loaded, err)
+	}
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, '[', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, '[', tcell.ModNone))
+	if app.Session.TreeProportion != 1 {
+		t.Fatalf("minimum tree proportion = %d", app.Session.TreeProportion)
+	}
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ']', tcell.ModNone))
+	reopenedService, err := service.Open(app.Service.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened := New(reopenedService)
+	if reopened.Session.TreeProportion != 2 {
+		t.Fatalf("restored tree proportion = %d", reopened.Session.TreeProportion)
+	}
+}
+
 func TestSessionRestoresWithoutChangingProjectMarkdown(t *testing.T) {
 	app, task := newTestApp(t)
 	app.Select(task.ID)

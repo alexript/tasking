@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/alexript/tasking/internal/domain"
@@ -47,6 +48,35 @@ func TestStructuredToolErrorsAndProtocolIntegrity(t *testing.T) {
 	callTestTool(t, session, "tasking_validate", map[string]any{}, &validation)
 	if !validation.Valid {
 		t.Fatalf("protocol did not recover after tool errors: %#v", validation)
+	}
+}
+
+func TestSearchRejectsUnknownKindsAndStates(t *testing.T) {
+	root := t.TempDir()
+	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	session := connectTestServer(t, root)
+	defer session.Close()
+	for _, test := range []struct {
+		name      string
+		arguments map[string]any
+		allowed   string
+	}{
+		{name: "kind", arguments: map[string]any{"pattern": "", "kinds": []string{"epc"}}, allowed: "epic, story, task, subtask, bug"},
+		{name: "state", arguments: map[string]any{"pattern": "", "states": []string{"unknown"}}, allowed: "open, ready, blocked, done, deleted"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			result := callRawTool(t, session, "tasking_search", test.arguments)
+			assertToolError(t, result, "invalid_argument", "")
+			var output mcpserver.ErrorOutput
+			if err := json.Unmarshal([]byte(result.Content[0].(*mcp.TextContent).Text), &output); err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(output.Message, test.allowed) {
+				t.Fatalf("error message = %q", output.Message)
+			}
+		})
 	}
 }
 

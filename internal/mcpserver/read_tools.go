@@ -83,6 +83,16 @@ func (s *Server) registerReadTools() {
 }
 
 func (s *Server) searchTool(_ context.Context, _ *mcp.CallToolRequest, input SearchInput) (*mcp.CallToolResult, SearchOutput, error) {
+	for _, kind := range input.Kinds {
+		if !validEntityKind(kind) {
+			return nil, SearchOutput{}, fmt.Errorf("invalid kind %q; allowed: epic, story, task, subtask, bug", kind)
+		}
+	}
+	for _, state := range input.States {
+		if !validEntityState(state) {
+			return nil, SearchOutput{}, fmt.Errorf("invalid state %q; allowed: open, ready, blocked, done, deleted", state)
+		}
+	}
 	created, err := parseDateRange("created", input.Created)
 	if err != nil {
 		return nil, SearchOutput{}, err
@@ -209,6 +219,24 @@ func (s *Server) searchMatches(results []query.Result) []SearchMatch {
 		matches = append(matches, SearchMatch{Entity: s.entityView(result.Entity, false), Score: result.Score, Highlights: result.Highlights})
 	}
 	return matches
+}
+
+func validEntityKind(kind domain.Kind) bool {
+	for _, candidate := range []domain.Kind{domain.KindEpic, domain.KindStory, domain.KindTask, domain.KindSubtask, domain.KindBug} {
+		if candidate == kind {
+			return true
+		}
+	}
+	return false
+}
+
+func validEntityState(state domain.State) bool {
+	for _, candidate := range []domain.State{domain.StateOpen, domain.StateReady, domain.StateBlocked, domain.StateDone, domain.StateDeleted} {
+		if candidate == state {
+			return true
+		}
+	}
+	return false
 }
 
 func validSort(field query.SortField) bool {

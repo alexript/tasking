@@ -6,8 +6,8 @@ title: Добавить валидацию kinds/states в tasking_search
 priority: 35
 parent: STO-01MA0JXYX8H8JYAJ7WDHGSBN4H
 created_at: 2026-12-16T23:28:25.9941749Z
-updated_at: 2026-12-16T23:28:25.9941749Z
-completed_at: null
+updated_at: 2026-12-17T10:21:45.696898961Z
+completed_at: 2026-12-17T10:21:45.696898961Z
 deleted_at: null
 ---
 

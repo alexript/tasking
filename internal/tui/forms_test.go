@@ -119,6 +119,28 @@ func TestMoveFormDetectsExternalConflict(t *testing.T) {
 	form.cancel()
 }
 
+func TestFormsShowOnlyApplicableFields(t *testing.T) {
+	app, task := newTestApp(t)
+	create := app.ShowCreate(domain.KindTask, task.ParentID)
+	if got := create.Form.GetFormItemCount(); got != 5 {
+		t.Fatalf("create fields = %d", got)
+	}
+	create.cancel()
+	edit := app.ShowEdit(task.ID)
+	if got := edit.Form.GetFormItemCount(); got != 3 {
+		t.Fatalf("edit fields = %d", got)
+	}
+	edit.cancel()
+	move := app.ShowMove(task.ID)
+	if got := move.Form.GetFormItemCount(); got != 1 {
+		t.Fatalf("move fields = %d", got)
+	}
+	if label := move.Form.GetFormItem(0).GetLabel(); label != "Parent: " {
+		t.Fatalf("move field = %q", label)
+	}
+	move.cancel()
+}
+
 func TestCreateFormReportsInvalidConfiguredPriority(t *testing.T) {
 	app, task := newTestApp(t)
 	app.Config.Values["default_priority"] = map[string]any{"task": "banana"}

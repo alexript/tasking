@@ -6,8 +6,8 @@ title: Формы Edit и Move показывают поля, которые н�
 priority: 30
 parent: TSK-01MA0K35RJKNPY093QXTQBQSRK
 created_at: 2026-12-16T23:33:29.4815491Z
-updated_at: 2026-12-16T23:33:29.4815491Z
-completed_at: null
+updated_at: 2026-12-17T10:06:59.172209201Z
+completed_at: 2026-12-17T10:06:59.172209201Z
 deleted_at: null
 ---
 

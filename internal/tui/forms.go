@@ -142,16 +142,25 @@ func newEntityForm(app *App, mode formMode) *EntityForm {
 	entityForm.description.SetLabel("Description: ")
 	entityForm.priority.SetLabel("Priority: ").SetFieldWidth(20)
 	entityForm.parent.SetLabel("Parent: ")
-	entityForm.Form.AddFormItem(entityForm.kind).
-		AddFormItem(entityForm.title).
-		AddFormItem(entityForm.description).
-		AddFormItem(entityForm.priority).
-		AddFormItem(entityForm.parent).
-		AddButton("Save", func() {
-			if err := entityForm.save(); err != nil {
-				app.setError(err)
-			}
-		}).
+	switch mode {
+	case formCreate:
+		entityForm.Form.AddFormItem(entityForm.kind).
+			AddFormItem(entityForm.title).
+			AddFormItem(entityForm.description).
+			AddFormItem(entityForm.priority).
+			AddFormItem(entityForm.parent)
+	case formEdit:
+		entityForm.Form.AddFormItem(entityForm.title).
+			AddFormItem(entityForm.description).
+			AddFormItem(entityForm.priority)
+	case formMove:
+		entityForm.Form.AddFormItem(entityForm.parent)
+	}
+	entityForm.Form.AddButton("Save", func() {
+		if err := entityForm.save(); err != nil {
+			app.setError(err)
+		}
+	}).
 		AddButton("Cancel", entityForm.cancel)
 	entityForm.Form.SetButtonsAlign(tview.AlignCenter)
 	entityForm.Form.SetBorder(true)

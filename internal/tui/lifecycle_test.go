@@ -4,6 +4,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/storage"
@@ -26,8 +27,11 @@ func TestLifecycleActionsAndTrash(t *testing.T) {
 	}
 	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModNone))
 	entity, _ = app.Service.Get(task.ID)
-	if entity.CompletedAt != nil {
+	if entity.CompletedAt != nil || entity.ReopenedAt == nil {
 		t.Fatal("reopen action failed")
+	}
+	if details := app.Details.GetText(true); !strings.Contains(details, "Reopened at:") || !strings.Contains(details, entity.ReopenedAt.UTC().Format(time.RFC3339)) {
+		t.Fatalf("reopened details = %q", details)
 	}
 
 	app.ConfirmDelete(task.ID)
@@ -70,5 +74,32 @@ func TestLifecycleActionsAndTrash(t *testing.T) {
 	trash.Close()
 	if got := domain.EntityState(app.Service.Entities(), task.ID); got != domain.StateReady {
 		t.Fatalf("restored state = %s", got)
+	}
+}
+
+func TestToggleReopensComputedDoneContainerWithoutMarker(t *testing.T) {
+	app, task := newTestApp(t)
+	if err := app.Service.Complete(t.Context(), task.ID); err != nil {
+		t.Fatal(err)
+	}
+	story, err := app.Service.Get(task.ParentID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	story.CompletedAt = nil
+	if _, err := storage.WriteEntityAtomic(app.Service.Root(), story, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.Service.Reload(); err != nil {
+		t.Fatal(err)
+	}
+	app.Select(story.ID)
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModNone))
+	loaded, _ := app.Service.Get(story.ID)
+	if loaded.CompletedAt != nil || loaded.ReopenedAt == nil {
+		t.Fatalf("computed-done TUI reopen = %#v", loaded)
+	}
+	if details := app.Details.GetText(true); !strings.Contains(details, "Reopened at:") {
+		t.Fatalf("computed-done details = %q", details)
 	}
 }

@@ -295,13 +295,19 @@ func (a *App) Select(id domain.ID) {
 	}
 	entities := a.Service.Entities()
 	state := domain.EntityState(entities, id)
-	a.Details.SetText(fmt.Sprintf("[::b]%s[::-]\n\n%s %s\n%s %s\n%s %d\n%s %s\n\n%s",
+	var details strings.Builder
+	fmt.Fprintf(&details, "[::b]%s[::-]\n\n%s %s\n%s %s\n%s %d\n%s %s",
 		semanticText(entity.Title, a.ColorTheme.Accent),
 		semanticText(l10n.Tr("tui.id"), a.ColorTheme.Muted), entity.ID,
 		semanticText(l10n.Tr("tui.kind"), a.ColorTheme.Muted), semanticText(kindLabel(entity.Kind), a.ColorTheme.KindColor(string(entity.Kind))),
 		semanticText(l10n.Tr("tui.priority"), a.ColorTheme.Muted), entity.Priority,
-		semanticText(l10n.Tr("tui.state"), a.ColorTheme.Muted), semanticText(stateLabel(state), a.ColorTheme.StateColor(string(state))),
-		renderMarkdown(entity.Description, textViewWidth(a.Details), a.ColorTheme)))
+		semanticText(l10n.Tr("tui.state"), a.ColorTheme.Muted), semanticText(stateLabel(state), a.ColorTheme.StateColor(string(state))))
+	if entity.ReopenedAt != nil {
+		fmt.Fprintf(&details, "\n%s %s", semanticText(l10n.Tr("tui.reopened_at"), a.ColorTheme.Muted), entity.ReopenedAt.UTC().Format(time.RFC3339))
+	}
+	details.WriteString("\n\n")
+	details.WriteString(renderMarkdown(entity.Description, textViewWidth(a.Details), a.ColorTheme))
+	a.Details.SetText(details.String())
 	var dependencies strings.Builder
 	dependencies.WriteString("[::b]" + semanticText(l10n.Tr("tui.depends_on"), a.ColorTheme.Highlight) + "[::-]\n")
 	for _, dependencyID := range entity.DependsOn {

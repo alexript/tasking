@@ -86,6 +86,21 @@ func TestStdioLifecycle(t *testing.T) {
 	if err != nil || len(resource.Contents) != 1 || !strings.Contains(resource.Contents[0].Text, title) {
 		t.Fatalf("external resource = %#v, error = %v", resource, err)
 	}
+	var completed mcpserver.MutationOutput
+	callTestTool(t, session, "tasking_complete", map[string]any{"id": task.ID}, &completed)
+	var reopened mcpserver.MutationOutput
+	callTestTool(t, session, "tasking_reopen", map[string]any{"id": task.ID}, &reopened)
+	if reopened.Entity.CompletedAt != nil || reopened.Entity.ReopenedAt == nil || !strings.Contains(reopened.Entity.Markdown, "reopened_at:") {
+		t.Fatalf("stdio reopened entity = %#v", reopened.Entity)
+	}
+	resource, err = session.ReadResource(ctx, &mcp.ReadResourceParams{URI: "tasking://entities/" + string(task.ID)})
+	if err != nil || len(resource.Contents) != 1 || !strings.Contains(resource.Contents[0].Text, `"reopened_at": "`) {
+		t.Fatalf("reopened resource = %#v, error = %v", resource, err)
+	}
+	stored, err := storage.ReadEntityFile(storage.EntityPath(root, task.ID))
+	if err != nil || stored.ReopenedAt == nil || !stored.ReopenedAt.Equal(*reopened.Entity.ReopenedAt) {
+		t.Fatalf("stored reopened entity = %#v, %v", stored, err)
+	}
 	if err := session.Close(); err != nil {
 		t.Fatal(err)
 	}

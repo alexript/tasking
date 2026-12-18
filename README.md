@@ -92,7 +92,9 @@ IDs use `EPI-`, `STO-`, `TSK-`, `SUB-`, and `BUG-` prefixes followed by a ULID. 
 
 Tasks, subtasks, and bugs have a `result` Markdown field for what changed, how the cause was addressed, and how the work was verified. It can be supplied through `tasking_create`, changed through `tasking_update`, or passed directly to `tasking_complete`. Existing entities without a result remain valid.
 
-A task, subtask, or bug is `ready` when it is open, not deleted, and all of its active dependencies are complete. Manual completion is rejected with `entity_blocked` while active dependencies are unfinished. It is `blocked` while an active dependency is incomplete. Completing all active children completes their ancestors and synchronizes their `completed_at` markers; reopening a descendant reopens its ancestors and clears those markers. Empty epics and stories remain incomplete, while a task without active children can be completed directly.
+A task, subtask, or bug is `ready` when it is open, not deleted, and all of its active dependencies are complete. Manual completion is rejected with `entity_blocked` while active dependencies are unfinished. It is `blocked` while an active dependency is incomplete. Completing all active children completes their ancestors and synchronizes their `completed_at` markers. Empty epics and stories remain incomplete, while a task without active children can be completed directly.
+
+Reopen is an independent operation for every entity kind, including a task, story, or epic whose children are all complete. It clears `completed_at` and sets nullable `reopened_at` to the current UTC timestamp; reopening a descendant applies the same audit timestamp to every automatically reopened ancestor. Repeating reopen on an open entity is an idempotent no-op. An explicitly reopened container stays open when its existing children were completed before `reopened_at`, so new bugs and other child work can be added. Later child completion or related structural lifecycle synchronization can complete it again, with `completed_at` later than the preserved `reopened_at`. The TUI details panel shows the last reopen timestamp, and MCP entity views/resources include `reopened_at`.
 
 Soft deletion sets `deleted_at`. Deleting an ancestor hides its branch without rewriting descendants. Deleted entities are marked in the separate trash view rather than the main tree. Restoring the ancestor reveals descendants that were not deleted independently.
 
@@ -129,6 +131,7 @@ result: |-
 created_at: 2026-12-16T12:00:00Z
 updated_at: 2026-12-16T12:00:00Z
 completed_at: null
+reopened_at: null
 deleted_at: null
 ---
 
@@ -418,7 +421,7 @@ Repeat with `"dry_run":false` only after confirming the planned bugs and selecte
 
 `tasking_ux_save_baseline` saves a selected report under a stable name in `.tasking/ux/baselines` as deterministic JSON and Markdown using atomic writes. Baselines retain source and version metadata, findings, criteria, and metrics for later comparison after XDG state cleanup. Temporary snapshots are omitted unless `copy_snapshots` is explicitly true. Saving an unchanged baseline leaves its files byte-identical and creates no commit. With auto-commit enabled, both baseline artifacts and any embedded snapshots are committed together to the selected user project; UX session fixtures and XDG run artifacts remain excluded.
 
-For `subtask` and `bug`, `tasking_complete` requires a non-whitespace `result`, either already stored or supplied in the same call. Other kinds retain their existing completion rules. A missing or blank result returns a structured `invalid_argument` error with `entity_id` and `field: "result"`; neither `completed_at` nor the stored file changes. The check also applies when completing an entity again after `tasking_reopen`.
+For `subtask` and `bug`, `tasking_complete` requires a non-whitespace `result`, either already stored or supplied in the same call. Other kinds retain their existing completion rules. A missing or blank result returns a structured `invalid_argument` error with `entity_id` and `field: "result"`; neither `completed_at` nor the stored file changes. The check also applies when completing an entity again after `tasking_reopen`. Reopen responses, entity resources, and canonical Markdown include the preserved `reopened_at` timestamp; automatic ancestor reopening is included in the same service operation and Git ChangeSet.
 
 ```json
 {"id": "BUG-01ARZ3NDEKTSV4RRFFQ69G5FAT", "result": "Fixed the cause and verified it with protocol tests."}

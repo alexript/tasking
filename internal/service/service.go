@@ -192,7 +192,7 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*domain.Entity
 	s.project.Versions[entity.ID] = version
 	s.index.Apply(stored)
 	entities := cloneEntities(s.project.Entities)
-	synchronizeCompletion(entities, s.now())
+	synchronizeCompletion(entities, s.now(), completionSyncScope(entities, entity.ParentID))
 	changes, err = s.persistChangedEntities(s.project.Entities, entities, changes)
 	if err != nil {
 		return nil, err
@@ -355,7 +355,7 @@ func (s *Service) Reopen(ctx context.Context, id domain.ID) error {
 
 func (s *Service) ReopenWithVersion(ctx context.Context, id domain.ID, expected *storage.Version) error {
 	return s.mutate(ctx, "reopen", id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
-		if entity.CompletedAt == nil {
+		if entity.CompletedAt == nil && domain.EntityState(entities, id) != domain.StateDone {
 			return false, nil
 		}
 		return true, domain.Reopen(entities, id, s.now())
@@ -480,7 +480,18 @@ func (s *Service) mutate(ctx context.Context, operation string, id domain.ID, ex
 	if !changed {
 		return nil
 	}
-	synchronizeCompletion(entities, s.now())
+	var synchronizationRoots []domain.ID
+	switch operation {
+	case "complete":
+		if current.CompletedAt == nil && entity.CompletedAt != nil {
+			synchronizationRoots = []domain.ID{entity.ParentID}
+		}
+	case "move":
+		synchronizationRoots = []domain.ID{current.ParentID, entity.ParentID}
+	case "delete", "restore":
+		synchronizationRoots = []domain.ID{id, entity.ParentID}
+	}
+	synchronizeCompletion(entities, s.now(), completionSyncScope(entities, synchronizationRoots...))
 	changes := storage.ChangeSet{
 		Operation: operation,
 		Subject:   &storage.ChangeSubject{Kind: entity.Kind, ID: string(entity.ID), Title: entity.Title},
@@ -493,12 +504,28 @@ func (s *Service) mutate(ctx context.Context, operation string, id domain.ID, ex
 	return err
 }
 
-func synchronizeCompletion(entities map[domain.ID]*domain.Entity, now time.Time) {
+func completionSyncScope(entities map[domain.ID]*domain.Entity, roots ...domain.ID) map[domain.ID]bool {
+	scope := map[domain.ID]bool{}
+	for _, root := range roots {
+		for current := entities[root]; current != nil && !scope[current.ID]; current = entities[current.ParentID] {
+			scope[current.ID] = true
+			if current.ParentID == "" {
+				break
+			}
+		}
+	}
+	return scope
+}
+
+func synchronizeCompletion(entities map[domain.ID]*domain.Entity, now time.Time, synchronizeReopened map[domain.ID]bool) {
 	for id, entity := range entities {
 		if entity.DeletedAt != nil || len(domain.ActiveChildren(entities, id)) == 0 {
 			continue
 		}
 		done := domain.IsDone(entities, id)
+		if synchronizeReopened[id] {
+			done = domain.IsDoneForSynchronization(entities, id)
+		}
 		if done == (entity.CompletedAt != nil) {
 			continue
 		}

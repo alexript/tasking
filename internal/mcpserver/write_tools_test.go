@@ -125,6 +125,9 @@ func TestWriteToolsEndToEnd(t *testing.T) {
 		t.Fatalf("completed dependent task = %#v", secondTask.Entity)
 	}
 	callTestTool(t, session, "tasking_reopen", map[string]any{"id": secondTask.Entity.ID}, &secondTask)
+	if secondTask.Entity.ReopenedAt == nil || !strings.Contains(secondTask.Entity.Markdown, "reopened_at:") {
+		t.Fatalf("reopened task audit = %#v", secondTask.Entity)
+	}
 	callTestTool(t, session, "tasking_delete", map[string]any{"id": secondTask.Entity.ID}, &secondTask)
 	if secondTask.Entity.DeletedAt == nil || secondTask.Entity.State != domain.StateDeleted {
 		t.Fatalf("deleted task = %#v", secondTask.Entity)
@@ -203,5 +206,35 @@ func TestWriteToolsEndToEnd(t *testing.T) {
 	callTestTool(t, session, "tasking_validate", map[string]any{}, &validation)
 	if !validation.Valid {
 		t.Fatalf("validation = %#v", validation)
+	}
+}
+
+func TestMCPReopensComputedDoneContainerWithoutMarker(t *testing.T) {
+	root := t.TempDir()
+	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	entityService, _ := service.Open(root)
+	epic, _ := entityService.Create(t.Context(), service.CreateInput{Kind: domain.KindEpic, Title: "Epic"})
+	story, _ := entityService.Create(t.Context(), service.CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID})
+	task, _ := entityService.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "Task", ParentID: story.ID})
+	if err := entityService.Complete(t.Context(), task.ID); err != nil {
+		t.Fatal(err)
+	}
+	computed, _ := entityService.Get(story.ID)
+	computed.CompletedAt = nil
+	if _, err := storage.WriteEntityAtomic(root, computed, nil); err != nil {
+		t.Fatal(err)
+	}
+	session := connectTestServer(t, root)
+	defer session.Close()
+	var reopened mcpserver.MutationOutput
+	callTestTool(t, session, "tasking_reopen", map[string]any{"id": story.ID}, &reopened)
+	if reopened.Entity.CompletedAt != nil || reopened.Entity.ReopenedAt == nil {
+		t.Fatalf("MCP computed-done reopen = %#v", reopened.Entity)
+	}
+	stored, err := storage.ReadEntityFile(storage.EntityPath(root, story.ID))
+	if err != nil || stored.ReopenedAt == nil || !stored.ReopenedAt.Equal(*reopened.Entity.ReopenedAt) {
+		t.Fatalf("MCP stored computed-done reopen = %#v, %v", stored, err)
 	}
 }

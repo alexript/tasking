@@ -27,6 +27,7 @@ type EntityView struct {
 	CreatedAt   time.Time    `json:"created_at"`
 	UpdatedAt   time.Time    `json:"updated_at"`
 	CompletedAt *time.Time   `json:"completed_at"`
+	ReopenedAt  *time.Time   `json:"reopened_at"`
 	DeletedAt   *time.Time   `json:"deleted_at"`
 	Markdown    string       `json:"markdown,omitempty"`
 }
@@ -102,7 +103,8 @@ func (s *Server) entityView(entity *domain.Entity, markdown bool) EntityView {
 		ID: entity.ID, Kind: entity.Kind, Title: entity.Title, Description: entity.Description, Result: entity.Result,
 		Priority: entity.Priority, ParentID: entity.ParentID, DependsOn: append([]domain.ID(nil), entity.DependsOn...),
 		Blocks: domain.Blocks(entities, entity.ID), State: domain.EntityState(entities, entity.ID),
-		CreatedAt: entity.CreatedAt, UpdatedAt: entity.UpdatedAt, CompletedAt: entity.CompletedAt, DeletedAt: entity.DeletedAt,
+		CreatedAt: entity.CreatedAt, UpdatedAt: entity.UpdatedAt, CompletedAt: entity.CompletedAt,
+		ReopenedAt: entity.ReopenedAt, DeletedAt: entity.DeletedAt,
 	}
 	if markdown {
 		data, err := storage.MarshalEntity(entity)
@@ -125,7 +127,7 @@ func nodeViewsWithEntities(entities map[domain.ID]*domain.Entity, nodes []*servi
 			Priority: node.Entity.Priority, ParentID: node.Entity.ParentID, DependsOn: node.Entity.DependsOn,
 			Blocks: domain.Blocks(entities, node.Entity.ID),
 			State:  node.State, CreatedAt: node.Entity.CreatedAt, UpdatedAt: node.Entity.UpdatedAt,
-			CompletedAt: node.Entity.CompletedAt, DeletedAt: node.Entity.DeletedAt,
+			CompletedAt: node.Entity.CompletedAt, ReopenedAt: node.Entity.ReopenedAt, DeletedAt: node.Entity.DeletedAt,
 		}, Children: nodeViewsWithEntities(entities, node.Children)})
 	}
 	return views

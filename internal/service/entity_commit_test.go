@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"errors"
 	"testing"
 	"time"
@@ -65,6 +66,14 @@ func TestEntityOperationsProduceOneCanonicalCommitEach(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertCommitOperation(t, fake, 10, "delete")
+	if err := service.Reopen(t.Context(), other.ID); err != nil {
+		t.Fatal(err)
+	}
+	deleted, _ := service.Get(other.ID)
+	if deleted.ReopenedAt != nil {
+		t.Fatalf("deleted entity acquired reopened_at = %#v", deleted)
+	}
+	assertCommitCount(t, fake, 11)
 	if err := service.Delete(t.Context(), other.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -115,6 +124,24 @@ func TestAutomaticParentCompletionSharesSingleCommit(t *testing.T) {
 			t.Fatalf("parent completion paths %v do not contain %s", paths, want)
 		}
 	}
+	if err := service.Reopen(t.Context(), bug.ID); err != nil {
+		t.Fatal(err)
+	}
+	requests = fake.Requests()
+	reopened := requests[len(requests)-1]
+	if reopened.Operation != "reopen" || len(reopened.Changes) != 4 {
+		t.Fatalf("parent reopen commit = %#v", reopened)
+	}
+	for _, change := range reopened.Changes {
+		if !bytes.Contains(change.Content, []byte("reopened_at:")) || bytes.Contains(change.Content, []byte("reopened_at: null")) {
+			t.Fatalf("reopened resource %s = %s", change.Path, change.Content)
+		}
+	}
+	before := len(requests)
+	if err := service.Reopen(t.Context(), bug.ID); err != nil {
+		t.Fatal(err)
+	}
+	assertCommitCount(t, fake, before)
 }
 
 func TestEntityGitFailureReturnsStoredEntityAndDisabledSkipsCommit(t *testing.T) {

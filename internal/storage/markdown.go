@@ -28,6 +28,7 @@ type frontMatter struct {
 	CreatedAt   time.Time   `yaml:"created_at"`
 	UpdatedAt   time.Time   `yaml:"updated_at"`
 	CompletedAt *time.Time  `yaml:"completed_at"`
+	ReopenedAt  *time.Time  `yaml:"reopened_at"`
 	DeletedAt   *time.Time  `yaml:"deleted_at"`
 }
 
@@ -47,6 +48,7 @@ func MarshalEntity(entity *domain.Entity) ([]byte, error) {
 		CreatedAt:   entity.CreatedAt.UTC(),
 		UpdatedAt:   entity.UpdatedAt.UTC(),
 		CompletedAt: utcTimePointer(entity.CompletedAt),
+		ReopenedAt:  utcTimePointer(entity.ReopenedAt),
 		DeletedAt:   utcTimePointer(entity.DeletedAt),
 	}
 	data, err := yaml.Marshal(metadata)
@@ -127,6 +129,7 @@ func parseEntity(data []byte, expectedSchema int) (*domain.Entity, error) {
 		CreatedAt:   metadata.CreatedAt.UTC(),
 		UpdatedAt:   metadata.UpdatedAt.UTC(),
 		CompletedAt: utcTimePointer(metadata.CompletedAt),
+		ReopenedAt:  utcTimePointer(metadata.ReopenedAt),
 		DeletedAt:   utcTimePointer(metadata.DeletedAt),
 	}
 	if err := entity.Validate(); err != nil {

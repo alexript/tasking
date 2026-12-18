@@ -46,14 +46,14 @@ func (a *App) registerLifecycleActions() {
 }
 
 func (a *App) toggleComplete(id domain.ID) {
-	entity, err := a.Service.Get(id)
+	_, err := a.Service.Get(id)
 	if err != nil {
 		a.setError(err)
 		return
 	}
 	ctx := context.Background()
 	version, _ := a.Service.Version(id)
-	if entity.CompletedAt != nil {
+	if domain.EntityState(a.Service.Entities(), id) == domain.StateDone {
 		err = a.Service.ReopenWithVersion(ctx, id, &version)
 	} else {
 		err = a.Service.CompleteWithVersion(ctx, id, &version)

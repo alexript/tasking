@@ -62,6 +62,7 @@ type Entity struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 	CompletedAt *time.Time
+	ReopenedAt  *time.Time
 	DeletedAt   *time.Time
 }
 
@@ -231,6 +232,10 @@ func (e *Entity) Clone() *Entity {
 	if e.CompletedAt != nil {
 		value := *e.CompletedAt
 		clone.CompletedAt = &value
+	}
+	if e.ReopenedAt != nil {
+		value := *e.ReopenedAt
+		clone.ReopenedAt = &value
 	}
 	if e.DeletedAt != nil {
 		value := *e.DeletedAt

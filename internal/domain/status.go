@@ -50,10 +50,14 @@ func EntityState(entities map[ID]*Entity, id ID) State {
 }
 
 func IsDone(entities map[ID]*Entity, id ID) bool {
-	return isDone(entities, id, map[ID]bool{}, map[ID]bool{})
+	return isDone(entities, id, map[ID]bool{}, map[ID]bool{}, false)
 }
 
-func isDone(entities map[ID]*Entity, id ID, visiting, memo map[ID]bool) bool {
+func IsDoneForSynchronization(entities map[ID]*Entity, id ID) bool {
+	return isDone(entities, id, map[ID]bool{}, map[ID]bool{}, true)
+}
+
+func isDone(entities map[ID]*Entity, id ID, visiting, memo map[ID]bool, synchronize bool) bool {
 	if value, ok := memo[id]; ok {
 		return value
 	}
@@ -75,9 +79,18 @@ func isDone(entities map[ID]*Entity, id ID, visiting, memo map[ID]bool) bool {
 	} else {
 		done = true
 		for _, child := range children {
-			if !isDone(entities, child.ID, visiting, memo) {
+			if !isDone(entities, child.ID, visiting, memo, synchronize) {
 				done = false
 				break
+			}
+		}
+		if done && !synchronize && entity.CompletedAt == nil && entity.ReopenedAt != nil {
+			done = false
+			for _, child := range children {
+				if child.CompletedAt != nil && child.CompletedAt.After(*entity.ReopenedAt) {
+					done = true
+					break
+				}
 			}
 		}
 	}
@@ -146,10 +159,31 @@ func Reopen(entities map[ID]*Entity, id ID, now time.Time) error {
 	if entity == nil {
 		return fmt.Errorf("%w: %s", ErrEntityNotFound, id)
 	}
-	if entity.CompletedAt == nil {
+	if entity.CompletedAt == nil && EntityState(entities, id) != StateDone {
 		return nil
 	}
-	entity.CompletedAt = nil
-	entity.UpdatedAt = now.UTC()
+	now = now.UTC()
+	visited := map[ID]bool{}
+	affected := map[ID]bool{}
+	for current := entity; current != nil && !visited[current.ID]; current = entities[current.ParentID] {
+		visited[current.ID] = true
+		affected[current.ID] = current.CompletedAt != nil || IsDone(entities, current.ID)
+		if current.ParentID == "" {
+			break
+		}
+	}
+	visited = map[ID]bool{}
+	for current := entity; current != nil && !visited[current.ID]; current = entities[current.ParentID] {
+		visited[current.ID] = true
+		if affected[current.ID] {
+			current.CompletedAt = nil
+			reopenedAt := now
+			current.ReopenedAt = &reopenedAt
+			current.UpdatedAt = now
+		}
+		if current.ParentID == "" {
+			break
+		}
+	}
 	return nil
 }

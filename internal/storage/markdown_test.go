@@ -15,6 +15,7 @@ import (
 func TestEntityMarkdownRoundTrip(t *testing.T) {
 	now := time.Date(2026, 12, 16, 12, 30, 0, 0, time.FixedZone("offset", 3*3600))
 	completed := now.Add(time.Hour)
+	reopened := now.Add(2 * time.Hour)
 	entity, err := domain.NewEntity(domain.KindTask, "Implement storage", "STO-01JEXAMPLE0000000000000", now)
 	if err != nil {
 		t.Fatal(err)
@@ -24,6 +25,7 @@ func TestEntityMarkdownRoundTrip(t *testing.T) {
 	entity.Priority = 10
 	entity.DependsOn = []domain.ID{"BUG-01JEXAMPLE0000000000000"}
 	entity.CompletedAt = &completed
+	entity.ReopenedAt = &reopened
 
 	data, err := MarshalEntity(entity)
 	if err != nil {
@@ -40,7 +42,7 @@ func TestEntityMarkdownRoundTrip(t *testing.T) {
 		t.Fatal("serialization is not deterministic")
 	}
 	text := string(data)
-	ordered := []string{"schema:", "id:", "kind:", "title:", "priority:", "parent:", "depends_on:", "result:", "created_at:", "updated_at:", "completed_at:", "deleted_at:"}
+	ordered := []string{"schema:", "id:", "kind:", "title:", "priority:", "parent:", "depends_on:", "result:", "created_at:", "updated_at:", "completed_at:", "reopened_at:", "deleted_at:"}
 	position := -1
 	for _, field := range ordered {
 		next := strings.Index(text, field)
@@ -63,7 +65,7 @@ func TestEntityMarkdownRoundTrip(t *testing.T) {
 	if !reflect.DeepEqual(decoded.DependsOn, entity.DependsOn) {
 		t.Fatalf("dependencies = %#v", decoded.DependsOn)
 	}
-	if decoded.CreatedAt.Location() != time.UTC || decoded.CompletedAt.Location() != time.UTC {
+	if decoded.CreatedAt.Location() != time.UTC || decoded.CompletedAt.Location() != time.UTC || decoded.ReopenedAt.Location() != time.UTC {
 		t.Fatal("timestamps are not UTC")
 	}
 	canonical, err := MarshalEntity(decoded)
@@ -72,6 +74,22 @@ func TestEntityMarkdownRoundTrip(t *testing.T) {
 	}
 	if !bytes.Equal(data, canonical) {
 		t.Fatalf("round trip changed data:\n%s\n--- want ---\n%s", canonical, data)
+	}
+}
+
+func TestParseEntityWithoutReopenedAt(t *testing.T) {
+	entity, err := domain.NewEntity(domain.KindEpic, "Epic", "", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := MarshalEntity(entity)
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy := removeFrontMatterField(string(data), "reopened_at")
+	decoded, err := ParseEntity([]byte(legacy))
+	if err != nil || decoded.ReopenedAt != nil {
+		t.Fatalf("legacy entity = %#v, %v", decoded, err)
 	}
 }
 

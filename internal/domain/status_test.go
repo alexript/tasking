@@ -103,13 +103,74 @@ func TestParentCompletionAndReopen(t *testing.T) {
 	if err := Reopen(entities, subtask.ID, now.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	for id := range entities {
+	reopenedAt := now.Add(time.Hour)
+	for id, entity := range entities {
 		if id == bug.ID {
 			continue
 		}
 		if IsDone(entities, id) {
 			t.Fatalf("entity %s stayed done after child reopen", id)
 		}
+		if entity.ReopenedAt == nil || !entity.ReopenedAt.Equal(reopenedAt) {
+			t.Fatalf("entity %s reopened_at = %v", id, entity.ReopenedAt)
+		}
+	}
+	recompletedAt := reopenedAt.Add(time.Hour)
+	if err := Complete(entities, subtask.ID, recompletedAt); err != nil {
+		t.Fatal(err)
+	}
+	if subtask.CompletedAt == nil || !subtask.CompletedAt.Equal(recompletedAt) || subtask.ReopenedAt == nil || !subtask.ReopenedAt.Equal(reopenedAt) {
+		t.Fatalf("recompleted subtask timestamps = %#v", subtask)
+	}
+}
+
+func TestExplicitContainerReopenWaitsForNewCompletion(t *testing.T) {
+	now := time.Date(2026, 12, 18, 12, 0, 0, 0, time.UTC)
+	story, _ := NewEntity(KindStory, "Story", "EPI-01JEXAMPLE0000000000000", now)
+	task, _ := NewEntity(KindTask, "Task", story.ID, now)
+	subtask, _ := NewEntity(KindSubtask, "Subtask", task.ID, now)
+	entities := map[ID]*Entity{story.ID: story, task.ID: task, subtask.ID: subtask}
+	if err := Complete(entities, subtask.ID, now); err != nil {
+		t.Fatal(err)
+	}
+	task.CompletedAt = &now
+	reopenedAt := now.Add(time.Hour)
+	if err := Reopen(entities, task.ID, reopenedAt); err != nil {
+		t.Fatal(err)
+	}
+	if IsDone(entities, task.ID) || EntityState(entities, task.ID) != StateOpen {
+		t.Fatalf("explicitly reopened task state = %s", EntityState(entities, task.ID))
+	}
+	if err := Reopen(entities, task.ID, reopenedAt.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if !task.ReopenedAt.Equal(reopenedAt) {
+		t.Fatalf("idempotent reopen changed timestamp = %v", task.ReopenedAt)
+	}
+	newCompletion := reopenedAt.Add(time.Hour)
+	subtask.CompletedAt = &newCompletion
+	if !IsDone(entities, task.ID) {
+		t.Fatal("task stayed open after a descendant completed after reopened_at")
+	}
+}
+
+func TestReopenComputedDoneContainerWithoutMarker(t *testing.T) {
+	now := time.Date(2026, 12, 18, 12, 0, 0, 0, time.UTC)
+	story, _ := NewEntity(KindStory, "Story", "EPI-01JEXAMPLE0000000000000", now)
+	task, _ := NewEntity(KindTask, "Task", story.ID, now)
+	entities := map[ID]*Entity{story.ID: story, task.ID: task}
+	if err := Complete(entities, task.ID, now); err != nil {
+		t.Fatal(err)
+	}
+	if story.CompletedAt != nil || !IsDone(entities, story.ID) {
+		t.Fatal("fixture is not computed done with a nil marker")
+	}
+	reopenedAt := now.Add(time.Hour)
+	if err := Reopen(entities, story.ID, reopenedAt); err != nil {
+		t.Fatal(err)
+	}
+	if story.ReopenedAt == nil || !story.ReopenedAt.Equal(reopenedAt) || IsDone(entities, story.ID) {
+		t.Fatalf("computed-done story reopen = %#v", story)
 	}
 }
 

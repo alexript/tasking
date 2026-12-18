@@ -274,6 +274,8 @@ DeleteDocument
 
 При сбое Git `gitcommit.Journal` сохраняет ChangeSet, rendered request, operation ID, SHA-256 resource digest и base HEAD в XDG state вне коммитимых ресурсов. Статусы `pending`, `conflict` и `committed` персистентны; повторная регистрация одинакового pending digest не создаёт дубликат. Явный retry и retry всех pending при следующей записи/запуске используют актуальный HEAD и не повторяют resource mutation. Повтор committed-записи является no-op, а успешные записи остаются мягкой историей без физического purge. Diagnostics показывает активные pending/conflict записи с digest.
 
+Сообщения строятся из typed `MessageContext` и встроенных per-operation defaults. Пользовательские `git.auto_commit.templates` используют безопасный Go `text/template` без пользовательских функций и с `missingkey=error`; синтаксис, неизвестные поля, пустой результат и subject длиннее 72 Unicode-символов проверяются до Save и при загрузке слоёв. Preview в Settings показывает пример выбранной операции и источник default/layer/editor. Ошибка rendering классифицируется как Git commit failure, не откатывает resource write и может сохраняться в pending journal.
+
 ### 5.1. Индексация
 
 При открытии проекта строятся индексы в памяти:

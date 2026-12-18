@@ -10,6 +10,7 @@ import (
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/l10n"
+	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/theme"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
@@ -22,36 +23,44 @@ var defaultPriorityKinds = []domain.Kind{
 	domain.KindEpic, domain.KindStory, domain.KindTask, domain.KindSubtask, domain.KindBug,
 }
 
+var gitTemplateOperations = []string{
+	"create", "update", "move", "complete", "reopen", "delete", "restore", "dependencies",
+	"document.create", "document.update", "document.delete", "config", "ux.save_baseline", "batch",
+}
+
 type SettingsScreen struct {
-	app                *App
-	Layout             *tview.Flex
-	Form               *tview.Form
-	Scope              *tview.DropDown
-	Locale             *tview.DropDown
-	Theme              *tview.DropDown
-	NerdFont           *tview.DropDown
-	Scrollbars         *tview.Checkbox
-	GitAutoCommit      *tview.Checkbox
-	GitAuthorName      *tview.InputField
-	GitAuthorEmail     *tview.InputField
-	GitCommitterName   *tview.InputField
-	GitCommitterEmail  *tview.InputField
-	GitTemplates       *tview.TextArea
-	SearchSort         *tview.InputField
-	SearchGroup        *tview.InputField
-	SearchLimit        *tview.InputField
-	DefaultPriorities  map[domain.Kind]*tview.InputField
-	Agents             *tview.TextArea
-	Keys               *tview.TextArea
-	ResetKey           *tview.DropDown
-	Sources            *tview.TextView
-	Footer             *tview.TextView
-	saveButton         *tview.Button
-	applySessionButton *tview.Button
-	resetButton        *tview.Button
-	cancelButton       *tview.Button
-	themes             []theme.Theme
-	initial            map[string]any
+	app                  *App
+	Layout               *tview.Flex
+	Form                 *tview.Form
+	Scope                *tview.DropDown
+	Locale               *tview.DropDown
+	Theme                *tview.DropDown
+	NerdFont             *tview.DropDown
+	Scrollbars           *tview.Checkbox
+	GitAutoCommit        *tview.Checkbox
+	GitAuthorName        *tview.InputField
+	GitAuthorEmail       *tview.InputField
+	GitCommitterName     *tview.InputField
+	GitCommitterEmail    *tview.InputField
+	GitTemplates         *tview.TextArea
+	GitTemplateOperation *tview.DropDown
+	GitTemplatePreview   *tview.TextView
+	SearchSort           *tview.InputField
+	SearchGroup          *tview.InputField
+	SearchLimit          *tview.InputField
+	DefaultPriorities    map[domain.Kind]*tview.InputField
+	Agents               *tview.TextArea
+	Keys                 *tview.TextArea
+	ResetKey             *tview.DropDown
+	Sources              *tview.TextView
+	Footer               *tview.TextView
+	saveButton           *tview.Button
+	applySessionButton   *tview.Button
+	resetButton          *tview.Button
+	cancelButton         *tview.Button
+	previewButton        *tview.Button
+	themes               []theme.Theme
+	initial              map[string]any
 }
 
 func (a *App) registerSettingsAction() {
@@ -91,6 +100,7 @@ func (a *App) ShowSettings() *SettingsScreen {
 		Scrollbars: tview.NewCheckbox(), GitAutoCommit: tview.NewCheckbox(),
 		GitAuthorName: tview.NewInputField(), GitAuthorEmail: tview.NewInputField(),
 		GitCommitterName: tview.NewInputField(), GitCommitterEmail: tview.NewInputField(), GitTemplates: tview.NewTextArea(),
+		GitTemplateOperation: tview.NewDropDown(), GitTemplatePreview: tview.NewTextView(),
 		SearchSort: tview.NewInputField(), SearchGroup: tview.NewInputField(), SearchLimit: tview.NewInputField(),
 		Agents: tview.NewTextArea(), Keys: tview.NewTextArea(), ResetKey: tview.NewDropDown(), Sources: tview.NewTextView(),
 		DefaultPriorities: priorityFields,
@@ -110,6 +120,8 @@ func (a *App) ShowSettings() *SettingsScreen {
 	screen.GitCommitterEmail.SetLabel(l10n.Tr("tui.git_committer_email")).SetText(gitSettings.Committer.Email)
 	templateData, _ := yaml.Marshal(gitSettings.Templates)
 	screen.GitTemplates.SetLabel(l10n.Tr("tui.git_templates")).SetText(string(templateData), true)
+	screen.GitTemplateOperation.SetLabel(l10n.Tr("tui.git_templates")).SetOptions(gitTemplateOperations, nil).SetCurrentOption(0)
+	screen.GitTemplatePreview.SetBorder(true).SetTitle(l10n.Tr("tui.preview"))
 	screen.SearchSort.SetLabel(l10n.Tr("tui.search_sort")).SetText(a.Config.String("search.sort"))
 	screen.SearchGroup.SetLabel(l10n.Tr("tui.search_group")).SetText(a.Config.String("search.group"))
 	screen.SearchLimit.SetLabel(l10n.Tr("tui.search_limit")).SetText(strconv.Itoa(a.configInt("search.limit")))
@@ -130,7 +142,7 @@ func (a *App) ShowSettings() *SettingsScreen {
 	for _, kind := range defaultPriorityKinds {
 		screen.Form.AddFormItem(screen.DefaultPriorities[kind])
 	}
-	for _, item := range []tview.FormItem{screen.GitTemplates, screen.Agents, screen.Keys, screen.ResetKey} {
+	for _, item := range []tview.FormItem{screen.GitTemplateOperation, screen.GitTemplates, screen.Agents, screen.Keys, screen.ResetKey} {
 		screen.Form.AddFormItem(item)
 	}
 	screen.Form.AddButton(a.iconText(iconSave, l10n.Tr("tui.save")), func() {
@@ -145,17 +157,26 @@ func (a *App) ShowSettings() *SettingsScreen {
 		if err := screen.Reset(); err != nil {
 			a.setError(err)
 		}
-	}).AddButton(a.iconText(iconCancel, l10n.Tr("tui.cancel")), screen.Close)
+	}).AddButton(a.iconText(iconCancel, l10n.Tr("tui.cancel")), screen.Close).
+		AddButton(l10n.Tr("tui.preview"), func() {
+			if err := screen.Preview(); err != nil {
+				a.setError(err)
+			}
+		})
 	screen.saveButton = screen.Form.GetButton(0)
 	screen.applySessionButton = screen.Form.GetButton(1)
 	screen.resetButton = screen.Form.GetButton(2)
 	screen.cancelButton = screen.Form.GetButton(3)
+	screen.previewButton = screen.Form.GetButton(4)
 	screen.Form.SetBorder(true)
 	screen.Form.SetTitle(a.symbolTitle(iconForAction(ActionSettings), l10n.Tr("tui.settings")))
 	a.styleForm(screen.Form)
 	screen.Sources.SetBorder(true)
 	screen.Sources.SetTitle(l10n.Tr("tui.sources"))
-	body := tview.NewFlex().AddItem(screen.Form, 0, 1, true).AddItem(screen.Sources, 55, 0, false)
+	right := tview.NewFlex().SetDirection(tview.FlexRow).
+		AddItem(screen.Sources, 0, 2, false).
+		AddItem(screen.GitTemplatePreview, 0, 1, false)
+	body := tview.NewFlex().AddItem(screen.Form, 0, 1, true).AddItem(right, 55, 0, false)
 	screen.Footer = tview.NewTextView().SetText(l10n.Tr("tui.esc_cancel"))
 	screen.Layout.AddItem(body, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
@@ -313,6 +334,39 @@ func (s *SettingsScreen) values() (map[string]any, error) {
 	}, nil
 }
 
+func (s *SettingsScreen) Preview() error {
+	index, _ := s.GitTemplateOperation.GetCurrentOption()
+	if index < 0 || index >= len(gitTemplateOperations) {
+		return nil
+	}
+	operation := gitTemplateOperations[index]
+	templates := map[string]any{}
+	if err := yaml.Unmarshal([]byte(s.GitTemplates.GetText()), &templates); err != nil {
+		return fmt.Errorf("decode Git templates YAML: %w", err)
+	}
+	var preview service.MessagePreview
+	if override, exists := templates[operation]; exists {
+		text, ok := override.(string)
+		if !ok {
+			return fmt.Errorf("Git template %s must be a string", operation)
+		}
+		context := config.PreviewMessageTemplateContext(operation)
+		message, err := service.RenderMessage(context, map[string]string{operation: text})
+		if err != nil {
+			return err
+		}
+		preview = service.MessagePreview{Operation: operation, Source: "editor", Template: text, Message: message}
+	} else {
+		loaded, err := service.PreviewMessage(s.app.Config, operation)
+		if err != nil {
+			return err
+		}
+		preview = loaded
+	}
+	s.GitTemplatePreview.SetText(fmt.Sprintf("Operation: %s\nSource: %s\nTemplate: %s\n\n%s", preview.Operation, preview.Source, preview.Template, preview.Message))
+	return nil
+}
+
 func changedValues(current, initial map[string]any) map[string]any {
 	changed := map[string]any{}
 	for key, value := range current {
@@ -413,6 +467,8 @@ func (s *SettingsScreen) localize() {
 	s.GitCommitterName.SetLabel(l10n.Tr("tui.git_committer_name"))
 	s.GitCommitterEmail.SetLabel(l10n.Tr("tui.git_committer_email"))
 	s.GitTemplates.SetLabel(l10n.Tr("tui.git_templates"))
+	s.GitTemplateOperation.SetLabel(l10n.Tr("tui.git_templates"))
+	s.GitTemplatePreview.SetTitle(l10n.Tr("tui.preview"))
 	s.SearchSort.SetLabel(l10n.Tr("tui.search_sort"))
 	s.SearchGroup.SetLabel(l10n.Tr("tui.search_group"))
 	s.SearchLimit.SetLabel(l10n.Tr("tui.search_limit"))
@@ -424,6 +480,7 @@ func (s *SettingsScreen) localize() {
 	s.applySessionButton.SetLabel(s.app.iconText(iconApply, l10n.Tr("tui.apply_session")))
 	s.resetButton.SetLabel(s.app.iconText(iconReset, l10n.Tr("tui.reset_project_key")))
 	s.cancelButton.SetLabel(s.app.iconText(iconCancel, l10n.Tr("tui.cancel")))
+	s.previewButton.SetLabel(l10n.Tr("tui.preview"))
 	s.Form.SetTitle(s.app.symbolTitle(iconForAction(ActionSettings), l10n.Tr("tui.settings")))
 	s.Sources.SetTitle(l10n.Tr("tui.sources"))
 	s.Footer.SetText(l10n.Tr("tui.esc_cancel"))

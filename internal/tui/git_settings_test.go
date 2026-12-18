@@ -113,3 +113,32 @@ func TestDiagnosticsShowsGitEffectiveValuesAndSources(t *testing.T) {
 	}
 	screen.Close()
 }
+
+func TestSettingsGitTemplatePreview(t *testing.T) {
+	app, _ := newTestApp(t)
+	settings := app.ShowSettings()
+	settings.GitTemplates.SetText("create: 'editor {{.Operation}} {{.ID}}'\n", true)
+	if err := settings.Preview(); err != nil {
+		t.Fatal(err)
+	}
+	text := settings.GitTemplatePreview.GetText(true)
+	for _, expected := range []string{"Operation: create", "Source: editor", "editor create TSK-"} {
+		if !strings.Contains(text, expected) {
+			t.Fatalf("editor preview does not contain %q:\n%s", expected, text)
+		}
+	}
+	settings.GitTemplateOperation.SetCurrentOption(1)
+	if err := settings.Preview(); err != nil {
+		t.Fatal(err)
+	}
+	text = settings.GitTemplatePreview.GetText(true)
+	if !strings.Contains(text, "Source: default") || !strings.Contains(text, "tasking: update task") {
+		t.Fatalf("default preview = %q", text)
+	}
+	settings.GitTemplateOperation.SetCurrentOption(0)
+	settings.GitTemplates.SetText("create: '{{.Unknown}}'\n", true)
+	if err := settings.Preview(); err == nil {
+		t.Fatal("invalid template preview was accepted")
+	}
+	settings.Close()
+}

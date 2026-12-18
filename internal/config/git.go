@@ -80,6 +80,9 @@ func (c *Config) gitTemplates() (map[string]string, error) {
 		if !ok || strings.TrimSpace(template) == "" {
 			return nil, fmt.Errorf("configuration value %q must be a non-empty string", key+"."+operation)
 		}
+		if err := ValidateMessageTemplate(operation, template); err != nil {
+			return nil, fmt.Errorf("configuration value %q: %w", key+"."+operation, err)
+		}
 		templates[operation] = template
 	}
 	return templates, nil

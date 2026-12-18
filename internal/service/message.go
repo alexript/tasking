@@ -5,21 +5,11 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/storage"
 )
 
-type MessageContext struct {
-	Operation     string
-	Kind          string
-	ID            string
-	Title         string
-	Paths         []string
-	Count         int
-	ChangeSummary string
-	EntityIDs     []string
-	DocumentIDs   []string
-	Resources     []string
-}
+type MessageContext = config.MessageTemplateContext
 
 func MessageContextFromChangeSet(changes storage.ChangeSet) MessageContext {
 	context := MessageContext{
@@ -71,6 +61,44 @@ func DefaultTemplate(operation string) string {
 	default:
 		return "tasking: {{.Operation}} {{.Count}} resources"
 	}
+}
+
+func RenderMessage(context MessageContext, overrides map[string]string) (string, error) {
+	text := DefaultTemplate(context.Operation)
+	if override, exists := overrides[context.Operation]; exists {
+		text = override
+	}
+	subject, err := config.RenderMessageTemplate(context.Operation, text, context)
+	if err != nil {
+		return "", err
+	}
+	return subject + "\n\n" + StructuredMessageBody(context), nil
+}
+
+type MessagePreview struct {
+	Operation string
+	Source    string
+	Template  string
+	Message   string
+}
+
+func PreviewMessage(cfg *config.Config, operation string) (MessagePreview, error) {
+	settings, err := cfg.GitAutoCommit()
+	if err != nil {
+		return MessagePreview{}, err
+	}
+	text := DefaultTemplate(operation)
+	source := "default"
+	if override, exists := settings.Templates[operation]; exists {
+		text = override
+		source = cfg.Source("git.auto_commit.templates." + operation)
+	}
+	context := config.PreviewMessageTemplateContext(operation)
+	message, err := RenderMessage(context, map[string]string{operation: text})
+	if err != nil {
+		return MessagePreview{}, err
+	}
+	return MessagePreview{Operation: operation, Source: source, Template: text, Message: message}, nil
 }
 
 func RenderDefaultMessage(context MessageContext) string {

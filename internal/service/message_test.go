@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/storage"
 )
@@ -88,5 +89,40 @@ func TestMessageSubjectSanitizesWhitespace(t *testing.T) {
 	message := RenderDefaultMessage(MessageContext{Operation: "create", Kind: "task", ID: "TSK-1", Title: "First line\n  second\tline"})
 	if !strings.HasPrefix(message, "tasking: create task TSK-1 First line second line\n") {
 		t.Fatalf("sanitized subject = %q", message)
+	}
+}
+
+func TestCustomMessageTemplateAndPreviewSource(t *testing.T) {
+	context := MessageContext{
+		Operation: "create", Kind: "task", ID: "TSK-1", Title: "Custom", Count: 1,
+		Paths: []string{".tasking/entities/TSK-1.md"}, ChangeSummary: "1 added",
+	}
+	message, err := RenderMessage(context, map[string]string{"create": "custom {{.Kind}} {{.ID}}: {{.Title}}; {{.ChangeSummary}}"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(message, "custom task TSK-1: Custom; 1 added\n\nOperation: create") {
+		t.Fatalf("custom message = %q", message)
+	}
+	if _, err := RenderMessage(context, map[string]string{"create": "{{.Missing}}"}); err == nil {
+		t.Fatal("unknown custom template field was accepted")
+	}
+
+	loaded, err := config.Load(config.LoadOptions{CLI: map[string]any{"git": map[string]any{"auto_commit": map[string]any{
+		"templates": map[string]any{"create": "CLI {{.Operation}} {{.ID}}"},
+	}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	preview, err := PreviewMessage(loaded, "create")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if preview.Source != "cli" || preview.Template != "CLI {{.Operation}} {{.ID}}" || !strings.HasPrefix(preview.Message, "CLI create TSK-") {
+		t.Fatalf("preview = %#v", preview)
+	}
+	defaultPreview, err := PreviewMessage(config.Default(), "update")
+	if err != nil || defaultPreview.Source != "default" || !strings.HasPrefix(defaultPreview.Message, "tasking: update task") {
+		t.Fatalf("default preview = %#v, %v", defaultPreview, err)
 	}
 }

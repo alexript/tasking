@@ -324,9 +324,12 @@ Tools:
 - Read: `tasking_search`, `tasking_get`, `tasking_tree`, `tasking_ready`, `tasking_validate`.
 - Write: `tasking_create`, `tasking_update`, `tasking_move`, `tasking_set_dependencies`, `tasking_complete`, `tasking_reopen`, `tasking_delete`, `tasking_restore`.
 - Documents: `tasking_document_create`, `tasking_document_list`, `tasking_document_get`, `tasking_document_update`, `tasking_document_delete`.
+- UX research: `tasking_ux_start`, `tasking_ux_action`.
 - Work selection: `tasking_pick_work`.
 
 Document tools use typed inputs and outputs with `id`, `title`, `entity_id`, `content`, timestamps, and `deleted_at`; reads and mutations also include canonical Markdown. `tasking_document_list` requires `entity_id` and returns only active documents linked to that entity, sorted by creation time and ID. Update accepts optional `title` and `content`; delete preserves the file and sets `deleted_at`.
+
+`tasking_ux_start` loads a persona and scenario from `.tasking/ux`, starts one isolated SimulationScreen session, and returns its goal, success criteria, and first snapshot. `tasking_ux_action` requires an expectation and exactly one `key`, `text`, `click`, or `resize` action. It returns the step number, snapshot, state changes, and step-limit status. Only one session can be active; it is cleaned up on timeout, cancellation, or MCP server shutdown without modifying the source project.
 
 For `subtask` and `bug`, `tasking_complete` requires a non-whitespace `result`, either already stored or supplied in the same call. Other kinds retain their existing completion rules. A missing or blank result returns a structured `invalid_argument` error with `entity_id` and `field: "result"`; neither `completed_at` nor the stored file changes. The check also applies when completing an entity again after `tasking_reopen`.
 

@@ -3,6 +3,7 @@ package ux
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -173,6 +174,7 @@ func (m *SessionManager) Action(ctx context.Context, sessionID, expectation stri
 	step := Step{
 		Number: len(session.Steps) + 1, Timestamp: time.Now().UTC(), Expectation: expectation,
 		Action: action.Canonical(), Before: snapshotPointer(before), After: snapshotPointer(after),
+		StateChanges: DiffSnapshots(before, after),
 	}
 	step.LimitReached = step.Number == session.Scenario.MaxSteps
 	session.Steps = append(session.Steps, step)
@@ -265,6 +267,43 @@ func (s *Session) snapshot() Session {
 	result.cancel = nil
 	result.timer = nil
 	return result
+}
+
+func DiffSnapshots(before, after UXSnapshot) []StateChange {
+	changes := []StateChange{}
+	add := func(path string, left, right any) {
+		leftText, rightText := stateValue(left), stateValue(right)
+		if leftText != rightText {
+			changes = append(changes, StateChange{Path: path, Before: leftText, After: rightText})
+		}
+	}
+	add("page", before.Page, after.Page)
+	add("width", before.Width, after.Width)
+	add("height", before.Height, after.Height)
+	add("text", before.Text, after.Text)
+	add("controls", before.Controls, after.Controls)
+	add("focus_control_id", before.FocusControlID, after.FocusControlID)
+	add("status.text", before.Status.Text, after.Status.Text)
+	add("status.level", before.Status.Level, after.Status.Level)
+	add("bindings", before.Bindings, after.Bindings)
+	add("cursor", before.Cursor, after.Cursor)
+	add("state.mode", before.State.Mode, after.State.Mode)
+	add("state.selected_entity_id", before.State.SelectedEntityID, after.State.SelectedEntityID)
+	add("state.entity_count", before.State.EntityCount, after.State.EntityCount)
+	add("state.dirty", before.State.Dirty, after.State.Dirty)
+	add("state.busy", before.State.Busy, after.State.Busy)
+	return changes
+}
+
+func stateValue(value any) string {
+	if text, ok := value.(string); ok {
+		return text
+	}
+	data, err := json.Marshal(value)
+	if err == nil {
+		return string(data)
+	}
+	return fmt.Sprint(value)
 }
 
 func snapshotPointer(snapshot UXSnapshot) *UXSnapshot {

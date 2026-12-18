@@ -20,6 +20,7 @@ type Server struct {
 	MCP        *mcp.Server
 	Config     *config.Config
 	UXSessions *ux.SessionManager
+	uxContext  context.Context
 	logger     *slog.Logger
 }
 
@@ -38,13 +39,14 @@ func NewWithConfig(entityService *service.Service, version string, effectiveConf
 			Instructions: "Manage project epics, stories, tasks, subtasks, and bugs stored in .tasking.",
 			Logger:       logger,
 		}),
-		logger: logger, Config: effectiveConfig,
+		logger: logger, Config: effectiveConfig, uxContext: context.Background(),
 	}
 	server.UXSessions = ux.NewSessionManager(server.startUXSession)
 	server.registerResources()
 	server.registerReadTools()
 	server.registerWriteTools()
 	server.registerDocumentTools()
+	server.registerUXTools()
 	server.registerPickWorkTool()
 	return server
 }
@@ -64,6 +66,7 @@ func (s *Server) Run(ctx context.Context) error {
 }
 
 func (s *Server) run(ctx context.Context, transport mcp.Transport) error {
+	s.uxContext = ctx
 	watcher, err := storage.WatchProject(ctx, s.Service.Root(), 100*time.Millisecond)
 	if err != nil {
 		return err

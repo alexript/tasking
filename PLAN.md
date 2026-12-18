@@ -497,6 +497,8 @@ MCP запускается отдельным процессом без иниц
 
 Ошибки сохраняют структурированные коды `unknown_session`, `session_active`, `session_finished`, `step_limit`, `invalid_action` и `tui_failure`; MCP классификатор возвращает их вместе с `session_id`. Повторные действия после завершения отклоняются, а повторный finish не закрывает драйвер повторно.
 
+`tasking_ux_start` принимает `persona_id`, `scenario_id`, `width`, `height`, `max_steps` и возвращает ID, цель, критерии успеха и первый снимок. `tasking_ux_action` принимает `session_id`, обязательное `expectation` и ровно одно из `key`, `text`, `click`, `resize`; ответ содержит номер шага, новый снимок, детерминированные `state_changes` и `limit_reached`. Сеанс живёт в контексте MCP-сервера между отдельными вызовами tools.
+
 ## 8. Интеграция ACP-агентов
 
 `tasking` выступает ACP-клиентом и запускает настроенные внешние агентские процессы. Для Go-подключения используется [`coder/acp-go-sdk`](https://github.com/coder/acp-go-sdk), совместимая версия SDK и схемы протокола фиксируется в `go.mod`.

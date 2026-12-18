@@ -31,6 +31,14 @@ func TestReleaseEndToEnd(t *testing.T) {
 	if output, err := exec.Command("git", "init", "--quiet", root).CombinedOutput(); err != nil {
 		t.Fatalf("git init: %v\n%s", err, output)
 	}
+	for key, value := range map[string]string{
+		"user.name":  "Tasking Release Test",
+		"user.email": "tasking-release-test@example.com",
+	} {
+		if output, err := exec.Command("git", "-C", root, "config", key, value).CombinedOutput(); err != nil {
+			t.Fatalf("git config %s: %v\n%s", key, err, output)
+		}
+	}
 	var stdout, stderr bytes.Buffer
 	if code := execute([]string{"--root", root, "init"}, &stdout, &stderr); code != 0 {
 		t.Fatalf("init code = %d, stderr = %s", code, &stderr)
@@ -198,6 +206,11 @@ func callReleaseTool(t *testing.T, session *mcp.ClientSession, name string, argu
 		t.Fatal(err)
 	}
 	if result.IsError {
+		if len(result.Content) > 0 {
+			if content, ok := result.Content[0].(*mcp.TextContent); ok {
+				t.Fatalf("tool %s returned error: %s", name, content.Text)
+			}
+		}
 		t.Fatalf("tool %s returned error: %#v", name, result.Content)
 	}
 	data, err := json.Marshal(result.StructuredContent)

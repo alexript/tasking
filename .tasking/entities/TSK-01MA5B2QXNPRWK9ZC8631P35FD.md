@@ -6,8 +6,9 @@ title: Актуальные MCP-чтения после чужих записе�
 priority: 10
 parent: STO-01MA5B2BRPAQ9X75RZGPFRD1G8
 created_at: 2026-12-18T19:46:49.909617473Z
-updated_at: 2026-12-18T19:46:49.909617473Z
-completed_at: null
+updated_at: 2026-12-18T23:31:30.69315572Z
+completed_at: 2026-12-18T23:31:30.69315572Z
+reopened_at: null
 deleted_at: null
 ---
 

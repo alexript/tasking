@@ -327,7 +327,7 @@ Tools:
 - Read: `tasking_search`, `tasking_get`, `tasking_tree`, `tasking_ready`, `tasking_validate`.
 - Write: `tasking_create`, `tasking_update`, `tasking_move`, `tasking_set_dependencies`, `tasking_complete`, `tasking_reopen`, `tasking_delete`, `tasking_restore`.
 - Documents: `tasking_document_create`, `tasking_document_list`, `tasking_document_get`, `tasking_document_update`, `tasking_document_delete`.
-- UX research: `tasking_ux_start`, `tasking_ux_action`, `tasking_ux_observe`, `tasking_ux_finish`, `tasking_ux_create_tasks`.
+- UX research: `tasking_ux_start`, `tasking_ux_action`, `tasking_ux_observe`, `tasking_ux_finish`, `tasking_ux_create_tasks`, `tasking_ux_replay`.
 - Work selection: `tasking_pick_work`.
 
 Document tools use typed inputs and outputs with `id`, `title`, `entity_id`, `content`, timestamps, and `deleted_at`; reads and mutations also include canonical Markdown. `tasking_document_list` requires `entity_id` and returns only active documents linked to that entity, sorted by creation time and ID. Update accepts optional `title` and `content`; delete preserves the file and sets `deleted_at`.
@@ -337,6 +337,8 @@ Document tools use typed inputs and outputs with `id`, `title`, `entity_id`, `co
 `tasking_ux_observe` records category, severity, expected, actual, impact, optional control and suggestion, with the current screen and action log attached as evidence. `tasking_ux_finish` accepts a summary and goal status, evaluates scenario criteria and deterministic rules, and saves JSON, Markdown, and JSONL artifacts under the Tasking XDG state directory. The response includes the report ID, paths, findings, counters, and end reason. Repeating finish returns the same report without duplicating artifacts or restarting the driver. Agent and deterministic-rule findings receive stable fingerprints based on normalized problem content, scenario, screen, and control, excluding report IDs, timestamps, and evidence paths.
 
 `tasking_ux_create_tasks` turns report findings into Markdown bug drafts. It accepts `report_id`, `parent_id`, `min_severity`, optional `priority`, and `dry_run` (true by default). The response separates planned, duplicates, created, skipped, and conflicts. Actual creation goes through the domain service and uses `default_priority.bug` unless overridden. Repeating the operation does not create duplicates; completed or deleted duplicates require explicit reopen or restore. Dry runs do not change storage, and per-entity creation errors are reported without deleting the report.
+
+`tasking_ux_replay` loads a saved report and repeats its key/text/click/resize actions in a new isolated session with the recorded terminal size. It validates scenario, fixture, and rules versions, compares success criteria with the baseline, and saves a new report containing `replay_of_report_id`. Invalid or unknown actions stop replay without changing the source project or baseline report.
 
 For `subtask` and `bug`, `tasking_complete` requires a non-whitespace `result`, either already stored or supplied in the same call. Other kinds retain their existing completion rules. A missing or blank result returns a structured `invalid_argument` error with `entity_id` and `field: "result"`; neither `completed_at` nor the stored file changes. The check also applies when completing an entity again after `tasking_reopen`.
 

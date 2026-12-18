@@ -508,6 +508,8 @@ MCP запускается отдельным процессом без иниц
 
 `tasking_ux_create_tasks` принимает `report_id`, обязательный `parent_id`, `min_severity`, `dry_run` (по умолчанию true) и необязательный `priority`. Он загружает отчёт из UX Store, возвращает planned, duplicates, created, skipped и conflicts, а создание выполняет только через `service.Create` с `default_priority.bug`. Dry run не изменяет хранилище. Fingerprint-маркер предотвращает повторное создание; завершённые и удалённые дубликаты требуют явного reopen/restore. Ошибки отдельных созданий возвращаются в conflicts без удаления отчёта или уже созданных сущностей.
 
+`tasking_ux_replay` загружает сохранённый report, проверяет версии scenario/fixture/rules и повторяет compact key/text/click/resize действия в новом изолированном сеансе с исходным размером терминала. Новый отчёт содержит `replay_of_report_id`; ответ сравнивает критерии и goal с baseline. Неизвестные или повреждённые действия отклоняются без изменения исходного проекта или baseline.
+
 Fingerprint находки вычисляется по нормализованным category/rule, scenario, screen, control_id, expected и actual. Unicode приводится к NFC, последовательности whitespace — к одному пробелу. ID отчёта, timestamp, пути, evidence и косметическое форматирование не участвуют. Agent и rule findings используют один алгоритм.
 
 ## 8. Интеграция ACP-агентов

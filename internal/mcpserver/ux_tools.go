@@ -54,9 +54,10 @@ type UXObserveInput struct {
 }
 
 type UXFinishInput struct {
-	SessionID    string `json:"session_id"`
-	Summary      string `json:"summary"`
-	GoalAchieved bool   `json:"goal_achieved"`
+	SessionID        string `json:"session_id"`
+	Summary          string `json:"summary"`
+	GoalAchieved     bool   `json:"goal_achieved"`
+	ReplayOfReportID string `json:"replay_of_report_id,omitempty"`
 }
 
 type UXFinishCounters struct {
@@ -136,6 +137,7 @@ func (s *Server) uxFinishTool(ctx context.Context, _ *mcp.CallToolRequest, input
 		return nil, UXFinishOutput{}, err
 	}
 	report := buildUXReport(session, input.Summary, input.GoalAchieved)
+	report.ReplayOfReportID = input.ReplayOfReportID
 	paths, err := ux.NewStore(s.Service.Root()).Save(report)
 	if err != nil {
 		return nil, UXFinishOutput{}, err

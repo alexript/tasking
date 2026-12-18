@@ -33,6 +33,7 @@ func TestCommitterCreatesCommitWithoutTouchingIndex(t *testing.T) {
 		Changes: []domain.CommitChange{
 			{Path: ".tasking/entities/TSK-1.md", Content: []byte("task\n")},
 			{Path: ".tasking/documents/DOC-1.md", Content: []byte("document\n"), Mode: domain.CommitFileModeExecutable},
+			{Path: "docs/keep.txt", Content: []byte("committed original\n")},
 		},
 		Author: domain.CommitSignature{Name: "Tasking", Email: "tasking@example.test", When: when},
 	}
@@ -43,10 +44,21 @@ func TestCommitterCreatesCommitWithoutTouchingIndex(t *testing.T) {
 	if !first.Created || first.CommitHash == "" || first.TreeHash == "" {
 		t.Fatalf("first result = %#v", first)
 	}
-	if want := []string{".tasking/documents/DOC-1.md", ".tasking/entities/TSK-1.md"}; !reflect.DeepEqual(first.Paths, want) {
+	if want := []string{".tasking/documents/DOC-1.md", ".tasking/entities/TSK-1.md", "docs/keep.txt"}; !reflect.DeepEqual(first.Paths, want) {
 		t.Fatalf("paths = %v, want %v", first.Paths, want)
 	}
 	assertCommitContent(t, repository, first.CommitHash, ".tasking/entities/TSK-1.md", "task\n")
+	if err := os.MkdirAll(filepath.Join(root, "docs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	committedUserPath := filepath.Join(root, "docs", "keep.txt")
+	if err := os.WriteFile(committedUserPath, []byte("user unstaged change\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	untrackedPath := filepath.Join(root, "untracked.txt")
+	if err := os.WriteFile(untrackedPath, []byte("leave untracked\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 
 	worktree, err := repository.Worktree()
 	if err != nil {
@@ -93,6 +105,7 @@ func TestCommitterCreatesCommitWithoutTouchingIndex(t *testing.T) {
 		t.Fatalf("commit metadata = %#v", commit)
 	}
 	assertCommitContent(t, repository, second.CommitHash, ".tasking/entities/TSK-1.md", "updated\n")
+	assertCommitContent(t, repository, second.CommitHash, "docs/keep.txt", "committed original\n")
 	tree, err := commit.Tree()
 	if err != nil {
 		t.Fatal(err)
@@ -102,6 +115,9 @@ func TestCommitterCreatesCommitWithoutTouchingIndex(t *testing.T) {
 	}
 	if _, err := tree.File("user.txt"); !errors.Is(err, object.ErrFileNotFound) {
 		t.Fatalf("staged user file entered commit: %v", err)
+	}
+	if _, err := tree.File("untracked.txt"); !errors.Is(err, object.ErrFileNotFound) {
+		t.Fatalf("untracked user file entered commit: %v", err)
 	}
 	indexAfter, err := os.ReadFile(indexPath)
 	if err != nil {
@@ -116,6 +132,15 @@ func TestCommitterCreatesCommitWithoutTouchingIndex(t *testing.T) {
 	}
 	if string(userContent) != "unstaged\n" {
 		t.Fatalf("user worktree content = %q", userContent)
+	}
+	for path, expected := range map[string]string{
+		committedUserPath: "user unstaged change\n",
+		untrackedPath:     "leave untracked\n",
+	} {
+		content, err := os.ReadFile(path)
+		if err != nil || string(content) != expected {
+			t.Fatalf("worktree file %s = %q, %v", path, content, err)
+		}
 	}
 
 	secondRequest.ExpectedHead = second.CommitHash

@@ -1,9 +1,11 @@
 package gitcommit
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"path"
 	"sort"
 	"strings"
@@ -16,8 +18,9 @@ import (
 )
 
 var (
-	ErrInvalidRequest = errors.New("invalid git commit request")
-	ErrHeadConflict   = errors.New("git HEAD changed during commit")
+	ErrInvalidRequest   = errors.New("invalid git commit request")
+	ErrHeadConflict     = errors.New("git HEAD changed during commit")
+	ErrTreeVerification = errors.New("git tree verification failed")
 )
 
 type Committer struct {
@@ -59,6 +62,9 @@ func (c *Committer) Commit(ctx context.Context, request domain.CommitRequest) (d
 
 	treeHash, err := c.applyChanges(baseTree, request.Changes)
 	if err != nil {
+		return domain.CommitResult{}, err
+	}
+	if err := c.verifyChanges(baseTree, treeHash, request.Changes); err != nil {
 		return domain.CommitResult{}, err
 	}
 	paths := committedPaths(request.Changes)
@@ -220,6 +226,107 @@ func (c *Committer) writeTree(base plumbing.Hash, changes map[string]domain.Comm
 	}
 	sort.Sort(object.TreeEntrySorter(ordered))
 	return c.store(&object.Tree{Entries: ordered})
+}
+
+func (c *Committer) verifyChanges(baseHash, resultHash plumbing.Hash, changes []domain.CommitChange) error {
+	base, err := c.treeEntries(baseHash)
+	if err != nil {
+		return err
+	}
+	result, err := c.treeEntries(resultHash)
+	if err != nil {
+		return err
+	}
+	allowed := make(map[string]struct{}, len(changes))
+	for _, change := range changes {
+		allowed[change.Path] = struct{}{}
+	}
+	for name, baseEntry := range base {
+		resultEntry, exists := result[name]
+		_, allowedChange := allowed[name]
+		if (!exists || resultEntry != baseEntry) && !allowedChange {
+			return fmt.Errorf("%w: unexpected change to %s", ErrTreeVerification, name)
+		}
+	}
+	for name, resultEntry := range result {
+		baseEntry, exists := base[name]
+		_, allowedChange := allowed[name]
+		if (!exists || resultEntry != baseEntry) && !allowedChange {
+			return fmt.Errorf("%w: unexpected addition %s", ErrTreeVerification, name)
+		}
+	}
+	for _, change := range changes {
+		entry, exists := result[change.Path]
+		if change.Remove {
+			if exists {
+				return fmt.Errorf("%w: removed path %s remains in tree", ErrTreeVerification, change.Path)
+			}
+			continue
+		}
+		if !exists {
+			return fmt.Errorf("%w: path %s is missing", ErrTreeVerification, change.Path)
+		}
+		expectedMode := filemode.Regular
+		if change.Mode == domain.CommitFileModeExecutable {
+			expectedMode = filemode.Executable
+		}
+		if entry.Mode != expectedMode {
+			return fmt.Errorf("%w: path %s has mode %s, expected %s", ErrTreeVerification, change.Path, entry.Mode, expectedMode)
+		}
+		blob, err := object.GetBlob(c.repository.Storer, entry.Hash)
+		if err != nil {
+			return fmt.Errorf("%w: read %s: %v", ErrTreeVerification, change.Path, err)
+		}
+		reader, err := blob.Reader()
+		if err != nil {
+			return fmt.Errorf("%w: open %s: %v", ErrTreeVerification, change.Path, err)
+		}
+		content, readErr := io.ReadAll(reader)
+		closeErr := reader.Close()
+		if readErr != nil || closeErr != nil {
+			return fmt.Errorf("%w: read %s content", ErrTreeVerification, change.Path)
+		}
+		if !bytes.Equal(content, change.Content) {
+			return fmt.Errorf("%w: path %s content differs", ErrTreeVerification, change.Path)
+		}
+	}
+	return nil
+}
+
+func (c *Committer) treeEntries(hash plumbing.Hash) (map[string]object.TreeEntry, error) {
+	result := map[string]object.TreeEntry{}
+	if hash == plumbing.ZeroHash {
+		return result, nil
+	}
+	tree, err := object.GetTree(c.repository.Storer, hash)
+	if err != nil {
+		return nil, fmt.Errorf("%w: read tree %s: %v", ErrTreeVerification, hash, err)
+	}
+	if err := c.collectTreeEntries(tree, "", result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *Committer) collectTreeEntries(tree *object.Tree, prefix string, result map[string]object.TreeEntry) error {
+	for _, entry := range tree.Entries {
+		name := entry.Name
+		if prefix != "" {
+			name = prefix + "/" + entry.Name
+		}
+		if entry.Mode != filemode.Dir {
+			result[name] = entry
+			continue
+		}
+		child, err := object.GetTree(c.repository.Storer, entry.Hash)
+		if err != nil {
+			return fmt.Errorf("%w: read subtree %s: %v", ErrTreeVerification, name, err)
+		}
+		if err := c.collectTreeEntries(child, name, result); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 type encodedObject interface {

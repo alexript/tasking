@@ -23,12 +23,19 @@ Tasking is a terminal-native operational project management tool written in Go. 
 
 Tasking requires Go 1.25.6 or a compatible newer Go toolchain.
 
+Install the latest published version:
+
+```bash
+go install github.com/alexript/tasking@latest
+tasking version
+```
+
 Build from a source checkout:
 
 ```bash
 git clone https://github.com/alexript/tasking.git
 cd tasking
-go build -o bin/tasking ./cmd/tasking
+go build -o bin/tasking .
 ./bin/tasking version
 ```
 
@@ -362,7 +369,7 @@ Run the standard checks:
 go test ./...
 go test -race ./...
 go vet ./...
-go build ./cmd/tasking
+go build .
 ```
 
 Measure and enforce coverage:

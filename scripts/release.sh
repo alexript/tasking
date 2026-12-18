@@ -33,7 +33,7 @@ mkdir -p "$destination"
 cp LICENSE "$destination/LICENSE"
 
 platforms="${PLATFORMS:-linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64}"
-ldflags="-s -w -buildid= -X main.version=$version"
+ldflags="-s -w -buildid= -X github.com/alexript/tasking/internal/cli.version=$version"
 
 for platform in $platforms; do
     goos="${platform%/*}"
@@ -49,7 +49,7 @@ for platform in $platforms; do
     echo "Building $artifact"
     CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" GOFLAGS= \
         go build -buildvcs=false -trimpath -ldflags="$ldflags" \
-        -o "$destination/$artifact" ./cmd/tasking
+        -o "$destination/$artifact" .
 done
 
 (

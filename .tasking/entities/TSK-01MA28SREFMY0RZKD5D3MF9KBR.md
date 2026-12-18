@@ -6,8 +6,8 @@ title: Поддержать go install из корня модуля
 priority: 37
 parent: STO-01MA28SBNHA9B2E431H0J8S232
 created_at: 2026-12-17T15:09:15.087269573Z
-updated_at: 2026-12-17T15:09:15.087269573Z
-completed_at: null
+updated_at: 2026-12-18T07:52:05.495211935Z
+completed_at: 2026-12-18T07:52:05.495211935Z
 deleted_at: null
 ---
 

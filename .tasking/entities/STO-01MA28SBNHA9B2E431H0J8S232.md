@@ -6,8 +6,8 @@ title: Установка Tasking из корня Go-модуля
 priority: 37
 parent: EPI-01MA25QS6FDCG5H45R1AAG43QH
 created_at: 2026-12-17T15:09:02.001642742Z
-updated_at: 2026-12-17T15:09:02.001642742Z
-completed_at: null
+updated_at: 2026-12-18T07:52:05.495216435Z
+completed_at: 2026-12-18T07:52:05.495216435Z
 deleted_at: null
 ---
 

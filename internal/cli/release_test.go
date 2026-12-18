@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"bytes"
@@ -86,7 +86,7 @@ func TestReleaseEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	taskingBinary := buildReleaseBinary(t, moduleRoot, "tasking", "./cmd/tasking")
+	taskingBinary := buildReleaseBinary(t, moduleRoot, "tasking", ".")
 	agentBinary := buildReleaseBinary(t, moduleRoot, "acp-test-agent", "./internal/acpclient/testdata/agent")
 	protocolContext, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()

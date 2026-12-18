@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"context"
@@ -24,7 +24,7 @@ const storageSchemaVersion = storage.SchemaVersion
 
 var errInvalidStorage error = l10n.Message("error.invalid_storage")
 
-func main() {
+func Main() {
 	os.Exit(execute(os.Args[1:], os.Stdout, os.Stderr))
 }
 

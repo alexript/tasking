@@ -32,7 +32,7 @@ jobs:
         run: go vet ./...
 
       - name: Build
-        run: go build ./cmd/tasking
+        run: go build .
 
       - name: Measure coverage
         run: go test -covermode=atomic -coverprofile=coverage.out ./...

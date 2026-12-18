@@ -1,10 +1,12 @@
-package main
+package cli
 
 import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -19,6 +21,27 @@ func TestRunVersion(t *testing.T) {
 	}
 	if got, want := output.String(), "tasking dev (storage schema 1)\n"; got != want {
 		t.Fatalf("output = %q, want %q", got, want)
+	}
+}
+
+func TestRootBuildVersionInjection(t *testing.T) {
+	root, err := filepath.Abs(filepath.Join("..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := "tasking"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	binary := filepath.Join(t.TempDir(), name)
+	build := exec.Command("go", "build", "-ldflags", "-X github.com/alexript/tasking/internal/cli.version=test-version", "-o", binary, ".")
+	build.Dir = root
+	if output, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("root build: %v\n%s", err, output)
+	}
+	output, err := exec.Command(binary, "version").CombinedOutput()
+	if err != nil || string(output) != "tasking test-version (storage schema 1)\n" {
+		t.Fatalf("version output = %q, error = %v", output, err)
 	}
 }
 

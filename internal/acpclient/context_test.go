@@ -45,7 +45,7 @@ func TestEntityContextAndAgentMCPIntegration(t *testing.T) {
 	}
 	moduleRoot, _ := filepath.Abs(filepath.Join("..", ".."))
 	taskingBinary := filepath.Join(t.TempDir(), testExecutableName("tasking"))
-	build := exec.Command("go", "build", "-o", taskingBinary, "./cmd/tasking")
+	build := exec.Command("go", "build", "-o", taskingBinary, ".")
 	build.Dir = moduleRoot
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build tasking: %v\n%s", err, output)

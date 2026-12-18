@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -124,6 +125,11 @@ func TestOpenServiceCreatesRealCommitForNestedProject(t *testing.T) {
 	}
 	if _, err := tree.File("nested/project/.tasking/entities/" + string(epic.ID) + ".md"); err != nil {
 		t.Fatalf("nested resource is missing from commit: %v", err)
+	}
+	command := exec.Command("git", "status", "--porcelain", "--", "nested/project/.tasking/entities/"+string(epic.ID)+".md")
+	command.Dir = root
+	if output, err := command.CombinedOutput(); err != nil || len(output) != 0 {
+		t.Fatalf("committed entity status = %q, %v", output, err)
 	}
 }
 

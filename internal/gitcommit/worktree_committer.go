@@ -44,7 +44,53 @@ func (c *WorktreeCommitter) Commit(ctx context.Context, request domain.CommitReq
 		return domain.CommitResult{Message: request.Message}, nil
 	}
 	request.Changes = changes
-	return c.committer.Commit(ctx, request)
+	if err := ctx.Err(); err != nil {
+		return domain.CommitResult{}, err
+	}
+	if err := validateRequest(request); err != nil {
+		return domain.CommitResult{}, err
+	}
+	unlock, err := c.committer.lock(ctx)
+	if err != nil {
+		return domain.CommitResult{}, err
+	}
+	defer unlock()
+	indexPath, err := c.gitIndexPath()
+	if err != nil {
+		return domain.CommitResult{}, fmt.Errorf("%w: %w", ErrIndexUpdate, err)
+	}
+	releaseIndex, err := acquireGitIndexLock(indexPath)
+	if err != nil {
+		return domain.CommitResult{}, fmt.Errorf("%w: %w", ErrIndexUpdate, err)
+	}
+	defer func() { _ = releaseIndex() }()
+	if err := validateGitIndexForUpdate(indexPath); err != nil {
+		return domain.CommitResult{}, fmt.Errorf("%w: %w", ErrIndexUpdate, err)
+	}
+	base, err := captureIndexBase(c.worktree.Repository, request.Changes)
+	if err != nil {
+		return domain.CommitResult{}, err
+	}
+	result, err := c.committer.commitLocked(request)
+	if err != nil {
+		return result, err
+	}
+	if err := c.synchronizeCommittedIndex(result.CommitHash, request.Changes, base); err != nil {
+		return result, err
+	}
+	if !result.Created {
+		synchronized, err := c.requestedIndexSynchronized(result.CommitHash, request.Changes)
+		if err != nil {
+			return result, err
+		}
+		if !synchronized {
+			return result, fmt.Errorf("%w: index entries differ from the no-op commit", ErrIndexUpdate)
+		}
+	}
+	if err := releaseIndex(); err != nil {
+		return result, fmt.Errorf("%w: %w", ErrIndexUpdate, err)
+	}
+	return result, nil
 }
 
 var _ domain.Committer = (*WorktreeCommitter)(nil)

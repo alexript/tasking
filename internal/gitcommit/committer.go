@@ -77,7 +77,10 @@ func (c *Committer) Commit(ctx context.Context, request domain.CommitRequest) (d
 		return domain.CommitResult{}, err
 	}
 	defer unlock()
+	return c.commitLocked(request)
+}
 
+func (c *Committer) commitLocked(request domain.CommitRequest) (domain.CommitResult, error) {
 	head, oldReference, target, err := c.head(request.ExpectedHead)
 	if err != nil {
 		return domain.CommitResult{}, err

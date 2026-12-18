@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -66,6 +67,71 @@ func TestDiscoverWorktreeNestedProjectAndPathPolicy(t *testing.T) {
 	if escaped.Status != PathConflict || escaped.Reason == "" {
 		t.Fatalf("escaping symlink = %#v", escaped)
 	}
+}
+
+func TestDiscoverWorktreeProjectSymlink(t *testing.T) {
+	base := t.TempDir()
+	target := filepath.Join(base, "target")
+	if err := os.MkdirAll(target, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	alias := filepath.Join(base, "alias")
+	if err := os.Symlink(target, alias); err != nil {
+		t.Skipf("symlinks are unavailable: %v", err)
+	}
+	assertWorktreeAlias(t, alias, target)
+}
+
+func assertWorktreeAlias(t *testing.T, alias, target string) {
+	t.Helper()
+	isolateGitConfig(t)
+	if _, err := gogit.PlainInit(target, false); err != nil {
+		t.Fatal(err)
+	}
+	worktree, err := DiscoverWorktree(alias)
+	if err != nil {
+		t.Fatalf("DiscoverWorktree(%s): %v", alias, err)
+	}
+	expectedRoot, err := canonicalDirectory(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if worktree.Root != expectedRoot || worktree.ProjectRoot != expectedRoot {
+		t.Fatalf("worktree roots = %q, %q, want %q", worktree.Root, worktree.ProjectRoot, expectedRoot)
+	}
+	const resource = ".tasking/entities/TSK-1.md"
+	for _, created := range []bool{false, true} {
+		if created {
+			path := filepath.Join(alias, filepath.FromSlash(resource))
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte("task\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		resolved := worktree.ResolveResourcePath(resource)
+		if resolved.Status != PathResolved || resolved.Path != resource {
+			t.Fatalf("resource through alias (created=%v) = %#v", created, resolved)
+		}
+	}
+	committer, err := NewWorktreeCommitter(worktree, Options{
+		Author: domain.CommitSignature{Name: "Tasking", Email: "tasking@example.test"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := committer.Commit(t.Context(), domain.CommitRequest{
+		Message: "tasking: create task TSK-1 through alias",
+		Changes: []domain.CommitChange{{Path: resource, Content: []byte("task\n"), Mode: domain.CommitFileModeRegular}},
+	})
+	if err != nil {
+		t.Fatalf("commit through alias: %v", err)
+	}
+	if !result.Created {
+		t.Fatalf("alias commit = %#v", result)
+	}
+	assertCommitContent(t, worktree.Repository, result.CommitHash, resource, "task\n")
 }
 
 func TestDiscoverWorktreeDotGitFile(t *testing.T) {
@@ -137,6 +203,10 @@ func TestDiscoverLinkedWorktree(t *testing.T) {
 }
 
 func TestDiscoverWorktreeNoGitAndBareRepository(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "missing")
+	if _, err := DiscoverWorktree(missing); err == nil || !strings.Contains(err.Error(), "canonicalize project root "+missing) {
+		t.Fatalf("missing root error = %v", err)
+	}
 	if _, err := DiscoverWorktree(t.TempDir()); !errors.Is(err, ErrNoWorktree) {
 		t.Fatalf("no-git error = %v", err)
 	}

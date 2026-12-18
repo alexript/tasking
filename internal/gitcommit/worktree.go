@@ -312,7 +312,7 @@ func resolveResource(name string) (string, error) {
 	current := name
 	var suffix string
 	for {
-		resolved, err := filepath.EvalSymlinks(current)
+		resolved, err := evalSymlinks(current)
 		if err == nil {
 			return filepath.Join(resolved, suffix), nil
 		}
@@ -336,20 +336,24 @@ func cleanProjectRoot(root string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("resolve project root: %w", err)
 	}
-	return canonicalDirectory(absolute)
+	resolved, err := canonicalDirectory(absolute)
+	if err != nil {
+		return "", fmt.Errorf("canonicalize project root %s: %w", absolute, err)
+	}
+	return resolved, nil
 }
 
 func canonicalDirectory(name string) (string, error) {
 	info, err := os.Stat(name)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("stat directory %s: %w", name, err)
 	}
 	if !info.IsDir() {
 		return "", fmt.Errorf("path %s is not a directory", name)
 	}
-	resolved, err := filepath.EvalSymlinks(name)
+	resolved, err := evalSymlinks(name)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("resolve directory links %s: %w", name, err)
 	}
 	return filepath.Clean(resolved), nil
 }

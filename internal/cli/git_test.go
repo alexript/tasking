@@ -13,14 +13,13 @@ import (
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
+	"github.com/alexript/tasking/internal/testutil"
 	"github.com/alexript/tasking/internal/ux"
 	gogit "github.com/go-git/go-git/v5"
 )
 
 func TestGitAutoCommitCLIFlags(t *testing.T) {
-	root := t.TempDir()
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "user"))
-	t.Setenv("XDG_CONFIG_DIRS", filepath.Join(root, "system"))
+	isolateCLIConfig(t)
 	_, command, values, err := parseFlags([]string{
 		"--git-auto-commit=false",
 		"--git-author-name", "CLI Author",
@@ -135,10 +134,7 @@ func TestOpenServiceCreatesRealCommitForNestedProject(t *testing.T) {
 
 func isolateCLIConfig(t *testing.T) {
 	t.Helper()
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	t.Setenv("XDG_STATE_HOME", filepath.Join(home, ".state"))
+	testutil.IsolateCLIEnvironment(t)
 }
 
 func TestOpenServiceCreatesRealCommitForNestedUXBaseline(t *testing.T) {

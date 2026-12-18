@@ -23,10 +23,7 @@ import (
 )
 
 func TestReleaseEndToEnd(t *testing.T) {
-	xdg := t.TempDir()
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(xdg, "config"))
-	t.Setenv("XDG_CONFIG_DIRS", filepath.Join(xdg, "system"))
-	t.Setenv("XDG_STATE_HOME", filepath.Join(xdg, "state"))
+	isolateCLIConfig(t)
 	root := t.TempDir()
 	if output, err := exec.Command("git", "init", "--quiet", root).CombinedOutput(); err != nil {
 		t.Fatalf("git init: %v\n%s", err, output)

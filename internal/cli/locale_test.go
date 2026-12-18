@@ -7,14 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/storage"
 )
 
 func restoreEnglishLocale(t *testing.T) {
 	t.Helper()
-	t.Setenv("LC_ALL", "en-US")
-	t.Cleanup(func() { _ = l10n.SetLocale(l10n.DefaultLocale) })
+	isolateCLIConfig(t)
 }
 
 func TestLocalizedHelpAndVersion(t *testing.T) {

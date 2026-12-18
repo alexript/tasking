@@ -15,6 +15,15 @@ import (
 )
 
 func TestRunVersion(t *testing.T) {
+	ambient := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", ambient)
+	if err := os.MkdirAll(filepath.Join(ambient, "tasking"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(ambient, "tasking", "config.yaml"), []byte("schema_version: 1\nlocale: ru-RU\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	isolateCLIConfig(t)
 	var output bytes.Buffer
 	if err := run([]string{"--root", t.TempDir(), "version"}, &output); err != nil {
 		t.Fatal(err)
@@ -25,6 +34,7 @@ func TestRunVersion(t *testing.T) {
 }
 
 func TestRootBuildVersionInjection(t *testing.T) {
+	isolateCLIConfig(t)
 	root, err := filepath.Abs(filepath.Join("..", ".."))
 	if err != nil {
 		t.Fatal(err)
@@ -46,6 +56,7 @@ func TestRootBuildVersionInjection(t *testing.T) {
 }
 
 func TestHelpPrintsUsageAndSucceeds(t *testing.T) {
+	isolateCLIConfig(t)
 	for _, argument := range []string{"--help", "-h"} {
 		var output, stderr bytes.Buffer
 		if code := execute([]string{argument}, &output, &stderr); code != 0 {
@@ -61,8 +72,7 @@ func TestHelpPrintsUsageAndSucceeds(t *testing.T) {
 
 func TestParseFlagsBuildsCLIConfigLayer(t *testing.T) {
 	root := t.TempDir()
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "user"))
-	t.Setenv("XDG_CONFIG_DIRS", filepath.Join(root, "system"))
+	isolateCLIConfig(t)
 	if _, err := storage.Initialize(root); err != nil {
 		t.Fatal(err)
 	}
@@ -100,8 +110,7 @@ func TestParseFlagsBuildsCLIConfigLayer(t *testing.T) {
 
 func TestFlagsAfterCommand(t *testing.T) {
 	root := t.TempDir()
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "user"))
-	t.Setenv("XDG_CONFIG_DIRS", filepath.Join(root, "system"))
+	isolateCLIConfig(t)
 	var output bytes.Buffer
 	if err := run([]string{"init", "--root", root, "--theme", "light"}, &output); err != nil {
 		t.Fatal(err)
@@ -119,6 +128,7 @@ func TestFlagsAfterCommand(t *testing.T) {
 }
 
 func TestParseFlagsOmitsUnsetConfigValues(t *testing.T) {
+	isolateCLIConfig(t)
 	_, _, cli, err := parseFlags([]string{"version"})
 	if err != nil {
 		t.Fatal(err)
@@ -129,6 +139,7 @@ func TestParseFlagsOmitsUnsetConfigValues(t *testing.T) {
 }
 
 func TestRunTUIRequiresInitializedProject(t *testing.T) {
+	isolateCLIConfig(t)
 	root := t.TempDir()
 	if err := os.Mkdir(filepath.Join(root, ".git"), 0o755); err != nil {
 		t.Fatal(err)
@@ -140,6 +151,7 @@ func TestRunTUIRequiresInitializedProject(t *testing.T) {
 }
 
 func TestRunMCPRequiresInitializedProject(t *testing.T) {
+	isolateCLIConfig(t)
 	root := t.TempDir()
 	if err := os.Mkdir(filepath.Join(root, ".git"), 0o755); err != nil {
 		t.Fatal(err)
@@ -151,6 +163,7 @@ func TestRunMCPRequiresInitializedProject(t *testing.T) {
 }
 
 func TestInitDoctorAndExitCodes(t *testing.T) {
+	isolateCLIConfig(t)
 	root := t.TempDir()
 	if err := os.Mkdir(filepath.Join(root, ".git"), 0o755); err != nil {
 		t.Fatal(err)
@@ -205,6 +218,7 @@ func TestInitDoctorAndExitCodes(t *testing.T) {
 }
 
 func TestDoctorUninitializedIsStructured(t *testing.T) {
+	isolateCLIConfig(t)
 	root := t.TempDir()
 	var output, stderr bytes.Buffer
 	if code := execute([]string{"--root", root, "doctor"}, &output, &stderr); code != 1 {
@@ -220,6 +234,7 @@ func TestDoctorUninitializedIsStructured(t *testing.T) {
 }
 
 func TestRunRejectsUnknownCommandBeforeRootDiscovery(t *testing.T) {
+	isolateCLIConfig(t)
 	t.Chdir(t.TempDir())
 	err := run([]string{"unknown"}, &bytes.Buffer{})
 	if err == nil || !strings.Contains(err.Error(), "unknown command") || strings.Contains(err.Error(), "project root") {
@@ -228,6 +243,7 @@ func TestRunRejectsUnknownCommandBeforeRootDiscovery(t *testing.T) {
 }
 
 func TestRunRejectsPositionalArguments(t *testing.T) {
+	isolateCLIConfig(t)
 	err := run([]string{"init", "unexpected"}, &bytes.Buffer{})
 	if err == nil || !strings.Contains(err.Error(), "does not accept positional arguments") {
 		t.Fatalf("unexpected error: %v", err)

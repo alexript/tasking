@@ -6,8 +6,8 @@ title: Проверить UX-сеанс реальным MCP-клиентом
 priority: 44
 parent: STO-01MA25S30WEV6RA5Z3PK6ZQRQS
 created_at: 2026-12-17T14:18:35.546765481Z
-updated_at: 2026-12-17T14:18:35.546765481Z
-completed_at: null
+updated_at: 2026-12-18T09:06:20.954594641Z
+completed_at: 2026-12-18T09:06:20.954594641Z
 deleted_at: null
 ---
 

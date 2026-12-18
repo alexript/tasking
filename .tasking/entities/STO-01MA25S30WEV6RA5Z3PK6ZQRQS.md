@@ -6,8 +6,8 @@ title: Интерактивные MCP-сеансы UX-исследователя
 priority: 40
 parent: EPI-01MA25QS6FDCG5H45R1AAG43QH
 created_at: 2026-12-17T14:16:27.420797821Z
-updated_at: 2026-12-17T14:16:27.420797821Z
-completed_at: null
+updated_at: 2026-12-18T09:06:20.954606841Z
+completed_at: 2026-12-18T09:06:20.954606841Z
 deleted_at: null
 ---
 

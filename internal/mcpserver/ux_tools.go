@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"unicode"
 
 	"github.com/alexript/tasking/internal/ux"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -159,7 +160,7 @@ func buildUXReport(session ux.Session, summary string, goalAchieved bool) ux.Rep
 		FixtureVersion: session.Scenario.Fixture.Version, RulesVersion: ux.CurrentRulesVersion,
 		StartedAt: session.StartedAt, FinishedAt: session.FinishedAt, Summary: summary,
 		GoalAchieved: goalAchieved, EndReason: session.EndReason, InitialSnapshot: &session.Initial,
-		FinalSnapshot: session.Final, Steps: session.Steps, Findings: append([]ux.Finding(nil), session.Findings...),
+		FinalSnapshot: session.Final, Steps: session.Steps, Findings: append([]ux.Finding{}, session.Findings...),
 		Events: []ux.ServiceEvent{},
 	}
 	report.Evidence = uxReportEvidence(report)
@@ -182,6 +183,15 @@ func uxReportEvidence(report ux.Report) []ux.Evidence {
 	return evidence
 }
 
+func compactUXText(text string) string {
+	return strings.Map(func(char rune) rune {
+		if unicode.IsSpace(char) {
+			return -1
+		}
+		return char
+	}, text)
+}
+
 func evaluateSuccessCriteria(criteria []ux.SuccessCriteria, final *ux.UXSnapshot) []ux.CriterionResult {
 	results := make([]ux.CriterionResult, 0, len(criteria))
 	for _, criterion := range criteria {
@@ -190,7 +200,7 @@ func evaluateSuccessCriteria(criteria []ux.SuccessCriteria, final *ux.UXSnapshot
 			result.EvidenceIDs = []string{"screen-final"}
 			if criterion.ControlID == "" {
 				result.Actual = final.Page
-				result.Achieved = criterion.Expected != "" && strings.Contains(final.Text, criterion.Expected)
+				result.Achieved = criterion.Expected != "" && strings.Contains(compactUXText(final.Text), compactUXText(criterion.Expected))
 				continue
 			}
 			for _, control := range final.Controls {

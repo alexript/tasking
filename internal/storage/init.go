@@ -16,6 +16,9 @@ func Initialize(projectRoot string) (bool, error) {
 	if err := os.MkdirAll(entities, 0o755); err != nil {
 		return false, fmt.Errorf("initialize entities directory: %w", err)
 	}
+	if err := os.MkdirAll(filepath.Join(root, ".tasking", "documents"), 0o755); err != nil {
+		return false, fmt.Errorf("initialize documents directory: %w", err)
+	}
 	path := filepath.Join(root, ".tasking", "config.yaml")
 	_, err = os.Stat(path)
 	exists := err == nil

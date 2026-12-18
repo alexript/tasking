@@ -39,6 +39,7 @@ func NewWithConfig(entityService *service.Service, version string, effectiveConf
 	server.registerResources()
 	server.registerReadTools()
 	server.registerWriteTools()
+	server.registerDocumentTools()
 	server.registerPickWorkTool()
 	return server
 }

@@ -21,10 +21,12 @@ type Issue struct {
 }
 
 type Project struct {
-	Root     string
-	Entities map[domain.ID]*domain.Entity
-	Versions map[domain.ID]Version
-	Issues   []Issue
+	Root             string
+	Entities         map[domain.ID]*domain.Entity
+	Versions         map[domain.ID]Version
+	Documents        map[domain.DocumentID]*domain.Document
+	DocumentVersions map[domain.DocumentID]Version
+	Issues           []Issue
 }
 
 func (p *Project) Valid() bool {
@@ -45,9 +47,8 @@ func LoadProject(projectRoot string) (*Project, error) {
 		return nil, fmt.Errorf("read entities: %w", err)
 	}
 	project := &Project{
-		Root:     root,
-		Entities: map[domain.ID]*domain.Entity{},
-		Versions: map[domain.ID]Version{},
+		Root: root, Entities: map[domain.ID]*domain.Entity{}, Versions: map[domain.ID]Version{},
+		Documents: map[domain.DocumentID]*domain.Document{}, DocumentVersions: map[domain.DocumentID]Version{},
 	}
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".md") {
@@ -80,6 +81,11 @@ func LoadProject(projectRoot string) (*Project, error) {
 		project.Entities[entity.ID] = entity
 		project.Versions[entity.ID] = version
 	}
+	documentIssues, err := project.loadDocuments()
+	if err != nil {
+		return nil, err
+	}
+	project.Issues = append(project.Issues, documentIssues...)
 	project.Issues = append(project.Issues, ValidateEntities(project.Entities)...)
 	sort.Slice(project.Issues, func(i, j int) bool {
 		left, right := project.Issues[i], project.Issues[j]

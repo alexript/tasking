@@ -40,7 +40,7 @@ var actionLabelKeys = map[ActionID]string{
 	ActionToggleComplete: "action.complete", ActionDelete: "action.delete", ActionTrash: "action.trash",
 	ActionDependencies: "action.dependencies", ActionSearch: "action.search", ActionSettings: "action.settings",
 	ActionAgent: "tui.agent_entity", ActionProjectAgent: "tui.agent_project", ActionPickWork: "tui.agent_recommended",
-	ActionDiagnostics: "action.diagnostics", ActionHelp: "action.help",
+	ActionDiagnostics: "action.diagnostics", ActionHelp: "action.help", ActionDocuments: "action.documents",
 }
 
 func (a *App) applyLocalizedText() {

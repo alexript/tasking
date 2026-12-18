@@ -6,6 +6,7 @@ import (
 
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/storage"
+	"github.com/rivo/tview"
 )
 
 func (a *App) consumeWatcher(watcher *storage.Watcher) {
@@ -24,6 +25,18 @@ func (a *App) handleExternal(event storage.WatchEvent) {
 			return
 		}
 		a.Service.ApplyExternal(event)
+		if storage.IsDocumentWatchEvent(event) {
+			if a.activeDocuments != nil {
+				a.activeDocuments.Refresh()
+			}
+			if a.activeDocument != nil {
+				if document, err := a.Service.GetDocument(a.activeDocumentID); err == nil {
+					a.activeDocument.SetTitle(l10n.Tr("tui.document", tview.Escape(document.Title)))
+					a.activeDocument.SetText(tview.Escape(document.Content))
+				}
+			}
+			return
+		}
 		id := storage.WatchEventID(event)
 		if event.Removed {
 			a.Index.Remove(id)

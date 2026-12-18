@@ -11,6 +11,7 @@ Tasking is a terminal-native operational project management tool written in Go. 
 - Numeric priorities, where `0` is highest and larger values are lower.
 - Unicode fuzzy search with filtering, grouping, highlighting, and deterministic sorting.
 - Soft deletion and restoration without removing Markdown files.
+- Linked Markdown documents for every entity kind, with TUI viewing and typed MCP tools.
 - Atomic writes, optimistic version checks, project locking, and external-change watching.
 - Layered XDG and project configuration with source reporting.
 - Nine embedded interface locales with immediate language switching in the TUI.
@@ -94,11 +95,13 @@ Project data is stored as follows:
 ```text
 .tasking/
 ├── config.yaml
-└── entities/
+├── entities/
     ├── EPI-01ARZ3NDEKTSV4RRFFQ69G5FAX.md
     ├── STO-01ARZ3NDEKTSV4RRFFQ69G5FAU.md
     ├── TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV.md
     └── BUG-01ARZ3NDEKTSV4RRFFQ69G5FAT.md
+└── documents/
+    └── DOC-01ARZ3NDEKTSV4RRFFQ69G5FAT.md
 ```
 
 Each entity has one Markdown file with strict YAML front matter:
@@ -128,6 +131,12 @@ Files may be edited outside Tasking. The TUI and MCP server watch entity files a
 
 The front matter parser rejects unknown fields, duplicate YAML keys, invalid identifiers, and unsupported schema versions. `tasking doctor` reports malformed entities, missing or invalid parents and dependencies, duplicate IDs, and dependency cycles.
 
+### Linked documents
+
+Every entity can have any number of Markdown documents for notes, specifications, and research. Press `o` on the main tree to list documents linked to the selected entity, preview one, and press Enter to open its Markdown. Esc returns from the document to the list and then to the tree.
+
+Documents use stable `DOC-` identifiers and live in `.tasking/documents/<ID>.md`. Their front matter contains only document metadata and the stable `entity_id`; the body is arbitrary Markdown. Renaming or moving the entity preserves its documents. Documents do not appear in the entity tree, search, readiness, dependencies, `tasking_pick_work`, or parent completion rules. Deleting a document is soft: `deleted_at` is set and the file remains readable by ID.
+
 ## Keyboard controls
 
 Up and Down navigate trees and lists. Left and Right scroll the main tree horizontally; a scrollbar on its bottom border shows the position. Space or a mouse click toggles a parent branch. Tab and Backtab move between form fields, Enter activates the selected item, and Esc closes the current screen or form. Ctrl-C quits the application. When the footer is too narrow for every binding, it ends with `… ? all keys`; press `?` for the full list.
@@ -153,6 +162,7 @@ Default actions on the main tree:
 | `/` | Open fuzzy search |
 | `s` | Open settings |
 | `v` | Open storage diagnostics; `r` revalidates |
+| `o` | List and open documents linked to the selected entity |
 | `A` | Open an ACP session for the selected entity |
 | `P` | Open an ACP session for the whole project without entity context |
 | `W` | Pick recommended work and open its ACP session with the selection reason, or show blocked candidates and their dependencies |
@@ -263,7 +273,7 @@ error: "#f08090"
 
 Nerd Font modes are `auto`, `never`, and `always`; `auto` enables icons when `NERDFONT=1`.
 
-Key overrides accept a single character, a tcell key name such as `Delete`, or a list of either. Every action must retain at least one binding, and conflicting keys are rejected. The configurable action IDs are `application.quit`, `navigation.parent`, `navigation.child`, `navigation.expand`, `navigation.collapse`, `layout.tree-narrower`, `layout.tree-wider`, `navigation.dependency`, `navigation.blocked`, `entity.create`, `entity.edit`, `entity.move`, `entity.dependencies`, `entity.toggle-complete`, `entity.delete`, `entity.trash`, `search.open`, `settings.open`, `diagnostics.open`, `help.open`, `agent.open`, `agent.project`, and `agent.pick-work`.
+Key overrides accept a single character, a tcell key name such as `Delete`, or a list of either. Every action must retain at least one binding, and conflicting keys are rejected. The configurable action IDs are `application.quit`, `navigation.parent`, `navigation.child`, `navigation.expand`, `navigation.collapse`, `layout.tree-narrower`, `layout.tree-wider`, `navigation.dependency`, `navigation.blocked`, `entity.create`, `entity.edit`, `entity.move`, `entity.dependencies`, `entity.toggle-complete`, `entity.delete`, `entity.trash`, `search.open`, `settings.open`, `diagnostics.open`, `document.list`, `help.open`, `agent.open`, `agent.project`, and `agent.pick-work`.
 
 Do not put credentials or tokens in `.tasking/config.yaml`. Literal values under keys whose names suggest secrets are rejected, including keys ending in `_env`; recognizable credential formats are rejected under any key. Use an exact `$NAME` or `${NAME}` environment reference instead, for example `GITHUB_TOKEN: $GITHUB_TOKEN`. Ordinary non-sensitive environment values remain allowed. Command-line and session changes are not written to configuration files.
 
@@ -303,7 +313,10 @@ Tools:
 
 - Read: `tasking_search`, `tasking_get`, `tasking_tree`, `tasking_ready`, `tasking_validate`.
 - Write: `tasking_create`, `tasking_update`, `tasking_move`, `tasking_set_dependencies`, `tasking_complete`, `tasking_reopen`, `tasking_delete`, `tasking_restore`.
+- Documents: `tasking_document_create`, `tasking_document_list`, `tasking_document_get`, `tasking_document_update`, `tasking_document_delete`.
 - Work selection: `tasking_pick_work`.
+
+Document tools use typed inputs and outputs with `id`, `title`, `entity_id`, `content`, timestamps, and `deleted_at`; reads and mutations also include canonical Markdown. `tasking_document_list` requires `entity_id` and returns only active documents linked to that entity, sorted by creation time and ID. Update accepts optional `title` and `content`; delete preserves the file and sets `deleted_at`.
 
 For `subtask` and `bug`, `tasking_complete` requires a non-whitespace `result`, either already stored or supplied in the same call. Other kinds retain their existing completion rules. A missing or blank result returns a structured `invalid_argument` error with `entity_id` and `field: "result"`; neither `completed_at` nor the stored file changes. The check also applies when completing an entity again after `tasking_reopen`.
 

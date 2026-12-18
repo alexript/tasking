@@ -1,0 +1,132 @@
+package tui
+
+import (
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/l10n"
+	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
+)
+
+const ActionDocuments ActionID = "document.list"
+
+type DocumentsScreen struct {
+	app      *App
+	entityID domain.ID
+	Layout   *tview.Flex
+	List     *tview.List
+	Preview  *tview.TextView
+	Footer   *tview.TextView
+	ids      []domain.DocumentID
+}
+
+func (a *App) registerDocumentsAction() {
+	if err := a.Actions.Register(Action{ID: ActionDocuments, Label: l10n.Tr("action.documents"), Keys: []KeyBinding{runeBinding('o')}, Run: func() {
+		if a.selected != "" {
+			a.ShowDocuments(a.selected)
+		}
+	}}); err != nil {
+		panic(err)
+	}
+}
+
+func (a *App) ShowDocuments(entityID domain.ID) *DocumentsScreen {
+	screen := &DocumentsScreen{
+		app: a, entityID: entityID, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
+		List: tview.NewList(), Preview: tview.NewTextView(), Footer: tview.NewTextView(),
+	}
+	screen.List.SetBorder(true).SetTitle(l10n.Tr("tui.documents"))
+	screen.Preview.SetBorder(true).SetTitle(l10n.Tr("tui.preview"))
+	screen.Preview.SetWrap(true)
+	screen.Preview.SetDynamicColors(true)
+	screen.Footer.SetText(l10n.Tr("tui.enter_open_esc_close"))
+	body := tview.NewFlex().AddItem(screen.List, 0, 1, true).AddItem(screen.Preview, 0, 2, false)
+	screen.Layout.AddItem(body, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
+	screen.List.SetChangedFunc(func(int, string, string, rune) { screen.preview() })
+	screen.List.SetSelectedFunc(func(int, string, string, rune) { screen.OpenSelected() })
+	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEscape {
+			screen.Close()
+			return nil
+		}
+		return event
+	})
+	screen.Refresh()
+	a.activeDocuments = screen
+	a.Pages.AddAndSwitchToPage("documents", screen.Layout, true)
+	a.Application.SetFocus(screen.List)
+	return screen
+}
+
+func (s *DocumentsScreen) Refresh() {
+	s.ids = nil
+	s.List.Clear()
+	documents := s.app.Service.ListDocuments(s.entityID)
+	for _, document := range documents {
+		s.ids = append(s.ids, document.ID)
+		s.List.AddItem(tview.Escape(document.Title), string(document.ID), 0, nil)
+	}
+	if len(s.ids) == 0 {
+		s.Preview.SetText(l10n.Tr("tui.no_documents"))
+		return
+	}
+	s.List.SetCurrentItem(0)
+	s.preview()
+}
+
+func (s *DocumentsScreen) preview() {
+	index := s.List.GetCurrentItem()
+	if index < 0 || index >= len(s.ids) {
+		s.Preview.SetText(l10n.Tr("tui.no_documents"))
+		return
+	}
+	document, err := s.app.Service.GetDocument(s.ids[index])
+	if err != nil {
+		s.app.setError(err)
+		return
+	}
+	s.Preview.SetText(tview.Escape(document.Content))
+}
+
+func (s *DocumentsScreen) OpenSelected() *tview.TextView {
+	index := s.List.GetCurrentItem()
+	if index < 0 || index >= len(s.ids) {
+		return nil
+	}
+	document, err := s.app.Service.GetDocument(s.ids[index])
+	if err != nil {
+		s.app.setError(err)
+		return nil
+	}
+	view := tview.NewTextView().SetWrap(true).SetDynamicColors(true)
+	view.SetBorder(true).SetTitle(l10n.Tr("tui.document", tview.Escape(document.Title)))
+	view.SetText(tview.Escape(document.Content))
+	view.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEscape {
+			s.app.closeDocument()
+			return nil
+		}
+		return event
+	})
+	s.app.activeDocument = view
+	s.app.activeDocumentID = document.ID
+	s.app.Pages.AddAndSwitchToPage("document", view, true)
+	s.app.Application.SetFocus(view)
+	return view
+}
+
+func (a *App) closeDocument() {
+	a.activeDocument = nil
+	a.activeDocumentID = ""
+	a.Pages.RemovePage("document")
+	a.Pages.SwitchToPage("documents")
+	if a.activeDocuments != nil {
+		a.Application.SetFocus(a.activeDocuments.List)
+	}
+}
+
+func (s *DocumentsScreen) Close() {
+	s.app.activeDocuments = nil
+	s.app.Pages.RemovePage("documents")
+	s.app.Pages.SwitchToPage("main")
+	s.app.Application.SetFocus(s.app.Tree)
+}

@@ -14,11 +14,12 @@ import (
 )
 
 type WatchEvent struct {
-	Path    string
-	Entity  *domain.Entity
-	Version Version
-	Removed bool
-	Err     error
+	Path     string
+	Entity   *domain.Entity
+	Document *domain.Document
+	Version  Version
+	Removed  bool
+	Err      error
 }
 
 type Watcher struct {
@@ -46,9 +47,14 @@ func WatchProject(parent context.Context, projectRoot string, debounce time.Dura
 		filesystem.Close()
 		return nil, err
 	}
+	documentsDirectory := filepath.Join(projectRoot, ".tasking", "documents")
+	if err := filesystem.Add(documentsDirectory); err != nil && !errors.Is(err, os.ErrNotExist) {
+		filesystem.Close()
+		return nil, err
+	}
 	ctx, cancel := context.WithCancel(parent)
 	watcher := &Watcher{events: make(chan WatchEvent, 16), cancel: cancel, close: filesystem.Close, done: make(chan struct{})}
-	go watcher.run(ctx, filesystem, directory, debounce)
+	go watcher.run(ctx, filesystem, directory, documentsDirectory, debounce)
 	return watcher, nil
 }
 
@@ -64,7 +70,7 @@ func (w *Watcher) Close() error {
 	return err
 }
 
-func (w *Watcher) run(ctx context.Context, filesystem *fsnotify.Watcher, directory string, debounce time.Duration) {
+func (w *Watcher) run(ctx context.Context, filesystem *fsnotify.Watcher, directory, documentsDirectory string, debounce time.Duration) {
 	defer close(w.done)
 	defer close(w.events)
 	pending := map[string]time.Time{}
@@ -81,9 +87,9 @@ func (w *Watcher) run(ctx context.Context, filesystem *fsnotify.Watcher, directo
 			if !ok {
 				return
 			}
-			if event.Name == directory && event.Op&fsnotify.Create != 0 {
-				if err := filesystem.Add(directory); err == nil {
-					w.emitExisting(ctx, directory)
+			if (event.Name == directory || event.Name == documentsDirectory) && event.Op&fsnotify.Create != 0 {
+				if err := filesystem.Add(event.Name); err == nil {
+					w.emitExisting(ctx, event.Name)
 				}
 				continue
 			}
@@ -138,7 +144,11 @@ func (w *Watcher) emit(ctx context.Context, path string) {
 	} else if !version.Exists {
 		event.Removed = true
 	} else {
-		event.Entity, event.Err = ReadEntityFile(path)
+		if filepath.Base(filepath.Dir(path)) == "documents" {
+			event.Document, event.Err = ReadDocumentFile(path)
+		} else {
+			event.Entity, event.Err = ReadEntityFile(path)
+		}
 		event.Version = version
 	}
 	if errors.Is(event.Err, os.ErrNotExist) {
@@ -164,6 +174,17 @@ func resetTimer(timer *time.Timer, duration time.Duration) (*time.Timer, <-chan 
 	}
 	timer.Reset(duration)
 	return timer, timer.C
+}
+
+func IsDocumentWatchEvent(event WatchEvent) bool {
+	return event.Document != nil || filepath.Base(filepath.Dir(event.Path)) == "documents"
+}
+
+func WatchEventDocumentID(event WatchEvent) domain.DocumentID {
+	if event.Document != nil {
+		return event.Document.ID
+	}
+	return domain.DocumentID(strings.TrimSuffix(filepath.Base(event.Path), ".md"))
 }
 
 func WatchEventID(event WatchEvent) domain.ID {

@@ -510,6 +510,8 @@ MCP запускается отдельным процессом без иниц
 
 `tasking_ux_replay` загружает сохранённый report, проверяет версии scenario/fixture/rules и повторяет compact key/text/click/resize действия в новом изолированном сеансе с исходным размером терминала. Новый отчёт содержит `replay_of_report_id`; ответ сравнивает критерии и goal с baseline. Неизвестные или повреждённые действия отклоняются без изменения исходного проекта или baseline.
 
+`tasking_ux_compare` принимает baseline_report_id и current_report_id, сопоставляет findings по fingerprint и возвращает fixed, new, regressed и unchanged в детерминированном порядке. Возврат ранее исчезнувшей находки определяется по replay history. Сравниваются goal, действия, возвраты, тупики и rule findings; несовместимые сценарии и версии правил перечисляются явно. Агрегированный UXScore не вычисляется.
+
 Fingerprint находки вычисляется по нормализованным category/rule, scenario, screen, control_id, expected и actual. Unicode приводится к NFC, последовательности whitespace — к одному пробелу. ID отчёта, timestamp, пути, evidence и косметическое форматирование не участвуют. Agent и rule findings используют один алгоритм.
 
 ## 8. Интеграция ACP-агентов

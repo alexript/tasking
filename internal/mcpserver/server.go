@@ -49,6 +49,7 @@ func NewWithConfig(entityService *service.Service, version string, effectiveConf
 	server.registerUXTools()
 	server.registerUXCreateTasksTool()
 	server.registerUXReplayTool()
+	server.registerUXCompareTool()
 	server.registerPickWorkTool()
 	return server
 }

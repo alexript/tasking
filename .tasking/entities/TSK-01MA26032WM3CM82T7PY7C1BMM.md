@@ -6,8 +6,8 @@ title: Реализовать сравнение UX-отчётов и показ
 priority: 72
 parent: STO-01MA25S3C9M9PN5FY8PZZHM5TW
 created_at: 2026-12-17T14:20:16.860893984Z
-updated_at: 2026-12-17T14:20:16.860893984Z
-completed_at: null
+updated_at: 2026-12-18T11:36:56.139523479Z
+completed_at: 2026-12-18T11:36:56.139523479Z
 deleted_at: null
 ---
 

@@ -44,14 +44,21 @@ func TestStdioReadAfterWriteAcrossProcesses(t *testing.T) {
 
 	var epic mcpserver.MutationOutput
 	callTestTool(t, writer, "tasking_create", map[string]any{"kind": "epic", "title": "Before refresh"}, &epic)
+	if !epic.Entity.Version.Exists || epic.Entity.Version.Digest == "" {
+		t.Fatalf("create version = %#v", epic.Entity.Version)
+	}
 	var loaded mcpserver.EntityView
 	callTestTool(t, reader, "tasking_get", map[string]any{"id": epic.Entity.ID}, &loaded)
-	if loaded.Title != "Before refresh" {
+	if loaded.Title != "Before refresh" || loaded.Version != epic.Entity.Version {
 		t.Fatalf("created entity = %#v", loaded)
 	}
+	staleVersion := loaded.Version
 	callTestTool(t, writer, "tasking_update", map[string]any{"id": epic.Entity.ID, "title": "After refresh"}, &epic)
+	if epic.Entity.Version == staleVersion {
+		t.Fatal("update did not change version")
+	}
 	callTestTool(t, reader, "tasking_get", map[string]any{"id": epic.Entity.ID}, &loaded)
-	if loaded.Title != "After refresh" {
+	if loaded.Title != "After refresh" || loaded.Version != epic.Entity.Version {
 		t.Fatalf("updated entity = %#v", loaded)
 	}
 	resource, err := reader.ReadResource(ctx, &mcp.ReadResourceParams{URI: "tasking://entities/" + string(epic.Entity.ID)})
@@ -63,6 +70,11 @@ func TestStdioReadAfterWriteAcrossProcesses(t *testing.T) {
 	if len(search.Results) != 1 || search.Results[0].Entity.ID != epic.Entity.ID {
 		t.Fatalf("fresh search = %#v", search.Results)
 	}
+	conflict := callRawTool(t, reader, "tasking_update", map[string]any{
+		"id": epic.Entity.ID, "title": "Stale overwrite",
+		"expected_version": map[string]any{"digest": staleVersion.Digest, "exists": staleVersion.Exists},
+	})
+	assertToolError(t, conflict, "version_conflict", string(epic.Entity.ID))
 
 	var story mcpserver.MutationOutput
 	callTestTool(t, writer, "tasking_create", map[string]any{"kind": "story", "title": "Story", "parent_id": epic.Entity.ID}, &story)
@@ -82,5 +94,17 @@ func TestStdioReadAfterWriteAcrossProcesses(t *testing.T) {
 	callTestTool(t, reader, "tasking_pick_work", map[string]any{}, &picked)
 	if picked.Selected == nil || picked.Selected.ID != task.Entity.ID {
 		t.Fatalf("fresh pick = %#v", picked.Selected)
+	}
+	callTestTool(t, reader, "tasking_get", map[string]any{"id": task.Entity.ID}, &loaded)
+	currentVersion := loaded.Version
+	callTestTool(t, reader, "tasking_update", map[string]any{
+		"id": task.Entity.ID, "title": "CAS success", "expected_version": currentVersion,
+	}, &task)
+	if task.Entity.Title != "CAS success" || task.Entity.Version == currentVersion {
+		t.Fatalf("CAS mutation = %#v", task.Entity)
+	}
+	diskVersion, err := storage.FileVersion(storage.EntityPath(root, task.Entity.ID))
+	if err != nil || diskVersion != task.Entity.Version {
+		t.Fatalf("disk version = %#v, response = %#v, error = %v", diskVersion, task.Entity.Version, err)
 	}
 }

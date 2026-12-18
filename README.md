@@ -423,6 +423,18 @@ Tools:
 
 Document tools use typed inputs and outputs with `id`, `title`, `entity_id`, `content`, timestamps, and `deleted_at`; reads and mutations also include canonical Markdown. `tasking_document_list` requires `entity_id` and returns only active documents linked to that entity, sorted by creation time and ID. Update accepts optional `title` and `content`; delete preserves the file and sets `deleted_at`.
 
+Every entity returned by MCP reads, resources, work selection, and mutations includes a `version` object with the SHA-256 `digest` and `exists` flag of its canonical Markdown file. To prevent a lost update, pass the version obtained from an earlier response back to `tasking_update`:
+
+```json
+{
+  "id": "TSK-01J...",
+  "title": "Updated safely",
+  "expected_version": {"digest": "SHA-256 digest from tasking_get", "exists": true}
+}
+```
+
+If another process changes the file first, the update is rejected with structured `version_conflict` and does not overwrite the newer content. Read a fresh entity and use its new `version` before retrying. MCP entity and document reads reload storage from disk before responding, so a second process observes completed writes immediately without waiting for filesystem notifications.
+
 `tasking_ux_start` loads a persona and scenario from `.tasking/ux`, starts one isolated SimulationScreen session, and returns its goal, success criteria, and first snapshot. This repository provides versioned `newcomer` and `experienced` personas plus `create-first-task`, `find-and-edit-task`, and `change-theme` scenarios. Their service-backed fixtures and success criteria are tested at 120×40 and 80×24. `tasking_ux_action` requires an expectation and exactly one `key`, `text`, `click`, or `resize` action. It returns the step number, snapshot, state changes, and step-limit status. Only one session can be active; it is cleaned up on timeout, cancellation, or MCP server shutdown without modifying the source project.
 
 `tasking_ux_observe` records category, severity, expected, actual, impact, optional control and suggestion, with the current screen and action log attached as evidence. `tasking_ux_finish` accepts a summary and goal status, evaluates scenario criteria and deterministic rules, and saves JSON, Markdown, and JSONL artifacts under the Tasking XDG state directory. The response includes the report ID, paths, findings, counters, and end reason. Repeating finish returns the same report without duplicating artifacts or restarting the driver. Agent and deterministic-rule findings receive stable fingerprints based on normalized problem content, scenario, screen, and control, excluding report IDs, timestamps, and evidence paths.

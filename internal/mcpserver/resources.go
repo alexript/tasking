@@ -14,22 +14,23 @@ import (
 )
 
 type EntityView struct {
-	ID          domain.ID    `json:"id"`
-	Kind        domain.Kind  `json:"kind"`
-	Title       string       `json:"title"`
-	Description string       `json:"description"`
-	Result      string       `json:"result"`
-	Priority    int64        `json:"priority"`
-	ParentID    domain.ID    `json:"parent_id,omitempty"`
-	DependsOn   []domain.ID  `json:"depends_on"`
-	Blocks      []domain.ID  `json:"blocks"`
-	State       domain.State `json:"state"`
-	CreatedAt   time.Time    `json:"created_at"`
-	UpdatedAt   time.Time    `json:"updated_at"`
-	CompletedAt *time.Time   `json:"completed_at"`
-	ReopenedAt  *time.Time   `json:"reopened_at"`
-	DeletedAt   *time.Time   `json:"deleted_at"`
-	Markdown    string       `json:"markdown,omitempty"`
+	ID          domain.ID       `json:"id"`
+	Kind        domain.Kind     `json:"kind"`
+	Title       string          `json:"title"`
+	Description string          `json:"description"`
+	Result      string          `json:"result"`
+	Priority    int64           `json:"priority"`
+	ParentID    domain.ID       `json:"parent_id,omitempty"`
+	DependsOn   []domain.ID     `json:"depends_on"`
+	Blocks      []domain.ID     `json:"blocks"`
+	State       domain.State    `json:"state"`
+	CreatedAt   time.Time       `json:"created_at"`
+	UpdatedAt   time.Time       `json:"updated_at"`
+	CompletedAt *time.Time      `json:"completed_at"`
+	ReopenedAt  *time.Time      `json:"reopened_at"`
+	DeletedAt   *time.Time      `json:"deleted_at"`
+	Markdown    string          `json:"markdown,omitempty"`
+	Version     storage.Version `json:"version"`
 }
 
 type NodeView struct {
@@ -101,13 +102,17 @@ func (s *Server) readResource(_ context.Context, request *mcp.ReadResourceReques
 }
 
 func (s *Server) entityView(entity *domain.Entity, markdown bool) EntityView {
-	entities := s.Service.Entities()
+	version, _ := s.Service.Version(entity.ID)
+	return makeEntityView(s.Service.Entities(), entity, version, markdown)
+}
+
+func makeEntityView(entities map[domain.ID]*domain.Entity, entity *domain.Entity, version storage.Version, markdown bool) EntityView {
 	view := EntityView{
 		ID: entity.ID, Kind: entity.Kind, Title: entity.Title, Description: entity.Description, Result: entity.Result,
 		Priority: entity.Priority, ParentID: entity.ParentID, DependsOn: append([]domain.ID(nil), entity.DependsOn...),
 		Blocks: domain.Blocks(entities, entity.ID), State: domain.EntityState(entities, entity.ID),
 		CreatedAt: entity.CreatedAt, UpdatedAt: entity.UpdatedAt, CompletedAt: entity.CompletedAt,
-		ReopenedAt: entity.ReopenedAt, DeletedAt: entity.DeletedAt,
+		ReopenedAt: entity.ReopenedAt, DeletedAt: entity.DeletedAt, Version: version,
 	}
 	if markdown {
 		data, err := storage.MarshalEntity(entity)
@@ -118,20 +123,18 @@ func (s *Server) entityView(entity *domain.Entity, markdown bool) EntityView {
 	return view
 }
 
-func nodeViews(service *service.Service, nodes []*service.Node) []*NodeView {
-	return nodeViewsWithEntities(service.Entities(), nodes)
+func nodeViews(entityService *service.Service, nodes []*service.Node) []*NodeView {
+	return nodeViewsWithEntities(entityService, entityService.Entities(), nodes)
 }
 
-func nodeViewsWithEntities(entities map[domain.ID]*domain.Entity, nodes []*service.Node) []*NodeView {
+func nodeViewsWithEntities(entityService *service.Service, entities map[domain.ID]*domain.Entity, nodes []*service.Node) []*NodeView {
 	views := make([]*NodeView, 0, len(nodes))
 	for _, node := range nodes {
-		views = append(views, &NodeView{Entity: EntityView{
-			ID: node.Entity.ID, Kind: node.Entity.Kind, Title: node.Entity.Title, Description: node.Entity.Description, Result: node.Entity.Result,
-			Priority: node.Entity.Priority, ParentID: node.Entity.ParentID, DependsOn: node.Entity.DependsOn,
-			Blocks: domain.Blocks(entities, node.Entity.ID),
-			State:  node.State, CreatedAt: node.Entity.CreatedAt, UpdatedAt: node.Entity.UpdatedAt,
-			CompletedAt: node.Entity.CompletedAt, ReopenedAt: node.Entity.ReopenedAt, DeletedAt: node.Entity.DeletedAt,
-		}, Children: nodeViewsWithEntities(entities, node.Children)})
+		version, _ := entityService.Version(node.Entity.ID)
+		views = append(views, &NodeView{
+			Entity:   makeEntityView(entities, node.Entity, version, false),
+			Children: nodeViewsWithEntities(entityService, entities, node.Children),
+		})
 	}
 	return views
 }

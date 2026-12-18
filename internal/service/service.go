@@ -38,6 +38,7 @@ type CreateInput struct {
 	Kind        domain.Kind
 	Title       string
 	Description string
+	Result      *string
 	Priority    *int64
 	ParentID    domain.ID
 }
@@ -45,6 +46,7 @@ type CreateInput struct {
 type UpdateInput struct {
 	Title           *string
 	Description     *string
+	Result          *string
 	Priority        *int64
 	ExpectedVersion *storage.Version
 }
@@ -97,6 +99,9 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*domain.Entity
 		return nil, err
 	}
 	entity.Description = input.Description
+	if input.Result != nil {
+		entity.Result = *input.Result
+	}
 	if input.Priority != nil {
 		entity.Priority = *input.Priority
 	}
@@ -168,6 +173,10 @@ func (s *Service) Update(ctx context.Context, id domain.ID, input UpdateInput) e
 		}
 		if input.Description != nil && *input.Description != entity.Description {
 			entity.Description = *input.Description
+			changed = true
+		}
+		if input.Result != nil && *input.Result != entity.Result {
+			entity.Result = *input.Result
 			changed = true
 		}
 		if input.Priority != nil {
@@ -249,6 +258,27 @@ func (s *Service) CompleteWithVersion(ctx context.Context, id domain.ID, expecte
 			return false, nil
 		}
 		return true, domain.Complete(entities, id, s.now())
+	})
+}
+
+func (s *Service) CompleteWithResult(ctx context.Context, id domain.ID, result *string) error {
+	return s.mutate(ctx, id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+		changed := false
+		if result != nil && *result != entity.Result {
+			entity.Result = *result
+			entity.UpdatedAt = s.now().UTC()
+			changed = true
+		}
+		if err := domain.ValidateCompletionResult(entity); err != nil {
+			return false, err
+		}
+		if entity.CompletedAt != nil {
+			return changed, nil
+		}
+		if err := domain.Complete(entities, id, s.now()); err != nil {
+			return false, err
+		}
+		return true, nil
 	})
 }
 

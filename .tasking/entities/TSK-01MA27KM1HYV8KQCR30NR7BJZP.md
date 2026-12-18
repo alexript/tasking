@@ -6,8 +6,8 @@ title: Требовать результат работ при закрытии 
 priority: 35
 parent: STO-01MA27K6W4NRDP08TFDRGGZYFQ
 created_at: 2026-12-17T14:48:25.393168381Z
-updated_at: 2026-12-17T20:08:02.950821537Z
-completed_at: null
+updated_at: 2026-12-18T07:02:49.088594699Z
+completed_at: 2026-12-18T07:02:49.088594699Z
 deleted_at: null
 ---
 

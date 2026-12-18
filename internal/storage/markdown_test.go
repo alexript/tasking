@@ -20,6 +20,7 @@ func TestEntityMarkdownRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	entity.Description = "# Details\r\n\r\nPreserve **Markdown**.\r\n"
+	entity.Result = "## Result\r\n\r\nImplemented and verified.\r\n"
 	entity.Priority = 10
 	entity.DependsOn = []domain.ID{"BUG-01JEXAMPLE0000000000000"}
 	entity.CompletedAt = &completed
@@ -39,7 +40,7 @@ func TestEntityMarkdownRoundTrip(t *testing.T) {
 		t.Fatal("serialization is not deterministic")
 	}
 	text := string(data)
-	ordered := []string{"schema:", "id:", "kind:", "title:", "priority:", "parent:", "depends_on:", "created_at:", "updated_at:", "completed_at:", "deleted_at:"}
+	ordered := []string{"schema:", "id:", "kind:", "title:", "priority:", "parent:", "depends_on:", "result:", "created_at:", "updated_at:", "completed_at:", "deleted_at:"}
 	position := -1
 	for _, field := range ordered {
 		next := strings.Index(text, field)

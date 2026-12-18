@@ -6,8 +6,8 @@ title: Результаты выполнения субтасков и баго�
 priority: 35
 parent: EPI-01MA25QS6FDCG5H45R1AAG43QH
 created_at: 2026-12-17T14:48:11.908742879Z
-updated_at: 2026-12-17T14:48:11.908742879Z
-completed_at: null
+updated_at: 2026-12-18T07:02:49.088608099Z
+completed_at: 2026-12-18T07:02:49.088608099Z
 deleted_at: null
 ---
 

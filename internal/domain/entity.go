@@ -55,6 +55,7 @@ type Entity struct {
 	Kind        Kind
 	Title       string
 	Description string
+	Result      string
 	Priority    int64
 	ParentID    ID
 	DependsOn   []ID

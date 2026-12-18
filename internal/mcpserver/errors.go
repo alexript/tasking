@@ -14,12 +14,14 @@ import (
 type Violation struct {
 	Rule   string `json:"rule"`
 	Detail string `json:"detail"`
+	Field  string `json:"field,omitempty"`
 }
 
 type ErrorOutput struct {
 	Code       string      `json:"code"`
 	Message    string      `json:"message"`
 	EntityID   string      `json:"entity_id,omitempty"`
+	Field      string      `json:"field,omitempty"`
 	Violations []Violation `json:"violations"`
 }
 
@@ -63,7 +65,11 @@ func classifyError(err error) ErrorOutput {
 	if errors.As(err, &entityError) {
 		entityID = string(entityError.ID)
 	}
-	violations := []Violation{{Rule: code, Detail: err.Error()}}
+	field := ""
+	if errors.Is(err, domain.ErrResultRequired) {
+		field = "result"
+	}
+	violations := []Violation{{Rule: code, Detail: err.Error(), Field: field}}
 	var projectError *service.ProjectValidationError
 	if errors.As(err, &projectError) && len(projectError.Issues) > 0 {
 		violations = make([]Violation, 0, len(projectError.Issues))
@@ -78,5 +84,5 @@ func classifyError(err error) ErrorOutput {
 			}
 		}
 	}
-	return ErrorOutput{Code: code, Message: err.Error(), EntityID: entityID, Violations: violations}
+	return ErrorOutput{Code: code, Message: err.Error(), EntityID: entityID, Field: field, Violations: violations}
 }

@@ -81,6 +81,8 @@ Available configuration flags are `--locale`, `--theme`, `--nerdfont`, `--scroll
 
 IDs use `EPI-`, `STO-`, `TSK-`, `SUB-`, and `BUG-` prefixes followed by a ULID. An entity keeps its ID and filename when renamed or moved. Creating or moving an entity under a deleted or complete parent is rejected with an `invalid_parent` error.
 
+Tasks, subtasks, and bugs have a `result` Markdown field for what changed, how the cause was addressed, and how the work was verified. It can be supplied through `tasking_create`, changed through `tasking_update`, or passed directly to `tasking_complete`. Existing entities without a result remain valid.
+
 A task, subtask, or bug is `ready` when it is open, not deleted, and all of its active dependencies are complete. Manual completion is rejected with `entity_blocked` while active dependencies are unfinished. It is `blocked` while an active dependency is incomplete. Completing all active children completes their ancestors and synchronizes their `completed_at` markers; reopening a descendant reopens its ancestors and clears those markers. Empty epics and stories remain incomplete, while a task without active children can be completed directly.
 
 Soft deletion sets `deleted_at`. Deleting an ancestor hides its branch without rewriting descendants. Deleted entities are marked in the separate trash view rather than the main tree. Restoring the ancestor reveals descendants that were not deleted independently.
@@ -111,6 +113,8 @@ priority: 100
 parent: STO-01ARZ3NDEKTSV4RRFFQ69G5FAU
 depends_on:
     - BUG-01ARZ3NDEKTSV4RRFFQ69G5FAT
+result: |-
+    Implemented and verified with tests.
 created_at: 2026-12-16T12:00:00Z
 updated_at: 2026-12-16T12:00:00Z
 completed_at: null
@@ -300,6 +304,12 @@ Tools:
 - Read: `tasking_search`, `tasking_get`, `tasking_tree`, `tasking_ready`, `tasking_validate`.
 - Write: `tasking_create`, `tasking_update`, `tasking_move`, `tasking_set_dependencies`, `tasking_complete`, `tasking_reopen`, `tasking_delete`, `tasking_restore`.
 - Work selection: `tasking_pick_work`.
+
+For `subtask` and `bug`, `tasking_complete` requires a non-whitespace `result`, either already stored or supplied in the same call. Other kinds retain their existing completion rules. A missing or blank result returns a structured `invalid_argument` error with `entity_id` and `field: "result"`; neither `completed_at` nor the stored file changes. The check also applies when completing an entity again after `tasking_reopen`.
+
+```json
+{"id": "BUG-01ARZ3NDEKTSV4RRFFQ69G5FAT", "result": "Fixed the cause and verified it with protocol tests."}
+```
 
 `tasking_search` accepts optional `created`, `updated`, and `completed` objects with inclusive `from` and `to` RFC3339 timestamps. For example, `"created": {"from": "2026-12-01T00:00:00Z", "to": "2026-12-31T23:59:59Z"}` selects entities created in December. Entities without `completed_at` do not match a completion-date filter.
 

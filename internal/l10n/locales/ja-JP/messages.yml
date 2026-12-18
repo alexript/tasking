@@ -54,6 +54,7 @@ domain.parent_kind_got: '%s には親 %s が必要ですが、%s が指定され
 domain.own_parent: 'エンティティは自分自身を親にできません'
 domain.parent_deleted: '%s は削除されています'
 domain.parent_complete: '%s は完了しています'
+domain.result_required: '結果には空白以外のテキストが必要です'
 domain.not_found: 'エンティティが見つかりません'
 domain.dependency_cycle: '依存関係の循環'
 domain.invalid_dependency: '無効な依存関係'

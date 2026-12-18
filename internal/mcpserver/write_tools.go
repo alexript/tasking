@@ -13,6 +13,7 @@ type CreateEntityInput struct {
 	Kind        domain.Kind `json:"kind"`
 	Title       string      `json:"title"`
 	Description string      `json:"description,omitempty"`
+	Result      *string     `json:"result,omitempty"`
 	Priority    *int64      `json:"priority,omitempty"`
 	ParentID    domain.ID   `json:"parent_id,omitempty"`
 }
@@ -21,6 +22,7 @@ type UpdateEntityInput struct {
 	ID              domain.ID        `json:"id"`
 	Title           *string          `json:"title,omitempty"`
 	Description     *string          `json:"description,omitempty"`
+	Result          *string          `json:"result,omitempty"`
 	Priority        *int64           `json:"priority,omitempty"`
 	ExpectedVersion *storage.Version `json:"expected_version,omitempty"`
 }
@@ -37,6 +39,10 @@ type SetDependenciesInput struct {
 
 type EntityIDInput struct {
 	ID domain.ID `json:"id"`
+}
+type CompleteEntityInput struct {
+	ID     domain.ID `json:"id"`
+	Result *string   `json:"result,omitempty"`
 }
 type MutationOutput struct {
 	Entity EntityView `json:"entity"`
@@ -55,7 +61,7 @@ func (s *Server) registerWriteTools() {
 
 func (s *Server) createTool(ctx context.Context, _ *mcp.CallToolRequest, input CreateEntityInput) (*mcp.CallToolResult, MutationOutput, error) {
 	entity, err := s.Service.Create(ctx, service.CreateInput{
-		Kind: input.Kind, Title: input.Title, Description: input.Description, Priority: input.Priority, ParentID: input.ParentID,
+		Kind: input.Kind, Title: input.Title, Description: input.Description, Result: input.Result, Priority: input.Priority, ParentID: input.ParentID,
 	})
 	if err != nil {
 		return nil, MutationOutput{}, err
@@ -66,7 +72,7 @@ func (s *Server) createTool(ctx context.Context, _ *mcp.CallToolRequest, input C
 
 func (s *Server) updateTool(ctx context.Context, _ *mcp.CallToolRequest, input UpdateEntityInput) (*mcp.CallToolResult, MutationOutput, error) {
 	if err := s.Service.Update(ctx, input.ID, service.UpdateInput{
-		Title: input.Title, Description: input.Description, Priority: input.Priority, ExpectedVersion: input.ExpectedVersion,
+		Title: input.Title, Description: input.Description, Result: input.Result, Priority: input.Priority, ExpectedVersion: input.ExpectedVersion,
 	}); err != nil {
 		return nil, MutationOutput{}, err
 	}
@@ -87,8 +93,8 @@ func (s *Server) setDependenciesTool(ctx context.Context, _ *mcp.CallToolRequest
 	return s.mutationOutput(input.ID)
 }
 
-func (s *Server) completeTool(ctx context.Context, _ *mcp.CallToolRequest, input EntityIDInput) (*mcp.CallToolResult, MutationOutput, error) {
-	if err := s.Service.Complete(ctx, input.ID); err != nil {
+func (s *Server) completeTool(ctx context.Context, _ *mcp.CallToolRequest, input CompleteEntityInput) (*mcp.CallToolResult, MutationOutput, error) {
+	if err := s.Service.CompleteWithResult(ctx, input.ID, input.Result); err != nil {
 		return nil, MutationOutput{}, err
 	}
 	return s.mutationOutput(input.ID)

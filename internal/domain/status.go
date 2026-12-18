@@ -2,6 +2,7 @@ package domain
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/alexript/tasking/internal/l10n"
@@ -19,6 +20,14 @@ const (
 
 var ErrNotManuallyCompletable error = l10n.Message("domain.not_manually_completable")
 var ErrEntityBlocked error = l10n.Message("domain.entity_blocked")
+var ErrResultRequired error = l10n.Message("domain.result_required")
+
+func ValidateCompletionResult(entity *Entity) error {
+	if entity != nil && (entity.Kind == KindSubtask || entity.Kind == KindBug) && strings.TrimSpace(entity.Result) == "" {
+		return WithEntityID(entity.ID, ErrResultRequired)
+	}
+	return nil
+}
 
 func EntityState(entities map[ID]*Entity, id ID) State {
 	entity := entities[id]

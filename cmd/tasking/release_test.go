@@ -103,7 +103,7 @@ func TestReleaseEndToEnd(t *testing.T) {
 		t.Fatalf("initial selection = %#v", picked)
 	}
 	var mutation mcpserver.MutationOutput
-	callReleaseTool(t, mcpSession, "tasking_complete", map[string]any{"id": bug.ID}, &mutation)
+	callReleaseTool(t, mcpSession, "tasking_complete", map[string]any{"id": bug.ID, "result": "Release blocker fixed and verified"}, &mutation)
 	callReleaseTool(t, mcpSession, "tasking_pick_work", map[string]any{"ancestor_id": epic.ID}, &picked)
 	if picked.Selected == nil || picked.Selected.ID != target.ID || picked.Selected.State != domain.StateReady {
 		t.Fatalf("unblocked selection = %#v", picked)

@@ -18,6 +18,7 @@ type EntityView struct {
 	Kind        domain.Kind  `json:"kind"`
 	Title       string       `json:"title"`
 	Description string       `json:"description"`
+	Result      string       `json:"result"`
 	Priority    int64        `json:"priority"`
 	ParentID    domain.ID    `json:"parent_id,omitempty"`
 	DependsOn   []domain.ID  `json:"depends_on"`
@@ -98,7 +99,7 @@ func (s *Server) readResource(_ context.Context, request *mcp.ReadResourceReques
 func (s *Server) entityView(entity *domain.Entity, markdown bool) EntityView {
 	entities := s.Service.Entities()
 	view := EntityView{
-		ID: entity.ID, Kind: entity.Kind, Title: entity.Title, Description: entity.Description,
+		ID: entity.ID, Kind: entity.Kind, Title: entity.Title, Description: entity.Description, Result: entity.Result,
 		Priority: entity.Priority, ParentID: entity.ParentID, DependsOn: append([]domain.ID(nil), entity.DependsOn...),
 		Blocks: domain.Blocks(entities, entity.ID), State: domain.EntityState(entities, entity.ID),
 		CreatedAt: entity.CreatedAt, UpdatedAt: entity.UpdatedAt, CompletedAt: entity.CompletedAt, DeletedAt: entity.DeletedAt,
@@ -120,7 +121,7 @@ func nodeViewsWithEntities(entities map[domain.ID]*domain.Entity, nodes []*servi
 	views := make([]*NodeView, 0, len(nodes))
 	for _, node := range nodes {
 		views = append(views, &NodeView{Entity: EntityView{
-			ID: node.Entity.ID, Kind: node.Entity.Kind, Title: node.Entity.Title, Description: node.Entity.Description,
+			ID: node.Entity.ID, Kind: node.Entity.Kind, Title: node.Entity.Title, Description: node.Entity.Description, Result: node.Entity.Result,
 			Priority: node.Entity.Priority, ParentID: node.Entity.ParentID, DependsOn: node.Entity.DependsOn,
 			Blocks: domain.Blocks(entities, node.Entity.ID),
 			State:  node.State, CreatedAt: node.Entity.CreatedAt, UpdatedAt: node.Entity.UpdatedAt,

@@ -24,6 +24,7 @@ type frontMatter struct {
 	Priority    int64       `yaml:"priority"`
 	ParentID    domain.ID   `yaml:"parent,omitempty"`
 	DependsOn   []domain.ID `yaml:"depends_on,omitempty"`
+	Result      string      `yaml:"result,omitempty"`
 	CreatedAt   time.Time   `yaml:"created_at"`
 	UpdatedAt   time.Time   `yaml:"updated_at"`
 	CompletedAt *time.Time  `yaml:"completed_at"`
@@ -42,6 +43,7 @@ func MarshalEntity(entity *domain.Entity) ([]byte, error) {
 		Priority:    entity.Priority,
 		ParentID:    entity.ParentID,
 		DependsOn:   entity.DependsOn,
+		Result:      normalizeNewlines(entity.Result),
 		CreatedAt:   entity.CreatedAt.UTC(),
 		UpdatedAt:   entity.UpdatedAt.UTC(),
 		CompletedAt: utcTimePointer(entity.CompletedAt),
@@ -121,6 +123,7 @@ func parseEntity(data []byte, expectedSchema int) (*domain.Entity, error) {
 		Priority:    metadata.Priority,
 		ParentID:    metadata.ParentID,
 		DependsOn:   metadata.DependsOn,
+		Result:      metadata.Result,
 		CreatedAt:   metadata.CreatedAt.UTC(),
 		UpdatedAt:   metadata.UpdatedAt.UTC(),
 		CompletedAt: utcTimePointer(metadata.CompletedAt),

@@ -54,6 +54,7 @@ domain.parent_kind_got: 'для %s требуется родитель %s, по�
 domain.own_parent: 'сущность не может быть своим родителем'
 domain.parent_deleted: '%s удалена'
 domain.parent_complete: '%s завершена'
+domain.result_required: 'результат должен содержать непробельный текст'
 domain.not_found: 'сущность не найдена'
 domain.dependency_cycle: 'цикл зависимостей'
 domain.invalid_dependency: 'недопустимая зависимость'

@@ -73,7 +73,7 @@ func (a *App) ConfirmDelete(id domain.ID) *tview.Modal {
 		return nil
 	}
 	modal := tview.NewModal().SetText(l10n.Tr("tui.delete_confirm", entity.Title)).
-		AddButtons([]string{l10n.Tr("tui.delete"), l10n.Tr("tui.cancel")})
+		AddButtons([]string{a.actionText(ActionDelete, l10n.Tr("tui.delete")), a.iconText(iconCancel, l10n.Tr("tui.cancel"))})
 	modal.SetDoneFunc(func(buttonIndex int, _ string) {
 		a.finishDelete(entity, buttonIndex == 0)
 	})
@@ -101,7 +101,7 @@ func (a *App) finishDelete(entity *domain.Entity, confirmed bool) {
 
 func (a *App) ShowTrash() *TrashView {
 	trash := &TrashView{app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), List: tview.NewList()}
-	trash.List.SetBorder(true).SetTitle(l10n.Tr("tui.deleted_entities"))
+	trash.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionTrash), l10n.Tr("tui.deleted_entities")))
 	trash.Layout.AddItem(trash.List, 0, 1, true).
 		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.restore_footer")), 1, 0, false)
 	trash.List.SetSelectedFunc(func(int, string, string, rune) { _ = trash.RestoreSelected() })

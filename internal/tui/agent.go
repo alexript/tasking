@@ -88,7 +88,7 @@ func (a *App) chooseAgent(open func(acpclient.AgentConfig) *AgentScreen) {
 		return
 	}
 	list := tview.NewList().ShowSecondaryText(false)
-	list.SetBorder(true).SetTitle(l10n.Tr("tui.select_agent"))
+	list.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionAgent), l10n.Tr("tui.select_agent")))
 	for _, name := range names {
 		list.AddItem(tview.Escape(name), "", 0, nil)
 	}
@@ -128,7 +128,7 @@ func (a *App) ShowProjectAgent(config acpclient.AgentConfig) *AgentScreen {
 
 func (a *App) showAgentForEntity(config acpclient.AgentConfig, id domain.ID) *AgentScreen {
 	screen := a.showAgentStart(a.agentFactory(config, id))
-	screen.Output.SetTitle(l10n.Tr("tui.agent_named_title", tview.Escape(config.Name)))
+	screen.Output.SetTitle(a.symbolTitle(iconForAction(ActionAgent), l10n.Tr("tui.agent_named_title", tview.Escape(config.Name))))
 	return screen
 }
 
@@ -217,9 +217,9 @@ func (a *App) showAgentStart(start agentStart) *AgentScreen {
 		Prompt: tview.NewInputField(), ctx: ctx, cancel: cancel, start: start, ready: make(chan struct{}),
 	}
 	screen.Output.SetBorder(true)
-	screen.Output.SetTitle(l10n.Tr("tui.agent_title"))
+	screen.Output.SetTitle(a.symbolTitle(iconForAction(ActionAgent), l10n.Tr("tui.agent_title")))
 	screen.Output.SetWrap(true)
-	screen.Prompt.SetLabel(l10n.Tr("tui.prompt")).SetDoneFunc(func(key tcell.Key) {
+	screen.Prompt.SetLabel(a.actionText(ActionAgent, l10n.Tr("tui.prompt"))).SetDoneFunc(func(key tcell.Key) {
 		if key == tcell.KeyEnter {
 			screen.Send()
 		}
@@ -399,7 +399,7 @@ func (a *App) authorizeAgent(ctx context.Context, request acpclient.PermissionRe
 	decision := make(chan bool, 1)
 	a.queueUpdate(func() {
 		text := l10n.Tr("tui.permission", request.Operation, request.Path, request.Detail)
-		modal := tview.NewModal().SetText(text).AddButtons([]string{l10n.Tr("tui.allow"), l10n.Tr("tui.deny")})
+		modal := tview.NewModal().SetText(text).AddButtons([]string{a.iconText(iconAllow, l10n.Tr("tui.allow")), a.iconText(iconDeny, l10n.Tr("tui.deny"))})
 		modal.SetDoneFunc(func(index int, _ string) {
 			a.Pages.RemovePage("agent-permission")
 			a.Pages.SwitchToPage("agent")

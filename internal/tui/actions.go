@@ -31,13 +31,15 @@ type KeyBinding struct {
 type Action struct {
 	ID    ActionID
 	Label string
+	Icon  string
 	Keys  []KeyBinding
 	Run   func()
 }
 
 type ActionRegistry struct {
-	actions map[ActionID]Action
-	byKey   map[KeyBinding]ActionID
+	actions   map[ActionID]Action
+	byKey     map[KeyBinding]ActionID
+	showIcons bool
 }
 
 func NewActionRegistry() *ActionRegistry {
@@ -45,6 +47,9 @@ func NewActionRegistry() *ActionRegistry {
 }
 
 func (r *ActionRegistry) Register(action Action) error {
+	if action.Icon == "" {
+		action.Icon = iconForAction(action.ID)
+	}
 	if action.ID == "" || action.Run == nil || len(action.Keys) == 0 {
 		return fmt.Errorf("%s", l10n.Tr("error.action_incomplete", action.ID))
 	}
@@ -73,6 +78,10 @@ func (r *ActionRegistry) Handle(event *tcell.EventKey) bool {
 	return true
 }
 
+func (r *ActionRegistry) SetShowIcons(enabled bool) {
+	r.showIcons = enabled
+}
+
 func (r *ActionRegistry) Hints() string {
 	ids := make([]string, 0, len(r.actions))
 	for id := range r.actions {
@@ -90,7 +99,11 @@ func (r *ActionRegistry) Hints() string {
 				keys[index] = tcell.KeyNames[key.Key]
 			}
 		}
-		parts = append(parts, strings.Join(keys, "/")+" "+action.Label)
+		label := action.Label
+		if r.showIcons && action.Icon != "" {
+			label = action.Icon + " " + label
+		}
+		parts = append(parts, strings.Join(keys, "/")+" "+label)
 	}
 	return strings.Join(parts, " · ")
 }

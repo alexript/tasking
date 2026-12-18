@@ -162,9 +162,9 @@ func newAppWithDependencies(service *service.Service, options config.LoadOptions
 	})
 	app.agentFactory = app.startAgentSession
 	app.Header.SetText("tasking · " + service.Root()).SetTextColor(tcell.ColorAqua)
-	app.Tree.SetBorder(true).SetTitle(l10n.Tr("tui.entities"))
-	app.Details.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(l10n.Tr("tui.details"))
-	app.Dependencies.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(l10n.Tr("tui.dependencies"))
+	app.Tree.SetBorder(true).SetTitle(app.symbolTitle(kindIcons[domain.KindEpic], l10n.Tr("tui.entities")))
+	app.Details.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(app.symbolTitle(kindIcons[domain.KindStory], l10n.Tr("tui.details")))
+	app.Dependencies.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(app.symbolTitle(iconForAction(ActionDependencies), l10n.Tr("tui.dependencies")))
 	app.Status.SetTextColor(tcell.ColorYellow)
 	right := tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(app.Details, 0, 1, false).
@@ -318,12 +318,16 @@ func (a *App) Select(id domain.ID) {
 }
 
 func (a *App) treeNode(node *service.Node) *tview.TreeNode {
+	stateText := stateLabel(node.State)
+	if symbol := a.stateSymbol(node.State); symbol != "" {
+		stateText = symbol + " " + stateText
+	}
 	label := fmt.Sprintf("%s %s %s · %s · %s",
 		semanticText(a.symbol(node.Entity.Kind), a.ColorTheme.KindColor(string(node.Entity.Kind))),
 		semanticText(kindLabel(node.Entity.Kind), a.ColorTheme.KindColor(string(node.Entity.Kind))),
 		semanticText(node.Entity.Title, a.ColorTheme.Styles.PrimaryTextColor),
 		semanticText(fmt.Sprintf("p%d", node.Entity.Priority), a.ColorTheme.Muted),
-		semanticText(stateLabel(node.State), a.ColorTheme.StateColor(string(node.State))))
+		semanticText(stateText, a.ColorTheme.StateColor(string(node.State))))
 	treeNode := tview.NewTreeNode(label).SetReference(node.Entity.ID).SetExpanded(a.isExpanded(node.Entity.ID))
 	treeNode.SetTextStyle(tcell.StyleDefault.Foreground(a.ColorTheme.Styles.PrimaryTextColor).Background(a.ColorTheme.Styles.PrimitiveBackgroundColor)).
 		SetSelectedTextStyle(tcell.StyleDefault.Foreground(a.ColorTheme.Styles.PrimaryTextColor).Background(a.ColorTheme.Styles.MoreContrastBackgroundColor))

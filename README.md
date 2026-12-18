@@ -281,7 +281,7 @@ error: "#f08090"
 
 `name` is required and is the value saved in `theme`; `label` is optional display text. Colors accept `#rrggbb` values and color names supported by tcell. Omitted fields inherit the corresponding `default` value. The first eleven fields map to `tview.Theme`; `accent`, `muted`, `highlight`, and `error` control headings and groups, secondary dependency text, status and search highlighting, and error messages respectively.
 
-Nerd Font modes are `auto`, `never`, and `always`; `auto` enables icons when `NERDFONT=1`.
+Nerd Font modes are `auto`, `never`, and `always`; `auto` enables icons when `NERDFONT=1`. With Nerd Font enabled, Tasking uses a centralized set of icons for entity kinds, states, actions, panels, dialogs, documents, search, settings, help, and ACP, plus rounded panel corners. With `never`, the existing text markers, standard symbols, and rectangular borders are fully restored. Changes through **Apply session** or **Save** update the open interface immediately.
 
 Key overrides accept a single character, a tcell key name such as `Delete`, or a list of either. Every action must retain at least one binding, and conflicting keys are rejected. The configurable action IDs are `application.quit`, `navigation.parent`, `navigation.child`, `navigation.expand`, `navigation.collapse`, `layout.tree-narrower`, `layout.tree-wider`, `navigation.dependency`, `navigation.blocked`, `entity.create`, `entity.edit`, `entity.move`, `entity.dependencies`, `entity.toggle-complete`, `entity.delete`, `entity.trash`, `search.open`, `settings.open`, `diagnostics.open`, `document.list`, `help.open`, `agent.open`, `agent.project`, and `agent.pick-work`.
 

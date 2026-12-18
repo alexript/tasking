@@ -6,8 +6,8 @@ title: Добавить Nerd Font-пиктограммы и скруглённу
 priority: 45
 parent: STO-01MA25S2XRPBVY2PYFSM1GZZ4K
 created_at: 2026-12-17T14:44:48.75873049Z
-updated_at: 2026-12-17T14:44:48.75873049Z
-completed_at: null
+updated_at: 2026-12-18T09:27:12.139695962Z
+completed_at: 2026-12-18T09:27:12.139695962Z
 deleted_at: null
 ---
 

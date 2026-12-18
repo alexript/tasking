@@ -99,6 +99,9 @@ func (a *App) endOperation() {
 }
 
 func (a *App) ApplyPreferences() {
+	applyBorderStyle(a.nerdFontEnabled())
+	a.Actions.SetShowIcons(a.nerdFontEnabled())
+	a.Status.SetHints(a.Actions.Hints())
 	selected, ok := a.Themes.Get(a.Config.String("theme"))
 	if !ok {
 		selected = theme.Default()
@@ -149,9 +152,7 @@ func (a *App) symbol(kind domain.Kind) string {
 			domain.KindEpic: "E", domain.KindStory: "S", domain.KindTask: "T", domain.KindSubtask: "U", domain.KindBug: "B",
 		}[kind]
 	}
-	return map[domain.Kind]string{
-		domain.KindEpic: "󰙅", domain.KindStory: "󰈔", domain.KindTask: "󰄬", domain.KindSubtask: "󰘬", domain.KindBug: "󰃤",
-	}[kind]
+	return kindIcons[kind]
 }
 
 func (a *App) nerdFontEnabled() bool {
@@ -176,7 +177,7 @@ func (a *App) registerHelpAction() {
 func (a *App) ShowHelp() *tview.TextView {
 	help := tview.NewTextView().SetDynamicColors(true).SetWrap(true)
 	help.SetBorder(true)
-	help.SetTitle(l10n.Tr("tui.help"))
+	help.SetTitle(a.symbolTitle(iconForAction(ActionHelp), l10n.Tr("tui.help")))
 	var text strings.Builder
 	text.WriteString(l10n.Tr("tui.help_controls") + "\n\n")
 	text.WriteString(l10n.Tr("tui.help_navigation") + "\n\n")

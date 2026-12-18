@@ -116,25 +116,25 @@ func (a *App) ShowSettings() *SettingsScreen {
 	for _, item := range []tview.FormItem{screen.Agents, screen.Keys, screen.ResetKey} {
 		screen.Form.AddFormItem(item)
 	}
-	screen.Form.AddButton(l10n.Tr("tui.save"), func() {
+	screen.Form.AddButton(a.iconText(iconSave, l10n.Tr("tui.save")), func() {
 		if err := screen.Save(); err != nil {
 			a.setError(err)
 		}
-	}).AddButton(l10n.Tr("tui.apply_session"), func() {
+	}).AddButton(a.iconText(iconApply, l10n.Tr("tui.apply_session")), func() {
 		if err := screen.ApplySession(); err != nil {
 			a.setError(err)
 		}
-	}).AddButton(l10n.Tr("tui.reset_project_key"), func() {
+	}).AddButton(a.iconText(iconReset, l10n.Tr("tui.reset_project_key")), func() {
 		if err := screen.Reset(); err != nil {
 			a.setError(err)
 		}
-	}).AddButton(l10n.Tr("tui.cancel"), screen.Close)
+	}).AddButton(a.iconText(iconCancel, l10n.Tr("tui.cancel")), screen.Close)
 	screen.saveButton = screen.Form.GetButton(0)
 	screen.applySessionButton = screen.Form.GetButton(1)
 	screen.resetButton = screen.Form.GetButton(2)
 	screen.cancelButton = screen.Form.GetButton(3)
 	screen.Form.SetBorder(true)
-	screen.Form.SetTitle(l10n.Tr("tui.settings"))
+	screen.Form.SetTitle(a.symbolTitle(iconForAction(ActionSettings), l10n.Tr("tui.settings")))
 	a.styleForm(screen.Form)
 	screen.Sources.SetBorder(true)
 	screen.Sources.SetTitle(l10n.Tr("tui.sources"))
@@ -373,11 +373,11 @@ func (s *SettingsScreen) localize() {
 		s.DefaultPriorities[kind].SetLabel(l10n.Tr("tui.default_priority", kindLabel(kind)))
 	}
 	s.ResetKey.SetLabel(l10n.Tr("tui.project_reset_key"))
-	s.saveButton.SetLabel(l10n.Tr("tui.save"))
-	s.applySessionButton.SetLabel(l10n.Tr("tui.apply_session"))
-	s.resetButton.SetLabel(l10n.Tr("tui.reset_project_key"))
-	s.cancelButton.SetLabel(l10n.Tr("tui.cancel"))
-	s.Form.SetTitle(l10n.Tr("tui.settings"))
+	s.saveButton.SetLabel(s.app.iconText(iconSave, l10n.Tr("tui.save")))
+	s.applySessionButton.SetLabel(s.app.iconText(iconApply, l10n.Tr("tui.apply_session")))
+	s.resetButton.SetLabel(s.app.iconText(iconReset, l10n.Tr("tui.reset_project_key")))
+	s.cancelButton.SetLabel(s.app.iconText(iconCancel, l10n.Tr("tui.cancel")))
+	s.Form.SetTitle(s.app.symbolTitle(iconForAction(ActionSettings), l10n.Tr("tui.settings")))
 	s.Sources.SetTitle(l10n.Tr("tui.sources"))
 	s.Footer.SetText(l10n.Tr("tui.esc_cancel"))
 	s.refreshSources()

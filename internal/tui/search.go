@@ -63,7 +63,7 @@ func (a *App) ShowSearch() *SearchScreen {
 		descending: tview.NewCheckbox(), includeDeleted: tview.NewCheckbox(),
 		Results: NewMouseTable(), Preview: tview.NewTextView(),
 	}
-	screen.Query.SetLabel(l10n.Tr("tui.fuzzy")).SetChangedFunc(func(string) { screen.Refresh() })
+	screen.Query.SetLabel(a.actionText(ActionSearch, l10n.Tr("tui.fuzzy"))).SetChangedFunc(func(string) { screen.Refresh() })
 	refresh := func(string, int) { screen.Refresh() }
 	screen.kind.SetLabel(l10n.Tr("tui.kind")+" ").SetOptions(append([]string{l10n.Tr("tui.all")}, localizedKindOptions()...), refresh)
 	screen.state.SetLabel(l10n.Tr("tui.state")+" ").SetOptions([]string{l10n.Tr("tui.all"), stateLabel(domain.StateOpen), stateLabel(domain.StateReady), stateLabel(domain.StateBlocked), stateLabel(domain.StateDone), stateLabel(domain.StateDeleted)}, refresh)
@@ -97,17 +97,17 @@ func (a *App) ShowSearch() *SearchScreen {
 	} {
 		screen.Controls.AddFormItem(item)
 	}
-	screen.Controls.SetBorder(true).SetTitle(l10n.Tr("tui.filters"))
+	screen.Controls.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionSearch), l10n.Tr("tui.filters")))
 	a.styleForm(screen.Controls)
 	screen.Results.SetBorder(true)
-	screen.Results.SetTitle(l10n.Tr("tui.results"))
+	screen.Results.SetTitle(a.symbolTitle(iconForAction(ActionSearch), l10n.Tr("tui.results")))
 	screen.Results.SetSelectable(true, false)
 	screen.Results.SetFixed(1, 0)
 	screen.Results.SetSelectionChangedFunc(func(row, _ int) { screen.preview(row) })
 	screen.Results.SetSelectedFunc(func(row, _ int) { screen.OpenRow(row) })
 	screen.Results.SetMouseActivateFunc(func(row, _ int) { screen.OpenRow(row) })
 	screen.Preview.SetBorder(true)
-	screen.Preview.SetTitle(l10n.Tr("tui.preview"))
+	screen.Preview.SetTitle(a.symbolTitle(kindIcons[domain.KindStory], l10n.Tr("tui.preview")))
 	screen.Preview.SetWrap(true)
 	screen.Preview.SetDynamicColors(true)
 	body := tview.NewFlex().

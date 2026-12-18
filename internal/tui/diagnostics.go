@@ -28,7 +28,7 @@ func (a *App) ShowDiagnostics() *DiagnosticsScreen {
 	screen := &DiagnosticsScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), Table: tview.NewTable(),
 	}
-	screen.Table.SetBorder(true).SetTitle(l10n.Tr("tui.storage_diagnostics"))
+	screen.Table.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionDiagnostics), l10n.Tr("tui.storage_diagnostics")))
 	screen.Table.SetFixed(1, 0).SetSelectable(true, false)
 	screen.Layout.AddItem(screen.Table, 0, 1, true).
 		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.diagnostics_footer")), 1, 0, false)

@@ -34,8 +34,8 @@ func (a *App) ShowDocuments(entityID domain.ID) *DocumentsScreen {
 		app: a, entityID: entityID, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
 		List: tview.NewList(), Preview: tview.NewTextView(), Footer: tview.NewTextView(),
 	}
-	screen.List.SetBorder(true).SetTitle(l10n.Tr("tui.documents"))
-	screen.Preview.SetBorder(true).SetTitle(l10n.Tr("tui.preview"))
+	screen.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionDocuments), l10n.Tr("tui.documents")))
+	screen.Preview.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionDocuments), l10n.Tr("tui.preview")))
 	screen.Preview.SetWrap(true)
 	screen.Preview.SetDynamicColors(true)
 	screen.Footer.SetText(l10n.Tr("tui.enter_open_esc_close"))
@@ -98,7 +98,7 @@ func (s *DocumentsScreen) OpenSelected() *tview.TextView {
 		return nil
 	}
 	view := tview.NewTextView().SetWrap(true).SetDynamicColors(true)
-	view.SetBorder(true).SetTitle(l10n.Tr("tui.document", tview.Escape(document.Title)))
+	view.SetBorder(true).SetTitle(s.app.symbolTitle(iconForAction(ActionDocuments), l10n.Tr("tui.document", tview.Escape(document.Title))))
 	view.SetText(renderMarkdown(document.Content, textViewWidth(view), s.app.ColorTheme))
 	view.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {

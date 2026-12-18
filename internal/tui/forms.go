@@ -159,12 +159,12 @@ func newEntityForm(app *App, mode formMode) *EntityForm {
 	case formMove:
 		entityForm.Form.AddFormItem(entityForm.parent)
 	}
-	entityForm.Form.AddButton(l10n.Tr("tui.save"), func() {
+	entityForm.Form.AddButton(app.iconText(iconSave, l10n.Tr("tui.save")), func() {
 		if err := entityForm.save(); err != nil {
 			app.setError(err)
 		}
 	}).
-		AddButton(l10n.Tr("tui.cancel"), entityForm.cancel)
+		AddButton(app.iconText(iconCancel, l10n.Tr("tui.cancel")), entityForm.cancel)
 	entityForm.saveButton = entityForm.Form.GetButton(0)
 	entityForm.cancelButton = entityForm.Form.GetButton(1)
 	entityForm.Form.SetButtonsAlign(tview.AlignCenter)
@@ -256,7 +256,13 @@ func (f *EntityForm) close() {
 }
 
 func (f *EntityForm) show(title string) {
-	f.Form.SetTitle(title)
+	action := ActionCreate
+	if f.mode == formEdit {
+		action = ActionEdit
+	} else if f.mode == formMove {
+		action = ActionMove
+	}
+	f.Form.SetTitle(f.app.symbolTitle(iconForAction(action), title))
 	f.app.activeForm = f
 	f.app.Pages.AddAndSwitchToPage("entity-form", f.Form, true)
 	f.app.Application.SetFocus(f.Form)

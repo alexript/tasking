@@ -50,9 +50,9 @@ func (a *App) applyLocalizedText() {
 		a.Actions.actions[id] = action
 	}
 	a.Status.SetHints(a.Actions.Hints())
-	a.Tree.SetTitle(l10n.Tr("tui.entities"))
-	a.Details.SetTitle(l10n.Tr("tui.details"))
-	a.Dependencies.SetTitle(l10n.Tr("tui.dependencies"))
+	a.Tree.SetTitle(a.symbolTitle(kindIcons[domain.KindEpic], l10n.Tr("tui.entities")))
+	a.Details.SetTitle(a.symbolTitle(kindIcons[domain.KindStory], l10n.Tr("tui.details")))
+	a.Dependencies.SetTitle(a.symbolTitle(iconForAction(ActionDependencies), l10n.Tr("tui.dependencies")))
 	if a.mode != "" {
 		a.setMode(a.mode)
 	}

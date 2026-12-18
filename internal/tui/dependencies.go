@@ -48,10 +48,10 @@ func (a *App) ShowDependencies(id domain.ID) *DependencyEditor {
 		Summary: tview.NewTextView(),
 	}
 	editor.version, _ = a.Service.Version(id)
-	editor.Search.SetLabel(l10n.Tr("tui.fuzzy")).SetChangedFunc(func(string) { editor.refreshCandidates() })
-	editor.Candidates.SetBorder(true).SetTitle(l10n.Tr("tui.candidates"))
-	editor.Current.SetBorder(true).SetTitle(l10n.Tr("tui.current_dependencies"))
-	editor.Summary.SetBorder(true).SetTitle(l10n.Tr("tui.relations"))
+	editor.Search.SetLabel(a.actionText(ActionSearch, l10n.Tr("tui.fuzzy"))).SetChangedFunc(func(string) { editor.refreshCandidates() })
+	editor.Candidates.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionDependencies), l10n.Tr("tui.candidates")))
+	editor.Current.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionDependencies), l10n.Tr("tui.current_dependencies")))
+	editor.Summary.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionDependencies), l10n.Tr("tui.relations")))
 	lists := tview.NewFlex().AddItem(editor.Candidates, 0, 1, false).AddItem(editor.Current, 0, 1, false)
 	editor.Layout.AddItem(editor.Search, 1, 0, true).
 		AddItem(lists, 0, 1, false).

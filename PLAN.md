@@ -520,6 +520,8 @@ blocked_candidates: [
 
 Все writes через Service блокируются `ErrStorageIncompatible` до перезапуска совместимого процесса и не изменяют ресурсы. MCP `tasking_validate`, CLI doctor и TUI Diagnostics показывают компактную причину. Structured tool error имеет код `storage_incompatible`, `storage_schema`, `supported_schema`, `required_capabilities`, `supported_capabilities`, `server_version` и `action` с инструкцией restart/update MCP; список violations содержит одну запись без файловых путей. Protocol-тест использует ограниченный capability set как старый decoder, проверяет отсутствие записи и успешное повторное подключение текущего сервера.
 
+MCP read-tools и resources (`get`, `tree`, `search`, `ready`, `pick_work`, document list/get и `tasking://...`) перед чтением выполняют полный `Service.Reload` с диска. Это гарантирует немедленный read-after-write между независимыми процессами без ожидания fsnotify debounce; watcher продолжает поддерживать in-memory индекс между запросами, а `validate` использует существующую перезагрузку.
+
 MCP запускается отдельным процессом без инициализации TUI. Проверка выполняется реальным MCP-клиентом через stdin/stdout: initialize, list resources/tools, search, pick work, create, update, complete и повторное чтение файла.
 
 ### 7.4. Жизненный цикл UX-сеансов

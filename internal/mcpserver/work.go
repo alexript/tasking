@@ -28,6 +28,9 @@ func (s *Server) registerPickWorkTool() {
 }
 
 func (s *Server) pickWorkTool(_ context.Context, _ *mcp.CallToolRequest, input service.PickWorkInput) (*mcp.CallToolResult, PickWorkOutput, error) {
+	if err := s.Service.Reload(); err != nil {
+		return nil, PickWorkOutput{}, err
+	}
 	result, err := s.Service.PickWork(input)
 	if err != nil {
 		return nil, PickWorkOutput{}, err

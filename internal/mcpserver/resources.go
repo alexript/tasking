@@ -63,6 +63,9 @@ func (s *Server) registerEntityResource(id domain.ID) {
 
 func (s *Server) readResource(_ context.Context, request *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 	uri := request.Params.URI
+	if err := s.Service.Reload(); err != nil {
+		return nil, err
+	}
 	var value any
 	switch {
 	case uri == "tasking://project":

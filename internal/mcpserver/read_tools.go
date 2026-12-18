@@ -139,6 +139,9 @@ func (s *Server) searchTool(_ context.Context, _ *mcp.CallToolRequest, input Sea
 	if input.Limit != nil {
 		limit = *input.Limit
 	}
+	if err := s.Service.Reload(); err != nil {
+		return nil, SearchOutput{}, err
+	}
 	result := s.Service.Search(service.SearchInput{
 		Pattern: input.Pattern,
 		Filter: query.Filter{
@@ -180,6 +183,9 @@ func parseDateBoundary(name, value string) (*time.Time, error) {
 }
 
 func (s *Server) getTool(_ context.Context, _ *mcp.CallToolRequest, input GetInput) (*mcp.CallToolResult, EntityView, error) {
+	if err := s.Service.Reload(); err != nil {
+		return nil, EntityView{}, err
+	}
 	entity, err := s.Service.Get(input.ID)
 	if err != nil {
 		return nil, EntityView{}, err
@@ -191,6 +197,9 @@ func (s *Server) treeTool(_ context.Context, _ *mcp.CallToolRequest, input TreeI
 	if input.Depth < 0 {
 		return nil, TreeOutput{}, fmt.Errorf("depth must not be negative")
 	}
+	if err := s.Service.Reload(); err != nil {
+		return nil, TreeOutput{}, err
+	}
 	nodes := nodeViews(s.Service, s.Service.Tree(input.RootID))
 	if input.Depth > 0 {
 		nodes = limitNodeDepth(nodes, input.Depth)
@@ -199,6 +208,9 @@ func (s *Server) treeTool(_ context.Context, _ *mcp.CallToolRequest, input TreeI
 }
 
 func (s *Server) readyTool(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, ReadyOutput, error) {
+	if err := s.Service.Reload(); err != nil {
+		return nil, ReadyOutput{}, err
+	}
 	entities := s.Service.Ready()
 	views := make([]EntityView, 0, len(entities))
 	for _, entity := range entities {

@@ -70,6 +70,9 @@ func (s *Server) documentCreateTool(ctx context.Context, _ *mcp.CallToolRequest,
 }
 
 func (s *Server) documentListTool(_ context.Context, _ *mcp.CallToolRequest, input DocumentListInput) (*mcp.CallToolResult, DocumentListOutput, error) {
+	if err := s.Service.Reload(); err != nil {
+		return nil, DocumentListOutput{}, err
+	}
 	documents := s.Service.ListDocuments(input.EntityID)
 	output := DocumentListOutput{Documents: []DocumentView{}}
 	for _, document := range documents {
@@ -79,6 +82,9 @@ func (s *Server) documentListTool(_ context.Context, _ *mcp.CallToolRequest, inp
 }
 
 func (s *Server) documentGetTool(_ context.Context, _ *mcp.CallToolRequest, input DocumentGetInput) (*mcp.CallToolResult, DocumentView, error) {
+	if err := s.Service.Reload(); err != nil {
+		return nil, DocumentView{}, err
+	}
 	document, err := s.Service.GetDocument(input.ID)
 	if err != nil {
 		return nil, DocumentView{}, err

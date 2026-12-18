@@ -10,9 +10,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/mcpserver"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
+	"github.com/alexript/tasking/internal/testutil"
 	"github.com/alexript/tasking/internal/ux"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -43,7 +45,8 @@ success_criteria:
     control_id: main.unavailable
     expected: present
 `)
-	entityService, err := service.Open(root)
+	fake := &testutil.FakeCommitter{}
+	entityService, err := service.OpenWithCommitter(root, fake, config.Default())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,6 +146,9 @@ success_criteria:
 	}, &finished)
 	if finished.ReportID == "" || finished.Counters.Steps != 2 || finished.Counters.Findings < 1 || finished.Counters.FailedCriteria != 1 || finished.EndReason != "finished" {
 		t.Fatalf("finish = %#v", finished)
+	}
+	if requests := fake.Requests(); len(requests) != 0 {
+		t.Fatalf("isolated UX session created source-project commits: %#v", requests)
 	}
 	for _, path := range []string{finished.Paths.ReportJSON, finished.Paths.ReportMarkdown, finished.Paths.StepsJSONL} {
 		if _, err := os.Stat(path); err != nil {

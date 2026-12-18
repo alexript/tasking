@@ -2,12 +2,16 @@ package mcpserver_test
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"strings"
 	"testing"
 
+	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/mcpserver"
+	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
+	"github.com/alexript/tasking/internal/testutil"
 	"github.com/alexript/tasking/internal/ux"
 )
 
@@ -71,4 +75,56 @@ func TestUXBaselinePersistenceAndCompareAfterXDGCleanup(t *testing.T) {
 	}
 	invalid := callRawTool(t, session, "tasking_ux_save_baseline", map[string]any{"report_id": report.ID, "name": "../invalid"})
 	assertToolError(t, invalid, "invalid_argument", "")
+}
+
+func TestUXBaselineToolCommitsThroughService(t *testing.T) {
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	root := t.TempDir()
+	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	report := uxCreateReport("RPT-BASELINE-MCP-COMMIT", nil)
+	if _, err := ux.NewStore(root).Save(report); err != nil {
+		t.Fatal(err)
+	}
+	fake := &testutil.FakeCommitter{}
+	entityService, err := service.OpenWithCommitter(root, fake, config.Default())
+	if err != nil {
+		t.Fatal(err)
+	}
+	session := connectTestServerWithService(t, entityService, config.Default())
+	defer session.Close()
+
+	var saved mcpserver.UXSaveBaselineOutput
+	arguments := map[string]any{"report_id": report.ID, "name": "main"}
+	callTestTool(t, session, "tasking_ux_save_baseline", arguments, &saved)
+	requests := fake.Requests()
+	if len(requests) != 1 || requests[0].Operation != "ux.save_baseline" || len(requests[0].Changes) != 2 {
+		t.Fatalf("MCP baseline commits = %#v", requests)
+	}
+	callTestTool(t, session, "tasking_ux_save_baseline", arguments, &saved)
+	if requests := fake.Requests(); len(requests) != 1 {
+		t.Fatalf("unchanged MCP baseline created commits: %#v", requests)
+	}
+}
+
+func TestUXBaselineToolClassifiesGitFailure(t *testing.T) {
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	root := t.TempDir()
+	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	report := uxCreateReport("RPT-BASELINE-MCP-GIT-FAILURE", nil)
+	if _, err := ux.NewStore(root).Save(report); err != nil {
+		t.Fatal(err)
+	}
+	fake := &testutil.FakeCommitter{Err: errors.New("Git objects are read-only")}
+	entityService, err := service.OpenWithCommitter(root, fake, config.Default())
+	if err != nil {
+		t.Fatal(err)
+	}
+	session := connectTestServerWithService(t, entityService, config.Default())
+	defer session.Close()
+	result := callRawTool(t, session, "tasking_ux_save_baseline", map[string]any{"report_id": report.ID, "name": "main"})
+	assertToolError(t, result, "git_commit_failed", "")
 }

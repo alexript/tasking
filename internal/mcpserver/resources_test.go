@@ -95,6 +95,11 @@ func connectTestServerWithConfig(t *testing.T, root string, effectiveConfig *con
 	if err != nil {
 		t.Fatal(err)
 	}
+	return connectTestServerWithService(t, entityService, effectiveConfig)
+}
+
+func connectTestServerWithService(t *testing.T, entityService *service.Service, effectiveConfig *config.Config) *mcp.ClientSession {
+	t.Helper()
 	server := mcpserver.NewWithConfig(entityService, "dev", effectiveConfig)
 	serverTransport, clientTransport := mcp.NewInMemoryTransports()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

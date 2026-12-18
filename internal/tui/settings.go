@@ -26,7 +26,7 @@ var defaultPriorityKinds = []domain.Kind{
 
 var gitTemplateOperations = []string{
 	"create", "update", "move", "complete", "reopen", "delete", "restore", "dependencies",
-	"document.create", "document.update", "document.delete", "config", "ux.save_baseline", "batch",
+	"document.create", "document.update", "document.delete", "config", "ux.update", "ux.save_baseline", "batch",
 }
 
 type SettingsScreen struct {

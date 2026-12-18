@@ -54,6 +54,7 @@ func classifyError(err error) ErrorOutput {
 		{domain.ErrDependencyCycle, "dependency_cycle"},
 		{domain.ErrInvalidDependency, "invalid_dependency"},
 		{storage.ErrVersionConflict, "version_conflict"},
+		{service.ErrGitCommit, "git_commit_failed"},
 		{domain.ErrEntityBlocked, "entity_blocked"},
 		{domain.ErrNotManuallyCompletable, "not_manually_completable"},
 		{service.ErrInvalidProject, "invalid_project"},

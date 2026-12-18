@@ -24,8 +24,8 @@ func (s *Server) registerUXBaselineTool() {
 	addTool(s.MCP, &mcp.Tool{Name: "tasking_ux_save_baseline", Description: "Save a versioned UX baseline under .tasking/ux/baselines"}, s.uxSaveBaselineTool)
 }
 
-func (s *Server) uxSaveBaselineTool(_ context.Context, _ *mcp.CallToolRequest, input UXSaveBaselineInput) (*mcp.CallToolResult, UXSaveBaselineOutput, error) {
-	paths, err := ux.NewBaselineStore(s.Service.Root()).Save(input.Name, input.ReportID, input.CopySnapshots)
+func (s *Server) uxSaveBaselineTool(ctx context.Context, _ *mcp.CallToolRequest, input UXSaveBaselineInput) (*mcp.CallToolResult, UXSaveBaselineOutput, error) {
+	paths, err := s.Service.SaveUXBaseline(ctx, input.Name, input.ReportID, input.CopySnapshots)
 	if err != nil {
 		return nil, UXSaveBaselineOutput{}, err
 	}

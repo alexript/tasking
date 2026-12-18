@@ -6,11 +6,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
+	"github.com/alexript/tasking/internal/ux"
 	gogit "github.com/go-git/go-git/v5"
 )
 
@@ -131,4 +133,85 @@ func isolateCLIConfig(t *testing.T) {
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	t.Setenv("XDG_STATE_HOME", filepath.Join(home, ".state"))
+}
+
+func TestOpenServiceCreatesRealCommitForNestedUXBaseline(t *testing.T) {
+	isolateCLIConfig(t)
+	root := filepath.Join(t.TempDir(), "repo")
+	project := filepath.Join(root, "nested", "project")
+	if err := os.MkdirAll(project, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	repository, err := gogit.PlainInit(root, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gitConfig, err := repository.Config()
+	if err != nil {
+		t.Fatal(err)
+	}
+	gitConfig.User.Name = "Tasking Test"
+	gitConfig.User.Email = "tasking@example.test"
+	if err := repository.SetConfig(gitConfig); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := storage.Initialize(project); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 18, 12, 0, 0, 0, time.UTC)
+	report := ux.Report{
+		ID: "RPT-NESTED-BASELINE", ReportVersion: ux.CurrentReportVersion, PersonaID: "newcomer", ScenarioID: "scenario",
+		ScenarioVersion: ux.CurrentScenarioVersion, FixtureVersion: ux.CurrentFixtureVersion, RulesVersion: ux.CurrentRulesVersion,
+		StartedAt: now, FinishedAt: now, Summary: "Summary", EndReason: "finished",
+		InitialSnapshot: &ux.UXSnapshot{Page: "main", Width: 80, Height: 24, Text: "initial"},
+		Steps:           []ux.Step{}, Findings: []ux.Finding{}, Evidence: []ux.Evidence{{ID: "action-log", Kind: "steps"}},
+		Events: []ux.ServiceEvent{}, Criteria: []ux.CriterionResult{},
+	}
+	if _, err := ux.NewStore(project).Save(report); err != nil {
+		t.Fatal(err)
+	}
+	entityService, err := openService(project, config.Default())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := entityService.SaveUXBaseline(t.Context(), "main", report.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	head, err := repository.Head()
+	if err != nil {
+		t.Fatal(err)
+	}
+	commit, err := repository.CommitObject(head.Hash())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(commit.Message, "Operation: ux.save_baseline") {
+		t.Fatalf("baseline commit message = %q", commit.Message)
+	}
+	tree, err := commit.Tree()
+	if err != nil {
+		t.Fatal(err)
+	}
+	prefix := "nested/project/.tasking/ux/baselines/main"
+	jsonFile, err := tree.File(prefix + ".json")
+	if err != nil {
+		t.Fatalf("baseline JSON is missing from commit: %v", err)
+	}
+	content, err := jsonFile.Contents()
+	if err != nil || !strings.Contains(content, `"initial_snapshot"`) {
+		t.Fatalf("committed baseline snapshots = %q, %v", content, err)
+	}
+	if _, err := tree.File(prefix + ".md"); err != nil {
+		t.Fatalf("baseline Markdown is missing from commit: %v", err)
+	}
+	if _, err := tree.File("nested/project/.tasking/config.yaml"); err == nil {
+		t.Fatal("unrelated project config entered the baseline commit")
+	}
+	if _, err := entityService.SaveUXBaseline(t.Context(), "main", report.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	unchangedHead, err := repository.Head()
+	if err != nil || unchangedHead.Hash() != head.Hash() {
+		t.Fatalf("unchanged baseline moved HEAD: %v, %v", unchangedHead, err)
+	}
 }

@@ -38,13 +38,18 @@ func (s *BaselineStore) Paths(name string) (BaselinePaths, error) {
 }
 
 func (s *BaselineStore) Save(name, reportID string, copySnapshots bool) (BaselinePaths, error) {
+	paths, _, err := s.SaveResource(name, reportID, copySnapshots)
+	return paths, err
+}
+
+func (s *BaselineStore) SaveResource(name, reportID string, copySnapshots bool) (BaselinePaths, storage.ChangeSet, error) {
 	paths, err := s.Paths(name)
 	if err != nil {
-		return BaselinePaths{}, err
+		return BaselinePaths{}, storage.ChangeSet{}, err
 	}
 	report, err := NewStore(s.projectRoot).Load(reportID)
 	if err != nil {
-		return BaselinePaths{}, err
+		return BaselinePaths{}, storage.ChangeSet{}, err
 	}
 	report = report.Canonical()
 	if !copySnapshots {
@@ -53,16 +58,28 @@ func (s *BaselineStore) Save(name, reportID string, copySnapshots bool) (Baselin
 	baseline := Baseline{Name: name, SourceReportID: reportID, Report: report}
 	data, err := json.MarshalIndent(baseline, "", "  ")
 	if err != nil {
-		return BaselinePaths{}, err
+		return BaselinePaths{}, storage.ChangeSet{}, err
 	}
 	data = append(data, '\n')
-	if _, err := storage.WriteFileAtomic(paths.JSON, data, nil); err != nil {
-		return BaselinePaths{}, err
+	changes := storage.ChangeSet{
+		Operation: "ux.save_baseline",
+		Subject:   &storage.ChangeSubject{Kind: "ux_baseline", ID: name, Title: reportID},
+		Resources: []string{reportID},
 	}
-	if _, err := storage.WriteFileAtomic(paths.Markdown, renderReportMarkdown(report), nil); err != nil {
-		return BaselinePaths{}, err
+	writes := []storage.ManagedResourceWrite{
+		{Path: paths.JSON, Content: data},
+		{Path: paths.Markdown, Content: renderReportMarkdown(report)},
 	}
-	return paths, nil
+	written, err := storage.WriteManagedResourceBatch(s.projectRoot, writes)
+	if err != nil {
+		return BaselinePaths{}, storage.ChangeSet{}, err
+	}
+	for _, resource := range written {
+		if err := changes.Add(resource); err != nil {
+			return BaselinePaths{}, storage.ChangeSet{}, err
+		}
+	}
+	return paths, changes, nil
 }
 
 func (s *BaselineStore) Load(name string) (Baseline, error) {

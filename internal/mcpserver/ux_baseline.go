@@ -21,7 +21,7 @@ type UXSaveBaselineOutput struct {
 }
 
 func (s *Server) registerUXBaselineTool() {
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_ux_save_baseline", Description: "Save a versioned UX baseline under .tasking/ux/baselines"}, s.uxSaveBaselineTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_save_baseline", Description: "Save a versioned UX baseline under .tasking/ux/baselines"}, s.uxSaveBaselineTool)
 }
 
 func (s *Server) uxSaveBaselineTool(ctx context.Context, _ *mcp.CallToolRequest, input UXSaveBaselineInput) (*mcp.CallToolResult, UXSaveBaselineOutput, error) {

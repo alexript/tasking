@@ -49,14 +49,14 @@ type MutationOutput struct {
 }
 
 func (s *Server) registerWriteTools() {
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_create", Description: "Create an entity"}, s.createTool)
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_update", Description: "Update entity fields"}, s.updateTool)
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_move", Description: "Move an entity to another parent"}, s.moveTool)
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_set_dependencies", Description: "Replace entity dependencies"}, s.setDependenciesTool)
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_complete", Description: "Complete a subtask, bug, or task without active children"}, s.completeTool)
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_reopen", Description: "Reopen an entity"}, s.reopenTool)
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_delete", Description: "Soft-delete an entity"}, s.deleteTool)
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_restore", Description: "Restore a soft-deleted entity"}, s.restoreTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_create", Description: "Create an entity"}, s.createTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_update", Description: "Update entity fields"}, s.updateTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_move", Description: "Move an entity to another parent"}, s.moveTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_set_dependencies", Description: "Replace entity dependencies"}, s.setDependenciesTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_complete", Description: "Complete a subtask, bug, or task without active children"}, s.completeTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_reopen", Description: "Reopen an entity"}, s.reopenTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_delete", Description: "Soft-delete an entity"}, s.deleteTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_restore", Description: "Restore a soft-deleted entity"}, s.restoreTool)
 }
 
 func (s *Server) createTool(ctx context.Context, _ *mcp.CallToolRequest, input CreateEntityInput) (*mcp.CallToolResult, MutationOutput, error) {

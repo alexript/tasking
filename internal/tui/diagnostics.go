@@ -67,6 +67,9 @@ func (s *DiagnosticsScreen) Refresh() {
 		return
 	}
 	s.issues = issues
+	if compatibility := s.app.Service.StorageCompatibility(); compatibility != nil {
+		issues = append(issues, storage.Issue{Code: "incompatible", Message: compatibility.Error()})
+	}
 	s.Table.Clear()
 	for column, title := range []string{l10n.Tr("tui.code"), l10n.Tr("tui.entity_id"), l10n.Tr("tui.path"), l10n.Tr("tui.message")} {
 		s.Table.SetCell(0, column, tview.NewTableCell(title).SetTextColor(s.app.ColorTheme.Highlight).SetSelectable(false))

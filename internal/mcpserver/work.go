@@ -21,7 +21,7 @@ type PickWorkOutput struct {
 }
 
 func (s *Server) registerPickWorkTool() {
-	addTool(s.MCP, &mcp.Tool{
+	addTool(s.MCP, s.version, &mcp.Tool{
 		Name:        "tasking_pick_work",
 		Description: "Select the next ready task, subtask, or bug using deterministic priority and unblock-impact ranking",
 	}, s.pickWorkTool)

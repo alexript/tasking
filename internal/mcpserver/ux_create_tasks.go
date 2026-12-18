@@ -59,7 +59,7 @@ type UXCreateTasksOutput struct {
 }
 
 func (s *Server) registerUXCreateTasksTool() {
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_ux_create_tasks", Description: "Create deduplicated bug drafts from a UX report"}, s.uxCreateTasksTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_create_tasks", Description: "Create deduplicated bug drafts from a UX report"}, s.uxCreateTasksTool)
 }
 
 func (s *Server) uxCreateTasksTool(ctx context.Context, _ *mcp.CallToolRequest, input UXCreateTasksInput) (*mcp.CallToolResult, UXCreateTasksOutput, error) {

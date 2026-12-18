@@ -29,14 +29,15 @@ func (e *ProjectValidationError) Error() string {
 func (e *ProjectValidationError) Unwrap() error { return ErrInvalidProject }
 
 type Service struct {
-	root      string
-	now       func() time.Time
-	mu        sync.RWMutex
-	project   *storage.Project
-	index     *query.Index
-	writes    *WriteDecorator
-	committer domain.Committer
-	config    *config.Config
+	root         string
+	now          func() time.Time
+	mu           sync.RWMutex
+	project      *storage.Project
+	index        *query.Index
+	writes       *WriteDecorator
+	committer    domain.Committer
+	config       *config.Config
+	capabilities []string
 }
 
 type CreateInput struct {
@@ -67,7 +68,15 @@ func Open(root string) (*Service, error) {
 }
 
 func OpenWithCommitter(root string, committer domain.Committer, cfg *config.Config) (*Service, error) {
-	project, err := storage.LoadProject(root)
+	return openWithCapabilities(root, committer, cfg, storage.CurrentStorageCapabilities())
+}
+
+func OpenWithStorageCapabilities(root string, capabilities []string) (*Service, error) {
+	return openWithCapabilities(root, nil, nil, capabilities)
+}
+
+func openWithCapabilities(root string, committer domain.Committer, cfg *config.Config, capabilities []string) (*Service, error) {
+	project, err := storage.LoadProjectWithCapabilities(root, capabilities)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +86,7 @@ func OpenWithCommitter(root string, committer domain.Committer, cfg *config.Conf
 	if _, err := cfg.GitAutoCommit(); err != nil {
 		return nil, err
 	}
-	service := &Service{root: root, now: time.Now, project: project, index: query.NewIndex(project.Entities), committer: committer, config: cfg}
+	service := &Service{root: root, now: time.Now, project: project, index: query.NewIndex(project.Entities), committer: committer, config: cfg, capabilities: append([]string(nil), capabilities...)}
 	service.writes = NewWriteDecorator(configuredCommitter{service: service}, func(changes storage.ChangeSet) (domain.CommitRequest, error) {
 		settings, err := service.config.GitAutoCommit()
 		if err != nil {
@@ -129,7 +138,7 @@ func (s *Service) Reload() error {
 }
 
 func (s *Service) reloadLocked() error {
-	project, err := storage.LoadProject(s.root)
+	project, err := storage.LoadProjectWithCapabilities(s.root, s.capabilities)
 	if err != nil {
 		return err
 	}
@@ -443,6 +452,18 @@ func (s *Service) Ready() []*domain.Entity {
 	return ready
 }
 
+func (s *Service) StorageCompatibility() *storage.CompatibilityError {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if s.project.Compatibility == nil {
+		return nil
+	}
+	clone := *s.project.Compatibility
+	clone.RequiredCapabilities = append([]string(nil), clone.RequiredCapabilities...)
+	clone.SupportedCapabilities = append([]string(nil), clone.SupportedCapabilities...)
+	return &clone
+}
+
 func (s *Service) Validate() ([]storage.Issue, error) {
 	if err := s.Reload(); err != nil {
 		return nil, err
@@ -581,6 +602,9 @@ func (s *Service) persistChangedEntities(original, entities map[domain.ID]*domai
 func (s *Service) reloadForWrite() error {
 	if err := s.reloadLocked(); err != nil {
 		return err
+	}
+	if s.project.Compatibility != nil {
+		return s.project.Compatibility
 	}
 	if !s.project.Valid() {
 		return &ProjectValidationError{Issues: append([]storage.Issue(nil), s.project.Issues...)}

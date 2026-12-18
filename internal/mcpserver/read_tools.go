@@ -69,17 +69,27 @@ type TreeOutput struct {
 type ReadyOutput struct {
 	Entities []EntityView `json:"entities"`
 }
+type StorageCompatibilityOutput struct {
+	StorageSchema         int      `json:"storage_schema"`
+	SupportedSchema       int      `json:"supported_schema"`
+	RequiredCapabilities  []string `json:"required_capabilities"`
+	SupportedCapabilities []string `json:"supported_capabilities"`
+	ServerVersion         string   `json:"server_version"`
+	Action                string   `json:"action"`
+}
+
 type ValidateOutput struct {
-	Valid  bool            `json:"valid"`
-	Issues []storage.Issue `json:"issues"`
+	Valid         bool                        `json:"valid"`
+	Issues        []storage.Issue             `json:"issues"`
+	Compatibility *StorageCompatibilityOutput `json:"compatibility,omitempty"`
 }
 
 func (s *Server) registerReadTools() {
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_search", Description: "Fuzzy search with filters, grouping, and sorting"}, s.searchTool)
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_get", Description: "Get an entity by ID"}, s.getTool)
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_tree", Description: "Get the entity hierarchy", OutputSchema: treeOutputSchema()}, s.treeTool)
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_ready", Description: "List entities ready for work"}, s.readyTool)
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_validate", Description: "Validate project storage"}, s.validateTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_search", Description: "Fuzzy search with filters, grouping, and sorting"}, s.searchTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_get", Description: "Get an entity by ID"}, s.getTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_tree", Description: "Get the entity hierarchy", OutputSchema: treeOutputSchema()}, s.treeTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ready", Description: "List entities ready for work"}, s.readyTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_validate", Description: "Validate project storage"}, s.validateTool)
 }
 
 func (s *Server) searchTool(_ context.Context, _ *mcp.CallToolRequest, input SearchInput) (*mcp.CallToolResult, SearchOutput, error) {
@@ -202,7 +212,17 @@ func (s *Server) validateTool(context.Context, *mcp.CallToolRequest, struct{}) (
 	if err != nil {
 		return nil, ValidateOutput{}, err
 	}
-	return nil, ValidateOutput{Valid: len(issues) == 0, Issues: issues}, nil
+	compatibility := s.Service.StorageCompatibility()
+	output := ValidateOutput{Valid: len(issues) == 0 && compatibility == nil, Issues: issues}
+	if compatibility != nil {
+		output.Compatibility = &StorageCompatibilityOutput{
+			StorageSchema: compatibility.Schema, SupportedSchema: compatibility.SupportedSchema,
+			RequiredCapabilities: compatibility.RequiredCapabilities, SupportedCapabilities: compatibility.SupportedCapabilities,
+			ServerVersion: s.version,
+			Action:        "Restart or update the MCP process with a Tasking version that supports the required storage capabilities.",
+		}
+	}
+	return nil, output, nil
 }
 
 func (s *Server) searchOutput(result service.SearchResult) SearchOutput {

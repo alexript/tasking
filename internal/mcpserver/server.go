@@ -22,6 +22,7 @@ type Server struct {
 	UXSessions *ux.SessionManager
 	uxContext  context.Context
 	logger     *slog.Logger
+	version    string
 }
 
 func New(entityService *service.Service, version string) *Server {
@@ -39,7 +40,7 @@ func NewWithConfig(entityService *service.Service, version string, effectiveConf
 			Instructions: "Manage project epics, stories, tasks, subtasks, and bugs stored in .tasking.",
 			Logger:       logger,
 		}),
-		logger: logger, Config: effectiveConfig, uxContext: context.Background(),
+		logger: logger, Config: effectiveConfig, uxContext: context.Background(), version: version,
 	}
 	server.UXSessions = ux.NewSessionManager(server.startUXSession)
 	server.registerResources()

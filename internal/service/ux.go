@@ -49,6 +49,9 @@ func (s *Service) WriteUXResources(ctx context.Context, resources []UXResourceIn
 		return err
 	}
 	defer lock.Unlock()
+	if err := s.reloadForWrite(); err != nil {
+		return err
+	}
 	writes := make([]storage.ManagedResourceWrite, len(resources))
 	for index, input := range resources {
 		writes[index] = storage.ManagedResourceWrite{Path: paths[index], Content: input.Content, ExpectedVersion: input.ExpectedVersion}
@@ -75,6 +78,9 @@ func (s *Service) SaveUXBaseline(ctx context.Context, name, reportID string, cop
 		return ux.BaselinePaths{}, err
 	}
 	defer lock.Unlock()
+	if err := s.reloadForWrite(); err != nil {
+		return ux.BaselinePaths{}, err
+	}
 	paths, changes, err := ux.NewBaselineStore(s.root).SaveResource(name, reportID, copySnapshots)
 	if err != nil {
 		return ux.BaselinePaths{}, err

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/service"
@@ -19,21 +20,27 @@ type Violation struct {
 }
 
 type ErrorOutput struct {
-	Code       string      `json:"code"`
-	Message    string      `json:"message"`
-	EntityID   string      `json:"entity_id,omitempty"`
-	SessionID  string      `json:"session_id,omitempty"`
-	Field      string      `json:"field,omitempty"`
-	Violations []Violation `json:"violations"`
+	Code                  string      `json:"code"`
+	Message               string      `json:"message"`
+	EntityID              string      `json:"entity_id,omitempty"`
+	SessionID             string      `json:"session_id,omitempty"`
+	Field                 string      `json:"field,omitempty"`
+	StorageSchema         int         `json:"storage_schema"`
+	SupportedSchema       int         `json:"supported_schema"`
+	RequiredCapabilities  []string    `json:"required_capabilities"`
+	SupportedCapabilities []string    `json:"supported_capabilities"`
+	ServerVersion         string      `json:"server_version,omitempty"`
+	Action                string      `json:"action,omitempty"`
+	Violations            []Violation `json:"violations"`
 }
 
-func addTool[In, Out any](server *mcp.Server, tool *mcp.Tool, handler mcp.ToolHandlerFor[In, Out]) {
+func addTool[In, Out any](server *mcp.Server, version string, tool *mcp.Tool, handler mcp.ToolHandlerFor[In, Out]) {
 	mcp.AddTool(server, tool, func(ctx context.Context, request *mcp.CallToolRequest, input In) (*mcp.CallToolResult, Out, error) {
 		result, output, err := handler(ctx, request, input)
 		if err == nil {
 			return result, output, nil
 		}
-		structured := classifyError(err)
+		structured := classifyError(err, version)
 		data, _ := json.Marshal(structured)
 		return &mcp.CallToolResult{
 			IsError: true,
@@ -42,7 +49,23 @@ func addTool[In, Out any](server *mcp.Server, tool *mcp.Tool, handler mcp.ToolHa
 	})
 }
 
-func classifyError(err error) ErrorOutput {
+func classifyError(err error, versions ...string) ErrorOutput {
+	var compatibility *storage.CompatibilityError
+	if errors.As(err, &compatibility) {
+		version := ""
+		if len(versions) > 0 {
+			version = versions[0]
+		}
+		action := "Restart or update the MCP process with a Tasking version that supports the required storage capabilities."
+		message := fmt.Sprintf("%s. %s", compatibility.Error(), action)
+		return ErrorOutput{
+			Code: "storage_incompatible", Message: message, StorageSchema: compatibility.Schema,
+			SupportedSchema: compatibility.SupportedSchema, RequiredCapabilities: append([]string{}, compatibility.RequiredCapabilities...),
+			SupportedCapabilities: append([]string{}, compatibility.SupportedCapabilities...),
+			ServerVersion:         version, Action: action,
+			Violations: []Violation{{Rule: "storage_incompatible", Detail: message}},
+		}
+	}
 	code := "invalid_argument"
 	for _, candidate := range []struct {
 		target error

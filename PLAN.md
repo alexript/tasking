@@ -516,6 +516,10 @@ blocked_candidates: [
 
 Для каждого MCP-инструмента определяются типизированные JSON Schema входа и выхода. Ошибки валидации возвращаются структурированно: код, человекочитаемое сообщение, ID сущности и список нарушенных правил.
 
+Перед strict YAML decode storage выполняет capability handshake по front matter keys. Текущие optional capabilities включают `entity.result` и `entity.reopened_at`; nullable поле со значением `null` обратно совместимо и может игнорироваться старым процессом, а присутствующее значение требует соответствующей capability. Неизвестное ненулевое поле или неподдерживаемая версия schema формируют `storage.CompatibilityError`, а не обычный parse issue. Проект агрегирует required capabilities всех несовместимых файлов в один объект без дублирования paths и вторичных missing-parent ошибок.
+
+Все writes через Service блокируются `ErrStorageIncompatible` до перезапуска совместимого процесса и не изменяют ресурсы. MCP `tasking_validate`, CLI doctor и TUI Diagnostics показывают компактную причину. Structured tool error имеет код `storage_incompatible`, `storage_schema`, `supported_schema`, `required_capabilities`, `supported_capabilities`, `server_version` и `action` с инструкцией restart/update MCP; список violations содержит одну запись без файловых путей. Protocol-тест использует ограниченный capability set как старый decoder, проверяет отсутствие записи и успешное повторное подключение текущего сервера.
+
 MCP запускается отдельным процессом без инициализации TUI. Проверка выполняется реальным MCP-клиентом через stdin/stdout: initialize, list resources/tools, search, pick work, create, update, complete и повторное чтение файла.
 
 ### 7.4. Жизненный цикл UX-сеансов

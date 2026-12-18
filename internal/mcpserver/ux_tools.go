@@ -77,10 +77,10 @@ type UXFinishOutput struct {
 }
 
 func (s *Server) registerUXTools() {
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_ux_start", Description: "Start an isolated interactive UX research session"}, s.uxStartTool)
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_ux_action", Description: "Perform exactly one key, text, click, or resize action"}, s.uxActionTool)
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_ux_observe", Description: "Record an evidence-backed UX finding"}, s.uxObserveTool)
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_ux_finish", Description: "Finish the UX session and save its report"}, s.uxFinishTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_start", Description: "Start an isolated interactive UX research session"}, s.uxStartTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_action", Description: "Perform exactly one key, text, click, or resize action"}, s.uxActionTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_observe", Description: "Record an evidence-backed UX finding"}, s.uxObserveTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_finish", Description: "Finish the UX session and save its report"}, s.uxFinishTool)
 }
 
 func (s *Server) uxStartTool(_ context.Context, _ *mcp.CallToolRequest, input UXStartInput) (*mcp.CallToolResult, UXStartOutput, error) {

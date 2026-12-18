@@ -314,10 +314,11 @@ func resolveRoot(explicit string) (string, error) {
 }
 
 type doctorReport struct {
-	Root     string          `json:"root"`
-	Valid    bool            `json:"valid"`
-	Entities int             `json:"entities"`
-	Issues   []storage.Issue `json:"issues"`
+	Root          string                      `json:"root"`
+	Valid         bool                        `json:"valid"`
+	Entities      int                         `json:"entities"`
+	Issues        []storage.Issue             `json:"issues"`
+	Compatibility *storage.CompatibilityError `json:"compatibility,omitempty"`
 }
 
 func runDoctor(root string, stdout io.Writer) error {
@@ -329,6 +330,7 @@ func runDoctor(root string, stdout io.Writer) error {
 	if project != nil {
 		report.Valid = project.Valid()
 		report.Entities = len(project.Entities)
+		report.Compatibility = project.Compatibility
 		if project.Issues != nil {
 			report.Issues = project.Issues
 		}

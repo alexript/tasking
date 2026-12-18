@@ -16,6 +16,9 @@ func (s *Service) SaveConfiguration(ctx context.Context, scope config.Scope, pat
 			return "", err
 		}
 		defer lock.Unlock()
+		if err := s.reloadForWrite(); err != nil {
+			return "", err
+		}
 	}
 	path, changes, err := config.SaveResource(scope, s.root, patch)
 	if err != nil {
@@ -35,6 +38,9 @@ func (s *Service) ResetConfiguration(ctx context.Context, key string) error {
 		return err
 	}
 	defer lock.Unlock()
+	if err := s.reloadForWrite(); err != nil {
+		return err
+	}
 	changes, err := config.ResetProjectOverrideResource(s.root, key)
 	if err != nil {
 		return err

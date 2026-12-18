@@ -100,7 +100,12 @@ func connectTestServerWithConfig(t *testing.T, root string, effectiveConfig *con
 
 func connectTestServerWithService(t *testing.T, entityService *service.Service, effectiveConfig *config.Config) *mcp.ClientSession {
 	t.Helper()
-	server := mcpserver.NewWithConfig(entityService, "dev", effectiveConfig)
+	return connectTestServerWithServiceVersion(t, entityService, effectiveConfig, "dev")
+}
+
+func connectTestServerWithServiceVersion(t *testing.T, entityService *service.Service, effectiveConfig *config.Config, version string) *mcp.ClientSession {
+	t.Helper()
+	server := mcpserver.NewWithConfig(entityService, version, effectiveConfig)
 	serverTransport, clientTransport := mcp.NewInMemoryTransports()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	t.Cleanup(cancel)

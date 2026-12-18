@@ -371,6 +371,26 @@ Start an MCP server over stdio:
 tasking --root /absolute/path/to/project mcp
 ```
 
+### Storage compatibility and MCP restart
+
+An MCP process checks storage capabilities before strict YAML decoding. Current optional entity capabilities include `entity.result` and `entity.reopened_at`. A nullable field containing `null` remains backward compatible; a stored value requires a process that understands that field. Unknown non-null fields and unsupported schema versions are reported as compatibility errors rather than as a list of unrelated parse failures.
+
+Writes are rejected without changing resources until the MCP process is restarted with a compatible Tasking version. The structured error contains one violation and no per-file path flood:
+
+```json
+{
+  "code": "storage_incompatible",
+  "storage_schema": 1,
+  "supported_schema": 1,
+  "required_capabilities": ["entity.reopened_at"],
+  "supported_capabilities": ["entity.result"],
+  "server_version": "dev",
+  "action": "Restart or update the MCP process with a Tasking version that supports the required storage capabilities."
+}
+```
+
+`tasking_validate` returns the same compact information in `compatibility`, with `valid: false`. CLI `doctor` includes the aggregate compatibility object, and TUI Diagnostics shows one incompatibility entry. Restart the MCP server after upgrading Tasking or opening storage written by a newer version; a restarted compatible server can perform the same operation normally.
+
 A typical MCP client process configuration is:
 
 ```json

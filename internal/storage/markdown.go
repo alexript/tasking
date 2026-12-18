@@ -72,10 +72,18 @@ func MarshalEntity(entity *domain.Entity) ([]byte, error) {
 }
 
 func ParseEntity(data []byte) (*domain.Entity, error) {
-	return parseEntity(data, SchemaVersion)
+	return ParseEntityWithCapabilities(data, CurrentStorageCapabilities())
+}
+
+func ParseEntityWithCapabilities(data []byte, capabilities []string) (*domain.Entity, error) {
+	return parseEntityCapabilities(data, SchemaVersion, capabilities)
 }
 
 func parseEntity(data []byte, expectedSchema int) (*domain.Entity, error) {
+	return parseEntityCapabilities(data, expectedSchema, CurrentStorageCapabilities())
+}
+
+func parseEntityCapabilities(data []byte, expectedSchema int, capabilities []string) (*domain.Entity, error) {
 	normalized := normalizeNewlines(string(data))
 	if !strings.HasPrefix(normalized, "---\n") {
 		return nil, l10n.Message("storage.front_matter_start")
@@ -93,6 +101,11 @@ func parseEntity(data []byte, expectedSchema int) (*domain.Entity, error) {
 	metadataData := remainder[:separator]
 	body := remainder[separator+bodyStart:]
 	body = strings.TrimPrefix(body, "\n")
+	prepared, err := prepareEntityMetadata([]byte(metadataData), capabilities, expectedSchema)
+	if err != nil {
+		return nil, err
+	}
+	metadataData = string(prepared)
 
 	decoder := yaml.NewDecoder(strings.NewReader(metadataData))
 	decoder.KnownFields(true)
@@ -108,7 +121,10 @@ func parseEntity(data []byte, expectedSchema int) (*domain.Entity, error) {
 		return nil, fmt.Errorf("%s: %w", l10n.Tr("storage.front_matter_decode"), err)
 	}
 	if metadata.Schema != expectedSchema {
-		return nil, fmt.Errorf("%s", l10n.Tr("storage.schema_unsupported", metadata.Schema, expectedSchema))
+		return nil, &CompatibilityError{
+			Schema: metadata.Schema, SupportedSchema: expectedSchema,
+			RequiredCapabilities: []string{}, SupportedCapabilities: normalizedCapabilities(capabilities),
+		}
 	}
 	if metadata.CreatedAt.IsZero() {
 		return nil, l10n.Message("storage.created_required")
@@ -147,11 +163,15 @@ func ReadEntity(reader io.Reader) (*domain.Entity, error) {
 }
 
 func ReadEntityFile(path string) (*domain.Entity, error) {
+	return ReadEntityFileWithCapabilities(path, CurrentStorageCapabilities())
+}
+
+func ReadEntityFileWithCapabilities(path string, capabilities []string) (*domain.Entity, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", l10n.Tr("storage.read_entity", path), err)
 	}
-	entity, err := ParseEntity(data)
+	entity, err := ParseEntityWithCapabilities(data, capabilities)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", l10n.Tr("storage.parse_entity", path), err)
 	}

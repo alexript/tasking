@@ -6,8 +6,8 @@ title: Сквозной stdio MCP сценарий агента
 priority: 800
 parent: STO-01MA4RJVAM2KD4FRC6PYYXWC3D
 created_at: 2026-12-18T14:25:34.452762865Z
-updated_at: 2026-12-18T22:36:54.879636188Z
-completed_at: 2026-12-18T22:36:54.879636188Z
+updated_at: 2026-12-18T15:19:36.802930665Z
+completed_at: null
 deleted_at: null
 ---
 

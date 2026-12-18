@@ -27,13 +27,18 @@ type Project struct {
 	Documents        map[domain.DocumentID]*domain.Document
 	DocumentVersions map[domain.DocumentID]Version
 	Issues           []Issue
+	Compatibility    *CompatibilityError
 }
 
 func (p *Project) Valid() bool {
-	return len(p.Issues) == 0
+	return len(p.Issues) == 0 && p.Compatibility == nil
 }
 
 func LoadProject(projectRoot string) (*Project, error) {
+	return LoadProjectWithCapabilities(projectRoot, CurrentStorageCapabilities())
+}
+
+func LoadProjectWithCapabilities(projectRoot string, capabilities []string) (*Project, error) {
 	root, err := cleanDirectory(projectRoot)
 	if err != nil {
 		return nil, err
@@ -55,9 +60,14 @@ func LoadProject(projectRoot string) (*Project, error) {
 			continue
 		}
 		path := filepath.Join(directory, entry.Name())
-		entity, err := ReadEntityFile(path)
+		entity, err := ReadEntityFileWithCapabilities(path, capabilities)
 		if err != nil {
-			project.Issues = append(project.Issues, Issue{Code: "parse", Path: path, Message: err.Error()})
+			var compatibility *CompatibilityError
+			if errors.As(err, &compatibility) {
+				project.Compatibility = mergeCompatibility(project.Compatibility, compatibility)
+			} else {
+				project.Issues = append(project.Issues, Issue{Code: "parse", Path: path, Message: err.Error()})
+			}
 			continue
 		}
 		if expected := string(entity.ID) + ".md"; entry.Name() != expected {
@@ -86,7 +96,9 @@ func LoadProject(projectRoot string) (*Project, error) {
 		return nil, err
 	}
 	project.Issues = append(project.Issues, documentIssues...)
-	project.Issues = append(project.Issues, ValidateEntities(project.Entities)...)
+	if project.Compatibility == nil {
+		project.Issues = append(project.Issues, ValidateEntities(project.Entities)...)
+	}
 	sort.Slice(project.Issues, func(i, j int) bool {
 		left, right := project.Issues[i], project.Issues[j]
 		if left.Path != right.Path {

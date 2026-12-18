@@ -49,7 +49,7 @@ type UXCompareOutput struct {
 }
 
 func (s *Server) registerUXCompareTool() {
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_ux_compare", Description: "Compare findings and metrics of two UX reports"}, s.uxCompareTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_compare", Description: "Compare findings and metrics of two UX reports"}, s.uxCompareTool)
 }
 
 func (s *Server) uxCompareTool(_ context.Context, _ *mcp.CallToolRequest, input UXCompareInput) (*mcp.CallToolResult, UXCompareOutput, error) {

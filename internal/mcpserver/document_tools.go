@@ -54,11 +54,11 @@ type DocumentListOutput struct {
 }
 
 func (s *Server) registerDocumentTools() {
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_document_create", Description: "Create a linked Markdown document"}, s.documentCreateTool)
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_document_list", Description: "List active documents linked to an entity"}, s.documentListTool)
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_document_get", Description: "Read a Markdown document"}, s.documentGetTool)
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_document_update", Description: "Update document title and Markdown content"}, s.documentUpdateTool)
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_document_delete", Description: "Soft-delete a document"}, s.documentDeleteTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_document_create", Description: "Create a linked Markdown document"}, s.documentCreateTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_document_list", Description: "List active documents linked to an entity"}, s.documentListTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_document_get", Description: "Read a Markdown document"}, s.documentGetTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_document_update", Description: "Update document title and Markdown content"}, s.documentUpdateTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_document_delete", Description: "Soft-delete a document"}, s.documentDeleteTool)
 }
 
 func (s *Server) documentCreateTool(ctx context.Context, _ *mcp.CallToolRequest, input DocumentCreateInput) (*mcp.CallToolResult, DocumentOutput, error) {

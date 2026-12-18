@@ -33,7 +33,7 @@ type UXReplayOutput struct {
 }
 
 func (s *Server) registerUXReplayTool() {
-	addTool(s.MCP, &mcp.Tool{Name: "tasking_ux_replay", Description: "Replay a saved UX action log in a new isolated session"}, s.uxReplayTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_replay", Description: "Replay a saved UX action log in a new isolated session"}, s.uxReplayTool)
 }
 
 func (s *Server) uxReplayTool(ctx context.Context, _ *mcp.CallToolRequest, input UXReplayInput) (*mcp.CallToolResult, UXReplayOutput, error) {

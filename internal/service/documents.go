@@ -41,7 +41,16 @@ func (s *Service) CreateDocument(ctx context.Context, input DocumentCreateInput)
 		return nil, err
 	}
 	document.Content = input.Content
-	if _, err := storage.WriteDocumentAtomic(s.root, document, &storage.Version{}); err != nil {
+	changes := storage.ChangeSet{
+		Operation: "document.create",
+		Subject:   &storage.ChangeSubject{Kind: "document", ID: string(document.ID), Title: document.Title, EntityID: document.EntityID},
+		Documents: []domain.DocumentID{document.ID},
+	}
+	resource, _, err := storage.WriteDocumentResourceAtomic(s.root, document, &storage.Version{})
+	if err != nil {
+		return nil, err
+	}
+	if err := changes.Add(resource); err != nil {
 		return nil, err
 	}
 	stored, err := storage.ReadDocumentFile(storage.DocumentPath(s.root, document.ID))
@@ -54,6 +63,9 @@ func (s *Service) CreateDocument(ctx context.Context, input DocumentCreateInput)
 	}
 	s.project.Documents[stored.ID] = stored
 	s.project.DocumentVersions[stored.ID] = version
+	if _, err := s.writes.Commit(ctx, changes); err != nil {
+		return stored.Clone(), err
+	}
 	return stored.Clone(), nil
 }
 
@@ -86,7 +98,7 @@ func (s *Service) ListDocuments(entityID domain.ID) []*domain.Document {
 }
 
 func (s *Service) UpdateDocument(ctx context.Context, id domain.DocumentID, input DocumentUpdateInput) (*domain.Document, error) {
-	return s.mutateDocument(ctx, id, input.ExpectedVersion, func(document *domain.Document) bool {
+	return s.mutateDocument(ctx, "document.update", id, input.ExpectedVersion, func(document *domain.Document) bool {
 		changed := false
 		if input.Title != nil && *input.Title != document.Title {
 			document.Title = *input.Title
@@ -101,7 +113,7 @@ func (s *Service) UpdateDocument(ctx context.Context, id domain.DocumentID, inpu
 }
 
 func (s *Service) DeleteDocument(ctx context.Context, id domain.DocumentID) error {
-	_, err := s.mutateDocument(ctx, id, nil, func(document *domain.Document) bool {
+	_, err := s.mutateDocument(ctx, "document.delete", id, nil, func(document *domain.Document) bool {
 		if document.DeletedAt != nil {
 			return false
 		}
@@ -112,7 +124,7 @@ func (s *Service) DeleteDocument(ctx context.Context, id domain.DocumentID) erro
 	return err
 }
 
-func (s *Service) mutateDocument(ctx context.Context, id domain.DocumentID, expected *storage.Version, change func(*domain.Document) bool) (*domain.Document, error) {
+func (s *Service) mutateDocument(ctx context.Context, operation string, id domain.DocumentID, expected *storage.Version, change func(*domain.Document) bool) (*domain.Document, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	lock, err := storage.LockProject(ctx, s.root)
@@ -139,7 +151,16 @@ func (s *Service) mutateDocument(ctx context.Context, id domain.DocumentID, expe
 	if err := updated.Validate(); err != nil {
 		return nil, err
 	}
-	if _, err := storage.WriteDocumentAtomic(s.root, updated, &version); err != nil {
+	changes := storage.ChangeSet{
+		Operation: operation,
+		Subject:   &storage.ChangeSubject{Kind: "document", ID: string(updated.ID), Title: updated.Title, EntityID: updated.EntityID},
+		Documents: []domain.DocumentID{updated.ID},
+	}
+	resource, _, err := storage.WriteDocumentResourceAtomic(s.root, updated, &version)
+	if err != nil {
+		return nil, err
+	}
+	if err := changes.Add(resource); err != nil {
 		return nil, err
 	}
 	stored, err := storage.ReadDocumentFile(storage.DocumentPath(s.root, id))
@@ -152,5 +173,8 @@ func (s *Service) mutateDocument(ctx context.Context, id domain.DocumentID, expe
 	}
 	s.project.Documents[id] = stored
 	s.project.DocumentVersions[id] = newVersion
+	if _, err := s.writes.Commit(ctx, changes); err != nil {
+		return stored.Clone(), err
+	}
 	return stored.Clone(), nil
 }

@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"context"
 	"fmt"
 	"reflect"
 	"slices"
@@ -391,7 +392,7 @@ func (s *SettingsScreen) Reset() error {
 	if index < 0 || index >= len(keys) {
 		return nil
 	}
-	if err := config.ResetProjectOverride(s.app.Service.Root(), keys[index]); err != nil {
+	if err := s.app.Service.ResetConfiguration(context.Background(), keys[index]); err != nil {
 		return err
 	}
 	s.app.configOptions.Session = removeSessionKey(s.app.configOptions.Session, keys[index])
@@ -407,6 +408,9 @@ func (s *SettingsScreen) reloadWithMessage(messageKey string) error {
 	options.ProjectRoot = s.app.Service.Root()
 	loaded, err := s.app.loadConfig(options)
 	if err != nil {
+		return err
+	}
+	if err := s.app.Service.ApplyConfig(loaded); err != nil {
 		return err
 	}
 	s.app.Config = loaded

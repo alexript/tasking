@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 	"sort"
@@ -28,12 +29,14 @@ func (e *ProjectValidationError) Error() string {
 func (e *ProjectValidationError) Unwrap() error { return ErrInvalidProject }
 
 type Service struct {
-	root    string
-	now     func() time.Time
-	mu      sync.RWMutex
-	project *storage.Project
-	index   *query.Index
-	writes  *WriteDecorator
+	root      string
+	now       func() time.Time
+	mu        sync.RWMutex
+	project   *storage.Project
+	index     *query.Index
+	writes    *WriteDecorator
+	committer domain.Committer
+	config    *config.Config
 }
 
 type CreateInput struct {
@@ -71,15 +74,15 @@ func OpenWithCommitter(root string, committer domain.Committer, cfg *config.Conf
 	if cfg == nil {
 		cfg = config.Default()
 	}
-	settings, err := cfg.GitAutoCommit()
-	if err != nil {
+	if _, err := cfg.GitAutoCommit(); err != nil {
 		return nil, err
 	}
-	if !settings.Enabled {
-		committer = nil
-	}
-	service := &Service{root: root, now: time.Now, project: project, index: query.NewIndex(project.Entities)}
-	service.writes = NewWriteDecorator(committer, func(changes storage.ChangeSet) (domain.CommitRequest, error) {
+	service := &Service{root: root, now: time.Now, project: project, index: query.NewIndex(project.Entities), committer: committer, config: cfg}
+	service.writes = NewWriteDecorator(configuredCommitter{service: service}, func(changes storage.ChangeSet) (domain.CommitRequest, error) {
+		settings, err := service.config.GitAutoCommit()
+		if err != nil {
+			return domain.CommitRequest{}, err
+		}
 		message, err := RenderMessage(MessageContextFromChangeSet(changes), settings.Templates)
 		if err != nil {
 			return domain.CommitRequest{}, err
@@ -94,6 +97,30 @@ func OpenWithCommitter(root string, committer domain.Committer, cfg *config.Conf
 }
 
 func (s *Service) Root() string { return s.root }
+
+type configuredCommitter struct {
+	service *Service
+}
+
+func (c configuredCommitter) Commit(ctx context.Context, request domain.CommitRequest) (domain.CommitResult, error) {
+	if c.service == nil || c.service.committer == nil || !c.service.config.Bool(config.GitAutoCommitEnabledKey) {
+		return domain.CommitResult{}, nil
+	}
+	return c.service.committer.Commit(ctx, request)
+}
+
+func (s *Service) ApplyConfig(cfg *config.Config) error {
+	if cfg == nil {
+		return errors.New("configuration is required")
+	}
+	if _, err := cfg.GitAutoCommit(); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.config = cfg
+	return nil
+}
 
 func (s *Service) Reload() error {
 	s.mu.Lock()

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -130,22 +131,27 @@ func (c *Config) ApplyLocale() error {
 }
 
 func Save(scope Scope, projectRoot string, patch map[string]any) (string, error) {
+	path, _, err := SaveResource(scope, projectRoot, patch)
+	return path, err
+}
+
+func SaveResource(scope Scope, projectRoot string, patch map[string]any) (string, storage.ChangeSet, error) {
 	var path string
 	switch scope {
 	case ScopeUser:
 		path = filepath.Join(userConfigDirectory(), "tasking", "config.yaml")
 	case ScopeProject:
 		if projectRoot == "" {
-			return "", l10n.Message("error.project_root_required")
+			return "", storage.ChangeSet{}, l10n.Message("error.project_root_required")
 		}
 		path = filepath.Join(projectRoot, ".tasking", "config.yaml")
 	default:
-		return "", fmt.Errorf("%s", l10n.Tr("error.unknown_scope", scope))
+		return "", storage.ChangeSet{}, fmt.Errorf("%s", l10n.Tr("error.unknown_scope", scope))
 	}
 
 	values, err := readFile(path)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return "", err
+		return "", storage.ChangeSet{}, err
 	}
 	merge(values, patch)
 	if scope == ScopeProject {
@@ -153,39 +159,66 @@ func Save(scope Scope, projectRoot string, patch map[string]any) (string, error)
 			values["schema_version"] = 1
 		}
 		if err := validateProjectValues(values, ""); err != nil {
-			return "", err
+			return "", storage.ChangeSet{}, err
 		}
 	}
 	if err := validateGitValues(values); err != nil {
-		return "", err
+		return "", storage.ChangeSet{}, err
 	}
 	data, err := yaml.Marshal(values)
 	if err != nil {
-		return "", fmt.Errorf("%s: %w", l10n.Tr("error.config_encode", path), err)
+		return "", storage.ChangeSet{}, fmt.Errorf("%s: %w", l10n.Tr("error.config_encode", path), err)
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return "", err
+		return "", storage.ChangeSet{}, err
 	}
-	if _, err := storage.WriteFileAtomic(path, data, nil); err != nil {
-		return "", fmt.Errorf("%s: %w", l10n.Tr("error.config_write", path), err)
+	if scope == ScopeUser {
+		if _, err := storage.WriteFileAtomic(path, data, nil); err != nil {
+			return "", storage.ChangeSet{}, fmt.Errorf("%s: %w", l10n.Tr("error.config_write", path), err)
+		}
+		return path, storage.ChangeSet{}, nil
 	}
-	return path, nil
+	resource, _, err := storage.WriteResourceAtomic(projectRoot, path, data, nil)
+	if err != nil {
+		return "", storage.ChangeSet{}, fmt.Errorf("%s: %w", l10n.Tr("error.config_write", path), err)
+	}
+	changes := storage.ChangeSet{Operation: "config", Resources: configurationKeys(patch, "")}
+	if resource.Path != "" {
+		if err := changes.Add(resource); err != nil {
+			return "", storage.ChangeSet{}, err
+		}
+	}
+	return path, changes, nil
 }
 
 func ResetProjectOverride(projectRoot, key string) error {
+	_, err := ResetProjectOverrideResource(projectRoot, key)
+	return err
+}
+
+func ResetProjectOverrideResource(projectRoot, key string) (storage.ChangeSet, error) {
 	path := filepath.Join(projectRoot, ".tasking", "config.yaml")
 	values, err := readFile(path)
 	if err != nil {
-		return err
+		return storage.ChangeSet{}, err
 	}
 	parts := strings.Split(key, ".")
 	deleteNested(values, parts)
 	data, err := yaml.Marshal(values)
 	if err != nil {
-		return err
+		return storage.ChangeSet{}, err
 	}
-	_, err = storage.WriteFileAtomic(path, data, nil)
-	return err
+	resource, _, err := storage.WriteResourceAtomic(projectRoot, path, data, nil)
+	if err != nil {
+		return storage.ChangeSet{}, err
+	}
+	changes := storage.ChangeSet{Operation: "config", Resources: []string{key}}
+	if resource.Path != "" {
+		if err := changes.Add(resource); err != nil {
+			return storage.ChangeSet{}, err
+		}
+	}
+	return changes, nil
 }
 
 func (c *Config) Value(key string) (any, bool) {
@@ -313,6 +346,23 @@ func mergeWithSource(destination map[string]any, sources map[string]string, patc
 			sources[path] = source
 		}
 	}
+}
+
+func configurationKeys(values map[string]any, prefix string) []string {
+	keys := []string{}
+	for key, value := range values {
+		path := key
+		if prefix != "" {
+			path = prefix + "." + key
+		}
+		if child, ok := value.(map[string]any); ok && len(child) > 0 {
+			keys = append(keys, configurationKeys(child, path)...)
+		} else {
+			keys = append(keys, path)
+		}
+	}
+	sort.Strings(keys)
+	return keys
 }
 
 func deleteNested(values map[string]any, parts []string) bool {

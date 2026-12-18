@@ -280,6 +280,8 @@ DeleteDocument
 
 CLI открывает общий Service с `domain.Committer`, если `git.auto_commit.enabled` и найден Git worktree; TUI, MCP и ACP используют этот Service. Create/update/move/dependencies/complete/reopen/delete/restore формируют один ChangeSet и один коммит на вызов. Автоматическое parent completion входит в тот же набор, а идемпотентные no-op и read-only операции не вызывают Git. WorktreeCommitter переводит project-relative пути в worktree-relative и применяет ignored/conflict политику. При Git failure Create возвращает уже сохранённую сущность вместе с `GitCommitError`, а последующие Get/Reload читают записанные данные. Встроенный длинный subject детерминированно усекается до 72 Unicode-символов; пользовательский длинный subject отклоняется.
 
+Document create/update/delete используют тот же декоратор и canonical Markdown; ChangeSet содержит DOC-ID, entity_id и один документ на вызов. Project config Save/Reset выполняется через Service с project lock и operation `config`: Resources содержит только изменённые ключи, а сообщение не раскрывает значения. User XDG config, CLI/session и XDG state не коммитятся. Service.ApplyConfig обновляет effective templates/signatures/enabled после Save; отключающее project-изменение коммитится по прежнему значению, а последующие операции уже не вызывают Git. Изменение шаблона применяется к следующему сообщению, Reset даёт минимальный deterministic diff и отдельный config-коммит.
+
 ### 5.1. Индексация
 
 При открытии проекта строятся индексы в памяти:

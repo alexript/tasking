@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"sync"
@@ -108,7 +109,11 @@ func NewWithOptions(service *service.Service, options config.LoadOptions) *App {
 	return newAppWithDependencies(service, options, appDependencies{
 		config: loadedConfig, themes: themeRegistry, session: session,
 		configErr: configErr, themeErr: themeErr, sessionErr: sessionErr,
-		loadConfig: config.Load, saveConfig: config.Save, saveSessionState: state.Save,
+		loadConfig: config.Load,
+		saveConfig: func(scope config.Scope, _ string, patch map[string]any) (string, error) {
+			return service.SaveConfiguration(context.Background(), scope, patch)
+		},
+		saveSessionState: state.Save,
 	})
 }
 

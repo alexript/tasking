@@ -35,6 +35,10 @@ func MessageContextFromChangeSet(changes storage.ChangeSet) MessageContext {
 		context.Kind = string(changes.Subject.Kind)
 		context.ID = changes.Subject.ID
 		context.Title = changes.Subject.Title
+		if changes.Subject.EntityID != "" {
+			context.EntityIDs = append(context.EntityIDs, string(changes.Subject.EntityID))
+			sort.Strings(context.EntityIDs)
+		}
 		if context.Kind == "" && strings.HasPrefix(changes.Subject.ID, "DOC-") {
 			context.Kind = "document"
 		}

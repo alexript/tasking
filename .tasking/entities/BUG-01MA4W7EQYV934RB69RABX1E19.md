@@ -6,8 +6,9 @@ title: Периодически не работает выход из прогр
 priority: 10
 parent: TSK-01MA4QD6S8FEEN7YX51CPKASKB
 created_at: 2026-12-18T15:27:15.710966453Z
-updated_at: 2026-12-18T15:27:35.844160501Z
+updated_at: 2026-12-18T23:05:29.656185945Z
 completed_at: null
+reopened_at: null
 deleted_at: null
 ---
 
@@ -31,3 +32,7 @@ deleted_at: null
 - Поведение повторного `q`, Esc и Ctrl-C, а также состояние процессов и временных ресурсов после попытки выхода.
 
 Нужно получить воспроизводимый случай через наблюдаемые snapshots/action log и после исправления добавить регрессионный сценарий для исходной последовательности и последующего корректного завершения приложения.
+
+## Исследование 2026-12-19
+
+Изолированный UX-сеанс `UXS-01MA5P98E1BAJTYS6AY5TBJ834`, отчёт `RPT-01MA5P98E1BAJTYS6AY5TBJ834` (9 шагов, `goal_achieved=false`). Создан Research epic. На entity-form, help и confirm-delete `application.quit` наблюдался с `enabled=false`; после Esc из help на main binding был `enabled=true`, фокус `main.entities`. Отказ `q` при активном binding не воспроизведён: нажатие в этом состоянии не выполнялось, поэтому выход и повторный q/Esc/Ctrl-C остаются непроверенными. Исследование остановлено после двух кликов по видимой «Отмена» confirm-delete с пустыми `state_changes`; эти наблюдения не доказывают, что причина находится в production TUI, а не UX driver. Отчёт: `$XDG_STATE_HOME/tasking/projects/fb85b80101797f980e31a0236e7953e32164c32df9fe5caee6d05ebf13efda78/ux/runs/RPT-01MA5P98E1BAJTYS6AY5TBJ834/`.

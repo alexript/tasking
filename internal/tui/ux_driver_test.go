@@ -156,8 +156,14 @@ func TestUXDriverRejectsInvalidInput(t *testing.T) {
 	if err := driver.Perform(ctx, ux.Action{Click: &ux.ClickAction{ControlID: "main.entities"}}); err == nil {
 		t.Fatal("covered main control accepted")
 	}
-	if err := driver.App.SetUXControlEnabled("entity-form.title", false); err != nil {
+	var disableErr error
+	if err := driver.syncWith(ctx, func() {
+		disableErr = driver.App.SetUXControlEnabled("entity-form.title", false)
+	}); err != nil {
 		t.Fatal(err)
+	}
+	if disableErr != nil {
+		t.Fatal(disableErr)
 	}
 	if err := driver.Perform(ctx, ux.Action{Click: &ux.ClickAction{ControlID: "entity-form.title"}}); err == nil {
 		t.Fatal("disabled control accepted")

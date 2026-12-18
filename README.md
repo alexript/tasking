@@ -292,6 +292,8 @@ Do not put credentials or tokens in `.tasking/config.yaml`. Literal values under
 
 The selected entity, expanded and collapsed branches, and panel proportions are stored per project under `$XDG_STATE_HOME/tasking/projects`, or `$HOME/.local/state/tasking/projects`, rather than in the repository.
 
+UX runs are stored under the same project-specific directory in `ux/runs/<report-id>`, with `report.json`, `report.md`, `steps.jsonl`, `events.jsonl`, and relative `screens/*.json` evidence protected by SHA-256. Each session uses an isolated temporary project and removes it at finish, timeout, cancellation, or server shutdown. User configuration is read-only during research; project-setting writes affect only that temporary project. Versioned baselines are stored explicitly in `.tasking/ux/baselines`, separate from XDG runs.
+
 ## MCP server
 
 Start an MCP server over stdio:
@@ -336,7 +338,13 @@ Document tools use typed inputs and outputs with `id`, `title`, `entity_id`, `co
 
 `tasking_ux_observe` records category, severity, expected, actual, impact, optional control and suggestion, with the current screen and action log attached as evidence. `tasking_ux_finish` accepts a summary and goal status, evaluates scenario criteria and deterministic rules, and saves JSON, Markdown, and JSONL artifacts under the Tasking XDG state directory. The response includes the report ID, paths, findings, counters, and end reason. Repeating finish returns the same report without duplicating artifacts or restarting the driver. Agent and deterministic-rule findings receive stable fingerprints based on normalized problem content, scenario, screen, and control, excluding report IDs, timestamps, and evidence paths.
 
-`tasking_ux_create_tasks` turns report findings into Markdown bug drafts. It accepts `report_id`, `parent_id`, `min_severity`, optional `priority`, and `dry_run` (true by default). The response separates planned, duplicates, created, skipped, and conflicts. Actual creation goes through the domain service and uses `default_priority.bug` unless overridden. Repeating the operation does not create duplicates; completed or deleted duplicates require explicit reopen or restore. Dry runs do not change storage, and per-entity creation errors are reported without deleting the report.
+`tasking_ux_create_tasks` turns report findings into Markdown bug drafts. It accepts `report_id`, `parent_id`, `min_severity`, optional `priority`, and `dry_run` (true by default). The response separates planned, duplicates, created, skipped, and conflicts. Actual creation goes through the domain service and uses `default_priority.bug` unless overridden. Repeating the operation does not create duplicates; completed or deleted duplicates require explicit reopen or restore. Dry runs do not change storage, and per-entity creation errors are reported without deleting the report. Review the draft first:
+
+```json
+{"report_id":"RPT-...","parent_id":"TSK-...","min_severity":"medium","dry_run":true}
+```
+
+Repeat with `"dry_run":false` only after confirming the planned bugs and selected parent.
 
 `tasking_ux_replay` loads a saved report and repeats its key/text/click/resize actions in a new isolated session with the recorded terminal size. It validates scenario, fixture, and rules versions, compares success criteria with the baseline, and saves a new report containing `replay_of_report_id`. Invalid or unknown actions stop replay without changing the source project or baseline report.
 

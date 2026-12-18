@@ -6,8 +6,8 @@ title: Обновить документацию архитектуры и MCP U
 priority: 81
 parent: STO-01MA25S3FHPZ0R7945T40Y9929
 created_at: 2026-12-17T14:20:17.001281051Z
-updated_at: 2026-12-17T14:20:17.001281051Z
-completed_at: null
+updated_at: 2026-12-18T11:52:59.804275919Z
+completed_at: 2026-12-18T11:52:59.804275919Z
 deleted_at: null
 ---
 

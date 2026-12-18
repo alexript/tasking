@@ -248,9 +248,60 @@ agents:
         allow_terminal: false
 ```
 
-`git.auto_commit.enabled` defaults to `true`. `author` and `committer` provide optional Tasking-specific name/email overrides. Signature fields are resolved from the operation request, then Tasking overrides, then Git `author`/`committer` and `user.name`/`user.email` configuration; missing required identity fields produce a typed pending error. Commit timestamps come from the adapter's injectable clock, and overrides affect only newly created commits. `templates` maps operation names to non-empty Go `text/template` message templates with typed fields `.Operation`, `.Kind`, `.ID`, `.Title`, `.Paths`, `.Count`, `.ChangeSummary`, `.EntityIDs`, `.DocumentIDs`, and `.Resources`. Unknown fields, invalid syntax, empty output, and subjects longer than 72 Unicode characters are rejected before saving. The Settings preview shows an example for the selected operation and the active template source; edited overrides use the `editor` source. These values participate in the same layer priority and are shown with their sources in Settings and Diagnostics. Project configuration remains suitable for version control: secret-looking values are rejected, while CLI/session overrides and XDG state are not written to the project file.
+### Automatic Git commits
 
-When auto-commit is enabled and the project belongs to a Git worktree, each successful entity or related-document mutation creates one commit with the exact canonical Markdown paths from that service call, including automatic parent completion. Document messages include both DOC-ID and entity_id. Project Settings Save and Reset create a config commit listing changed keys without their values; user XDG configuration is excluded. Tasking-managed edits under `.tasking/ux/personas`, `.tasking/ux/scenarios`, `.tasking/ux/baselines`, and `.agents/skills/ux-researcher` use the same project-scoped write decorator. Saving a UX baseline creates one `ux.save_baseline` commit containing its JSON, Markdown, and embedded snapshots; isolated UX sessions and XDG run reports do not commit to the source repository. A disabling project change receives the final commit and subsequent mutations stop committing after the effective configuration reloads. Nested project paths are translated relative to the worktree, ignored new resources are skipped by the path policy, and no-op/read-only calls create no commits. Commits use low-level Git objects and preserve the user's index, staged/unstaged/untracked files, and worktree. Tasking does not push. Without a Git worktree the integration is a no-op.
+The built-in `git.auto_commit` defaults are:
+
+- `enabled: true`;
+- empty `author.name`, `author.email`, `committer.name`, and `committer.email`, so Git identity configuration is used;
+- an empty `templates` map, so built-in per-operation messages are used.
+
+A project override can define identities and selected message templates without changing unrelated settings:
+
+```yaml
+schema_version: 1
+git:
+  auto_commit:
+    enabled: true
+    author:
+      name: Project Automation
+      email: tasking@example.com
+    committer:
+      name: Project Automation
+      email: tasking@example.com
+    templates:
+      create: "task: {{.ID}} {{.Title}}"
+      document.update: "docs: update {{.ID}} {{.Title}}"
+      config: "chore: update Tasking project settings"
+      ux.save_baseline: "docs: save UX baseline {{.ID}}"
+```
+
+For each signature, explicit operation-request fields have highest priority, followed by Tasking overrides and Git configuration (`author.*` or `committer.*`, then `user.name` and `user.email`). Empty committer fields inherit the resolved author. Both author and committer require a non-empty name and email. A missing identity returns a Git commit error: the resource remains saved, but no commit or ref update is created. Author and committer timestamps use the same clock value, and identity overrides affect only new commits.
+
+Built-in subjects include `tasking: create task TSK-… Add storage`, `tasking: dependencies bug BUG-… Broken`, `tasking: update document DOC-… Notes`, and `tasking: update project configuration`. Other operations, including UX batches, use `tasking: <operation> <N> resources`. Built-in long subjects are truncated deterministically to 72 Unicode characters.
+
+Custom templates are available for `create`, `update`, `move`, `complete`, `reopen`, `delete`, `restore`, `dependencies`, `document.create`, `document.update`, `document.delete`, `config`, `ux.update`, `ux.save_baseline`, and `batch`. They use Go `text/template` with typed fields `.Operation`, `.Kind`, `.ID`, `.Title`, `.Paths`, `.Count`, `.ChangeSummary`, `.EntityIDs`, `.DocumentIDs`, and `.Resources`. Unknown fields, invalid syntax, empty output, and custom subjects longer than 72 Unicode characters are rejected before saving. The Settings preview shows the selected operation and whether its template comes from a default, configuration layer, or editor.
+
+For example, the `create` template above produces a message like this; Tasking appends the structured body to built-in and custom messages:
+
+```text
+task: TSK-01JEXAMPLE0000000000000 Add storage
+
+Operation: create
+Entities:
+  - TSK-01JEXAMPLE0000000000000
+Changes: 1 added
+Paths:
+  - .tasking/entities/TSK-01JEXAMPLE0000000000000.md
+```
+
+When auto-commit is enabled and the project belongs to a Git worktree, each successful entity or related-document mutation creates one commit with the exact canonical Markdown paths from that service call, including automatic parent completion. Document messages include both DOC-ID and entity_id. Project Settings Save and Reset create a config commit listing changed keys without their values; user XDG configuration is excluded. Tasking-managed edits under `.tasking/ux/personas`, `.tasking/ux/scenarios`, `.tasking/ux/baselines`, and `.agents/skills/ux-researcher` use the same project-scoped write decorator. Saving a UX baseline creates one `ux.save_baseline` commit containing its JSON, Markdown, and embedded snapshots.
+
+No-op and read-only calls create no commits. CLI and temporary session overrides, user XDG configuration, XDG state, isolated UX projects, and UX run reports are never added to source-project commits. A disabling project change receives the final commit and subsequent mutations stop committing after the effective configuration reloads. Nested project paths are translated relative to the worktree, and ignored new resources are skipped by the path policy.
+
+Commits use low-level Git objects derived from HEAD and leave the user's index, staged/unstaged/untracked files, and worktree outside the requested resource paths untouched. Tasking does not push; publishing commits remains an explicit user operation. Without a Git worktree the integration is a no-op. Effective Git values and their sources are shown in Settings and Diagnostics.
+
+### Entity and search defaults
 
 `default_priority` controls the initial priority in the entity creation form. Every kind defaults to `20` and can be changed independently in the settings dialog or in any configuration layer. Values must be non-negative integers.
 

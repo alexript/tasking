@@ -6,8 +6,8 @@ title: Проектный UX-скилл и базовые сценарии
 priority: 50
 parent: EPI-01MA25QS6FDCG5H45R1AAG43QH
 created_at: 2026-12-17T14:16:27.513836813Z
-updated_at: 2026-12-17T14:16:27.513836813Z
-completed_at: null
+updated_at: 2026-12-18T10:51:21.982789337Z
+completed_at: 2026-12-18T10:51:21.982789337Z
 deleted_at: null
 ---
 

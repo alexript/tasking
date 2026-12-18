@@ -92,6 +92,7 @@ func (d *UXDriver) controlCenter(ctx context.Context, controlID string) (int, in
 		}
 		primitive = d.uxControlPrimitive(controlID)
 		if primitive != nil {
+			d.App.Application.SetFocus(primitive)
 			x, y, width, height = primitive.GetRect()
 		}
 	}); err != nil {

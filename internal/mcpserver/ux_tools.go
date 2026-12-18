@@ -164,7 +164,7 @@ func buildUXReport(session ux.Session, summary string, goalAchieved bool) ux.Rep
 		Events: []ux.ServiceEvent{},
 	}
 	report.Evidence = uxReportEvidence(report)
-	report.Criteria = evaluateSuccessCriteria(session.Scenario.SuccessCriteria, session.Final)
+	report.Criteria = evaluateSuccessCriteria(session.Scenario.SuccessCriteria, session.Final, session.Steps)
 	report.Findings = append(report.Findings, ux.NewRuleEngine().Evaluate(report)...)
 	return report
 }
@@ -192,30 +192,56 @@ func compactUXText(text string) string {
 	}, text)
 }
 
-func evaluateSuccessCriteria(criteria []ux.SuccessCriteria, final *ux.UXSnapshot) []ux.CriterionResult {
+func evaluateSuccessCriteria(criteria []ux.SuccessCriteria, final *ux.UXSnapshot, steps []ux.Step) []ux.CriterionResult {
 	results := make([]ux.CriterionResult, 0, len(criteria))
 	for _, criterion := range criteria {
 		result := ux.CriterionResult{CriterionID: criterion.ID}
 		if final != nil {
+			result.Achieved, result.Actual = evaluateCriterionAt(criterion, *final)
 			result.EvidenceIDs = []string{"screen-final"}
-			if criterion.ControlID == "" {
-				result.Actual = final.Page
-				result.Achieved = criterion.Expected != "" && strings.Contains(compactUXText(final.Text), compactUXText(criterion.Expected))
-				continue
-			}
-			for _, control := range final.Controls {
-				if control.ControlID != criterion.ControlID {
-					continue
+		}
+		if !result.Achieved {
+			for _, step := range steps {
+				for _, item := range []struct {
+					snapshot *ux.UXSnapshot
+					suffix   string
+				}{{step.Before, "before"}, {step.After, "after"}} {
+					if item.snapshot == nil {
+						continue
+					}
+					achieved, actual := evaluateCriterionAt(criterion, *item.snapshot)
+					if achieved {
+						result.Achieved = true
+						result.Actual = actual
+						result.EvidenceIDs = []string{fmt.Sprintf("screen-step-%06d-%s", step.Number, item.suffix)}
+						break
+					}
 				}
-				result.Actual = control.Value
-				if result.Actual == "" {
-					result.Actual = control.Label
+				if result.Achieved {
+					break
 				}
-				result.Achieved = control.Visible && (criterion.Expected == "" || result.Actual == criterion.Expected)
-				break
 			}
 		}
 		results = append(results, result)
 	}
 	return results
+}
+
+func evaluateCriterionAt(criterion ux.SuccessCriteria, snapshot ux.UXSnapshot) (bool, string) {
+	if criterion.ControlID == "" {
+		actual := snapshot.Page
+		achieved := criterion.Expected != "" && strings.Contains(compactUXText(snapshot.Text), compactUXText(criterion.Expected))
+		return achieved, actual
+	}
+	for _, control := range snapshot.Controls {
+		if control.ControlID != criterion.ControlID {
+			continue
+		}
+		actual := control.Value
+		if actual == "" {
+			actual = control.Label
+		}
+		return control.Visible && (criterion.Expected == "" || actual == criterion.Expected), actual
+	}
+	return false, ""
 }

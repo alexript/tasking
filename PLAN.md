@@ -504,7 +504,7 @@ MCP запускается отдельным процессом без иниц
 
 `tasking_ux_start` принимает `persona_id`, `scenario_id`, `width`, `height`, `max_steps` и возвращает ID, цель, критерии успеха и первый снимок. `tasking_ux_action` принимает `session_id`, обязательное `expectation` и ровно одно из `key`, `text`, `click`, `resize`; ответ содержит номер шага, новый снимок, детерминированные `state_changes` и `limit_reached`. Сеанс живёт в контексте MCP-сервера между отдельными вызовами tools.
 
-`tasking_ux_observe` требует expected/actual/impact и добавляет к находке текущий экран, action log и последние действия. `tasking_ux_finish` принимает summary и goal_achieved, вычисляет критерии по финальному снимку, применяет детерминированные правила и сохраняет отчёт через `ux.Store` в XDG state. Ответ содержит `report_id`, пути JSON/Markdown/JSONL, findings и счётчики шагов, находок и невыполненных критериев. Повторный finish возвращает тот же отчёт без повторного закрытия драйвера и без изменения неизменённых файлов.
+`tasking_ux_observe` требует expected/actual/impact и добавляет к находке текущий экран, action log и последние действия. `tasking_ux_finish` принимает summary и goal_achieved, вычисляет критерии по финальному снимку и истории before/after snapshots для transient-состояний, применяет детерминированные правила и сохраняет отчёт через `ux.Store` в XDG state. Ответ содержит `report_id`, пути JSON/Markdown/JSONL, findings и счётчики шагов, находок и невыполненных критериев. Повторный finish возвращает тот же отчёт без повторного закрытия драйвера и без изменения неизменённых файлов.
 
 ## 8. Интеграция ACP-агентов
 

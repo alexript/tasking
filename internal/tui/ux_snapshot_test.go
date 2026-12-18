@@ -40,7 +40,7 @@ func TestUXSnapshotPagesFocusAndDeterminism(t *testing.T) {
 		t.Fatalf("form snapshot = %#v", form)
 	}
 	for _, binding := range form.Bindings {
-		if binding.Enabled {
+		if binding.Enabled && !strings.HasPrefix(binding.ID, "form.") && !strings.HasPrefix(binding.ID, "editing.") {
 			t.Fatalf("global binding %s reported enabled inside form", binding.ID)
 		}
 	}

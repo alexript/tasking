@@ -73,6 +73,13 @@ func (a *App) captureUXSnapshot(screen tcell.SimulationScreen) ux.UXSnapshot {
 		}
 		bindings = append(bindings, ux.BindingSnapshot{ID: string(id), Key: strings.Join(keys, "/"), Description: action.Label, Enabled: page == "main"})
 	}
+	if a.activeForm != nil {
+		bindings = append(bindings,
+			ux.BindingSnapshot{ID: "form.next", Key: "Tab", Description: a.Actions.actions[ActionEdit].Label, Enabled: true},
+			ux.BindingSnapshot{ID: "form.previous", Key: "Backtab", Description: a.Actions.actions[ActionParent].Label, Enabled: true},
+			ux.BindingSnapshot{ID: "editing.backspace", Key: "Backspace", Description: a.Actions.actions[ActionEdit].Label, Enabled: true},
+		)
+	}
 	cursorX, cursorY, cursorVisible := screen.GetCursor()
 	statusLevel := "info"
 	statusText := a.Status.GetText(false)

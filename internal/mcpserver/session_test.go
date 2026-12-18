@@ -33,6 +33,47 @@ func TestSessionErrorsPreserveCodes(t *testing.T) {
 	}
 }
 
+func TestBuildUXReportKeepsEveryCriterion(t *testing.T) {
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	final := &ux.UXSnapshot{
+		Page: "main", Width: 80, Height: 24, Text: "main",
+		Controls: []ux.ControlSnapshot{{ControlID: "main.entities", Visible: true, Value: "TSK-1"}},
+	}
+	errorSnapshot := &ux.UXSnapshot{Page: "entity-form", Width: 80, Height: 24, Text: "Error: invalid"}
+	session := ux.Session{
+		ID: "UXS-01ARZ3NDEKTSV4RRFFQ69G5FAT", PersonaID: "newcomer",
+		Scenario: ux.Scenario{ID: "create-first-task", Version: 1, Fixture: ux.Fixture{Version: 1}, SuccessCriteria: []ux.SuccessCriteria{
+			{ID: "invalid_priority_rejected", Expected: "Error:"},
+			{ID: "hierarchy_created", ControlID: "main.entities"},
+			{ID: "created_task_visible", Expected: "Created task"},
+		}},
+		StartedAt: time.Now(), FinishedAt: time.Now(), EndReason: "finished", Initial: ux.UXSnapshot{Page: "main", Width: 80, Height: 24}, Final: final,
+		Steps: []ux.Step{{
+			Number: 1, Timestamp: time.Now(), Expectation: "Show validation error",
+			Action: ux.Action{Key: &ux.KeyAction{Key: "Enter"}}, After: errorSnapshot,
+		}},
+	}
+	report := buildUXReport(session, "summary", false)
+	if len(report.Criteria) != 3 {
+		t.Fatalf("criteria before save = %#v", report.Criteria)
+	}
+	store := ux.NewStore(t.TempDir())
+	if _, err := store.Save(report); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := store.Load(report.ID)
+	if err != nil || len(loaded.Criteria) != 3 {
+		t.Fatalf("criteria after save = %#v, %v", loaded.Criteria, err)
+	}
+	for _, criterion := range loaded.Criteria {
+		if criterion.CriterionID == "invalid_priority_rejected" {
+			if !criterion.Achieved || len(criterion.EvidenceIDs) != 1 || criterion.EvidenceIDs[0] != "screen-step-000001-after" {
+				t.Fatalf("transient criterion = %#v", criterion)
+			}
+		}
+	}
+}
+
 func TestRunFinishesActiveUXSession(t *testing.T) {
 	root := t.TempDir()
 	if _, err := storage.Initialize(root); err != nil {

@@ -1,8 +1,6 @@
 package ux
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"sort"
 	"strings"
 )
@@ -24,7 +22,7 @@ func (e *RuleEngine) Evaluate(report Report) []Finding {
 		if len(finding.EvidenceIDs) == 0 && len(report.Evidence) > 0 {
 			finding.EvidenceIDs = []string{report.Evidence[0].ID}
 		}
-		finding.Fingerprint = findingFingerprint(finding)
+		finding.Fingerprint = FingerprintFinding(finding)
 		finding.ID = finding.RuleID + "-" + finding.Fingerprint[:12]
 		if !seen[finding.Fingerprint] {
 			seen[finding.Fingerprint] = true
@@ -113,12 +111,6 @@ func (e *RuleEngine) evaluateSnapshot(snapshot UXSnapshot) []Finding {
 
 func newRuleFinding(ruleID, screen, controlID, expected, actual, impact string) Finding {
 	return Finding{RuleID: ruleID, Screen: screen, ControlID: controlID, Expected: expected, Actual: actual, Impact: impact}
-}
-
-func findingFingerprint(finding Finding) string {
-	value := strings.Join([]string{finding.RuleID, finding.ScenarioID, finding.Screen, finding.ControlID, strings.TrimSpace(finding.Expected), strings.TrimSpace(finding.Actual)}, "\x00")
-	digest := sha256.Sum256([]byte(value))
-	return hex.EncodeToString(digest[:])
 }
 
 func interactiveInput(role string) bool {

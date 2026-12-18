@@ -134,7 +134,7 @@ success_criteria:
 		"expected": "The form opens", "actual": "The form opened", "impact": "The observed behavior is confirmed",
 		"control_id": "main.entities", "suggestion": "Keep the keyboard action",
 	}, &finding)
-	if finding.ID == "" || finding.Screen != "main" || !hasEvidence(finding.EvidenceIDs, "screen-step-000002-after") || !hasEvidence(finding.EvidenceIDs, "action-log") {
+	if finding.ID == "" || finding.Fingerprint == "" || finding.Screen != "main" || !hasEvidence(finding.EvidenceIDs, "screen-step-000002-after") || !hasEvidence(finding.EvidenceIDs, "action-log") {
 		t.Fatalf("finding = %#v", finding)
 	}
 	var finished mcpserver.UXFinishOutput

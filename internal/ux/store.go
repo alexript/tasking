@@ -658,6 +658,7 @@ func renderReportMarkdown(report Report) []byte {
 		}
 		if finding.Fingerprint != "" {
 			fmt.Fprintf(&builder, "- Fingerprint: `%s`\n", finding.Fingerprint)
+			fmt.Fprintf(&builder, "<!-- tasking-ux:fingerprint=%s -->\n", finding.Fingerprint)
 		}
 		fmt.Fprintf(&builder, "- Evidence: `%s`\n\n", strings.Join(finding.EvidenceIDs, "`, `"))
 	}

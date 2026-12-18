@@ -506,6 +506,8 @@ MCP запускается отдельным процессом без иниц
 
 `tasking_ux_observe` требует expected/actual/impact и добавляет к находке текущий экран, action log и последние действия. `tasking_ux_finish` принимает summary и goal_achieved, вычисляет критерии по финальному снимку и истории before/after snapshots для transient-состояний, применяет детерминированные правила и сохраняет отчёт через `ux.Store` в XDG state. Ответ содержит `report_id`, пути JSON/Markdown/JSONL, findings и счётчики шагов, находок и невыполненных критериев. Повторный finish возвращает тот же отчёт без повторного закрытия драйвера и без изменения неизменённых файлов.
 
+Fingerprint находки вычисляется по нормализованным category/rule, scenario, screen, control_id, expected и actual. Unicode приводится к NFC, последовательности whitespace — к одному пробелу. ID отчёта, timestamp, пути, evidence и косметическое форматирование не участвуют. Agent и rule findings используют один алгоритм.
+
 ## 8. Интеграция ACP-агентов
 
 `tasking` выступает ACP-клиентом и запускает настроенные внешние агентские процессы. Для Go-подключения используется [`coder/acp-go-sdk`](https://github.com/coder/acp-go-sdk), совместимая версия SDK и схемы протокола фиксируется в `go.mod`.

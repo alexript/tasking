@@ -6,8 +6,8 @@ title: Вычислять стабильные fingerprints UX-находок
 priority: 61
 parent: STO-01MA25S37XFTJPV45VVVJERFJC
 created_at: 2026-12-17T14:19:26.540246304Z
-updated_at: 2026-12-17T14:19:26.540246304Z
-completed_at: null
+updated_at: 2026-12-18T10:59:00.334166322Z
+completed_at: 2026-12-18T10:59:00.334166322Z
 deleted_at: null
 ---
 

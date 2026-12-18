@@ -220,6 +220,7 @@ func (m *SessionManager) Observe(ctx context.Context, sessionID string, observat
 		Actual: observation.Actual, Impact: observation.Impact, Suggestion: observation.Suggestion,
 		EvidenceIDs: []string{screenEvidence, "action-log"},
 	}
+	finding.Fingerprint = FingerprintFinding(finding)
 	if err := finding.Validate(); err != nil {
 		return Finding{}, sessionError(InvalidAction, sessionID, fmt.Errorf("%w: %v", ErrInvalidAction, err))
 	}

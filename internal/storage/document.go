@@ -143,9 +143,14 @@ func ReadDocumentFile(path string) (*domain.Document, error) {
 }
 
 func WriteDocumentAtomic(projectRoot string, document *domain.Document, expected *Version) (bool, error) {
+	_, written, err := WriteDocumentResourceAtomic(projectRoot, document, expected)
+	return written, err
+}
+
+func WriteDocumentResourceAtomic(projectRoot string, document *domain.Document, expected *Version) (ResourceChange, bool, error) {
 	data, err := MarshalDocument(document)
 	if err != nil {
-		return false, err
+		return ResourceChange{}, false, err
 	}
-	return WriteFileAtomic(DocumentPath(projectRoot, document.ID), data, expected)
+	return WriteResourceAtomic(projectRoot, DocumentPath(projectRoot, document.ID), data, expected)
 }

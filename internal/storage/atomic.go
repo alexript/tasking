@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/alexript/tasking/internal/domain"
@@ -125,9 +126,52 @@ func renameWithRetry(source, target string, windows bool, rename func(string, st
 }
 
 func WriteEntityAtomic(projectRoot string, entity *domain.Entity, expected *Version) (bool, error) {
+	_, written, err := WriteEntityResourceAtomic(projectRoot, entity, expected)
+	return written, err
+}
+
+func WriteEntityResourceAtomic(projectRoot string, entity *domain.Entity, expected *Version) (ResourceChange, bool, error) {
 	data, err := MarshalEntity(entity)
 	if err != nil {
-		return false, err
+		return ResourceChange{}, false, err
 	}
-	return WriteFileAtomic(EntityPath(projectRoot, entity.ID), data, expected)
+	return WriteResourceAtomic(projectRoot, EntityPath(projectRoot, entity.ID), data, expected)
+}
+
+func WriteResourceAtomic(projectRoot, path string, data []byte, expected *Version) (ResourceChange, bool, error) {
+	current, err := FileVersion(path)
+	if err != nil {
+		return ResourceChange{}, false, err
+	}
+	relative, err := filepath.Rel(projectRoot, path)
+	if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+		return ResourceChange{}, false, fmt.Errorf("resource path %s is outside project %s", path, projectRoot)
+	}
+	written, err := WriteFileAtomic(path, data, expected)
+	if err != nil || !written {
+		return ResourceChange{}, written, err
+	}
+	mode := domain.CommitFileModeRegular
+	info, err := os.Stat(path)
+	if err != nil {
+		return ResourceChange{}, false, err
+	}
+	if info.Mode().Perm()&0o100 != 0 {
+		mode = domain.CommitFileModeExecutable
+	}
+	kind := ChangeModified
+	if !current.Exists {
+		kind = ChangeAdded
+	}
+	return ResourceChange{
+		Path: filepath.ToSlash(relative), Kind: kind, Content: append([]byte(nil), data...), Mode: mode,
+	}, true, nil
+}
+
+func RemovedResourceChange(projectRoot, path string) (ResourceChange, error) {
+	relative, err := filepath.Rel(projectRoot, path)
+	if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+		return ResourceChange{}, fmt.Errorf("resource path %s is outside project %s", path, projectRoot)
+	}
+	return ResourceChange{Path: filepath.ToSlash(relative), Kind: ChangeRemoved, Mode: domain.CommitFileModeRegular}, nil
 }

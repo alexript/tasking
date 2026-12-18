@@ -5,9 +5,10 @@ kind: task
 title: Оркестрация service write → Git commit
 priority: 0
 parent: STO-01MA4T5D5RK04NT5KRHFPA82QJ
+result: 'В `internal/storage/changeset.go` введены typed `ChangeSet`, `ResourceChange` и added/modified/removed kinds с operation, entity/document/resource IDs, canonical bytes, modes, defensive cloning, duplicate-path validation и детерминированным преобразованием в `domain.CommitChange`. `WriteEntityResourceAtomic`, `WriteDocumentResourceAtomic` и общий `WriteResourceAtomic` возвращают точные bytes и фактический change kind из той же сериализации/атомарной записи; no-op возвращает пустое изменение, пути вне project отклоняются до записи. В `internal/service/write.go` добавлены общий `WriteDecorator` и generic `RunWrite`: после успешного resource write весь ChangeSet передаётся ровно одному `domain.Committer.Commit`; request builder не может подменить operation/paths/bytes. Read-only/no-op/nil committer не создают вызовов. Storage errors возвращаются без переклассификации, ошибки builder/Git — как typed `GitCommitError` с `errors.Is(ErrGitCommit)` и исходной причиной; generic result resource write возвращается вызывающему даже при Git failure, файл не откатывается. Тесты проверяют canonical entity/document bytes, added/modified/no-op, ordering, одну batch-фиксацию, no-op/storage failure и сохранность ресурса после Git failure. PLAN описывает контракт. Пройдены `go test ./...`, `go test -race ./...`, `go vet ./...`, `go build .`; покрытие 84.4%.'
 created_at: 2026-12-18T14:52:19.343304094Z
-updated_at: 2026-12-18T15:18:28.046662553Z
-completed_at: null
+updated_at: 2026-12-18T16:55:15.994659171Z
+completed_at: 2026-12-18T16:55:15.994659171Z
 deleted_at: null
 ---
 

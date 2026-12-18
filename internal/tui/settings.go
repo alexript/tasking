@@ -31,6 +31,12 @@ type SettingsScreen struct {
 	Theme              *tview.DropDown
 	NerdFont           *tview.DropDown
 	Scrollbars         *tview.Checkbox
+	GitAutoCommit      *tview.Checkbox
+	GitAuthorName      *tview.InputField
+	GitAuthorEmail     *tview.InputField
+	GitCommitterName   *tview.InputField
+	GitCommitterEmail  *tview.InputField
+	GitTemplates       *tview.TextArea
 	SearchSort         *tview.InputField
 	SearchGroup        *tview.InputField
 	SearchLimit        *tview.InputField
@@ -82,7 +88,10 @@ func (a *App) ShowSettings() *SettingsScreen {
 	screen := &SettingsScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), Form: tview.NewForm(),
 		Scope: tview.NewDropDown(), Locale: tview.NewDropDown(), Theme: tview.NewDropDown(), NerdFont: tview.NewDropDown(),
-		Scrollbars: tview.NewCheckbox(), SearchSort: tview.NewInputField(), SearchGroup: tview.NewInputField(), SearchLimit: tview.NewInputField(),
+		Scrollbars: tview.NewCheckbox(), GitAutoCommit: tview.NewCheckbox(),
+		GitAuthorName: tview.NewInputField(), GitAuthorEmail: tview.NewInputField(),
+		GitCommitterName: tview.NewInputField(), GitCommitterEmail: tview.NewInputField(), GitTemplates: tview.NewTextArea(),
+		SearchSort: tview.NewInputField(), SearchGroup: tview.NewInputField(), SearchLimit: tview.NewInputField(),
 		Agents: tview.NewTextArea(), Keys: tview.NewTextArea(), ResetKey: tview.NewDropDown(), Sources: tview.NewTextView(),
 		DefaultPriorities: priorityFields,
 		themes:            availableThemes,
@@ -93,6 +102,14 @@ func (a *App) ShowSettings() *SettingsScreen {
 	screen.NerdFont.SetLabel(l10n.Tr("tui.nerdfont")).SetOptions([]string{l10n.Tr("tui.nerdfont_auto"), l10n.Tr("tui.nerdfont_never"), l10n.Tr("tui.nerdfont_always")}, nil)
 	screen.NerdFont.SetCurrentOption(max(indexOf([]string{"auto", "never", "always"}, a.Config.String("nerdfont")), 0))
 	screen.Scrollbars.SetLabel(l10n.Tr("tui.scrollbars")).SetChecked(a.Config.Bool("scrollbars"))
+	gitSettings, _ := a.Config.GitAutoCommit()
+	screen.GitAutoCommit.SetLabel(l10n.Tr("tui.git_auto_commit")).SetChecked(gitSettings.Enabled)
+	screen.GitAuthorName.SetLabel(l10n.Tr("tui.git_author_name")).SetText(gitSettings.Author.Name)
+	screen.GitAuthorEmail.SetLabel(l10n.Tr("tui.git_author_email")).SetText(gitSettings.Author.Email)
+	screen.GitCommitterName.SetLabel(l10n.Tr("tui.git_committer_name")).SetText(gitSettings.Committer.Name)
+	screen.GitCommitterEmail.SetLabel(l10n.Tr("tui.git_committer_email")).SetText(gitSettings.Committer.Email)
+	templateData, _ := yaml.Marshal(gitSettings.Templates)
+	screen.GitTemplates.SetLabel(l10n.Tr("tui.git_templates")).SetText(string(templateData), true)
 	screen.SearchSort.SetLabel(l10n.Tr("tui.search_sort")).SetText(a.Config.String("search.sort"))
 	screen.SearchGroup.SetLabel(l10n.Tr("tui.search_group")).SetText(a.Config.String("search.group"))
 	screen.SearchLimit.SetLabel(l10n.Tr("tui.search_limit")).SetText(strconv.Itoa(a.configInt("search.limit")))
@@ -106,14 +123,14 @@ func (a *App) ShowSettings() *SettingsScreen {
 	keys, _ := a.Config.Value("keys")
 	keyData, _ := yaml.Marshal(keys)
 	screen.Keys.SetText(string(keyData), true)
-	screen.ResetKey.SetLabel(l10n.Tr("tui.project_reset_key")).SetOptions([]string{"theme", "nerdfont", "scrollbars", "default_priority", "search.sort", "search.group", "search.limit", "agents", "keys", "locale"}, nil)
-	for _, item := range []tview.FormItem{screen.Scope, screen.Locale, screen.Theme, screen.NerdFont, screen.Scrollbars, screen.SearchSort, screen.SearchGroup, screen.SearchLimit} {
+	screen.ResetKey.SetLabel(l10n.Tr("tui.project_reset_key")).SetOptions([]string{"theme", "nerdfont", "scrollbars", "git.auto_commit", "default_priority", "search.sort", "search.group", "search.limit", "agents", "keys", "locale"}, nil)
+	for _, item := range []tview.FormItem{screen.Scope, screen.Locale, screen.Theme, screen.NerdFont, screen.Scrollbars, screen.GitAutoCommit, screen.GitAuthorName, screen.GitAuthorEmail, screen.GitCommitterName, screen.GitCommitterEmail, screen.SearchSort, screen.SearchGroup, screen.SearchLimit} {
 		screen.Form.AddFormItem(item)
 	}
 	for _, kind := range defaultPriorityKinds {
 		screen.Form.AddFormItem(screen.DefaultPriorities[kind])
 	}
-	for _, item := range []tview.FormItem{screen.Agents, screen.Keys, screen.ResetKey} {
+	for _, item := range []tview.FormItem{screen.GitTemplates, screen.Agents, screen.Keys, screen.ResetKey} {
 		screen.Form.AddFormItem(item)
 	}
 	screen.Form.AddButton(a.iconText(iconSave, l10n.Tr("tui.save")), func() {
@@ -248,6 +265,10 @@ func (s *SettingsScreen) values() (map[string]any, error) {
 	if err := yaml.Unmarshal([]byte(s.Keys.GetText()), &keys); err != nil {
 		return nil, fmt.Errorf("%s: %w", l10n.Tr("error.decode_keys"), err)
 	}
+	templates := map[string]any{}
+	if err := yaml.Unmarshal([]byte(s.GitTemplates.GetText()), &templates); err != nil {
+		return nil, fmt.Errorf("decode Git templates YAML: %w", err)
+	}
 	priorities := map[string]any{}
 	for _, kind := range defaultPriorityKinds {
 		priority, err := strconv.Atoi(strings.TrimSpace(s.DefaultPriorities[kind].GetText()))
@@ -269,10 +290,22 @@ func (s *SettingsScreen) values() (map[string]any, error) {
 		return nil, fmt.Errorf("%s", l10n.Tr("error.search_limit"))
 	}
 	return map[string]any{
-		"locale":           languages[languageIndex].Code,
-		"theme":            s.themes[themeIndex].Name,
-		"nerdfont":         []string{"auto", "never", "always"}[max(currentKindIndex(s.NerdFont), 0)],
-		"scrollbars":       s.Scrollbars.IsChecked(),
+		"locale":     languages[languageIndex].Code,
+		"theme":      s.themes[themeIndex].Name,
+		"nerdfont":   []string{"auto", "never", "always"}[max(currentKindIndex(s.NerdFont), 0)],
+		"scrollbars": s.Scrollbars.IsChecked(),
+		"git": map[string]any{
+			"auto_commit": map[string]any{
+				"enabled": s.GitAutoCommit.IsChecked(),
+				"author": map[string]any{
+					"name": strings.TrimSpace(s.GitAuthorName.GetText()), "email": strings.TrimSpace(s.GitAuthorEmail.GetText()),
+				},
+				"committer": map[string]any{
+					"name": strings.TrimSpace(s.GitCommitterName.GetText()), "email": strings.TrimSpace(s.GitCommitterEmail.GetText()),
+				},
+				"templates": templates,
+			},
+		},
 		"default_priority": priorities,
 		"search":           map[string]any{"sort": sortField, "group": groupField, "limit": limit},
 		"agents":           agents,
@@ -300,7 +333,7 @@ func changedValues(current, initial map[string]any) map[string]any {
 
 func (s *SettingsScreen) Reset() error {
 	index, _ := s.ResetKey.GetCurrentOption()
-	keys := []string{"theme", "nerdfont", "scrollbars", "default_priority", "search.sort", "search.group", "search.limit", "agents", "keys", "locale"}
+	keys := []string{"theme", "nerdfont", "scrollbars", "git.auto_commit", "default_priority", "search.sort", "search.group", "search.limit", "agents", "keys", "locale"}
 	if index < 0 || index >= len(keys) {
 		return nil
 	}
@@ -327,6 +360,14 @@ func (s *SettingsScreen) reloadWithMessage(messageKey string) error {
 		return err
 	}
 	s.app.ApplyPreferences()
+	gitSettings, _ := s.app.Config.GitAutoCommit()
+	s.GitAutoCommit.SetChecked(gitSettings.Enabled)
+	s.GitAuthorName.SetText(gitSettings.Author.Name)
+	s.GitAuthorEmail.SetText(gitSettings.Author.Email)
+	s.GitCommitterName.SetText(gitSettings.Committer.Name)
+	s.GitCommitterEmail.SetText(gitSettings.Committer.Email)
+	templateData, _ := yaml.Marshal(gitSettings.Templates)
+	s.GitTemplates.SetText(string(templateData), true)
 	s.app.applyLocalizedText()
 	s.selectLocale(s.app.Config.String("locale"))
 	s.selectTheme(s.app.Config.String("theme"))
@@ -345,7 +386,7 @@ func (s *SettingsScreen) reloadWithMessage(messageKey string) error {
 }
 
 func (s *SettingsScreen) refreshSources() {
-	keys := []string{"locale", "theme", "nerdfont", "scrollbars", "search.sort", "search.group", "search.limit"}
+	keys := []string{"locale", "theme", "nerdfont", "scrollbars", "git.auto_commit.enabled", "git.auto_commit.author.name", "git.auto_commit.author.email", "git.auto_commit.committer.name", "git.auto_commit.committer.email", "git.auto_commit.templates", "search.sort", "search.group", "search.limit"}
 	for _, kind := range defaultPriorityKinds {
 		keys = append(keys, "default_priority."+string(kind))
 	}
@@ -366,6 +407,12 @@ func (s *SettingsScreen) localize() {
 	nerdFontIndex, _ := s.NerdFont.GetCurrentOption()
 	s.NerdFont.SetLabel(l10n.Tr("tui.nerdfont")).SetOptions([]string{l10n.Tr("tui.nerdfont_auto"), l10n.Tr("tui.nerdfont_never"), l10n.Tr("tui.nerdfont_always")}, nil).SetCurrentOption(max(nerdFontIndex, 0))
 	s.Scrollbars.SetLabel(l10n.Tr("tui.scrollbars"))
+	s.GitAutoCommit.SetLabel(l10n.Tr("tui.git_auto_commit"))
+	s.GitAuthorName.SetLabel(l10n.Tr("tui.git_author_name"))
+	s.GitAuthorEmail.SetLabel(l10n.Tr("tui.git_author_email"))
+	s.GitCommitterName.SetLabel(l10n.Tr("tui.git_committer_name"))
+	s.GitCommitterEmail.SetLabel(l10n.Tr("tui.git_committer_email"))
+	s.GitTemplates.SetLabel(l10n.Tr("tui.git_templates"))
 	s.SearchSort.SetLabel(l10n.Tr("tui.search_sort"))
 	s.SearchGroup.SetLabel(l10n.Tr("tui.search_group"))
 	s.SearchLimit.SetLabel(l10n.Tr("tui.search_limit"))

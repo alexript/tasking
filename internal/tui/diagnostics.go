@@ -1,6 +1,9 @@
 package tui
 
 import (
+	"fmt"
+	"strings"
+
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
@@ -10,10 +13,11 @@ import (
 const ActionDiagnostics ActionID = "diagnostics.open"
 
 type DiagnosticsScreen struct {
-	app    *App
-	Layout *tview.Flex
-	Table  *tview.Table
-	issues []storage.Issue
+	app           *App
+	Layout        *tview.Flex
+	Table         *tview.Table
+	Configuration *tview.TextView
+	issues        []storage.Issue
 }
 
 func (a *App) registerDiagnosticsAction() {
@@ -26,11 +30,13 @@ func (a *App) registerDiagnosticsAction() {
 
 func (a *App) ShowDiagnostics() *DiagnosticsScreen {
 	screen := &DiagnosticsScreen{
-		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), Table: tview.NewTable(),
+		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), Table: tview.NewTable(), Configuration: tview.NewTextView(),
 	}
+	screen.Configuration.SetBorder(true).SetTitle(l10n.Tr("tui.git_diagnostics"))
 	screen.Table.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionDiagnostics), l10n.Tr("tui.storage_diagnostics")))
 	screen.Table.SetFixed(1, 0).SetSelectable(true, false)
-	screen.Layout.AddItem(screen.Table, 0, 1, true).
+	screen.Layout.AddItem(screen.Configuration, 9, 0, false).
+		AddItem(screen.Table, 0, 1, true).
 		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.diagnostics_footer")), 1, 0, false)
 	screen.Layout.SetInputCapture(screen.handleInput)
 	a.activeDiagnostics = screen
@@ -53,6 +59,7 @@ func (s *DiagnosticsScreen) handleInput(event *tcell.EventKey) *tcell.EventKey {
 }
 
 func (s *DiagnosticsScreen) Refresh() {
+	s.refreshConfiguration()
 	issues, err := s.app.Service.Validate()
 	if err != nil {
 		s.app.setError(err)
@@ -73,6 +80,23 @@ func (s *DiagnosticsScreen) Refresh() {
 		s.Table.SetCellSimple(row+1, 2, issue.Path)
 		s.Table.SetCellSimple(row+1, 3, issue.Message)
 	}
+}
+
+func (s *DiagnosticsScreen) refreshConfiguration() {
+	keys := []string{
+		"git.auto_commit.enabled",
+		"git.auto_commit.author.name",
+		"git.auto_commit.author.email",
+		"git.auto_commit.committer.name",
+		"git.auto_commit.committer.email",
+		"git.auto_commit.templates",
+	}
+	var text strings.Builder
+	for _, key := range keys {
+		value, _ := s.app.Config.Value(key)
+		fmt.Fprintf(&text, "%s = %v (%s)\n", key, value, s.app.Config.Source(key))
+	}
+	s.Configuration.SetText(text.String())
 }
 
 func (s *DiagnosticsScreen) Close() {

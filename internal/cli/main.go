@@ -112,6 +112,12 @@ func writeUsage(output io.Writer) error {
   --theme string                   %s
   --nerdfont string                %s
   --scrollbars[=bool]              %s
+  --git-auto-commit[=bool]         %s
+  --git-author-name string         %s
+  --git-author-email string        %s
+  --git-committer-name string      %s
+  --git-committer-email string     %s
+  --git-template operation=text    %s
   --search-group string            %s
   --search-sort string             %s
   --search-limit int               %s
@@ -126,7 +132,10 @@ func writeUsage(output io.Writer) error {
 		l10n.Tr("cli.command_tui"), l10n.Tr("cli.command_init"), l10n.Tr("cli.command_mcp"),
 		l10n.Tr("cli.command_doctor"), l10n.Tr("cli.command_version"), l10n.Tr("cli.options"),
 		l10n.Tr("cli.flag_root"), l10n.Tr("cli.flag_locale"), l10n.Tr("cli.flag_theme"),
-		l10n.Tr("cli.flag_nerdfont"), l10n.Tr("cli.flag_scrollbars"), l10n.Tr("cli.flag_search_group"),
+		l10n.Tr("cli.flag_nerdfont"), l10n.Tr("cli.flag_scrollbars"), l10n.Tr("cli.flag_git_auto_commit"),
+		l10n.Tr("cli.flag_git_author_name"), l10n.Tr("cli.flag_git_author_email"),
+		l10n.Tr("cli.flag_git_committer_name"), l10n.Tr("cli.flag_git_committer_email"), l10n.Tr("cli.flag_git_template"),
+		l10n.Tr("cli.flag_search_group"),
 		l10n.Tr("cli.flag_search_sort"), l10n.Tr("cli.flag_search_limit"),
 		l10n.Tr("cli.flag_default_priority", l10n.Tr("kind.epic")),
 		l10n.Tr("cli.flag_default_priority", l10n.Tr("kind.story")),
@@ -144,6 +153,13 @@ func parseFlags(args []string) (string, string, map[string]any, error) {
 	theme := flags.String("theme", "", l10n.Tr("cli.flag_theme"))
 	nerdfont := flags.String("nerdfont", "", "Nerd Font mode: auto, never, or always")
 	scrollbars := flags.Bool("scrollbars", false, "show scrollbars")
+	gitAutoCommit := flags.Bool("git-auto-commit", true, "automatic Git commits")
+	gitAuthorName := flags.String("git-author-name", "", "Git author name override")
+	gitAuthorEmail := flags.String("git-author-email", "", "Git author email override")
+	gitCommitterName := flags.String("git-committer-name", "", "Git committer name override")
+	gitCommitterEmail := flags.String("git-committer-email", "", "Git committer email override")
+	gitTemplates := gitTemplateFlags{values: map[string]string{}}
+	flags.Var(&gitTemplates, "git-template", "Git commit message template override")
 	searchGroup := flags.String("search-group", "", "search grouping")
 	searchSort := flags.String("search-sort", "", "search sorting")
 	searchLimit := flags.Int("search-limit", 0, "maximum search results")
@@ -180,6 +196,22 @@ func parseFlags(args []string) (string, string, map[string]any, error) {
 			cli["nerdfont"] = *nerdfont
 		case "scrollbars":
 			cli["scrollbars"] = *scrollbars
+		case "git-auto-commit":
+			setCLIPath(cli, *gitAutoCommit, "git", "auto_commit", "enabled")
+		case "git-author-name":
+			setCLIPath(cli, *gitAuthorName, "git", "auto_commit", "author", "name")
+		case "git-author-email":
+			setCLIPath(cli, *gitAuthorEmail, "git", "auto_commit", "author", "email")
+		case "git-committer-name":
+			setCLIPath(cli, *gitCommitterName, "git", "auto_commit", "committer", "name")
+		case "git-committer-email":
+			setCLIPath(cli, *gitCommitterEmail, "git", "auto_commit", "committer", "email")
+		case "git-template":
+			templates := map[string]any{}
+			for operation, template := range gitTemplates.values {
+				templates[operation] = template
+			}
+			setCLIPath(cli, templates, "git", "auto_commit", "templates")
 		case "search-group":
 			setNestedCLIValue(cli, "search", "group", *searchGroup)
 		case "search-sort":
@@ -243,6 +275,35 @@ func setNestedCLIValue(cli map[string]any, section, key string, value any) {
 		cli[section] = patch
 	}
 	patch[key] = value
+}
+
+func setCLIPath(cli map[string]any, value any, parts ...string) {
+	current := cli
+	for _, part := range parts[:len(parts)-1] {
+		child, _ := current[part].(map[string]any)
+		if child == nil {
+			child = map[string]any{}
+			current[part] = child
+		}
+		current = child
+	}
+	current[parts[len(parts)-1]] = value
+}
+
+type gitTemplateFlags struct {
+	values map[string]string
+}
+
+func (f *gitTemplateFlags) String() string { return "" }
+
+func (f *gitTemplateFlags) Set(value string) error {
+	operation, template, ok := strings.Cut(value, "=")
+	operation = strings.TrimSpace(operation)
+	if !ok || operation == "" || strings.TrimSpace(template) == "" {
+		return errors.New("git template must use operation=non-empty-template")
+	}
+	f.values[operation] = template
+	return nil
 }
 
 func resolveRoot(explicit string) (string, error) {

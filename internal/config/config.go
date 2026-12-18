@@ -50,6 +50,14 @@ func DefaultValues() map[string]any {
 		},
 		"keys":   map[string]any{},
 		"agents": map[string]any{},
+		"git": map[string]any{
+			"auto_commit": map[string]any{
+				"enabled":   true,
+				"author":    map[string]any{"name": "", "email": ""},
+				"committer": map[string]any{"name": "", "email": ""},
+				"templates": map[string]any{},
+			},
+		},
 	}
 }
 
@@ -83,6 +91,9 @@ func Load(options LoadOptions) (*Config, error) {
 	if err := config.ApplyLocale(); err != nil {
 		return nil, err
 	}
+	if _, err := config.GitAutoCommit(); err != nil {
+		return nil, err
+	}
 	return config, nil
 }
 
@@ -100,6 +111,9 @@ func LoadIsolated(base *Config, projectRoot string, session map[string]any) (*Co
 	}
 	config.apply(session, "session")
 	if err := config.ApplyLocale(); err != nil {
+		return nil, err
+	}
+	if _, err := config.GitAutoCommit(); err != nil {
 		return nil, err
 	}
 	return config, nil
@@ -141,6 +155,9 @@ func Save(scope Scope, projectRoot string, patch map[string]any) (string, error)
 		if err := validateProjectValues(values, ""); err != nil {
 			return "", err
 		}
+	}
+	if err := validateGitValues(values); err != nil {
+		return "", err
 	}
 	data, err := yaml.Marshal(values)
 	if err != nil {

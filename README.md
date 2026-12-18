@@ -76,7 +76,7 @@ tasking --locale ru-RU --theme light --nerdfont never --scrollbars=false
 tasking --search-sort priority --search-limit 50 --default-priority-task 10 doctor
 ```
 
-Available configuration flags are `--locale`, `--theme`, `--nerdfont`, `--scrollbars`, `--search-group`, `--search-sort`, `--search-limit`, and `--default-priority-{epic,story,task,subtask,bug}`. Boolean values use forms such as `--scrollbars` or `--scrollbars=false`.
+Available configuration flags are `--locale`, `--theme`, `--nerdfont`, `--scrollbars`, `--git-auto-commit`, `--git-author-name`, `--git-author-email`, `--git-committer-name`, `--git-committer-email`, `--git-template`, `--search-group`, `--search-sort`, `--search-limit`, and `--default-priority-{epic,story,task,subtask,bug}`. Boolean values use forms such as `--scrollbars` or `--scrollbars=false`. Repeat `--git-template operation=template` to override multiple message templates.
 
 ## Data model
 
@@ -209,6 +209,17 @@ locale: en-US
 theme: dark
 nerdfont: auto
 scrollbars: true
+git:
+    auto_commit:
+        enabled: true
+        author:
+            name: ""
+            email: ""
+        committer:
+            name: ""
+            email: ""
+        templates:
+            create: "tasking: create {{.Kind}} {{.ID}} {{.Title}}"
 default_priority:
     epic: 20
     story: 20
@@ -236,6 +247,8 @@ agents:
         allow_write: true
         allow_terminal: false
 ```
+
+`git.auto_commit.enabled` defaults to `true`. `author` and `committer` provide optional Tasking-specific name/email overrides; empty values leave signature selection to the Git integration. `templates` maps operation names to non-empty message templates. These values participate in the same layer priority and are shown with their sources in Settings and Diagnostics. Project configuration remains suitable for version control: secret-looking values are rejected, while CLI/session overrides and XDG state are not written to the project file.
 
 `default_priority` controls the initial priority in the entity creation form. Every kind defaults to `20` and can be changed independently in the settings dialog or in any configuration layer. Values must be non-negative integers.
 

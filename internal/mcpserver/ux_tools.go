@@ -243,7 +243,7 @@ func evaluateCriterionAt(criterion ux.SuccessCriteria, snapshot ux.UXSnapshot) (
 		if actual == "" {
 			actual = control.Label
 		}
-		return control.Visible && (criterion.Expected == "" || actual == criterion.Expected), actual
+		return control.Visible && (criterion.Expected == "" || strings.Contains(compactUXText(actual), compactUXText(criterion.Expected))), actual
 	}
 	return false, ""
 }

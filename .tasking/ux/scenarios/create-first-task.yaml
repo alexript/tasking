@@ -11,8 +11,9 @@ success_criteria:
     description: A non-numeric priority produces a visible validation error before recovery.
     expected: "Error:"
   - id: hierarchy_created
-    description: The created task is visible in the main tree after successful recovery.
-    control_id: main.entities
+    description: The created task is visible in the main tree and details after successful recovery.
+    control_id: main.details
+    expected: Created task
   - id: created_task_visible
     description: The final screen contains the created task title.
     expected: Created task

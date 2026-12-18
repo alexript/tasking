@@ -63,6 +63,10 @@ func (a *App) stateSymbol(state domain.State) string {
 	return stateIcons[state]
 }
 
+func selectorLabel(label string) string {
+	return strings.TrimSpace(label) + " ▼"
+}
+
 func applyBorderStyle(nerdFont bool) {
 	if nerdFont {
 		tview.Borders.TopLeft, tview.Borders.TopRight = '╭', '╮'

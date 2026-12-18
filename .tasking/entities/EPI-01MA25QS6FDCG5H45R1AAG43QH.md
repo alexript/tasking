@@ -5,8 +5,8 @@ kind: epic
 title: UX-исследователь и самосовершенствование Tasking
 priority: 10
 created_at: 2026-12-17T14:15:44.591384082Z
-updated_at: 2026-12-17T14:15:44.591384082Z
-completed_at: null
+updated_at: 2026-12-18T12:18:32.42862358Z
+completed_at: 2026-12-18T12:18:32.42862358Z
 deleted_at: null
 ---
 

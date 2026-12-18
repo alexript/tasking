@@ -21,6 +21,7 @@ func TestUXBaselinePersistenceAndCompareAfterXDGCleanup(t *testing.T) {
 	report.InitialSnapshot = &ux.UXSnapshot{Page: "main", Width: 80, Height: 24, Text: "initial"}
 	report.FinalSnapshot = &ux.UXSnapshot{Page: "main", Width: 80, Height: 24, Text: "final"}
 	report.Steps = []ux.Step{comparisonStep(1, "Down", true)}
+	report.Steps[0].StateChanges = append(report.Steps[0].StateChanges, ux.StateChange{Path: "text", Before: "/tmp/tasking-ux-123 before", After: "/tmp/tasking-ux-123 after"})
 	if _, err := ux.NewStore(root).Save(report); err != nil {
 		t.Fatal(err)
 	}

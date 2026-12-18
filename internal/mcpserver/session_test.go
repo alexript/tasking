@@ -3,6 +3,7 @@ package mcpserver
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -71,6 +72,34 @@ func TestBuildUXReportKeepsEveryCriterion(t *testing.T) {
 				t.Fatalf("transient criterion = %#v", criterion)
 			}
 		}
+	}
+}
+
+func TestHierarchyCriterionRequiresCreatedTask(t *testing.T) {
+	root, err := filepath.Abs(filepath.Join("..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	scenario, err := ux.LoadScenario(root, "create-first-task")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var criterion ux.SuccessCriteria
+	for _, candidate := range scenario.SuccessCriteria {
+		if candidate.ID == "hierarchy_created" {
+			criterion = candidate
+		}
+	}
+	if criterion.ControlID != "main.details" || criterion.Expected != "Created task" {
+		t.Fatalf("hierarchy criterion = %#v", criterion)
+	}
+	initial := ux.UXSnapshot{Page: "main", Controls: []ux.ControlSnapshot{{ControlID: "main.details", Visible: true, Value: "No entities"}}}
+	if achieved, _ := evaluateCriterionAt(criterion, initial); achieved {
+		t.Fatal("empty tree satisfied hierarchy_created")
+	}
+	created := ux.UXSnapshot{Page: "main", Controls: []ux.ControlSnapshot{{ControlID: "main.details", Visible: true, Value: "Created task"}}}
+	if achieved, _ := evaluateCriterionAt(criterion, created); !achieved {
+		t.Fatal("created task did not satisfy hierarchy_created")
 	}
 }
 

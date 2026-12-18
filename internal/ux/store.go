@@ -427,7 +427,9 @@ func verifyStoredArtifacts(directory string, report Report) error {
 		return err
 	}
 	if err := verifyReportFile(directory, "report.md", renderReportMarkdown(report)); err != nil {
-		return err
+		if legacyErr := verifyReportFile(directory, "report.md", withoutFingerprintMarkers(renderReportMarkdown(report))); legacyErr != nil {
+			return err
+		}
 	}
 	snapshots, err := snapshotArtifacts(report)
 	if err != nil {
@@ -595,6 +597,18 @@ func scanJSONValue(decoder *json.Decoder) error {
 func digestBytes(data []byte) string {
 	digest := sha256.Sum256(data)
 	return hex.EncodeToString(digest[:])
+}
+
+func withoutFingerprintMarkers(data []byte) []byte {
+	lines := strings.Split(string(data), "\n")
+	kept := lines[:0]
+	for _, line := range lines {
+		if strings.HasPrefix(line, "<!-- tasking-ux:fingerprint=") {
+			continue
+		}
+		kept = append(kept, line)
+	}
+	return []byte(strings.Join(kept, "\n"))
 }
 
 func renderReportMarkdown(report Report) []byte {

@@ -1,0 +1,1236 @@
+{
+  "name": "create-first-task",
+  "source_report_id": "RPT-01MA4B9262J35SMJTMK5DHSZPS",
+  "report": {
+    "id": "RPT-01MA4B9262J35SMJTMK5DHSZPS",
+    "report_version": 1,
+    "persona_id": "newcomer",
+    "scenario_id": "create-first-task",
+    "scenario_version": 1,
+    "fixture_version": 1,
+    "rules_version": 1,
+    "started_at": "2026-12-18T10:31:02.600862385Z",
+    "finished_at": "2026-12-18T10:38:11.29982159Z",
+    "summary": "Цель достигнута на шаге 19 из 60; остановка по успешному выполнению и проверке всех критериев. Созданы Run3 Epic (EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF), Run3 Story (STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX) и Created task (TSK-01MA4BMYEM2QF4CMA3CNJTGX72). invalid_priority_rejected=achieved: Priority 20→20abc на шаге 13, Save на шаге 14 показал Error: priority must be a non-negative integer и сохранил форму (screen-step-000014-after). Восстановление выполнено только фактически enabled editing.backspace=Backspace: 20abc→20ab→20a→20 на шагах 16–18. После Save на шаге 19 hierarchy_created=achieved: main tree показывает Epic→Story→Created task, selected=TSK-01MA4BMYEM2QF4CMA3CNJTGX72, entity_count=3 (screen-step-000019-after). created_task_visible=achieved: Created task виден в main tree и Details с kind=task, priority=20, state=ready (screen-step-000019-after).",
+    "goal_achieved": true,
+    "end_reason": "finished",
+    "steps": [
+      {
+        "number": 1,
+        "timestamp": "2026-12-18T10:31:23.765587375Z",
+        "expectation": "Insert откроет форму epic; snapshot покажет form.next/form.previous/editing.backspace с фактическими клавишами.",
+        "action": {
+          "key": {
+            "key": "Insert"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "bindings",
+            "before": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":true},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":true},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":true},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":true},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":true},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":true},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":true},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":true},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":true},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":true},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":true},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":true},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":true},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"narrower tree\",\"enabled\":true},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"wider tree\",\"enabled\":true},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":true},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":true},{\"id\":\"navigation.collapse\",\"key\":\"-\",\"description\":\"collapse\",\"enabled\":true},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":true},{\"id\":\"navigation.expand\",\"key\":\"+\",\"description\":\"expand\",\"enabled\":true},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":true},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":true},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":true},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":true}]",
+            "after": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":false},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":false},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":false},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":false},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":false},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":false},{\"id\":\"editing.backspace\",\"key\":\"Backspace\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":false},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":false},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":false},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":false},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":false},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":false},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":false},{\"id\":\"form.next\",\"key\":\"Tab\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"form.previous\",\"key\":\"Backtab\",\"description\":\"parent\",\"enabled\":true},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":false},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"narrower tree\",\"enabled\":false},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"wider tree\",\"enabled\":false},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":false},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":false},{\"id\":\"navigation.collapse\",\"key\":\"-\",\"description\":\"collapse\",\"enabled\":false},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":false},{\"id\":\"navigation.expand\",\"key\":\"+\",\"description\":\"expand\",\"enabled\":false},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":false},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":false},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":false},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":false}]"
+          },
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"No entities\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
+            "after": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"epic\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"selector\",\"reverse\":true}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"No entities\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "focus_control_id",
+            "before": "main.entities",
+            "after": "entity-form.kind"
+          },
+          {
+            "path": "page",
+            "before": "main",
+            "after": "entity-form"
+          },
+          {
+            "path": "state.dirty",
+            "before": "false",
+            "after": "true"
+          },
+          {
+            "path": "state.mode",
+            "before": "main",
+            "after": "entity-form"
+          },
+          {
+            "path": "text",
+            "before": "4748e1b767b54e66b79b765a607defcc61b241efd3a4adbf6912c697838585b3",
+            "after": "2e5a25daea660af91738872159d2f0bdf0b27857189b28931b131f2c39e6f52b"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000001-after",
+          "screen-step-000001-before"
+        ]
+      },
+      {
+        "number": 2,
+        "timestamp": "2026-12-18T10:31:44.381606535Z",
+        "expectation": "Фактический form.next=Tab переведёт фокус с Kind на следующий видимый control Title и покажет курсор.",
+        "action": {
+          "key": {
+            "key": "Tab"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"epic\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"selector\",\"reverse\":true}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"No entities\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"epic\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"input\",\"reverse\":true}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"No entities\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "cursor",
+            "before": "{\"x\":-1,\"y\":-1,\"visible\":false}",
+            "after": "{\"x\":16,\"y\":5,\"visible\":true}"
+          },
+          {
+            "path": "focus_control_id",
+            "before": "entity-form.kind",
+            "after": "entity-form.title"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000002-after",
+          "screen-step-000002-before"
+        ]
+      },
+      {
+        "number": 3,
+        "timestamp": "2026-12-18T10:32:01.82618385Z",
+        "expectation": "Title epic примет Run3 Epic; Kind=epic и Priority=20 сохранятся.",
+        "action": {
+          "text": {
+            "text": "Run3 Epic"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"epic\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"input\",\"reverse\":true}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"No entities\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"epic\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Run3 Epic\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"input\",\"reverse\":true}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"No entities\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "cursor",
+            "before": "{\"x\":16,\"y\":5,\"visible\":true}",
+            "after": "{\"x\":25,\"y\":5,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "2e5a25daea660af91738872159d2f0bdf0b27857189b28931b131f2c39e6f52b",
+            "after": "b79985879ccbd1e79a02ac53ae9bf56f7871b7d54512acdfed5b41daeeb8c0d8"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000003-after",
+          "screen-step-000003-before"
+        ]
+      },
+      {
+        "number": 4,
+        "timestamp": "2026-12-18T10:32:20.658698746Z",
+        "expectation": "Save создаст Run3 Epic, вернёт main, выберет epic и установит entity_count=1.",
+        "action": {
+          "click": {
+            "control_id": "entity-form.save"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "bindings",
+            "before": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":false},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":false},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":false},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":false},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":false},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":false},{\"id\":\"editing.backspace\",\"key\":\"Backspace\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":false},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":false},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":false},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":false},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":false},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":false},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":false},{\"id\":\"form.next\",\"key\":\"Tab\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"form.previous\",\"key\":\"Backtab\",\"description\":\"parent\",\"enabled\":true},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":false},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"narrower tree\",\"enabled\":false},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"wider tree\",\"enabled\":false},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":false},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":false},{\"id\":\"navigation.collapse\",\"key\":\"-\",\"description\":\"collapse\",\"enabled\":false},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":false},{\"id\":\"navigation.expand\",\"key\":\"+\",\"description\":\"expand\",\"enabled\":false},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":false},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":false},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":false},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":false}]",
+            "after": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":true},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":true},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":true},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":true},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":true},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":true},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":true},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":true},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":true},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":true},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":true},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":true},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":true},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"narrower tree\",\"enabled\":true},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"wider tree\",\"enabled\":true},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":true},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":true},{\"id\":\"navigation.collapse\",\"key\":\"-\",\"description\":\"collapse\",\"enabled\":true},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":true},{\"id\":\"navigation.expand\",\"key\":\"+\",\"description\":\"expand\",\"enabled\":true},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":true},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":true},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":true},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":true}]"
+          },
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"epic\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Run3 Epic\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"input\",\"reverse\":true}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"No entities\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Epic[-][::-]\\n\\n[#8087a2]ID:[-] EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF\\n[#8087a2]Kind:[-] [#91d7e3]epic[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
+          },
+          {
+            "path": "cursor",
+            "before": "{\"x\":25,\"y\":5,\"visible\":true}",
+            "after": "{\"x\":-1,\"y\":-1,\"visible\":false}"
+          },
+          {
+            "path": "focus_control_id",
+            "before": "entity-form.title",
+            "after": "main.entities"
+          },
+          {
+            "path": "page",
+            "before": "entity-form",
+            "after": "main"
+          },
+          {
+            "path": "state.dirty",
+            "before": "true",
+            "after": "false"
+          },
+          {
+            "path": "state.entity_count",
+            "before": "0",
+            "after": "1"
+          },
+          {
+            "path": "state.mode",
+            "before": "entity-form",
+            "after": "main"
+          },
+          {
+            "path": "state.selected_entity_id",
+            "after": "EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF"
+          },
+          {
+            "path": "text",
+            "before": "b79985879ccbd1e79a02ac53ae9bf56f7871b7d54512acdfed5b41daeeb8c0d8",
+            "after": "629d69d2facbed501c9543d4f67af3e11accd997cd2191336f39527a1ccd41ce"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000004-after",
+          "screen-step-000004-before"
+        ]
+      },
+      {
+        "number": 5,
+        "timestamp": "2026-12-18T10:32:41.318044937Z",
+        "expectation": "Insert при выбранном Run3 Epic откроет форму Kind=story с Parent=Run3 Epic и enabled form bindings.",
+        "action": {
+          "key": {
+            "key": "Insert"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "bindings",
+            "before": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":true},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":true},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":true},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":true},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":true},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":true},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":true},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":true},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":true},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":true},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":true},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":true},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":true},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"narrower tree\",\"enabled\":true},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"wider tree\",\"enabled\":true},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":true},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":true},{\"id\":\"navigation.collapse\",\"key\":\"-\",\"description\":\"collapse\",\"enabled\":true},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":true},{\"id\":\"navigation.expand\",\"key\":\"+\",\"description\":\"expand\",\"enabled\":true},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":true},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":true},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":true},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":true}]",
+            "after": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":false},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":false},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":false},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":false},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":false},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":false},{\"id\":\"editing.backspace\",\"key\":\"Backspace\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":false},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":false},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":false},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":false},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":false},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":false},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":false},{\"id\":\"form.next\",\"key\":\"Tab\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"form.previous\",\"key\":\"Backtab\",\"description\":\"parent\",\"enabled\":true},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":false},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"narrower tree\",\"enabled\":false},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"wider tree\",\"enabled\":false},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":false},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":false},{\"id\":\"navigation.collapse\",\"key\":\"-\",\"description\":\"collapse\",\"enabled\":false},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":false},{\"id\":\"navigation.expand\",\"key\":\"+\",\"description\":\"expand\",\"enabled\":false},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":false},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":false},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":false},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":false}]"
+          },
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Epic[-][::-]\\n\\n[#8087a2]ID:[-] EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF\\n[#8087a2]Kind:[-] [#91d7e3]epic[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
+            "after": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"selector\",\"reverse\":true}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF Run3 Epic\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Epic[-][::-]\\n\\n[#8087a2]ID:[-] EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF\\n[#8087a2]Kind:[-] [#91d7e3]epic[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "focus_control_id",
+            "before": "main.entities",
+            "after": "entity-form.kind"
+          },
+          {
+            "path": "page",
+            "before": "main",
+            "after": "entity-form"
+          },
+          {
+            "path": "state.dirty",
+            "before": "false",
+            "after": "true"
+          },
+          {
+            "path": "state.mode",
+            "before": "main",
+            "after": "entity-form"
+          },
+          {
+            "path": "text",
+            "before": "629d69d2facbed501c9543d4f67af3e11accd997cd2191336f39527a1ccd41ce",
+            "after": "cab747dfd07c17842c05a20cc07c394b83ccffb03ae5ef360ba2fbd3774ba72d"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000005-after",
+          "screen-step-000005-before"
+        ]
+      },
+      {
+        "number": 6,
+        "timestamp": "2026-12-18T10:33:01.098055349Z",
+        "expectation": "form.next=Tab переведёт фокус с Kind на Title story и покажет курсор.",
+        "action": {
+          "key": {
+            "key": "Tab"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"selector\",\"reverse\":true}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF Run3 Epic\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Epic[-][::-]\\n\\n[#8087a2]ID:[-] EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF\\n[#8087a2]Kind:[-] [#91d7e3]epic[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF Run3 Epic\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"input\",\"reverse\":true}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Epic[-][::-]\\n\\n[#8087a2]ID:[-] EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF\\n[#8087a2]Kind:[-] [#91d7e3]epic[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "cursor",
+            "before": "{\"x\":-1,\"y\":-1,\"visible\":false}",
+            "after": "{\"x\":16,\"y\":5,\"visible\":true}"
+          },
+          {
+            "path": "focus_control_id",
+            "before": "entity-form.kind",
+            "after": "entity-form.title"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000006-after",
+          "screen-step-000006-before"
+        ]
+      },
+      {
+        "number": 7,
+        "timestamp": "2026-12-18T10:33:19.180411218Z",
+        "expectation": "Title story примет Run3 Story; тип, родитель и Priority=20 сохранятся.",
+        "action": {
+          "text": {
+            "text": "Run3 Story"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF Run3 Epic\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"input\",\"reverse\":true}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Epic[-][::-]\\n\\n[#8087a2]ID:[-] EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF\\n[#8087a2]Kind:[-] [#91d7e3]epic[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF Run3 Epic\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Run3 Story\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"input\",\"reverse\":true}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Epic[-][::-]\\n\\n[#8087a2]ID:[-] EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF\\n[#8087a2]Kind:[-] [#91d7e3]epic[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "cursor",
+            "before": "{\"x\":16,\"y\":5,\"visible\":true}",
+            "after": "{\"x\":26,\"y\":5,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "cab747dfd07c17842c05a20cc07c394b83ccffb03ae5ef360ba2fbd3774ba72d",
+            "after": "a787b34d90aa493c37d14599fd22e938a39a309b7405961eada2908dd93b1d20"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000007-after",
+          "screen-step-000007-before"
+        ]
+      },
+      {
+        "number": 8,
+        "timestamp": "2026-12-18T10:33:36.385233966Z",
+        "expectation": "Save создаст Run3 Story под Run3 Epic, вернёт main и увеличит entity_count до 2.",
+        "action": {
+          "click": {
+            "control_id": "entity-form.save"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "bindings",
+            "before": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":false},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":false},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":false},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":false},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":false},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":false},{\"id\":\"editing.backspace\",\"key\":\"Backspace\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":false},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":false},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":false},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":false},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":false},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":false},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":false},{\"id\":\"form.next\",\"key\":\"Tab\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"form.previous\",\"key\":\"Backtab\",\"description\":\"parent\",\"enabled\":true},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":false},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"narrower tree\",\"enabled\":false},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"wider tree\",\"enabled\":false},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":false},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":false},{\"id\":\"navigation.collapse\",\"key\":\"-\",\"description\":\"collapse\",\"enabled\":false},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":false},{\"id\":\"navigation.expand\",\"key\":\"+\",\"description\":\"expand\",\"enabled\":false},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":false},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":false},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":false},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":false}]",
+            "after": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":true},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":true},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":true},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":true},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":true},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":true},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":true},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":true},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":true},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":true},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":true},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":true},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":true},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"narrower tree\",\"enabled\":true},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"wider tree\",\"enabled\":true},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":true},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":true},{\"id\":\"navigation.collapse\",\"key\":\"-\",\"description\":\"collapse\",\"enabled\":true},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":true},{\"id\":\"navigation.expand\",\"key\":\"+\",\"description\":\"expand\",\"enabled\":true},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":true},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":true},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":true},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":true}]"
+          },
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF Run3 Epic\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Run3 Story\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"input\",\"reverse\":true}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Epic[-][::-]\\n\\n[#8087a2]ID:[-] EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF\\n[#8087a2]Kind:[-] [#91d7e3]epic[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
+          },
+          {
+            "path": "cursor",
+            "before": "{\"x\":26,\"y\":5,\"visible\":true}",
+            "after": "{\"x\":-1,\"y\":-1,\"visible\":false}"
+          },
+          {
+            "path": "focus_control_id",
+            "before": "entity-form.title",
+            "after": "main.entities"
+          },
+          {
+            "path": "page",
+            "before": "entity-form",
+            "after": "main"
+          },
+          {
+            "path": "state.dirty",
+            "before": "true",
+            "after": "false"
+          },
+          {
+            "path": "state.entity_count",
+            "before": "1",
+            "after": "2"
+          },
+          {
+            "path": "state.mode",
+            "before": "entity-form",
+            "after": "main"
+          },
+          {
+            "path": "state.selected_entity_id",
+            "before": "EPI-01MA4BBECZ0F1HDQZ9JTV1RRJF",
+            "after": "STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX"
+          },
+          {
+            "path": "text",
+            "before": "a787b34d90aa493c37d14599fd22e938a39a309b7405961eada2908dd93b1d20",
+            "after": "0c5e69b5be6bbbef440fef8a9af8b6e69bd33d9ee41c87d7f4f73eeed489c84b"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000008-after",
+          "screen-step-000008-before"
+        ]
+      },
+      {
+        "number": 9,
+        "timestamp": "2026-12-18T10:33:54.635454902Z",
+        "expectation": "Insert при выбранной Run3 Story откроет Kind=task с Parent=Run3 Story и enabled form bindings.",
+        "action": {
+          "key": {
+            "key": "Insert"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "bindings",
+            "before": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":true},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":true},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":true},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":true},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":true},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":true},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":true},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":true},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":true},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":true},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":true},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":true},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":true},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"narrower tree\",\"enabled\":true},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"wider tree\",\"enabled\":true},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":true},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":true},{\"id\":\"navigation.collapse\",\"key\":\"-\",\"description\":\"collapse\",\"enabled\":true},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":true},{\"id\":\"navigation.expand\",\"key\":\"+\",\"description\":\"expand\",\"enabled\":true},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":true},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":true},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":true},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":true}]",
+            "after": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":false},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":false},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":false},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":false},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":false},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":false},{\"id\":\"editing.backspace\",\"key\":\"Backspace\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":false},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":false},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":false},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":false},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":false},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":false},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":false},{\"id\":\"form.next\",\"key\":\"Tab\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"form.previous\",\"key\":\"Backtab\",\"description\":\"parent\",\"enabled\":true},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":false},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"narrower tree\",\"enabled\":false},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"wider tree\",\"enabled\":false},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":false},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":false},{\"id\":\"navigation.collapse\",\"key\":\"-\",\"description\":\"collapse\",\"enabled\":false},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":false},{\"id\":\"navigation.expand\",\"key\":\"+\",\"description\":\"expand\",\"enabled\":false},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":false},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":false},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":false},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":false}]"
+          },
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
+            "after": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"selector\",\"reverse\":true}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "focus_control_id",
+            "before": "main.entities",
+            "after": "entity-form.kind"
+          },
+          {
+            "path": "page",
+            "before": "main",
+            "after": "entity-form"
+          },
+          {
+            "path": "state.dirty",
+            "before": "false",
+            "after": "true"
+          },
+          {
+            "path": "state.mode",
+            "before": "main",
+            "after": "entity-form"
+          },
+          {
+            "path": "text",
+            "before": "0c5e69b5be6bbbef440fef8a9af8b6e69bd33d9ee41c87d7f4f73eeed489c84b",
+            "after": "161747b0d2040cc18e033871dee6d8801d72797c0e8740491d8c29cbf54a4fb6"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000009-after",
+          "screen-step-000009-before"
+        ]
+      },
+      {
+        "number": 10,
+        "timestamp": "2026-12-18T10:34:12.954759095Z",
+        "expectation": "form.next=Tab переведёт фокус Kind→Title task и покажет курсор.",
+        "action": {
+          "key": {
+            "key": "Tab"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"selector\",\"reverse\":true}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"input\",\"reverse\":true}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "cursor",
+            "before": "{\"x\":-1,\"y\":-1,\"visible\":false}",
+            "after": "{\"x\":16,\"y\":5,\"visible\":true}"
+          },
+          {
+            "path": "focus_control_id",
+            "before": "entity-form.kind",
+            "after": "entity-form.title"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000010-after",
+          "screen-step-000010-before"
+        ]
+      },
+      {
+        "number": 11,
+        "timestamp": "2026-12-18T10:34:31.692960029Z",
+        "expectation": "Title task примет Created task; Kind=task, Parent=Run3 Story и Priority=20 сохранятся.",
+        "action": {
+          "text": {
+            "text": "Created task"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"input\",\"reverse\":true}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Created task\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"input\",\"reverse\":true}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "cursor",
+            "before": "{\"x\":16,\"y\":5,\"visible\":true}",
+            "after": "{\"x\":28,\"y\":5,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "161747b0d2040cc18e033871dee6d8801d72797c0e8740491d8c29cbf54a4fb6",
+            "after": "f099164fe1800def1acffeec3f6d3e148899369402be02b11eae746149eb25a2"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000011-after",
+          "screen-step-000011-before"
+        ]
+      },
+      {
+        "number": 12,
+        "timestamp": "2026-12-18T10:34:52.133335266Z",
+        "expectation": "Клик по видимому Priority переведёт фокус на значение 20 и покажет курсор в конце поля.",
+        "action": {
+          "click": {
+            "control_id": "entity-form.priority"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Created task\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"input\",\"reverse\":true}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"number\",\"reverse\":true}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Created task\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "cursor",
+            "before": "{\"x\":28,\"y\":5,\"visible\":true}",
+            "after": "{\"x\":18,\"y\":13,\"visible\":true}"
+          },
+          {
+            "path": "focus_control_id",
+            "before": "entity-form.title",
+            "after": "entity-form.priority"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000012-after",
+          "screen-step-000012-before"
+        ]
+      },
+      {
+        "number": 13,
+        "timestamp": "2026-12-18T10:35:18.654273453Z",
+        "expectation": "В сфокусированном Priority появится наблюдаемо нечисловое значение 20abc; остальные поля сохранятся.",
+        "action": {
+          "text": {
+            "text": "abc"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"number\",\"reverse\":true}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Created task\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20abc\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"number\",\"reverse\":true}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Created task\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "cursor",
+            "before": "{\"x\":18,\"y\":13,\"visible\":true}",
+            "after": "{\"x\":21,\"y\":13,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "f099164fe1800def1acffeec3f6d3e148899369402be02b11eae746149eb25a2",
+            "after": "6789db531aa47054f8ef333a98284d4f84bd410ec8d1da2cb9895e60e175cb87"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000013-after",
+          "screen-step-000013-before"
+        ]
+      },
+      {
+        "number": 14,
+        "timestamp": "2026-12-18T10:35:39.925376305Z",
+        "expectation": "Save отклонит 20abc с видимым Error:, оставит entity-form, Priority=20abc и entity_count=2.",
+        "action": {
+          "click": {
+            "control_id": "entity-form.save"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20abc\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"number\",\"reverse\":true}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Created task\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20abc\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"button\",\"reverse\":true}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Created task\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "cursor",
+            "before": "{\"x\":21,\"y\":13,\"visible\":true}",
+            "after": "{\"x\":-1,\"y\":-1,\"visible\":false}"
+          },
+          {
+            "path": "focus_control_id",
+            "before": "entity-form.priority",
+            "after": "entity-form.save"
+          },
+          {
+            "path": "status.level",
+            "before": "info",
+            "after": "error"
+          },
+          {
+            "path": "status.text",
+            "before": " A agent for entity · W agent for recommended work · P agent for project · q quit · v diagnostics · o do … ? all keys ",
+            "after": "Error: priority must be a non-negative integer"
+          },
+          {
+            "path": "text",
+            "before": "6789db531aa47054f8ef333a98284d4f84bd410ec8d1da2cb9895e60e175cb87",
+            "after": "07e6c9bc3b64f5bdb9c38ccb21d0387984c2cc4915d47651384762be51a2a232"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000014-after",
+          "screen-step-000014-before"
+        ]
+      },
+      {
+        "number": 15,
+        "timestamp": "2026-12-18T10:35:59.892777848Z",
+        "expectation": "Клик по Priority после Error вернёт фокус и курсор в конец 20abc, сохранив editing.backspace=Backspace.",
+        "action": {
+          "click": {
+            "control_id": "entity-form.priority"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20abc\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"number\"}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"button\",\"reverse\":true}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Created task\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20abc\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"number\",\"reverse\":true}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Created task\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "cursor",
+            "before": "{\"x\":-1,\"y\":-1,\"visible\":false}",
+            "after": "{\"x\":21,\"y\":13,\"visible\":true}"
+          },
+          {
+            "path": "focus_control_id",
+            "before": "entity-form.save",
+            "after": "entity-form.priority"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000015-after",
+          "screen-step-000015-before"
+        ]
+      },
+      {
+        "number": 16,
+        "timestamp": "2026-12-18T10:36:18.76346156Z",
+        "expectation": "Объявленный editing.backspace=Backspace удалит последний символ c: Priority 20abc→20ab; фокус останется в поле.",
+        "action": {
+          "key": {
+            "key": "Backspace"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20abc\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"number\",\"reverse\":true}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Created task\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20ab\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"number\",\"reverse\":true}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Created task\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "cursor",
+            "before": "{\"x\":21,\"y\":13,\"visible\":true}",
+            "after": "{\"x\":20,\"y\":13,\"visible\":true}"
+          },
+          {
+            "path": "status.level",
+            "before": "error",
+            "after": "info"
+          },
+          {
+            "path": "status.text",
+            "before": "Error: priority must be a non-negative integer",
+            "after": " A agent for entity · W agent for recommended work · P agent for project · q quit · v diagnostics · o do … ? all keys "
+          },
+          {
+            "path": "text",
+            "before": "07e6c9bc3b64f5bdb9c38ccb21d0387984c2cc4915d47651384762be51a2a232",
+            "after": "723eaed5f73d22b1c06c503a3a3b5c1c2ee4194842100b140492d706d5ee0dce"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000016-after",
+          "screen-step-000016-before"
+        ]
+      },
+      {
+        "number": 17,
+        "timestamp": "2026-12-18T10:36:39.46560854Z",
+        "expectation": "Второй объявленный Backspace удалит b: Priority 20ab→20a; курсор сместится на одну позицию влево.",
+        "action": {
+          "key": {
+            "key": "Backspace"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20ab\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"number\",\"reverse\":true}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Created task\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20a\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"number\",\"reverse\":true}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Created task\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "cursor",
+            "before": "{\"x\":20,\"y\":13,\"visible\":true}",
+            "after": "{\"x\":19,\"y\":13,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "723eaed5f73d22b1c06c503a3a3b5c1c2ee4194842100b140492d706d5ee0dce",
+            "after": "8213a10f8a64fd9f30042d43fa07334ada2f6d0cceaf9416fd95d97c4fd7c806"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000017-after",
+          "screen-step-000017-before"
+        ]
+      },
+      {
+        "number": 18,
+        "timestamp": "2026-12-18T10:36:59.048191617Z",
+        "expectation": "Третий объявленный Backspace удалит a: Priority 20a→20, восстановив числовое значение без изменения Title и Parent.",
+        "action": {
+          "key": {
+            "key": "Backspace"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20a\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"number\",\"reverse\":true}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Created task\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"number\",\"reverse\":true}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Created task\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "cursor",
+            "before": "{\"x\":19,\"y\":13,\"visible\":true}",
+            "after": "{\"x\":18,\"y\":13,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "8213a10f8a64fd9f30042d43fa07334ada2f6d0cceaf9416fd95d97c4fd7c806",
+            "after": "f099164fe1800def1acffeec3f6d3e148899369402be02b11eae746149eb25a2"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000018-after",
+          "screen-step-000018-before"
+        ]
+      },
+      {
+        "number": 19,
+        "timestamp": "2026-12-18T10:37:31.997970452Z",
+        "expectation": "Save после восстановления Priority=20 создаст task, вернёт main, установит entity_count=3 и покажет Created task в main tree под Run3 Story.",
+        "action": {
+          "click": {
+            "control_id": "entity-form.save"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "bindings",
+            "before": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":false},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":false},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":false},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":false},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":false},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":false},{\"id\":\"editing.backspace\",\"key\":\"Backspace\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":false},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":false},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":false},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":false},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":false},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":false},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":false},{\"id\":\"form.next\",\"key\":\"Tab\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"form.previous\",\"key\":\"Backtab\",\"description\":\"parent\",\"enabled\":true},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":false},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"narrower tree\",\"enabled\":false},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"wider tree\",\"enabled\":false},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":false},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":false},{\"id\":\"navigation.collapse\",\"key\":\"-\",\"description\":\"collapse\",\"enabled\":false},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":false},{\"id\":\"navigation.expand\",\"key\":\"+\",\"description\":\"expand\",\"enabled\":false},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":false},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":false},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":false},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":false}]",
+            "after": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":true},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":true},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":true},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":true},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":true},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":true},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":true},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":true},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":true},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":true},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":true},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":true},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":true},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"narrower tree\",\"enabled\":true},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"wider tree\",\"enabled\":true},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":true},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":true},{\"id\":\"navigation.collapse\",\"key\":\"-\",\"description\":\"collapse\",\"enabled\":true},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":true},{\"id\":\"navigation.expand\",\"key\":\"+\",\"description\":\"expand\",\"enabled\":true},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":true},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":true},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":true},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":true}]"
+          },
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"entity-form.cancel\",\"label\":\"Cancel\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":59,\"y\":17,\"width\":10,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.description\",\"label\":\"Description: \",\"value\":\"\",\"role\":\"text\",\"bounds\":{\"x\":2,\"y\":7,\"width\":116,\"height\":5},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"text\"}},{\"control_id\":\"entity-form.kind\",\"label\":\"Kind: \",\"value\":\"task\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":3,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.parent\",\"label\":\"Parent: \",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX Run3 Story\",\"role\":\"selector\",\"bounds\":{\"x\":2,\"y\":15,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"selector\"}},{\"control_id\":\"entity-form.priority\",\"label\":\"Priority: \",\"value\":\"20\",\"role\":\"number\",\"bounds\":{\"x\":2,\"y\":13,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"number\",\"reverse\":true}},{\"control_id\":\"entity-form.save\",\"label\":\"Save\",\"value\":\"\",\"role\":\"button\",\"bounds\":{\"x\":50,\"y\":17,\"width\":8,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"button\"}},{\"control_id\":\"entity-form.title\",\"label\":\"Title: \",\"value\":\"Created task\",\"role\":\"input\",\"bounds\":{\"x\":2,\"y\":5,\"width\":116,\"height\":1},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"input\"}},{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Run3 Story[-][::-]\\n\\n[#8087a2]ID:[-] STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\\n[#8087a2]Kind:[-] [#91d7e3]story[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":false,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#eed49f]Depends on[-][::-]\\n\\n[::b][#eed49f]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":40,\"y\":29,\"width\":80,\"height\":10},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#91d7e3]Created task[-][::-]\\n\\n[#8087a2]ID:[-] TSK-01MA4BMYEM2QF4CMA3CNJTGX72\\n[#8087a2]Kind:[-] [#cad3f5]task[-]\\n[#8087a2]Priority:[-] 20\\n[#8087a2]State:[-] [#91d7e3]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":40,\"y\":1,\"width\":80,\"height\":28},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MA4BMYEM2QF4CMA3CNJTGX72\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":40,\"height\":38},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
+          },
+          {
+            "path": "cursor",
+            "before": "{\"x\":18,\"y\":13,\"visible\":true}",
+            "after": "{\"x\":-1,\"y\":-1,\"visible\":false}"
+          },
+          {
+            "path": "focus_control_id",
+            "before": "entity-form.priority",
+            "after": "main.entities"
+          },
+          {
+            "path": "page",
+            "before": "entity-form",
+            "after": "main"
+          },
+          {
+            "path": "state.dirty",
+            "before": "true",
+            "after": "false"
+          },
+          {
+            "path": "state.entity_count",
+            "before": "2",
+            "after": "3"
+          },
+          {
+            "path": "state.mode",
+            "before": "entity-form",
+            "after": "main"
+          },
+          {
+            "path": "state.selected_entity_id",
+            "before": "STO-01MA4BDRBS1Y7PJ8V9ED5SEPMX",
+            "after": "TSK-01MA4BMYEM2QF4CMA3CNJTGX72"
+          },
+          {
+            "path": "text",
+            "before": "f099164fe1800def1acffeec3f6d3e148899369402be02b11eae746149eb25a2",
+            "after": "3ef5e3774627e06297abd8ddc4494007f9b0922a26ead8e1e105f901ff67949c"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000019-after",
+          "screen-step-000019-before"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "selector_without_affordance-623b1395579a",
+        "origin": "rule",
+        "rule_id": "selector_without_affordance",
+        "rules_version": 1,
+        "category": "usability",
+        "severity": "medium",
+        "scenario_id": "create-first-task",
+        "screen": "entity-form",
+        "control_id": "entity-form.parent",
+        "expected": "Visible dropdown indicator",
+        "actual": "Selector has no dropdown indicator",
+        "impact": "The control does not expose its interactive affordance",
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000001-after",
+          "screen-step-000001-before"
+        ],
+        "fingerprint": "623b1395579a8e6d74a2fb6cf0ba9510e13cdf83d28ee23de904e9eaf16499cf"
+      },
+      {
+        "id": "selector_without_affordance-e08dcfcb08a4",
+        "origin": "rule",
+        "rule_id": "selector_without_affordance",
+        "rules_version": 1,
+        "category": "usability",
+        "severity": "medium",
+        "scenario_id": "create-first-task",
+        "screen": "entity-form",
+        "control_id": "entity-form.kind",
+        "expected": "Visible dropdown indicator",
+        "actual": "Selector has no dropdown indicator",
+        "impact": "The control does not expose its interactive affordance",
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000001-after",
+          "screen-step-000001-before"
+        ],
+        "fingerprint": "e08dcfcb08a422040aa5ed2f6d6be6873c60a2abad5bdbd802bb815caa61573f"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "action-log",
+        "kind": "steps",
+        "path": "steps.jsonl",
+        "sha256": "6331d548e4d7ec6222a1f8522ea18d1ba2130edaa6cacfe44b967f0ac03b269e"
+      },
+      {
+        "id": "screen-final",
+        "kind": "snapshot",
+        "path": "screens/final.json",
+        "description": "Final screen",
+        "sha256": "542d46c1e1ffd2389ae8f4fbe1eb3c270087515f8a16ad28bb5339b89639923a"
+      },
+      {
+        "id": "screen-initial",
+        "kind": "snapshot",
+        "path": "screens/initial.json",
+        "description": "Initial screen",
+        "sha256": "d9b540be5e8aba6b3f5128c650cfb50bd8ecd3c934157724483dfc5e8bc563eb"
+      },
+      {
+        "id": "screen-step-000001-after",
+        "kind": "snapshot",
+        "path": "screens/step-000001-after.json",
+        "step_number": 1,
+        "description": "After step",
+        "sha256": "c7d614be1a5e4e4b00749114bde4aa77a8c3d6258abe56d50f8707aae1d24dd3"
+      },
+      {
+        "id": "screen-step-000001-before",
+        "kind": "snapshot",
+        "path": "screens/step-000001-before.json",
+        "step_number": 1,
+        "description": "Before step",
+        "sha256": "d9b540be5e8aba6b3f5128c650cfb50bd8ecd3c934157724483dfc5e8bc563eb"
+      },
+      {
+        "id": "screen-step-000002-after",
+        "kind": "snapshot",
+        "path": "screens/step-000002-after.json",
+        "step_number": 2,
+        "description": "After step",
+        "sha256": "2771160a11cbf4bcb371050ed7d8aca1b1359c6a295a7773573dabe9391ca488"
+      },
+      {
+        "id": "screen-step-000002-before",
+        "kind": "snapshot",
+        "path": "screens/step-000002-before.json",
+        "step_number": 2,
+        "description": "Before step",
+        "sha256": "c7d614be1a5e4e4b00749114bde4aa77a8c3d6258abe56d50f8707aae1d24dd3"
+      },
+      {
+        "id": "screen-step-000003-after",
+        "kind": "snapshot",
+        "path": "screens/step-000003-after.json",
+        "step_number": 3,
+        "description": "After step",
+        "sha256": "baf5ab9a7987eb3849ad8d9776adf3998bd7a5e7949a178138fd4261fe015d99"
+      },
+      {
+        "id": "screen-step-000003-before",
+        "kind": "snapshot",
+        "path": "screens/step-000003-before.json",
+        "step_number": 3,
+        "description": "Before step",
+        "sha256": "2771160a11cbf4bcb371050ed7d8aca1b1359c6a295a7773573dabe9391ca488"
+      },
+      {
+        "id": "screen-step-000004-after",
+        "kind": "snapshot",
+        "path": "screens/step-000004-after.json",
+        "step_number": 4,
+        "description": "After step",
+        "sha256": "583da451e2a79b94b02be4cc79682591adc3c5e2edc0cda53e8a456786ffd3d7"
+      },
+      {
+        "id": "screen-step-000004-before",
+        "kind": "snapshot",
+        "path": "screens/step-000004-before.json",
+        "step_number": 4,
+        "description": "Before step",
+        "sha256": "baf5ab9a7987eb3849ad8d9776adf3998bd7a5e7949a178138fd4261fe015d99"
+      },
+      {
+        "id": "screen-step-000005-after",
+        "kind": "snapshot",
+        "path": "screens/step-000005-after.json",
+        "step_number": 5,
+        "description": "After step",
+        "sha256": "34c270e3a4943c96a9c9ada164187c0a2f28df7c2955cea5eba6a2595778984d"
+      },
+      {
+        "id": "screen-step-000005-before",
+        "kind": "snapshot",
+        "path": "screens/step-000005-before.json",
+        "step_number": 5,
+        "description": "Before step",
+        "sha256": "583da451e2a79b94b02be4cc79682591adc3c5e2edc0cda53e8a456786ffd3d7"
+      },
+      {
+        "id": "screen-step-000006-after",
+        "kind": "snapshot",
+        "path": "screens/step-000006-after.json",
+        "step_number": 6,
+        "description": "After step",
+        "sha256": "52fc2151591510563c434d87b314f2494722375b1691dc91b219390dc2c68cb6"
+      },
+      {
+        "id": "screen-step-000006-before",
+        "kind": "snapshot",
+        "path": "screens/step-000006-before.json",
+        "step_number": 6,
+        "description": "Before step",
+        "sha256": "34c270e3a4943c96a9c9ada164187c0a2f28df7c2955cea5eba6a2595778984d"
+      },
+      {
+        "id": "screen-step-000007-after",
+        "kind": "snapshot",
+        "path": "screens/step-000007-after.json",
+        "step_number": 7,
+        "description": "After step",
+        "sha256": "3c05231a2d3ce49e3f96e96b325a7129bd5691ddb2f0fe1a023e3e1890f3d8b9"
+      },
+      {
+        "id": "screen-step-000007-before",
+        "kind": "snapshot",
+        "path": "screens/step-000007-before.json",
+        "step_number": 7,
+        "description": "Before step",
+        "sha256": "52fc2151591510563c434d87b314f2494722375b1691dc91b219390dc2c68cb6"
+      },
+      {
+        "id": "screen-step-000008-after",
+        "kind": "snapshot",
+        "path": "screens/step-000008-after.json",
+        "step_number": 8,
+        "description": "After step",
+        "sha256": "7aa02766bc763da874d746eb2001fecc3c762def30ccf6466f54f8d647dad4ca"
+      },
+      {
+        "id": "screen-step-000008-before",
+        "kind": "snapshot",
+        "path": "screens/step-000008-before.json",
+        "step_number": 8,
+        "description": "Before step",
+        "sha256": "3c05231a2d3ce49e3f96e96b325a7129bd5691ddb2f0fe1a023e3e1890f3d8b9"
+      },
+      {
+        "id": "screen-step-000009-after",
+        "kind": "snapshot",
+        "path": "screens/step-000009-after.json",
+        "step_number": 9,
+        "description": "After step",
+        "sha256": "bbd45244d2e36c9e37e2154f16e5506e3e4c786b732d3db8cdcd9018ce385556"
+      },
+      {
+        "id": "screen-step-000009-before",
+        "kind": "snapshot",
+        "path": "screens/step-000009-before.json",
+        "step_number": 9,
+        "description": "Before step",
+        "sha256": "7aa02766bc763da874d746eb2001fecc3c762def30ccf6466f54f8d647dad4ca"
+      },
+      {
+        "id": "screen-step-000010-after",
+        "kind": "snapshot",
+        "path": "screens/step-000010-after.json",
+        "step_number": 10,
+        "description": "After step",
+        "sha256": "e8df053627bfd1ce1b427605fd7bcf175aa1c1d0c6381870efae08655d93946b"
+      },
+      {
+        "id": "screen-step-000010-before",
+        "kind": "snapshot",
+        "path": "screens/step-000010-before.json",
+        "step_number": 10,
+        "description": "Before step",
+        "sha256": "bbd45244d2e36c9e37e2154f16e5506e3e4c786b732d3db8cdcd9018ce385556"
+      },
+      {
+        "id": "screen-step-000011-after",
+        "kind": "snapshot",
+        "path": "screens/step-000011-after.json",
+        "step_number": 11,
+        "description": "After step",
+        "sha256": "04f2066e559c9821654fe7d4947c7e1445159ae942c4659ed30cd2c7f79fb331"
+      },
+      {
+        "id": "screen-step-000011-before",
+        "kind": "snapshot",
+        "path": "screens/step-000011-before.json",
+        "step_number": 11,
+        "description": "Before step",
+        "sha256": "e8df053627bfd1ce1b427605fd7bcf175aa1c1d0c6381870efae08655d93946b"
+      },
+      {
+        "id": "screen-step-000012-after",
+        "kind": "snapshot",
+        "path": "screens/step-000012-after.json",
+        "step_number": 12,
+        "description": "After step",
+        "sha256": "9d82690b044e330e39c239f50821277ce7e71176e85de94dbff41c158a4ebd35"
+      },
+      {
+        "id": "screen-step-000012-before",
+        "kind": "snapshot",
+        "path": "screens/step-000012-before.json",
+        "step_number": 12,
+        "description": "Before step",
+        "sha256": "04f2066e559c9821654fe7d4947c7e1445159ae942c4659ed30cd2c7f79fb331"
+      },
+      {
+        "id": "screen-step-000013-after",
+        "kind": "snapshot",
+        "path": "screens/step-000013-after.json",
+        "step_number": 13,
+        "description": "After step",
+        "sha256": "853322ea4d56568ce4f3bb6c7e40e7544379d2c56f6cb87c8345c7aaed72c81e"
+      },
+      {
+        "id": "screen-step-000013-before",
+        "kind": "snapshot",
+        "path": "screens/step-000013-before.json",
+        "step_number": 13,
+        "description": "Before step",
+        "sha256": "9d82690b044e330e39c239f50821277ce7e71176e85de94dbff41c158a4ebd35"
+      },
+      {
+        "id": "screen-step-000014-after",
+        "kind": "snapshot",
+        "path": "screens/step-000014-after.json",
+        "step_number": 14,
+        "description": "After step",
+        "sha256": "67ecc440b4b8c75141bf4b46cc13fd50654c6ab74ddf443cefe0ae5c55e72d9a"
+      },
+      {
+        "id": "screen-step-000014-before",
+        "kind": "snapshot",
+        "path": "screens/step-000014-before.json",
+        "step_number": 14,
+        "description": "Before step",
+        "sha256": "853322ea4d56568ce4f3bb6c7e40e7544379d2c56f6cb87c8345c7aaed72c81e"
+      },
+      {
+        "id": "screen-step-000015-after",
+        "kind": "snapshot",
+        "path": "screens/step-000015-after.json",
+        "step_number": 15,
+        "description": "After step",
+        "sha256": "e8a4a53305c56b893ae7d7578ac3307b1d1c745976f656fbfb1dc2a461c3e8c4"
+      },
+      {
+        "id": "screen-step-000015-before",
+        "kind": "snapshot",
+        "path": "screens/step-000015-before.json",
+        "step_number": 15,
+        "description": "Before step",
+        "sha256": "67ecc440b4b8c75141bf4b46cc13fd50654c6ab74ddf443cefe0ae5c55e72d9a"
+      },
+      {
+        "id": "screen-step-000016-after",
+        "kind": "snapshot",
+        "path": "screens/step-000016-after.json",
+        "step_number": 16,
+        "description": "After step",
+        "sha256": "188d8ecc01386a368a89a7164893fa59b3038d2a593d65669104e90e5e745692"
+      },
+      {
+        "id": "screen-step-000016-before",
+        "kind": "snapshot",
+        "path": "screens/step-000016-before.json",
+        "step_number": 16,
+        "description": "Before step",
+        "sha256": "e8a4a53305c56b893ae7d7578ac3307b1d1c745976f656fbfb1dc2a461c3e8c4"
+      },
+      {
+        "id": "screen-step-000017-after",
+        "kind": "snapshot",
+        "path": "screens/step-000017-after.json",
+        "step_number": 17,
+        "description": "After step",
+        "sha256": "918448d21d3febc7d8daae82d0dc9097be134f4cb7699e137f77e5f1ad8b58c7"
+      },
+      {
+        "id": "screen-step-000017-before",
+        "kind": "snapshot",
+        "path": "screens/step-000017-before.json",
+        "step_number": 17,
+        "description": "Before step",
+        "sha256": "188d8ecc01386a368a89a7164893fa59b3038d2a593d65669104e90e5e745692"
+      },
+      {
+        "id": "screen-step-000018-after",
+        "kind": "snapshot",
+        "path": "screens/step-000018-after.json",
+        "step_number": 18,
+        "description": "After step",
+        "sha256": "9d82690b044e330e39c239f50821277ce7e71176e85de94dbff41c158a4ebd35"
+      },
+      {
+        "id": "screen-step-000018-before",
+        "kind": "snapshot",
+        "path": "screens/step-000018-before.json",
+        "step_number": 18,
+        "description": "Before step",
+        "sha256": "918448d21d3febc7d8daae82d0dc9097be134f4cb7699e137f77e5f1ad8b58c7"
+      },
+      {
+        "id": "screen-step-000019-after",
+        "kind": "snapshot",
+        "path": "screens/step-000019-after.json",
+        "step_number": 19,
+        "description": "After step",
+        "sha256": "542d46c1e1ffd2389ae8f4fbe1eb3c270087515f8a16ad28bb5339b89639923a"
+      },
+      {
+        "id": "screen-step-000019-before",
+        "kind": "snapshot",
+        "path": "screens/step-000019-before.json",
+        "step_number": 19,
+        "description": "Before step",
+        "sha256": "9d82690b044e330e39c239f50821277ce7e71176e85de94dbff41c158a4ebd35"
+      },
+      {
+        "id": "service-events",
+        "kind": "events",
+        "path": "events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "criteria": [
+      {
+        "criterion_id": "created_task_visible",
+        "achieved": true,
+        "actual": "main",
+        "evidence_ids": [
+          "screen-final"
+        ]
+      },
+      {
+        "criterion_id": "hierarchy_created",
+        "achieved": true,
+        "actual": "TSK-01MA4BMYEM2QF4CMA3CNJTGX72",
+        "evidence_ids": [
+          "screen-final"
+        ]
+      },
+      {
+        "criterion_id": "invalid_priority_rejected",
+        "achieved": false,
+        "actual": "main",
+        "evidence_ids": [
+          "screen-final"
+        ]
+      }
+    ]
+  }
+}

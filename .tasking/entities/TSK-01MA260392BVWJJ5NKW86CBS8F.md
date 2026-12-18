@@ -6,8 +6,8 @@ title: Выполнить полный контроль качества и ск
 priority: 82
 parent: STO-01MA25S3FHPZ0R7945T40Y9929
 created_at: 2026-12-17T14:20:17.05816009Z
-updated_at: 2026-12-17T14:20:17.05816009Z
-completed_at: null
+updated_at: 2026-12-18T12:18:32.42862358Z
+completed_at: 2026-12-18T12:18:32.42862358Z
 deleted_at: null
 ---
 

@@ -90,6 +90,13 @@ func withoutSnapshots(report Report) Report {
 	for index := range report.Steps {
 		report.Steps[index].Before = nil
 		report.Steps[index].After = nil
+		for changeIndex := range report.Steps[index].StateChanges {
+			change := &report.Steps[index].StateChanges[changeIndex]
+			if change.Path == "text" {
+				change.Before = digestBytes([]byte(change.Before))
+				change.After = digestBytes([]byte(change.After))
+			}
+		}
 	}
 	return report
 }

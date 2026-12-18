@@ -134,7 +134,7 @@ func newEntityForm(app *App, mode formMode) *EntityForm {
 		title: tview.NewInputField(), description: tview.NewTextArea(),
 		priority: tview.NewInputField(), parent: tview.NewDropDown(), mode: mode,
 	}
-	entityForm.kind.SetLabel(l10n.Tr("tui.kind")+" ").SetOptions(localizedKindOptions(), nil).
+	entityForm.kind.SetLabel(selectorLabel(l10n.Tr("tui.kind"))).SetOptions(localizedKindOptions(), nil).
 		SetSelectedFunc(func(_ string, index int) {
 			if mode == formCreate {
 				entityForm.updateParents()
@@ -144,7 +144,7 @@ func newEntityForm(app *App, mode formMode) *EntityForm {
 	entityForm.title.SetLabel(l10n.Tr("tui.title"))
 	entityForm.description.SetLabel(l10n.Tr("tui.description"))
 	entityForm.priority.SetLabel(l10n.Tr("tui.priority") + " ").SetFieldWidth(20)
-	entityForm.parent.SetLabel(l10n.Tr("tui.parent"))
+	entityForm.parent.SetLabel(selectorLabel(l10n.Tr("tui.parent")))
 	switch mode {
 	case formCreate:
 		entityForm.Form.AddFormItem(entityForm.kind).

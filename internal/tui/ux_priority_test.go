@@ -11,6 +11,15 @@ func TestUXClickPriorityFocusesInput(t *testing.T) {
 	driver := startTestUXDriver(t)
 	performUXAction(t, driver, t.Context(), ux.Action{Key: &ux.KeyAction{Key: "Down"}})
 	performUXAction(t, driver, t.Context(), ux.Action{Key: &ux.KeyAction{Key: "Insert"}})
+	formSnapshot, err := driver.Snapshot(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, control := range formSnapshot.Controls {
+		if (control.ControlID == "entity-form.kind" || control.ControlID == "entity-form.parent") && !strings.Contains(control.Label, "▼") {
+			t.Errorf("selector %s has no indicator: %q", control.ControlID, control.Label)
+		}
+	}
 	performUXAction(t, driver, t.Context(), ux.Action{Click: &ux.ClickAction{ControlID: "entity-form.title", Button: "left"}})
 	performUXAction(t, driver, t.Context(), ux.Action{Text: &ux.TextAction{Text: "Created task"}})
 	performUXAction(t, driver, t.Context(), ux.Action{Click: &ux.ClickAction{ControlID: "entity-form.priority", Button: "left"}})

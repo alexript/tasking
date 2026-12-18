@@ -135,7 +135,7 @@ func TestFormsShowOnlyApplicableFields(t *testing.T) {
 	if got := move.Form.GetFormItemCount(); got != 1 {
 		t.Fatalf("move fields = %d", got)
 	}
-	if label := move.Form.GetFormItem(0).GetLabel(); label != "Parent: " {
+	if label := move.Form.GetFormItem(0).GetLabel(); label != "Parent: ▼" {
 		t.Fatalf("move field = %q", label)
 	}
 	move.cancel()

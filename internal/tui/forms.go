@@ -29,9 +29,50 @@ const (
 	formMove
 )
 
+type entityFormView struct {
+	*tview.Form
+	description *tview.TextArea
+}
+
+func (f *entityFormView) Draw(screen tcell.Screen) {
+	f.resizeDescription()
+	f.Form.Draw(screen)
+}
+
+func (f *entityFormView) resizeDescription() {
+	if f.description == nil {
+		return
+	}
+	_, _, _, available := f.GetInnerRect()
+	containsDescription := false
+	for index := 0; index < f.GetFormItemCount(); index++ {
+		item := f.GetFormItem(index)
+		if item == f.description {
+			containsDescription = true
+			available--
+			continue
+		}
+		itemHeight := item.GetFieldHeight()
+		if itemHeight <= 0 {
+			itemHeight = tview.DefaultFormFieldHeight
+		}
+		available -= itemHeight + 1
+	}
+	if !containsDescription {
+		return
+	}
+	if f.GetButtonCount() > 0 {
+		available--
+	}
+	if available < 3 {
+		available = 3
+	}
+	f.description.SetSize(available, 0)
+}
+
 type EntityForm struct {
 	app          *App
-	Form         *tview.Form
+	Form         *entityFormView
 	kind         *tview.DropDown
 	title        *tview.InputField
 	description  *tview.TextArea
@@ -129,11 +170,13 @@ func (a *App) ShowMove(id domain.ID) *EntityForm {
 }
 
 func newEntityForm(app *App, mode formMode) *EntityForm {
+	view := &entityFormView{Form: tview.NewForm()}
 	entityForm := &EntityForm{
-		app: app, Form: tview.NewForm(), kind: tview.NewDropDown(),
+		app: app, Form: view, kind: tview.NewDropDown(),
 		title: tview.NewInputField(), description: tview.NewTextArea(),
 		priority: tview.NewInputField(), parent: tview.NewDropDown(), mode: mode,
 	}
+	view.description = entityForm.description
 	entityForm.kind.SetLabel(selectorLabel(l10n.Tr("tui.kind"))).SetOptions(localizedKindOptions(), nil).
 		SetSelectedFunc(func(_ string, index int) {
 			if mode == formCreate {
@@ -176,7 +219,7 @@ func newEntityForm(app *App, mode formMode) *EntityForm {
 		}
 		return event
 	})
-	app.styleForm(entityForm.Form)
+	app.styleForm(entityForm.Form.Form)
 	return entityForm
 }
 

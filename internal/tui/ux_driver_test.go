@@ -142,6 +142,78 @@ func TestUXDriverCoordinateClick(t *testing.T) {
 	}
 }
 
+func TestUXDriverDescriptionResizeKeepsControlsUsable(t *testing.T) {
+	driver := startTestUXDriver(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	performUXAction(t, driver, ctx, ux.Action{Key: &ux.KeyAction{Key: "Down"}})
+	performUXAction(t, driver, ctx, ux.Action{Key: &ux.KeyAction{Key: "Insert"}})
+	performUXAction(t, driver, ctx, ux.Action{Key: &ux.KeyAction{Key: "Tab"}})
+	performUXAction(t, driver, ctx, ux.Action{Text: &ux.TextAction{Text: "Resizable description"}})
+	performUXAction(t, driver, ctx, ux.Action{Click: &ux.ClickAction{ControlID: "entity-form.description"}})
+	longDescription := strings.Repeat("Markdown line\n", 20)
+	performUXAction(t, driver, ctx, ux.Action{Text: &ux.TextAction{Text: longDescription}})
+	large, err := driver.Snapshot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	largeHeight := controlByID(t, large.Controls, "entity-form.description").Bounds.Height
+	if largeHeight <= 5 || controlByID(t, large.Controls, "entity-form.description").Value != longDescription {
+		t.Fatalf("large Description = %#v", controlByID(t, large.Controls, "entity-form.description"))
+	}
+	performUXAction(t, driver, ctx, ux.Action{Resize: &ux.ResizeAction{Width: 80, Height: 24}})
+	small, err := driver.Snapshot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	smallDescription := controlByID(t, small.Controls, "entity-form.description")
+	if smallDescription.Bounds.Height < 3 || smallDescription.Bounds.Height >= largeHeight || smallDescription.Value != longDescription {
+		t.Fatalf("small Description = %#v, large height = %d", smallDescription, largeHeight)
+	}
+	for _, id := range []string{"entity-form.title", "entity-form.priority", "entity-form.save", "entity-form.cancel"} {
+		control := controlByID(t, small.Controls, id)
+		if !control.Visible || control.Bounds.Y+control.Bounds.Height > 24 {
+			t.Fatalf("small control %s = %#v", id, control)
+		}
+	}
+	performUXAction(t, driver, ctx, ux.Action{Click: &ux.ClickAction{ControlID: "entity-form.save"}})
+	performUXAction(t, driver, ctx, ux.Action{Key: &ux.KeyAction{Key: "Enter"}})
+	editing, err := driver.Snapshot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	editHeight := controlByID(t, editing.Controls, "entity-form.description").Bounds.Height
+	performUXAction(t, driver, ctx, ux.Action{Resize: &ux.ResizeAction{Width: 120, Height: 40}})
+	resized, err := driver.Snapshot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resizedDescription := controlByID(t, resized.Controls, "entity-form.description")
+	if resizedDescription.Bounds.Height <= editHeight || resizedDescription.Value != longDescription {
+		t.Fatalf("resized edit Description = %#v, previous height = %d", resizedDescription, editHeight)
+	}
+	performUXAction(t, driver, ctx, ux.Action{Click: &ux.ClickAction{ControlID: "entity-form.cancel"}})
+	closed, err := driver.Snapshot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if closed.Page != "main" {
+		t.Fatalf("Cancel left page %q", closed.Page)
+	}
+	found := false
+	for _, entity := range driver.App.Service.Entities() {
+		if entity.Title == "Resizable description" {
+			found = true
+			if entity.Description != longDescription {
+				t.Fatalf("saved Description = %q, want %q", entity.Description, longDescription)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("resizable Description entity was not saved")
+	}
+}
+
 func TestUXDriverRejectsInvalidInput(t *testing.T) {
 	driver := startTestUXDriver(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

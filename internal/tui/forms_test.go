@@ -8,6 +8,8 @@ import (
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
+	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
 )
 
 func TestCreateEditMoveAndCancelForms(t *testing.T) {
@@ -148,6 +150,53 @@ func TestCreateFormReportsInvalidConfiguredPriority(t *testing.T) {
 	defer form.cancel()
 	if form.priority.GetText() != "" || !strings.Contains(app.Status.GetText(true), "must be an integer") {
 		t.Fatalf("priority = %q, status = %q", form.priority.GetText(), app.Status.GetText(true))
+	}
+}
+
+func TestEntityFormDescriptionResizesWithAvailableHeight(t *testing.T) {
+	app, task := newTestApp(t)
+	form := app.ShowEdit(task.ID)
+	defer form.cancel()
+	longDescription := strings.Repeat("Markdown line\n", 100)
+	form.description.SetText(longDescription, true)
+	app.Application.SetFocus(form.description)
+	cursor := func() [4]int {
+		fromRow, fromColumn, toRow, toColumn := form.description.GetCursor()
+		return [4]int{fromRow, fromColumn, toRow, toColumn}
+	}
+	initialCursor := cursor()
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	for _, test := range []struct {
+		width, height int
+		wantRows      int
+	}{{width: 120, height: 40, wantRows: 30}, {width: 80, height: 24, wantRows: 14}} {
+		screen.SetSize(test.width, test.height)
+		form.Form.SetRect(0, 0, test.width, test.height)
+		form.Form.Draw(screen)
+		screen.Show()
+		_, _, _, descriptionHeight := form.description.GetRect()
+		if descriptionHeight != test.wantRows || form.description.GetFieldHeight() != test.wantRows {
+			t.Fatalf("%dx%d Description height = %d/%d, want %d", test.width, test.height, descriptionHeight, form.description.GetFieldHeight(), test.wantRows)
+		}
+		if form.description.GetText() != longDescription || cursor() != initialCursor || !form.description.HasFocus() {
+			t.Fatal("resize changed Description text, cursor, or focus")
+		}
+		for _, primitive := range []tview.Primitive{form.title, form.description, form.priority, form.saveButton, form.cancelButton} {
+			x, y, width, height := primitive.GetRect()
+			if x < 0 || y < 0 || width <= 0 || height <= 0 || x+width > test.width || y+height > test.height {
+				t.Fatalf("%dx%d control rect = (%d,%d,%d,%d)", test.width, test.height, x, y, width, height)
+			}
+		}
+		_, descriptionY, _, _ := form.description.GetRect()
+		_, priorityY, _, _ := form.priority.GetRect()
+		_, saveY, _, _ := form.saveButton.GetRect()
+		if descriptionY+descriptionHeight > priorityY || priorityY >= saveY {
+			t.Fatal("Description overlaps Priority or buttons")
+		}
 	}
 }
 

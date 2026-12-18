@@ -117,7 +117,7 @@ func (a *App) ApplyPreferences() {
 		box.SetBorderColor(selected.Styles.BorderColor).SetTitleColor(selected.Styles.TitleColor)
 	}
 	if a.activeForm != nil {
-		a.styleForm(a.activeForm.Form)
+		a.styleForm(a.activeForm.Form.Form)
 	}
 	if a.activeSettings != nil {
 		a.styleForm(a.activeSettings.Form)

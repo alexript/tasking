@@ -5,9 +5,11 @@ kind: bug
 title: 'CI: TestReleaseEndToEnd падает на tasking_complete без git identity на раннере'
 priority: 0
 parent: TSK-01MA5K2AEDQYNZ92A5GR9XNNC6
+result: '`TestReleaseEndToEnd` теперь задаёт `user.name` и `user.email` в локальной конфигурации временного Git-репозитория, поэтому MCP/ACP автокоммиты не зависят от HOME раннера. `callReleaseTool` выводит текст первого `mcp.TextContent` при ошибке инструмента. Исправление зафиксировано коммитом `9ca023a` (`test: isolate release git identity`). Целевой сценарий с пустым HOME прошёл. Полные `go test ./...` и `go test -race ./...` прошли с временными HOME/XDG без Git identity; `go vet ./...` и `go build .` также прошли. Обычный прогон в пользовательском окружении подтвердил ранее зарегистрированный BUG-01MA5DM659P06BGZWWTWJ51064 о locale-зависимости CLI-тестов.'
 created_at: 2026-12-18T22:06:33.969622497Z
-updated_at: 2026-12-18T22:06:33.969622497Z
-completed_at: null
+updated_at: 2026-12-18T22:49:45.239637792Z
+completed_at: 2026-12-18T22:49:45.239637792Z
+reopened_at: null
 deleted_at: null
 ---
 

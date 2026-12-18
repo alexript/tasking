@@ -6,8 +6,9 @@ title: Исправить сбой TestReleaseEndToEnd в CI без git identity
 priority: 0
 parent: STO-01MA4T5DD5ZAPN7D1TF2X29DHP
 created_at: 2026-12-18T22:06:24.717772226Z
-updated_at: 2026-12-18T22:06:24.717772226Z
-completed_at: null
+updated_at: 2026-12-18T22:49:45.239645792Z
+completed_at: 2026-12-18T22:49:45.239645792Z
+reopened_at: null
 deleted_at: null
 ---
 

@@ -47,6 +47,9 @@ func (a *App) handleExternal(event storage.WatchEvent) {
 		if a.activeDiagnostics != nil {
 			a.activeDiagnostics.Refresh()
 		}
+		if a.activeReady != nil {
+			a.activeReady.Refresh()
+		}
 		if a.activeForm != nil {
 			a.Status.SetText(l10n.Tr("tui.external_reloaded"))
 		}

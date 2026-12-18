@@ -22,7 +22,7 @@ var actionIcons = map[ActionID]string{
 	ActionQuit: "󰈆", ActionCreate: "󰐕", ActionEdit: "󰏫", ActionMove: "󰁕",
 	ActionToggleComplete: "󰄬", ActionDelete: "󰆴", ActionTrash: "󰩺", ActionDependencies: "󰌹",
 	ActionSearch: "󰍉", ActionSettings: "󰒓", ActionDiagnostics: "󰃤", ActionHelp: "󰋗",
-	ActionDocuments: "󰈔", ActionAgent: "󰚩", ActionProjectAgent: "󰚩", ActionPickWork: "󰐱",
+	ActionDocuments: "󰈔", ActionReady: "󰐱", ActionAgent: "󰚩", ActionProjectAgent: "󰚩", ActionPickWork: "󰐱",
 }
 
 var kindIcons = map[domain.Kind]string{

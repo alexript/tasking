@@ -43,6 +43,7 @@ type App struct {
 	activeTrash        *TrashView
 	activeDiagnostics  *DiagnosticsScreen
 	activeDocuments    *DocumentsScreen
+	activeReady        *ReadyScreen
 	activeDocument     *tview.TextView
 	activeDocumentID   domain.DocumentID
 	activeAgent        *AgentScreen
@@ -198,6 +199,7 @@ func newAppWithDependencies(service *service.Service, options config.LoadOptions
 	app.registerAgentAction()
 	app.registerDiagnosticsAction()
 	app.registerDocumentsAction()
+	app.registerReadyAction()
 	app.registerHelpAction()
 	app.defaultBindings = app.Actions.Bindings()
 	app.Status.SetHints(app.Actions.Hints())

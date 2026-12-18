@@ -17,7 +17,7 @@ Tasking is a terminal-native operational project management tool written in Go. 
 - Layered XDG and project configuration with source reporting.
 - Nine embedded interface locales with immediate language switching in the TUI.
 - MCP resources and typed read/write tools over stdio.
-- Deterministic next-work recommendations through `tasking_pick_work`.
+- Deterministic next-work recommendations through `tasking_pick_work` and a ready task/bug list in the TUI.
 - External ACP agents with streaming output, cancellation, filesystem and terminal permission prompts, and Tasking MCP access.
 
 ## Requirements and installation
@@ -169,6 +169,7 @@ Default actions on the main tree:
 | `x` | Complete or reopen |
 | `Delete` | Soft-delete after confirmation |
 | `t` | Open trash |
+| `r` | Open the ranked list of ready tasks and bugs |
 | `/` | Open fuzzy search |
 | `s` | Open settings |
 | `v` | Open storage diagnostics; `r` revalidates |
@@ -182,6 +183,8 @@ Default actions on the main tree:
 In the dependency editor, type to filter candidates, Enter or `a` adds the selected candidate, and `r` removes the selected current dependency. In trash, Enter or `r` restores the selected entity. Search results open in the main tree with Enter.
 
 The search screen provides kind, state, parent, priority, creation/update/completion date-range, and deleted-entity filters; grouping by parent, kind, state, or priority; and sorting by relevance, priority, title, ID, creation date, update date, or dependency count. Date boundaries are inclusive RFC3339 timestamps, such as `2026-12-16T12:00:00Z`. Fuzzy matching covers IDs, titles, and Markdown descriptions, with exact ID matches ranked first.
+
+The ready list contains only ready `task` and `bug` leaf entities. Parents, subtasks, completed, deleted, and blocked entities are omitted. It uses the complete PickWork ranking, including priority and transitive/direct unblock impact. Up/Down and mouse selection update details; Enter opens the entity in the main tree. Local and watched external changes refresh the list and its ordering, and an empty state is shown when no work is ready.
 
 On the ACP screen, Enter sends a prompt, Ctrl-X cancels the current prompt, Ctrl-R reconnects after a failure with the same entity context, and Esc closes the session. The persistent footer spinner indicates agent startup and pending prompts.
 
@@ -283,7 +286,7 @@ error: "#f08090"
 
 Nerd Font modes are `auto`, `never`, and `always`; `auto` enables icons when `NERDFONT=1`. With Nerd Font enabled, Tasking uses a centralized set of icons for entity kinds, states, actions, panels, dialogs, documents, search, settings, help, and ACP, plus rounded panel corners. With `never`, the existing text markers, standard symbols, and rectangular borders are fully restored. Changes through **Apply session** or **Save** update the open interface immediately.
 
-Key overrides accept a single character, a tcell key name such as `Delete`, or a list of either. Every action must retain at least one binding, and conflicting keys are rejected. The configurable action IDs are `application.quit`, `navigation.parent`, `navigation.child`, `navigation.expand`, `navigation.collapse`, `layout.tree-narrower`, `layout.tree-wider`, `navigation.dependency`, `navigation.blocked`, `entity.create`, `entity.edit`, `entity.move`, `entity.dependencies`, `entity.toggle-complete`, `entity.delete`, `entity.trash`, `search.open`, `settings.open`, `diagnostics.open`, `document.list`, `help.open`, `agent.open`, `agent.project`, and `agent.pick-work`.
+Key overrides accept a single character, a tcell key name such as `Delete`, or a list of either. Every action must retain at least one binding, and conflicting keys are rejected. The configurable action IDs are `application.quit`, `navigation.parent`, `navigation.child`, `navigation.expand`, `navigation.collapse`, `layout.tree-narrower`, `layout.tree-wider`, `navigation.dependency`, `navigation.blocked`, `entity.create`, `entity.edit`, `entity.move`, `entity.dependencies`, `entity.toggle-complete`, `entity.delete`, `entity.trash`, `search.open`, `settings.open`, `diagnostics.open`, `document.list`, `help.open`, `agent.open`, `agent.project`, `agent.pick-work`, and `work.ready`.
 
 Do not put credentials or tokens in `.tasking/config.yaml`. Literal values under keys whose names suggest secrets are rejected, including keys ending in `_env`; recognizable credential formats are rejected under any key. Use an exact `$NAME` or `${NAME}` environment reference instead, for example `GITHUB_TOKEN: $GITHUB_TOKEN`. Ordinary non-sensitive environment values remain allowed. Command-line and session changes are not written to configuration files.
 

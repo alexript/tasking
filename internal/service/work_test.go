@@ -1,6 +1,7 @@
 package service
 
 import (
+	"math"
 	"os"
 	"reflect"
 	"sort"
@@ -104,6 +105,46 @@ func TestPickWorkUsesCreationAndIDTieBreakers(t *testing.T) {
 	}
 	if result.Selected.ID != wanted {
 		t.Fatalf("ID tie-breaker selected %s, want %s", result.Selected.ID, wanted)
+	}
+}
+
+func TestReadyWorkMatchesPickWorkRanking(t *testing.T) {
+	entities, story := pickWorkFixture(t)
+	highImpact := newWorkTask(t, entities, story, "High impact", 10, time.Now().Add(-3*time.Hour))
+	newWorkTask(t, entities, story, "Low impact", 10, time.Now().Add(-2*time.Hour))
+	blockedOne := newWorkTask(t, entities, story, "Blocked one", 20, time.Now())
+	blockedTwo := newWorkTask(t, entities, story, "Blocked two", 20, time.Now())
+	transitive := newWorkTask(t, entities, story, "Transitive", 20, time.Now())
+	blockedOne.DependsOn = []domain.ID{highImpact.ID}
+	blockedTwo.DependsOn = []domain.ID{highImpact.ID}
+	transitive.DependsOn = []domain.ID{blockedOne.ID}
+	bug, err := domain.NewEntity(domain.KindBug, "Ready bug", highImpact.ID, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	bug.Priority = 5
+	entities[bug.ID] = bug
+
+	result, err := PickWork(entities, PickWorkInput{Kinds: []domain.Kind{domain.KindTask, domain.KindBug}, Limit: math.MaxInt})
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := []*domain.Entity{result.Selected}
+	expected = append(expected, result.Alternatives...)
+	ready, err := ReadyWork(entities)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ready) != len(expected) {
+		t.Fatalf("ready count = %d, want %d", len(ready), len(expected))
+	}
+	for index := range ready {
+		if ready[index].ID != expected[index].ID || ready[index].Kind == domain.KindSubtask {
+			t.Fatalf("ready order = %#v", ready)
+		}
+	}
+	if ready[0].ID != bug.ID {
+		t.Fatalf("priority did not dominate: %s", ready[0].ID)
 	}
 }
 

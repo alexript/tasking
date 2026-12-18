@@ -2,6 +2,7 @@ package service
 
 import (
 	"fmt"
+	"math"
 	"sort"
 
 	"github.com/alexript/tasking/internal/domain"
@@ -37,6 +38,23 @@ type rankedWork struct {
 	entity     *domain.Entity
 	transitive int
 	direct     int
+}
+
+func (s *Service) ReadyWork() ([]*domain.Entity, error) {
+	return ReadyWork(s.Entities())
+}
+
+func ReadyWork(entities map[domain.ID]*domain.Entity) ([]*domain.Entity, error) {
+	result, err := PickWork(entities, PickWorkInput{Kinds: []domain.Kind{domain.KindTask, domain.KindBug}, Limit: math.MaxInt})
+	if err != nil {
+		return nil, err
+	}
+	ready := []*domain.Entity{}
+	if result.Selected != nil {
+		ready = append(ready, result.Selected)
+	}
+	ready = append(ready, result.Alternatives...)
+	return ready, nil
 }
 
 func (s *Service) PickWork(input PickWorkInput) (PickWorkResult, error) {

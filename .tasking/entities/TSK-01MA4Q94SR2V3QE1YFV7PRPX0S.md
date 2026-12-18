@@ -1,0 +1,14 @@
+---
+schema: 1
+id: TSK-01MA4Q94SR2V3QE1YFV7PRPX0S
+kind: task
+title: Сценарий редактора зависимостей
+priority: 620
+parent: STO-01MA4Q5MSAED2VSSC8QDD33X6T
+created_at: 2026-12-18T14:00:48.184415655Z
+updated_at: 2026-12-18T15:22:38.424499815Z
+completed_at: null
+deleted_at: null
+---
+
+Добавить `dependencies-edit`: через `D` отфильтровать кандидатов, добавить зависимость Enter и `a`, удалить через `r`, проверить Depends on/Blocks и состояние после Save. Проверить отмену, навигацию между списками, `d` к зависимости и `b` к блокируемой сущности.

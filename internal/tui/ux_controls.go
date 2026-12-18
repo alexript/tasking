@@ -105,6 +105,7 @@ func (a *App) uxControlAdapters() []uxControlAdapter {
 	if settings := a.activeSettings; settings != nil {
 		adapters = append(adapters,
 			formItemUXControl("settings.scope", "selector", settings.Scope),
+			formItemUXControl("settings.locale", "selector", settings.Locale),
 			formItemUXControl("settings.theme", "selector", settings.Theme),
 			formItemUXControl("settings.nerdfont", "selector", settings.NerdFont),
 			formItemUXControl("settings.scrollbars", "checkbox", settings.Scrollbars),

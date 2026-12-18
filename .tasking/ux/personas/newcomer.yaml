@@ -1,0 +1,8 @@
+id: newcomer
+version: 1
+name: Newcomer
+description: A first-time Tasking user who explores visible controls and needs discoverable guidance.
+experience: none
+goals:
+  - Complete the scenario using only observable controls and bindings
+  - Recover from validation errors without prior knowledge of the interface

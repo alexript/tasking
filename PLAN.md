@@ -496,6 +496,8 @@ MCP запускается отдельным процессом без иниц
 
 ### 7.4. Жизненный цикл UX-сеансов
 
+Версионируемые персоны и сценарии хранятся в `.tasking/ux/personas` и `.tasking/ux/scenarios`. Проект содержит `newcomer`, `experienced`, `create-first-task`, `find-and-edit-task` и `change-theme`; fixtures материализуются через `service.Service`, а критерии проверяются по наблюдаемым snapshots. Базовые определения запускаются в 120×40 и 80×24.
+
 `internal/ux.SessionManager` связывает сценарий и персону с драйвером через `SessionDriver` (`Snapshot`, `Perform`, `Close`). Менеджер допускает один активный сеанс, выдаёт `UXS-<ULID>`, ограничивает число шагов с учётом override `max_steps`, ведёт журнал `Step` и сбрасывает idle timer после каждого действия. Завершение, отмена контекста и остановка `mcpserver.Server.Run` освобождают драйвер и временный проект.
 
 Ошибки сохраняют структурированные коды `unknown_session`, `session_active`, `session_finished`, `step_limit`, `invalid_action` и `tui_failure`; MCP классификатор возвращает их вместе с `session_id`. Повторные действия после завершения отклоняются, а повторный finish не закрывает драйвер повторно.

@@ -1,0 +1,8 @@
+id: experienced
+version: 1
+name: Experienced
+description: An experienced terminal user who values efficient keyboard and mouse workflows.
+experience: advanced
+goals:
+  - Use direct actions when their effect is observable
+  - Verify state transitions and avoid unnecessary repeated steps

@@ -1,0 +1,34 @@
+id: find-and-edit-task
+version: 1
+title: Find, edit, and complete an existing task
+goal: Find the existing task with fuzzy search, open it in the tree, edit its title, and complete it.
+max_steps: 40
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Existing epic
+    - id: story
+      kind: story
+      title: Existing story
+      parent_id: epic
+    - id: task
+      kind: task
+      title: Existing task
+      description: The task used by the fuzzy-search scenario.
+      parent_id: story
+      priority: 20
+success_criteria:
+  - id: fuzzy_result
+    description: Fuzzy search displays the existing task.
+    expected: Existing task
+  - id: edited_title
+    description: The edited title is visible after returning to the tree.
+    expected: Edited task
+  - id: completed_task
+    description: The selected task reaches the done state.
+    expected: done
+  - id: tree_visible
+    description: The main tree remains available after editing and completion.
+    control_id: main.entities

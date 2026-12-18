@@ -1,0 +1,26 @@
+id: change-theme
+version: 1
+title: Apply and save a color theme
+goal: Select Catppuccin Mocha, apply it to the current session, and save it to project configuration.
+max_steps: 30
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Theme fixture
+success_criteria:
+  - id: theme_selected
+    description: Catppuccin Mocha is selected in the theme dropdown.
+    control_id: settings.theme
+    expected: Catppuccin Mocha
+  - id: project_scope
+    description: Project is selected as the save scope.
+    control_id: settings.scope
+    expected: project
+  - id: apply_available
+    description: Apply session is visible and can be activated during the scenario.
+    control_id: settings.apply-session
+  - id: save_available
+    description: Save is visible for persisting the project override.
+    control_id: settings.save

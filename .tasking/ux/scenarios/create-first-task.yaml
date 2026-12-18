@@ -1,0 +1,18 @@
+id: create-first-task
+version: 1
+title: Create the first hierarchy
+goal: Create an epic, story, and task, then recover after entering an invalid priority.
+max_steps: 60
+fixture:
+  version: 1
+  entities: []
+success_criteria:
+  - id: invalid_priority_rejected
+    description: A non-numeric priority produces a visible validation error before recovery.
+    expected: "Error:"
+  - id: hierarchy_created
+    description: The created task is visible in the main tree after successful recovery.
+    control_id: main.entities
+  - id: created_task_visible
+    description: The final screen contains the created task title.
+    expected: Created task

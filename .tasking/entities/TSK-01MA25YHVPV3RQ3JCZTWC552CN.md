@@ -6,8 +6,8 @@ title: Добавить персоны и три базовых UX-сценар�
 priority: 52
 parent: STO-01MA25S33S81PE80JBW03VK3R8
 created_at: 2026-12-17T14:19:26.454953146Z
-updated_at: 2026-12-17T14:19:26.454953146Z
-completed_at: null
+updated_at: 2026-12-18T09:51:36.000626667Z
+completed_at: 2026-12-18T09:51:36.000626667Z
 deleted_at: null
 ---
 

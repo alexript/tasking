@@ -272,6 +272,8 @@ DeleteDocument
 
 Атомарные storage-записи возвращают точный `ChangeSet`: операцию, идентификаторы сущностей/документов, added/modified/removed ресурсы, slash-relative пути, canonical bytes и режимы файлов. Общий `service.WriteDecorator` выполняется после успешной записи ресурсов и передаёт весь набор одному вызову `domain.Committer`. Пустой набор и read-only/no-op операции не вызывают Git. Ошибки записи сохраняют исходную классификацию; ошибки подготовки или выполнения коммита оборачиваются в `GitCommitError` и возвращаются вместе с уже записанным результатом без отката ресурса. Блокировки всегда приобретаются в порядке project lock → repository lock; repository flock сериализует Tasking-записи разных процессов, а compare-and-swap ref update проверяет прежний HEAD и запрещает force-update при внешнем конфликте.
 
+При сбое Git `gitcommit.Journal` сохраняет ChangeSet, rendered request, operation ID, SHA-256 resource digest и base HEAD в XDG state вне коммитимых ресурсов. Статусы `pending`, `conflict` и `committed` персистентны; повторная регистрация одинакового pending digest не создаёт дубликат. Явный retry и retry всех pending при следующей записи/запуске используют актуальный HEAD и не повторяют resource mutation. Повтор committed-записи является no-op, а успешные записи остаются мягкой историей без физического purge. Diagnostics показывает активные pending/conflict записи с digest.
+
 ### 5.1. Индексация
 
 При открытии проекта строятся индексы в памяти:

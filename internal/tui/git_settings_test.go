@@ -1,11 +1,15 @@
 package tui
 
 import (
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/alexript/tasking/internal/config"
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/gitcommit"
+	"github.com/alexript/tasking/internal/storage"
 )
 
 func TestSettingsGitAutoCommitProjectSaveAndReset(t *testing.T) {
@@ -95,9 +99,14 @@ func TestSettingsRejectsInvalidGitTemplates(t *testing.T) {
 
 func TestDiagnosticsShowsGitEffectiveValuesAndSources(t *testing.T) {
 	app, _ := newTestApp(t)
+	request := domain.CommitRequest{Message: "pending message", Changes: []domain.CommitChange{{Path: ".tasking/file.md", Content: []byte("content")}}}
+	entry, err := gitcommit.NewJournal(app.Service.Root()).RecordFailure(storage.ChangeSet{Operation: "create"}, request, errors.New("pending failure"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	screen := app.ShowDiagnostics()
 	text := screen.Configuration.GetText(true)
-	for _, expected := range []string{"git.auto_commit.enabled", "true", "default", "git.auto_commit.author.name", "git.auto_commit.templates"} {
+	for _, expected := range []string{"git.auto_commit.enabled", "true", "default", "git.auto_commit.author.name", "git.auto_commit.templates", entry.OperationID, "pending", "create"} {
 		if !strings.Contains(text, expected) {
 			t.Fatalf("Git diagnostics does not contain %q:\n%s", expected, text)
 		}

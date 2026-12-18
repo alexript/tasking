@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/alexript/tasking/internal/gitcommit"
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
@@ -95,6 +96,14 @@ func (s *DiagnosticsScreen) refreshConfiguration() {
 	for _, key := range keys {
 		value, _ := s.app.Config.Value(key)
 		fmt.Fprintf(&text, "%s = %v (%s)\n", key, value, s.app.Config.Source(key))
+	}
+	pending, err := gitcommit.NewJournal(s.app.Service.Root()).Pending()
+	if err != nil {
+		fmt.Fprintf(&text, "git journal: %v\n", err)
+	} else {
+		for _, entry := range pending {
+			fmt.Fprintf(&text, "%s: %s %s (%s)\n", entry.OperationID, entry.Status, entry.ChangeSet.Operation, entry.ResourceDigest)
+		}
 	}
 	s.Configuration.SetText(text.String())
 }

@@ -506,6 +506,8 @@ MCP запускается отдельным процессом без иниц
 
 `tasking_ux_observe` требует expected/actual/impact и добавляет к находке текущий экран, action log и последние действия. `tasking_ux_finish` принимает summary и goal_achieved, вычисляет критерии по финальному снимку и истории before/after snapshots для transient-состояний, применяет детерминированные правила и сохраняет отчёт через `ux.Store` в XDG state. Ответ содержит `report_id`, пути JSON/Markdown/JSONL, findings и счётчики шагов, находок и невыполненных критериев. Повторный finish возвращает тот же отчёт без повторного закрытия драйвера и без изменения неизменённых файлов.
 
+`tasking_ux_create_tasks` принимает `report_id`, обязательный `parent_id`, `min_severity`, `dry_run` (по умолчанию true) и необязательный `priority`. Он загружает отчёт из UX Store, возвращает planned, duplicates, created, skipped и conflicts, а создание выполняет только через `service.Create` с `default_priority.bug`. Dry run не изменяет хранилище. Fingerprint-маркер предотвращает повторное создание; завершённые и удалённые дубликаты требуют явного reopen/restore. Ошибки отдельных созданий возвращаются в conflicts без удаления отчёта или уже созданных сущностей.
+
 Fingerprint находки вычисляется по нормализованным category/rule, scenario, screen, control_id, expected и actual. Unicode приводится к NFC, последовательности whitespace — к одному пробелу. ID отчёта, timestamp, пути, evidence и косметическое форматирование не участвуют. Agent и rule findings используют один алгоритм.
 
 ## 8. Интеграция ACP-агентов

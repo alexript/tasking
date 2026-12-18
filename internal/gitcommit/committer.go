@@ -7,14 +7,19 @@ import (
 	"fmt"
 	"io"
 	"path"
+	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/go-git/go-billy/v5"
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/gofrs/flock"
 )
 
 var (
@@ -25,6 +30,8 @@ var (
 
 type Committer struct {
 	repository *gogit.Repository
+	lockPath   string
+	mu         sync.Mutex
 }
 
 func New(repository *gogit.Repository) (*Committer, error) {
@@ -34,7 +41,11 @@ func New(repository *gogit.Repository) (*Committer, error) {
 	if _, err := repository.Worktree(); err != nil {
 		return nil, fmt.Errorf("open git worktree: %w", err)
 	}
-	return &Committer{repository: repository}, nil
+	result := &Committer{repository: repository}
+	if storage, ok := repository.Storer.(interface{ Filesystem() billy.Filesystem }); ok {
+		result.lockPath = filepath.Join(storage.Filesystem().Root(), "tasking.lock")
+	}
+	return result, nil
 }
 
 func (c *Committer) Commit(ctx context.Context, request domain.CommitRequest) (domain.CommitResult, error) {
@@ -44,6 +55,11 @@ func (c *Committer) Commit(ctx context.Context, request domain.CommitRequest) (d
 	if err := validateRequest(request); err != nil {
 		return domain.CommitResult{}, err
 	}
+	unlock, err := c.lock(ctx)
+	if err != nil {
+		return domain.CommitResult{}, err
+	}
+	defer unlock()
 
 	head, oldReference, target, err := c.head(request.ExpectedHead)
 	if err != nil {
@@ -92,6 +108,14 @@ func (c *Committer) Commit(ctx context.Context, request domain.CommitRequest) (d
 	if err != nil {
 		return domain.CommitResult{}, fmt.Errorf("write git commit: %w", err)
 	}
+	currentHead, _, currentTarget, err := c.head("")
+	if err != nil {
+		return domain.CommitResult{}, err
+	}
+	if (head == nil) != (currentHead == nil) || target != currentTarget ||
+		(head != nil && currentHead != nil && head.Hash() != currentHead.Hash()) {
+		return domain.CommitResult{}, ErrHeadConflict
+	}
 	newReference := plumbing.NewHashReference(target, commitHash)
 	if err := c.repository.Storer.CheckAndSetReference(newReference, oldReference); err != nil {
 		return domain.CommitResult{}, fmt.Errorf("%w: %w", ErrHeadConflict, err)
@@ -102,6 +126,26 @@ func (c *Committer) Commit(ctx context.Context, request domain.CommitRequest) (d
 		Message:    request.Message,
 		Paths:      paths,
 		Created:    true,
+	}, nil
+}
+
+func (c *Committer) lock(ctx context.Context) (func(), error) {
+	c.mu.Lock()
+	if c.lockPath == "" {
+		return c.mu.Unlock, nil
+	}
+	file := flock.New(c.lockPath)
+	locked, err := file.TryLockContext(ctx, 10*time.Millisecond)
+	if err != nil || !locked {
+		c.mu.Unlock()
+		if err != nil {
+			return nil, fmt.Errorf("lock git repository: %w", err)
+		}
+		return nil, fmt.Errorf("lock git repository: %w", ctx.Err())
+	}
+	return func() {
+		_ = file.Unlock()
+		c.mu.Unlock()
 	}, nil
 }
 

@@ -377,6 +377,28 @@ func TestVersionedOperationsRejectStaleVersion(t *testing.T) {
 	}
 }
 
+func TestServiceIgnoresStaleExternalSnapshots(t *testing.T) {
+	service := newTestService(t)
+	epic, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindEpic, Title: "Epic"})
+	story, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID})
+	task, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindTask, Title: "Original", ParentID: story.ID})
+	stale := task.Clone()
+	stale.Title = "Stale watcher snapshot"
+	stale.UpdatedAt = stale.UpdatedAt.Add(-time.Second)
+	title := "Current"
+	if err := service.Update(t.Context(), task.ID, UpdateInput{Title: &title}); err != nil {
+		t.Fatal(err)
+	}
+	service.ApplyExternal(storage.WatchEvent{Path: storage.EntityPath(service.Root(), task.ID), Entity: stale})
+	actual, err := service.Get(task.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if actual.Title != title {
+		t.Fatalf("stale watcher snapshot replaced current title = %q", actual.Title)
+	}
+}
+
 func TestServiceConcurrentMutationsExternalEventsAndSearches(t *testing.T) {
 	service := newTestService(t)
 	epic, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindEpic, Title: "Epic"})

@@ -359,7 +359,17 @@ func (h *SecureHandler) securePath(path string) (string, error) {
 		}
 	} else if os.IsNotExist(err) {
 		parent, parentErr := filepath.EvalSymlinks(filepath.Dir(candidate))
-		if parentErr == nil && !withinRoot(root, filepath.Join(parent, filepath.Base(candidate))) {
+		if parentErr != nil {
+			return "", fmt.Errorf("resolve parent path %s: %w", filepath.Dir(candidate), parentErr)
+		}
+		info, statErr := os.Stat(parent)
+		if statErr != nil {
+			return "", fmt.Errorf("inspect parent path %s: %w", parent, statErr)
+		}
+		if !info.IsDir() {
+			return "", fmt.Errorf("parent path %s is not a directory", parent)
+		}
+		if !withinRoot(root, filepath.Join(parent, filepath.Base(candidate))) {
 			return "", ErrOutsideProject
 		}
 	} else {

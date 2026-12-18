@@ -11,6 +11,10 @@ func (s *Service) ApplyExternal(event storage.WatchEvent) {
 			delete(s.project.Documents, id)
 			delete(s.project.DocumentVersions, id)
 		} else if event.Document != nil {
+			current := s.project.Documents[id]
+			if current != nil && event.Document.UpdatedAt.Before(current.UpdatedAt) {
+				return
+			}
 			s.project.Documents[id] = event.Document.Clone()
 			s.project.DocumentVersions[id] = event.Version
 		}
@@ -22,6 +26,10 @@ func (s *Service) ApplyExternal(event storage.WatchEvent) {
 		delete(s.project.Versions, id)
 		s.index.Remove(id)
 	} else if event.Entity != nil {
+		current := s.project.Entities[event.Entity.ID]
+		if current != nil && event.Entity.UpdatedAt.Before(current.UpdatedAt) {
+			return
+		}
 		s.project.Entities[event.Entity.ID] = event.Entity.Clone()
 		s.project.Versions[event.Entity.ID] = event.Version
 		s.index.Apply(event.Entity)

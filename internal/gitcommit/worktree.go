@@ -13,8 +13,12 @@ import (
 	"github.com/go-git/go-billy/v5/osfs"
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/cache"
+	gitconfig "github.com/go-git/go-git/v5/plumbing/format/config"
 	"github.com/go-git/go-git/v5/plumbing/format/gitignore"
 	"github.com/go-git/go-git/v5/plumbing/object"
+	gitstorage "github.com/go-git/go-git/v5/storage/filesystem"
+	"github.com/go-git/go-git/v5/storage/filesystem/dotgit"
 )
 
 var (
@@ -54,10 +58,7 @@ func DiscoverWorktree(projectRoot string) (*Worktree, error) {
 	if looksBare(root) {
 		return nil, fmt.Errorf("%w: %s", ErrBareWorktree, root)
 	}
-	repository, err := gogit.PlainOpenWithOptions(root, &gogit.PlainOpenOptions{
-		DetectDotGit:          true,
-		EnableDotGitCommonDir: true,
-	})
+	repository, err := openRepository(root)
 	if errors.Is(err, gogit.ErrRepositoryNotExists) {
 		return nil, fmt.Errorf("%w from %s", ErrNoWorktree, root)
 	}
@@ -85,6 +86,41 @@ func DiscoverWorktree(projectRoot string) (*Worktree, error) {
 	}
 	result.basePatterns = patterns
 	return result, nil
+}
+
+func openRepository(root string) (*gogit.Repository, error) {
+	repository, err := gogit.PlainOpenWithOptions(root, &gogit.PlainOpenOptions{DetectDotGit: true})
+	if err != nil {
+		return nil, err
+	}
+	storage, ok := repository.Storer.(interface{ Filesystem() billy.Filesystem })
+	if !ok {
+		return repository, nil
+	}
+	commonDir, err := os.ReadFile(filepath.Join(storage.Filesystem().Root(), "commondir"))
+	if errors.Is(err, os.ErrNotExist) {
+		return repository, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if len(commonDir) == 0 {
+		return repository, nil
+	}
+	commonRoot := strings.TrimSpace(string(commonDir))
+	if !filepath.IsAbs(commonRoot) {
+		commonRoot = filepath.Join(storage.Filesystem().Root(), commonRoot)
+	}
+	commonFilesystem := osfs.New(commonRoot)
+	if _, err := commonFilesystem.Stat(""); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, gogit.ErrRepositoryIncomplete
+		}
+		return nil, err
+	}
+	repositoryFilesystem := dotgit.NewRepositoryFilesystem(storage.Filesystem(), commonFilesystem)
+	repository.Storer = gitstorage.NewStorage(repositoryFilesystem, cache.NewObjectLRUDefault())
+	return repository, nil
 }
 
 func (w *Worktree) ResolveResourcePaths(resources []string) []ResourcePathResult {
@@ -200,12 +236,15 @@ func (w *Worktree) ignored(name string) (bool, error) {
 }
 
 func repositoryPatterns(repository *gogit.Repository) ([]gitignore.Pattern, error) {
-	rootFS := osfs.New(string(filepath.Separator))
-	system, err := gitignore.LoadSystemPatterns(rootFS)
+	system, err := configuredPatterns(filepath.Join(string(filepath.Separator), "etc", "gitconfig"))
 	if err != nil {
 		return nil, fmt.Errorf("load system ignore rules: %w", err)
 	}
-	global, err := gitignore.LoadGlobalPatterns(rootFS)
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, fmt.Errorf("resolve user home for ignore rules: %w", err)
+	}
+	global, err := configuredPatterns(filepath.Join(home, ".gitconfig"))
 	if err != nil {
 		return nil, fmt.Errorf("load global ignore rules: %w", err)
 	}
@@ -219,6 +258,34 @@ func repositoryPatterns(repository *gogit.Repository) ([]gitignore.Pattern, erro
 		patterns = append(patterns, info...)
 	}
 	return patterns, nil
+}
+
+func configuredPatterns(name string) ([]gitignore.Pattern, error) {
+	content, err := os.ReadFile(name)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	configuration := gitconfig.New()
+	if err := gitconfig.NewDecoder(bytes.NewReader(content)).Decode(configuration); err != nil {
+		return nil, err
+	}
+	excludesFile := configuration.Section("core").Options.Get("excludesfile")
+	if excludesFile == "" {
+		return nil, nil
+	}
+	if excludesFile == "~" || strings.HasPrefix(excludesFile, "~/") || strings.HasPrefix(excludesFile, `~\`) {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return nil, err
+		}
+		excludesFile = filepath.Join(home, strings.TrimLeft(excludesFile[1:], `/\`))
+	} else if !filepath.IsAbs(excludesFile) {
+		excludesFile = filepath.Join(filepath.Dir(name), excludesFile)
+	}
+	return readPatterns(excludesFile, nil)
 }
 
 func readPatterns(name string, domain []string) ([]gitignore.Pattern, error) {

@@ -21,7 +21,7 @@ func TestWatchProjectDebounceCreateRemoveAndClose(t *testing.T) {
 	if _, err := WriteEntityAtomic(root, entity, nil); err != nil {
 		t.Fatal(err)
 	}
-	watcher, err := WatchProject(t.Context(), root, 40*time.Millisecond)
+	watcher, err := WatchProject(t.Context(), root, 200*time.Millisecond)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,11 @@ func TestWatchProjectDebounceCreateRemoveAndClose(t *testing.T) {
 	}
 	event := awaitWatchEvent(t, watcher)
 	if event.Err != nil || event.Entity == nil || event.Entity.Title != "Debounced update" {
-		t.Fatalf("debounced event = %#v", event)
+		title := ""
+		if event.Entity != nil {
+			title = event.Entity.Title
+		}
+		t.Fatalf("debounced event title = %q, event = %#v", title, event)
 	}
 	if WatchEventID(event) != entity.ID {
 		t.Fatalf("event ID = %s", WatchEventID(event))
@@ -45,7 +49,7 @@ func TestWatchProjectDebounceCreateRemoveAndClose(t *testing.T) {
 	select {
 	case unexpected := <-watcher.Events():
 		t.Fatalf("unexpected extra write event: %#v", unexpected)
-	case <-time.After(120 * time.Millisecond):
+	case <-time.After(600 * time.Millisecond):
 	}
 
 	if err := os.Remove(EntityPath(root, entity.ID)); err != nil {

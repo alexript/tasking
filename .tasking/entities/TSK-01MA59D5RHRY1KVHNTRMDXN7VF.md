@@ -5,9 +5,10 @@ kind: task
 title: Самостоятельное переоткрытие сущностей с фиксацией reopened_at
 priority: 0
 parent: STO-01MA59D4VXYZ507BS7FMHYCQHY
+result: 'Добавлено nullable reopened_at для всех entity kinds: UTC RFC3339 deterministic front matter после completed_at, обратная совместимость со старыми файлами, deep clone, EntityView/tree/resources и canonical Markdown. Reopen работает по marker или computed StateDone для task/story/epic с завершёнными потомками, очищает completed_at и ставит один injectable timestamp цели и всем автоматически переоткрытым предкам. Открытая сущность и deleted never-completed остаются idempotent no-op без version/file/Git изменений. Явно переоткрытый контейнер не закрывается старыми завершёнными потомками; создание/перемещение новой работы разрешены, последующее completion сохраняет reopened_at и обновляет completed_at. Scoped synchronization применяет bypass только связанным parent chains для create/complete/move/delete/restore; unrelated операции, result-only edits и deleted entities не отменяют explicit reopen. Один reopen ChangeSet включает всю ветвь. TUI toggle использует computed StateDone и показывает локализованную дату; добавлены все 9 locale labels. Реальный MCP stdio и SimulationScreen проверены. PLAN/README обновлены. Три итерации независимого ревью: исправлены unrelated structural completion, computed-done nil marker, result-only completion, deleted no-op и label formatting; финальных замечаний нет. Пройдены gofmt, git diff --check, go test ./..., go test -race ./..., go vet ./..., go build . и coverage: total 84.2%, domain 77.9%, service 85.8%, storage 79.1%. Отдельно зарегистрирован BUG-01MA5G2N9FRNSNS9QP8BF6MYMY о нестабильной pre-existing UX Draw race; повторный полный race прогон зелёный.'
 created_at: 2026-12-18T19:17:34.6090497Z
-updated_at: 2026-12-18T19:17:34.6090497Z
-completed_at: null
+updated_at: 2026-12-18T21:17:00.702312798Z
+completed_at: 2026-12-18T21:17:00.702312798Z
 deleted_at: null
 ---
 

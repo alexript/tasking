@@ -5,9 +5,10 @@ kind: bug
 title: 'MCP: несовместимая версия процесса выдаёт invalid_project вместо диагностики обновления'
 priority: 5
 parent: TSK-01MA4RPG7MSP6DP3GV6CFZESE2
+result: 'Добавлен storage capability handshake до strict YAML decode. Current capabilities: entity.result и entity.reopened_at; non-null unsupported/unknown fields и schema mismatch формируют ErrStorageIncompatible с actual/supported schema и sorted required/supported capabilities. Nullable unsupported/unknown null keys sanitized перед strict legacy decode, core null сохраняются; schema проверяется до типов. Project агрегирует несовместимость всех файлов в один объект без parse/path flood и вторичных missing-parent issues. Все project writes, включая entity/documents, config Save/Reset, UX resources/baseline, блокируются под project lock без изменения файлов. MCP structured error: storage_incompatible, storage_schema, supported_schema, required_capabilities, supported_capabilities (включая []), server_version, restart/update action и одна violation без paths. tasking_validate, CLI doctor и TUI Diagnostics показывают компактную причину. Protocol regression имитирует старый decoder ограниченным capability set, проверяет raw JSON keys, rejected update, diagnostics и успешный close/reconnect текущего сервера с повторной записью. Добавлены strict legacy/null, schema2 unknown/type, aggregate и все write-path тесты. Две итерации ревью устранили null strict decode, config/UX guard bypass, late schema и omitted empty fields; финальных блокеров нет. README/PLAN обновлены. Пройдены gofmt, git diff --check, go test ./..., go test -race ./..., go vet ./..., go build . и coverage: total 84.0%, storage 80.3%, service 86.0%, mcpserver 90.0%.'
 created_at: 2026-12-18T19:17:32.8183537Z
-updated_at: 2026-12-18T19:17:32.8183537Z
-completed_at: null
+updated_at: 2026-12-18T22:36:54.879625387Z
+completed_at: 2026-12-18T22:36:54.879625387Z
 deleted_at: null
 ---
 

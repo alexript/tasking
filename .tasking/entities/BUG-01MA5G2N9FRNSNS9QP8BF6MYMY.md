@@ -5,9 +5,11 @@ kind: bug
 title: TUI UX-тест изменяет controls вне UI loop во время Draw
 priority: 5
 parent: TSK-01MA4T9Y14GWYF9YPVZ58WQ1FD
+result: '`TestUXDriverRejectsInvalidInput` больше не вызывает `SetUXControlEnabled` из тестовой goroutine напрямую. Mutation выполняется callback через существующий `UXDriver.syncWith`: callback работает в UI event loop, а возврат происходит после последующего Draw, что устраняет конкуренцию `SetDisabled`/map mutation с чтением primitives при отрисовке. Проверка disabled control сохранена; lifecycle cleanup обеспечивается существующим `startTestUXDriver`. Коммит `3dcbf1b` (`test: synchronize UX control mutation`). Исходный 20-кратный race baseline гонку не воспроизвёл. После исправления прошли `go test -race ./internal/tui -run ''^TestUXDriverRejectsInvalidInput$'' -count=100`, полные `go test ./...` и `go test -race ./...`, `go vet ./...`, `go build .`.'
 created_at: 2026-12-18T21:14:10.09504227Z
-updated_at: 2026-12-18T21:14:10.09504227Z
-completed_at: null
+updated_at: 2026-12-18T23:01:56.34178234Z
+completed_at: 2026-12-18T23:01:56.34178234Z
+reopened_at: null
 deleted_at: null
 ---
 

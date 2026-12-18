@@ -6,8 +6,9 @@ title: Failure, recovery и race-тесты Git-записей
 priority: 0
 parent: STO-01MA4T5DD5ZAPN7D1TF2X29DHP
 created_at: 2026-12-18T14:53:39.748400042Z
-updated_at: 2026-12-18T15:18:29.27331764Z
-completed_at: null
+updated_at: 2026-12-18T23:01:56.34179254Z
+completed_at: 2026-12-18T23:01:56.34179254Z
+reopened_at: null
 deleted_at: null
 ---
 

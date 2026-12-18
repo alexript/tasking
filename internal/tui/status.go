@@ -1,11 +1,10 @@
 package tui
 
 import (
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
-
-const moreKeysHint = " … ? all keys "
 
 type StatusView struct {
 	*tview.TextView
@@ -45,11 +44,12 @@ func fitHints(text string, width int) string {
 	if tview.TaggedStringWidth(text) <= width {
 		return text
 	}
-	suffixWidth := tview.TaggedStringWidth(moreKeysHint)
+	hint := l10n.Tr("tui.more_keys")
+	suffixWidth := tview.TaggedStringWidth(hint)
 	if suffixWidth >= width {
-		return truncateText(moreKeysHint, width)
+		return truncateText(hint, width)
 	}
-	return truncateText(text, width-suffixWidth) + moreKeysHint
+	return truncateText(text, width-suffixWidth) + hint
 }
 
 func truncateText(text string, width int) string {

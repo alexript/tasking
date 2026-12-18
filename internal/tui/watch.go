@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/storage"
 )
 
@@ -34,7 +35,7 @@ func (a *App) handleExternal(event storage.WatchEvent) {
 			a.activeDiagnostics.Refresh()
 		}
 		if a.activeForm != nil {
-			a.Status.SetText("External change reloaded; unsaved form preserved")
+			a.Status.SetText(l10n.Tr("tui.external_reloaded"))
 		}
 	})
 }

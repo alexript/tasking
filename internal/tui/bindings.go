@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/gdamore/tcell/v2"
 )
 
@@ -24,14 +25,14 @@ func (r *ActionRegistry) ApplyBindings(bindings map[ActionID][]KeyBinding) error
 	for id, keys := range bindings {
 		action, exists := r.actions[id]
 		if !exists {
-			return fmt.Errorf("unknown action %q", id)
+			return fmt.Errorf("%s", l10n.Tr("error.unknown_action", id))
 		}
 		if len(keys) == 0 {
-			return fmt.Errorf("action %q has no keys", id)
+			return fmt.Errorf("%s", l10n.Tr("error.action_no_keys", id))
 		}
 		for _, key := range keys {
 			if previous, exists := byKey[key]; exists && previous != id {
-				return fmt.Errorf("key %v is assigned to both %s and %s", key, previous, id)
+				return fmt.Errorf("%s", l10n.Tr("error.key_conflict", key, previous, id))
 			}
 			byKey[key] = id
 		}
@@ -42,7 +43,7 @@ func (r *ActionRegistry) ApplyBindings(bindings map[ActionID][]KeyBinding) error
 		if _, overridden := bindings[id]; !overridden {
 			for _, key := range action.Keys {
 				if previous, exists := byKey[key]; exists && previous != id {
-					return fmt.Errorf("key %v is assigned to both %s and %s", key, previous, id)
+					return fmt.Errorf("%s", l10n.Tr("error.key_conflict", key, previous, id))
 				}
 				byKey[key] = id
 			}
@@ -64,7 +65,7 @@ func (a *App) applyConfiguredKeys() error {
 	}
 	raw, ok := value.(map[string]any)
 	if !ok {
-		return fmt.Errorf("keys configuration must be a map")
+		return fmt.Errorf("%s", l10n.Tr("error.keys_map"))
 	}
 	for action, configured := range raw {
 		keys, err := parseConfiguredKeys(configured)
@@ -93,7 +94,7 @@ func parseConfiguredKeys(value any) ([]KeyBinding, error) {
 		for _, item := range configured {
 			text, ok := item.(string)
 			if !ok {
-				return nil, fmt.Errorf("key name must be a string")
+				return nil, fmt.Errorf("%s", l10n.Tr("error.key_name_string"))
 			}
 			key, err := parseKeyName(text)
 			if err != nil {
@@ -113,7 +114,7 @@ func parseConfiguredKeys(value any) ([]KeyBinding, error) {
 		}
 		return keys, nil
 	default:
-		return nil, fmt.Errorf("expected a key or list of keys")
+		return nil, fmt.Errorf("%s", l10n.Tr("error.key_or_list"))
 	}
 }
 
@@ -127,5 +128,5 @@ func parseKeyName(name string) (KeyBinding, error) {
 			return KeyBinding{Key: key}, nil
 		}
 	}
-	return KeyBinding{}, fmt.Errorf("unknown key %q", name)
+	return KeyBinding{}, fmt.Errorf("%s", l10n.Tr("error.unknown_key", name))
 }

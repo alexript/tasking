@@ -6,6 +6,7 @@ import (
 	"sort"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
@@ -25,17 +26,17 @@ type TrashView struct {
 
 func (a *App) registerLifecycleActions() {
 	actions := []Action{
-		{ID: ActionToggleComplete, Label: "complete/reopen", Keys: []KeyBinding{runeBinding('x')}, Run: func() {
+		{ID: ActionToggleComplete, Label: l10n.Tr("action.complete"), Keys: []KeyBinding{runeBinding('x')}, Run: func() {
 			if a.selected != "" {
 				a.toggleComplete(a.selected)
 			}
 		}},
-		{ID: ActionDelete, Label: "delete", Keys: []KeyBinding{{Key: tcell.KeyDelete}}, Run: func() {
+		{ID: ActionDelete, Label: l10n.Tr("action.delete"), Keys: []KeyBinding{{Key: tcell.KeyDelete}}, Run: func() {
 			if a.selected != "" {
 				a.ConfirmDelete(a.selected)
 			}
 		}},
-		{ID: ActionTrash, Label: "trash", Keys: []KeyBinding{runeBinding('t')}, Run: func() { a.ShowTrash() }},
+		{ID: ActionTrash, Label: l10n.Tr("action.trash"), Keys: []KeyBinding{runeBinding('t')}, Run: func() { a.ShowTrash() }},
 	}
 	for _, action := range actions {
 		if err := a.Actions.Register(action); err != nil {
@@ -71,8 +72,8 @@ func (a *App) ConfirmDelete(id domain.ID) *tview.Modal {
 		a.setError(err)
 		return nil
 	}
-	modal := tview.NewModal().SetText(fmt.Sprintf("Delete %s?\nThe file will be preserved.", entity.Title)).
-		AddButtons([]string{"Delete", "Cancel"})
+	modal := tview.NewModal().SetText(l10n.Tr("tui.delete_confirm", entity.Title)).
+		AddButtons([]string{l10n.Tr("tui.delete"), l10n.Tr("tui.cancel")})
 	modal.SetDoneFunc(func(buttonIndex int, _ string) {
 		a.finishDelete(entity, buttonIndex == 0)
 	})
@@ -100,9 +101,9 @@ func (a *App) finishDelete(entity *domain.Entity, confirmed bool) {
 
 func (a *App) ShowTrash() *TrashView {
 	trash := &TrashView{app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), List: tview.NewList()}
-	trash.List.SetBorder(true).SetTitle(" Deleted entities ")
+	trash.List.SetBorder(true).SetTitle(l10n.Tr("tui.deleted_entities"))
 	trash.Layout.AddItem(trash.List, 0, 1, true).
-		AddItem(tview.NewTextView().SetText(" Enter/r restore · Esc close "), 1, 0, false)
+		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.restore_footer")), 1, 0, false)
 	trash.List.SetSelectedFunc(func(int, string, string, rune) { _ = trash.RestoreSelected() })
 	trash.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
@@ -133,7 +134,7 @@ func (t *TrashView) Refresh() {
 	sort.Slice(t.ids, func(i, j int) bool { return t.ids[i] < t.ids[j] })
 	entities := t.app.Service.Entities()
 	for _, id := range t.ids {
-		t.List.AddItem(tview.Escape(fmt.Sprintf("%s %s [deleted]", entities[id].Kind, entities[id].Title)), string(id), 0, nil)
+		t.List.AddItem(tview.Escape(fmt.Sprintf("%s %s [%s]", kindLabel(entities[id].Kind), entities[id].Title, stateLabel(domain.StateDeleted))), string(id), 0, nil)
 	}
 }
 

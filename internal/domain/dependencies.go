@@ -1,16 +1,17 @@
 package domain
 
 import (
-	"errors"
 	"fmt"
 	"sort"
 	"time"
+
+	"github.com/alexript/tasking/internal/l10n"
 )
 
 var (
-	ErrEntityNotFound    = errors.New("entity not found")
-	ErrDependencyCycle   = errors.New("dependency cycle")
-	ErrInvalidDependency = errors.New("invalid dependency")
+	ErrEntityNotFound    error = l10n.Message("domain.not_found")
+	ErrDependencyCycle   error = l10n.Message("domain.dependency_cycle")
+	ErrInvalidDependency error = l10n.Message("domain.invalid_dependency")
 )
 
 func SetDependencies(entities map[ID]*Entity, id ID, dependencies []ID, now time.Time) (bool, error) {
@@ -19,19 +20,19 @@ func SetDependencies(entities map[ID]*Entity, id ID, dependencies []ID, now time
 		return false, fmt.Errorf("%w: %s", ErrEntityNotFound, id)
 	}
 	if !entity.Kind.CanHaveDependencies() {
-		return false, fmt.Errorf("%w: %s cannot have dependencies", ErrInvalidDependency, entity.Kind)
+		return false, fmt.Errorf("%w: %s", ErrInvalidDependency, l10n.Tr("domain.dependencies_forbidden", entity.Kind))
 	}
 	unique := map[ID]struct{}{}
 	for _, dependencyID := range dependencies {
 		if dependencyID == id {
-			return false, fmt.Errorf("%w: %s depends on itself", ErrDependencyCycle, id)
+			return false, fmt.Errorf("%w: %s", ErrDependencyCycle, l10n.Tr("domain.depends_self", id))
 		}
 		dependency := entities[dependencyID]
 		if dependency == nil {
 			return false, fmt.Errorf("%w: %s", ErrEntityNotFound, dependencyID)
 		}
 		if !dependency.Kind.CanHaveDependencies() {
-			return false, fmt.Errorf("%w: %s has type %s", ErrInvalidDependency, dependencyID, dependency.Kind)
+			return false, fmt.Errorf("%w: %s", ErrInvalidDependency, l10n.Tr("domain.dependency_type", dependencyID, dependency.Kind))
 		}
 		unique[dependencyID] = struct{}{}
 	}
@@ -45,7 +46,7 @@ func SetDependencies(entities map[ID]*Entity, id ID, dependencies []ID, now time
 	}
 	for _, dependencyID := range canonical {
 		if dependencyPath(entities, dependencyID, id, map[ID]bool{}) {
-			return false, fmt.Errorf("%w: adding %s -> %s", ErrDependencyCycle, id, dependencyID)
+			return false, fmt.Errorf("%w: %s", ErrDependencyCycle, l10n.Tr("domain.adding_cycle", id, dependencyID))
 		}
 	}
 	entity.DependsOn = canonical
@@ -68,7 +69,7 @@ func RemoveDependencies(entities map[ID]*Entity, id ID, dependencies []ID, now t
 		return false, fmt.Errorf("%w: %s", ErrEntityNotFound, id)
 	}
 	if !entity.Kind.CanHaveDependencies() {
-		return false, fmt.Errorf("%w: %s cannot have dependencies", ErrInvalidDependency, entity.Kind)
+		return false, fmt.Errorf("%w: %s", ErrInvalidDependency, l10n.Tr("domain.dependencies_forbidden", entity.Kind))
 	}
 	remove := map[ID]bool{}
 	for _, dependencyID := range dependencies {

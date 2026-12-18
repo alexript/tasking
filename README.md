@@ -13,6 +13,7 @@ Tasking is a terminal-native operational project management tool written in Go. 
 - Soft deletion and restoration without removing Markdown files.
 - Atomic writes, optimistic version checks, project locking, and external-change watching.
 - Layered XDG and project configuration with source reporting.
+- Nine embedded interface locales with immediate language switching in the TUI.
 - MCP resources and typed read/write tools over stdio.
 - Deterministic next-work recommendations through `tasking_pick_work`.
 - External ACP agents with streaming output, cancellation, filesystem and terminal permission prompts, and Tasking MCP access.
@@ -62,11 +63,11 @@ Running `tasking` without a command opens the TUI. The header shows the project 
 Configuration flags may appear before or after the command and override project and user settings only for the current invocation:
 
 ```bash
-tasking --theme light --nerdfont never --scrollbars=false
+tasking --locale ru-RU --theme light --nerdfont never --scrollbars=false
 tasking --search-sort priority --search-limit 50 --default-priority-task 10 doctor
 ```
 
-Available configuration flags are `--theme`, `--nerdfont`, `--scrollbars`, `--search-group`, `--search-sort`, `--search-limit`, and `--default-priority-{epic,story,task,subtask,bug}`. Boolean values use forms such as `--scrollbars` or `--scrollbars=false`.
+Available configuration flags are `--locale`, `--theme`, `--nerdfont`, `--scrollbars`, `--search-group`, `--search-sort`, `--search-limit`, and `--default-priority-{epic,story,task,subtask,bug}`. Boolean values use forms such as `--scrollbars` or `--scrollbars=false`.
 
 ## Data model
 
@@ -177,6 +178,7 @@ A project configuration example:
 
 ```yaml
 schema_version: 1
+locale: en-US
 theme: dark
 nerdfont: auto
 scrollbars: true
@@ -211,6 +213,19 @@ agents:
 `default_priority` controls the initial priority in the entity creation form. Every kind defaults to `20` and can be changed independently in the settings dialog or in any configuration layer. Values must be non-negative integers.
 
 `search.sort`, `search.group`, and `search.limit` control the initial TUI search view. The MCP `tasking_search` tool inherits the configured limit; its optional `limit` argument overrides it, and `0` disables the limit. Sort and group values are validated in the settings dialog.
+
+### Interface language
+
+Tasking supports English (`en-US`), Russian (`ru-RU`), French (`fr-FR`), German (`de-DE`), Italian (`it-IT`), Spanish (`es-ES`), Japanese (`ja-JP`), Traditional Chinese (`zh-TW`), and Korean (`ko-KR`). Select **Language** on the settings screen and use **Save** for the user or project layer, or **Apply session** for a temporary change. The open TUI is translated immediately.
+
+Set `locale` in any configuration layer or use the current-invocation flag:
+
+```bash
+tasking --locale ru-RU
+tasking doctor --locale fr-CA
+```
+
+Without an explicit setting, Tasking checks `LC_ALL`, `LC_MESSAGES`, and `LANG`, then falls back to `en-US`. Language-only and regional forms are normalized, including `en_GB.UTF-8` → `en-US`, `ru_RU.UTF-8` → `ru-RU`, and `zh-Hant-HK` → `zh-TW`. Unsupported system locales fall back to English. An unsupported locale explicitly set in configuration or on the command line returns an error. Translation catalogs are embedded in the executable; missing catalog entries fall back to English while entity IDs, action IDs, configuration keys, and MCP error codes remain stable.
 
 ### Color themes
 

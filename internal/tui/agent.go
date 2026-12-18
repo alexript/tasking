@@ -10,6 +10,7 @@ import (
 
 	"github.com/alexript/tasking/internal/acpclient"
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/service"
 	acp "github.com/coder/acp-go-sdk"
 	"github.com/gdamore/tcell/v2"
@@ -51,13 +52,13 @@ type AgentScreen struct {
 
 func (a *App) registerAgentAction() {
 	actions := []Action{
-		{ID: ActionAgent, Label: "agent for entity", Keys: []KeyBinding{runeBinding('A')}, Run: func() {
+		{ID: ActionAgent, Label: l10n.Tr("tui.agent_entity"), Keys: []KeyBinding{runeBinding('A')}, Run: func() {
 			a.chooseAgent(a.ShowAgent)
 		}},
-		{ID: ActionProjectAgent, Label: "agent for project", Keys: []KeyBinding{runeBinding('P')}, Run: func() {
+		{ID: ActionProjectAgent, Label: l10n.Tr("tui.agent_project"), Keys: []KeyBinding{runeBinding('P')}, Run: func() {
 			a.chooseAgent(a.ShowProjectAgent)
 		}},
-		{ID: ActionPickWork, Label: "agent for recommended work", Keys: []KeyBinding{runeBinding('W')}, Run: func() {
+		{ID: ActionPickWork, Label: l10n.Tr("tui.agent_recommended"), Keys: []KeyBinding{runeBinding('W')}, Run: func() {
 			a.chooseAgent(a.showRecommendedAgent)
 		}},
 	}
@@ -72,7 +73,7 @@ func (a *App) chooseAgent(open func(acpclient.AgentConfig) *AgentScreen) {
 	agents, err := acpclient.AgentsFromConfig(a.Config)
 	if err != nil || len(agents) == 0 {
 		if err == nil {
-			err = fmt.Errorf("no ACP agents configured")
+			err = fmt.Errorf("%s", l10n.Tr("error.no_agents"))
 		}
 		a.setError(err)
 		return
@@ -87,7 +88,7 @@ func (a *App) chooseAgent(open func(acpclient.AgentConfig) *AgentScreen) {
 		return
 	}
 	list := tview.NewList().ShowSecondaryText(false)
-	list.SetBorder(true).SetTitle(" Select ACP agent ")
+	list.SetBorder(true).SetTitle(l10n.Tr("tui.select_agent"))
 	for _, name := range names {
 		list.AddItem(tview.Escape(name), "", 0, nil)
 	}
@@ -127,7 +128,7 @@ func (a *App) ShowProjectAgent(config acpclient.AgentConfig) *AgentScreen {
 
 func (a *App) showAgentForEntity(config acpclient.AgentConfig, id domain.ID) *AgentScreen {
 	screen := a.showAgentStart(a.agentFactory(config, id))
-	screen.Output.SetTitle(" ACP agent: " + tview.Escape(config.Name) + " ")
+	screen.Output.SetTitle(l10n.Tr("tui.agent_named_title", tview.Escape(config.Name)))
 	return screen
 }
 
@@ -143,28 +144,29 @@ func (a *App) showRecommendedAgent(config acpclient.AgentConfig) *AgentScreen {
 	}
 	selected := recommendation.Selected
 	screen := a.showAgentForEntity(config, selected.ID)
-	screen.append(fmt.Sprintf("Recommended %s %s: priority %d, no blocking dependencies, unblocks %d entities (%d directly)\n",
+	screen.append(l10n.Tr("tui.recommendation",
 		selected.ID, selected.Title, recommendation.Reason.Priority,
-		recommendation.Reason.TransitivelyUnblockedCount, recommendation.Reason.DirectlyUnblockedCount))
+		recommendation.Reason.TransitivelyUnblockedCount, recommendation.Reason.DirectlyUnblockedCount) + "\n")
 	return screen
 }
 
 func (a *App) showBlockedWork(recommendation service.PickWorkResult) *tview.TextView {
 	var text strings.Builder
-	text.WriteString("No ready work candidates.\n\n")
+	text.WriteString(l10n.Tr("tui.no_ready_candidates") + "\n\n")
 	if len(recommendation.BlockedCandidates) == 0 {
-		text.WriteString("No blocked candidates. Create or reopen work to continue.\n")
+		text.WriteString(l10n.Tr("tui.no_blocked_candidates") + "\n")
 	}
 	for _, candidate := range recommendation.BlockedCandidates {
 		entity := candidate.Entity
-		fmt.Fprintf(&text, "%s %s · priority %d\n", entity.ID, tview.Escape(entity.Title), entity.Priority)
-		fmt.Fprintf(&text, "  blocked by: %v\n", candidate.BlockingDependencies)
+		fmt.Fprintf(&text, "%s %s · %s %d\n", entity.ID, tview.Escape(entity.Title), l10n.Tr("tui.priority_label"), entity.Priority)
+		fmt.Fprintf(&text, "  %s %v\n", l10n.Tr("tui.blocked_by"), candidate.BlockingDependencies)
 	}
 	filters := recommendation.Reason.AppliedFilters
-	fmt.Fprintf(&text, "\nApplied filters:\n  ancestor: %s\n  kinds: %v\n  excluded: %v\n",
-		filters.AncestorID, filters.Kinds, filters.ExcludeIDs)
+	fmt.Fprintf(&text, "\n%s\n  %s %s\n  %s %v\n  %s %v\n", l10n.Tr("tui.applied_filters"),
+		l10n.Tr("tui.filter_ancestor"), filters.AncestorID, l10n.Tr("tui.filter_kinds"), filters.Kinds,
+		l10n.Tr("tui.filter_excluded"), filters.ExcludeIDs)
 	view := tview.NewTextView().SetWrap(true)
-	view.SetBorder(true).SetTitle(" No ready work ")
+	view.SetBorder(true).SetTitle(l10n.Tr("tui.no_ready_work"))
 	view.SetText(text.String())
 	view.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
@@ -184,7 +186,7 @@ func (a *App) startAgentSession(config acpclient.AgentConfig, id domain.ID) agen
 	return func(ctx context.Context) (promptSession, <-chan acp.SessionNotification, func() error, error) {
 		executable, err := executablePath()
 		if err != nil {
-			return nil, nil, nil, fmt.Errorf("locate tasking executable: %w", err)
+			return nil, nil, nil, fmt.Errorf("%s: %w", l10n.Tr("error.locate_executable"), err)
 		}
 		servers := acpclient.TaskingMCPServers(executable, a.Service.Root())
 		agent, err := acpclient.StartSecure(ctx, config, a.Service.Root(), a.authorizeAgent)
@@ -215,15 +217,15 @@ func (a *App) showAgentStart(start agentStart) *AgentScreen {
 		Prompt: tview.NewInputField(), ctx: ctx, cancel: cancel, start: start, ready: make(chan struct{}),
 	}
 	screen.Output.SetBorder(true)
-	screen.Output.SetTitle(" ACP agent ")
+	screen.Output.SetTitle(l10n.Tr("tui.agent_title"))
 	screen.Output.SetWrap(true)
-	screen.Prompt.SetLabel("Prompt: ").SetDoneFunc(func(key tcell.Key) {
+	screen.Prompt.SetLabel(l10n.Tr("tui.prompt")).SetDoneFunc(func(key tcell.Key) {
 		if key == tcell.KeyEnter {
 			screen.Send()
 		}
 	})
 	screen.Layout.AddItem(screen.Output, 0, 1, false).AddItem(screen.Prompt, 1, 0, true).
-		AddItem(tview.NewTextView().SetText(" Enter send · Ctrl-X cancel · Ctrl-R reconnect · Esc close "), 1, 0, false)
+		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.agent_footer")), 1, 0, false)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			screen.Close()
@@ -264,7 +266,7 @@ func (s *AgentScreen) open() {
 		current := s.generation == generation && s.ctx.Err() == nil
 		s.mu.Unlock()
 		if current {
-			s.append("Error: " + err.Error() + "; Ctrl-R reconnect\n")
+			s.append(l10n.Tr("tui.error") + " " + err.Error() + "; " + l10n.Tr("tui.agent_reconnect") + "\n")
 		}
 		s.once.Do(func() { close(s.ready) })
 		return
@@ -280,7 +282,7 @@ func (s *AgentScreen) open() {
 	s.session, s.close = session, closeAgent
 	s.mu.Unlock()
 	s.once.Do(func() { close(s.ready) })
-	s.append("Agent connected\n")
+	s.append(l10n.Tr("tui.agent_connected") + "\n")
 	for {
 		select {
 		case <-connectionCtx.Done():
@@ -303,7 +305,7 @@ func (s *AgentScreen) disconnect(generation uint64) {
 	}
 	s.mu.Unlock()
 	if current {
-		s.append("Agent disconnected; Ctrl-R reconnect\n")
+		s.append(l10n.Tr("tui.agent_disconnected") + "\n")
 	}
 }
 
@@ -316,7 +318,7 @@ func (s *AgentScreen) Send() {
 	session, connectionCtx := s.session, s.connectionCtx
 	s.mu.Unlock()
 	if session == nil {
-		s.append("Agent is not ready; Ctrl-R reconnect\n")
+		s.append(l10n.Tr("tui.agent_not_ready") + "\n")
 		return
 	}
 	s.Prompt.SetText("")
@@ -326,7 +328,7 @@ func (s *AgentScreen) Send() {
 		defer s.app.endOperation()
 		response, err := session.Prompt(connectionCtx, text)
 		if err != nil {
-			s.append("Error: " + err.Error() + "\n")
+			s.append(l10n.Tr("tui.error") + " " + err.Error() + "\n")
 			return
 		}
 		s.append("[" + string(response.StopReason) + "]\n")
@@ -357,7 +359,7 @@ func (s *AgentScreen) Reconnect() {
 	if closeAgent != nil {
 		go closeAgent()
 	}
-	s.append("Reconnecting agent\n")
+	s.append(l10n.Tr("tui.reconnecting") + "\n")
 	go s.open()
 }
 
@@ -396,8 +398,8 @@ func (a *App) authorizeAgent(ctx context.Context, request acpclient.PermissionRe
 	defer a.permissionMu.Unlock()
 	decision := make(chan bool, 1)
 	a.queueUpdate(func() {
-		text := fmt.Sprintf("Allow %s?\n%s\n%s", request.Operation, request.Path, request.Detail)
-		modal := tview.NewModal().SetText(text).AddButtons([]string{"Allow", "Deny"})
+		text := l10n.Tr("tui.permission", request.Operation, request.Path, request.Detail)
+		modal := tview.NewModal().SetText(text).AddButtons([]string{l10n.Tr("tui.allow"), l10n.Tr("tui.deny")})
 		modal.SetDoneFunc(func(index int, _ string) {
 			a.Pages.RemovePage("agent-permission")
 			a.Pages.SwitchToPage("agent")
@@ -421,7 +423,7 @@ type contextPromptSession struct {
 
 func (s *contextPromptSession) Prompt(ctx context.Context, text string) (acp.PromptResponse, error) {
 	if s.context != "" {
-		text = s.context + "\n\nUser request:\n" + text
+		text = s.context + "\n\n" + l10n.Tr("tui.user_request") + "\n" + text
 	}
 	return s.Session.Prompt(ctx, text)
 }
@@ -431,13 +433,13 @@ func formatSessionUpdate(update acp.SessionNotification) string {
 		return chunk.Content.Text.Text + "\n"
 	}
 	if thought := update.Update.AgentThoughtChunk; thought != nil && thought.Content.Text != nil {
-		return "[thought] " + thought.Content.Text.Text + "\n"
+		return "[" + l10n.Tr("tui.thought") + "] " + thought.Content.Text.Text + "\n"
 	}
 	if call := update.Update.ToolCall; call != nil {
-		return "[tool] " + call.Title + "\n"
+		return "[" + l10n.Tr("tui.tool") + "] " + call.Title + "\n"
 	}
 	if update.Update.ToolCallUpdate != nil {
-		return "[tool update]\n"
+		return "[" + l10n.Tr("tui.tool_update") + "]\n"
 	}
 	return ""
 }

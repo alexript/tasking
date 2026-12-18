@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/gdamore/tcell/v2"
 )
 
@@ -45,14 +46,14 @@ func NewActionRegistry() *ActionRegistry {
 
 func (r *ActionRegistry) Register(action Action) error {
 	if action.ID == "" || action.Run == nil || len(action.Keys) == 0 {
-		return fmt.Errorf("action %q is incomplete", action.ID)
+		return fmt.Errorf("%s", l10n.Tr("error.action_incomplete", action.ID))
 	}
 	if _, exists := r.actions[action.ID]; exists {
-		return fmt.Errorf("action %q is already registered", action.ID)
+		return fmt.Errorf("%s", l10n.Tr("error.action_registered", action.ID))
 	}
 	for _, key := range action.Keys {
 		if previous, exists := r.byKey[key]; exists {
-			return fmt.Errorf("key %v is already bound to %s", key, previous)
+			return fmt.Errorf("%s", l10n.Tr("error.key_bound", key, previous))
 		}
 	}
 	r.actions[action.ID] = action

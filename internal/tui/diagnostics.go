@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
@@ -17,7 +18,7 @@ type DiagnosticsScreen struct {
 
 func (a *App) registerDiagnosticsAction() {
 	if err := a.Actions.Register(Action{
-		ID: ActionDiagnostics, Label: "diagnostics", Keys: []KeyBinding{runeBinding('v')}, Run: func() { a.ShowDiagnostics() },
+		ID: ActionDiagnostics, Label: l10n.Tr("action.diagnostics"), Keys: []KeyBinding{runeBinding('v')}, Run: func() { a.ShowDiagnostics() },
 	}); err != nil {
 		panic(err)
 	}
@@ -27,10 +28,10 @@ func (a *App) ShowDiagnostics() *DiagnosticsScreen {
 	screen := &DiagnosticsScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), Table: tview.NewTable(),
 	}
-	screen.Table.SetBorder(true).SetTitle(" Storage diagnostics ")
+	screen.Table.SetBorder(true).SetTitle(l10n.Tr("tui.storage_diagnostics"))
 	screen.Table.SetFixed(1, 0).SetSelectable(true, false)
 	screen.Layout.AddItem(screen.Table, 0, 1, true).
-		AddItem(tview.NewTextView().SetText(" r revalidate · Esc close "), 1, 0, false)
+		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.diagnostics_footer")), 1, 0, false)
 	screen.Layout.SetInputCapture(screen.handleInput)
 	a.activeDiagnostics = screen
 	screen.Refresh()
@@ -59,11 +60,11 @@ func (s *DiagnosticsScreen) Refresh() {
 	}
 	s.issues = issues
 	s.Table.Clear()
-	for column, title := range []string{"Code", "Entity ID", "Path", "Message"} {
+	for column, title := range []string{l10n.Tr("tui.code"), l10n.Tr("tui.entity_id"), l10n.Tr("tui.path"), l10n.Tr("tui.message")} {
 		s.Table.SetCell(0, column, tview.NewTableCell(title).SetTextColor(s.app.ColorTheme.Highlight).SetSelectable(false))
 	}
 	if len(issues) == 0 {
-		s.Table.SetCell(1, 0, tview.NewTableCell("Storage is valid").SetSelectable(false))
+		s.Table.SetCell(1, 0, tview.NewTableCell(l10n.Tr("tui.storage_valid")).SetSelectable(false))
 		return
 	}
 	for row, issue := range issues {

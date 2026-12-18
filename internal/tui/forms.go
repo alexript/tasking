@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
@@ -47,7 +48,7 @@ type EntityForm struct {
 
 func (a *App) registerFormActions() {
 	actions := []Action{
-		{ID: ActionCreate, Label: "create", Keys: []KeyBinding{{Key: tcell.KeyInsert}}, Run: func() {
+		{ID: ActionCreate, Label: l10n.Tr("action.create"), Keys: []KeyBinding{{Key: tcell.KeyInsert}}, Run: func() {
 			kind, parent := domain.KindEpic, domain.ID("")
 			if entity, err := a.Service.Get(a.selected); err == nil {
 				parent = entity.ID
@@ -64,12 +65,12 @@ func (a *App) registerFormActions() {
 			}
 			a.ShowCreate(kind, parent)
 		}},
-		{ID: ActionEdit, Label: "edit", Keys: []KeyBinding{{Key: tcell.KeyEnter}}, Run: func() {
+		{ID: ActionEdit, Label: l10n.Tr("action.edit"), Keys: []KeyBinding{{Key: tcell.KeyEnter}}, Run: func() {
 			if a.selected != "" {
 				a.ShowEdit(a.selected)
 			}
 		}},
-		{ID: ActionMove, Label: "move", Keys: []KeyBinding{runeBinding('m')}, Run: func() {
+		{ID: ActionMove, Label: l10n.Tr("action.move"), Keys: []KeyBinding{runeBinding('m')}, Run: func() {
 			if a.selected != "" {
 				a.ShowMove(a.selected)
 			}
@@ -88,7 +89,7 @@ func (a *App) ShowCreate(kind domain.Kind, parentID domain.ID) *EntityForm {
 	form.setDefaultPriority()
 	form.parentID = parentID
 	form.updateParents()
-	form.show(" Create entity ")
+	form.show(l10n.Tr("tui.create_entity"))
 	return form
 }
 
@@ -107,7 +108,7 @@ func (a *App) ShowEdit(id domain.ID) *EntityForm {
 	form.priority.SetText(strconv.FormatInt(entity.Priority, 10))
 	form.parentID = entity.ParentID
 	form.updateParents()
-	form.show(" Edit entity ")
+	form.show(l10n.Tr("tui.edit_entity"))
 	return form
 }
 
@@ -123,7 +124,7 @@ func (a *App) ShowMove(id domain.ID) *EntityForm {
 	form.kind.SetCurrentOption(kindIndex(entity.Kind))
 	form.parentID = entity.ParentID
 	form.updateParents()
-	form.show(" Move entity ")
+	form.show(l10n.Tr("tui.move_entity"))
 	return form
 }
 
@@ -133,17 +134,17 @@ func newEntityForm(app *App, mode formMode) *EntityForm {
 		title: tview.NewInputField(), description: tview.NewTextArea(),
 		priority: tview.NewInputField(), parent: tview.NewDropDown(), mode: mode,
 	}
-	entityForm.kind.SetLabel("Kind: ").SetOptions([]string{"epic", "story", "task", "subtask", "bug"}, nil).
+	entityForm.kind.SetLabel(l10n.Tr("tui.kind")+" ").SetOptions(localizedKindOptions(), nil).
 		SetSelectedFunc(func(_ string, index int) {
 			if mode == formCreate {
 				entityForm.updateParents()
 				entityForm.setDefaultPriority()
 			}
 		})
-	entityForm.title.SetLabel("Title: ")
-	entityForm.description.SetLabel("Description: ")
-	entityForm.priority.SetLabel("Priority: ").SetFieldWidth(20)
-	entityForm.parent.SetLabel("Parent: ")
+	entityForm.title.SetLabel(l10n.Tr("tui.title"))
+	entityForm.description.SetLabel(l10n.Tr("tui.description"))
+	entityForm.priority.SetLabel(l10n.Tr("tui.priority") + " ").SetFieldWidth(20)
+	entityForm.parent.SetLabel(l10n.Tr("tui.parent"))
 	switch mode {
 	case formCreate:
 		entityForm.Form.AddFormItem(entityForm.kind).
@@ -158,12 +159,12 @@ func newEntityForm(app *App, mode formMode) *EntityForm {
 	case formMove:
 		entityForm.Form.AddFormItem(entityForm.parent)
 	}
-	entityForm.Form.AddButton("Save", func() {
+	entityForm.Form.AddButton(l10n.Tr("tui.save"), func() {
 		if err := entityForm.save(); err != nil {
 			app.setError(err)
 		}
 	}).
-		AddButton("Cancel", entityForm.cancel)
+		AddButton(l10n.Tr("tui.cancel"), entityForm.cancel)
 	entityForm.saveButton = entityForm.Form.GetButton(0)
 	entityForm.cancelButton = entityForm.Form.GetButton(1)
 	entityForm.Form.SetButtonsAlign(tview.AlignCenter)
@@ -199,11 +200,11 @@ func (f *EntityForm) save() (err error) {
 	priority := domain.DefaultPriority
 	if f.mode != formMove {
 		if strings.TrimSpace(f.title.GetText()) == "" {
-			return fmt.Errorf("title is required")
+			return fmt.Errorf("%s", l10n.Tr("error.title_required"))
 		}
 		priority, err = strconv.ParseInt(strings.TrimSpace(f.priority.GetText()), 10, 64)
 		if err != nil || priority < 0 {
-			return fmt.Errorf("priority must be a non-negative integer")
+			return fmt.Errorf("%s", l10n.Tr("error.priority_nonnegative"))
 		}
 	}
 	parentIndex, _ := f.parent.GetCurrentOption()
@@ -282,7 +283,7 @@ func (f *EntityForm) updateParents() {
 	}
 	if kind == domain.KindEpic {
 		f.parentIDs = nil
-		f.parent.SetOptions([]string{"(none)"}, nil)
+		f.parent.SetOptions([]string{l10n.Tr("tui.none")}, nil)
 		f.parentID = ""
 		return
 	}
@@ -326,5 +327,5 @@ func kindIndex(kind domain.Kind) int {
 
 func (a *App) setError(err error) {
 	a.Status.SetTextColor(a.ColorTheme.Error)
-	a.Status.SetText("Error: " + err.Error())
+	a.Status.SetText(l10n.Tr("tui.error") + " " + err.Error())
 }

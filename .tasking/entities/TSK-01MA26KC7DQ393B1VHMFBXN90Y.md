@@ -6,8 +6,8 @@ title: Локализовать интерфейс проекта
 priority: 35
 parent: STO-01MA25S2XRPBVY2PYFSM1GZZ4K
 created_at: 2026-12-17T14:30:48.813468605Z
-updated_at: 2026-12-17T14:30:48.813468605Z
-completed_at: null
+updated_at: 2026-12-18T06:45:28.700371717Z
+completed_at: 2026-12-18T06:45:28.700371717Z
 deleted_at: null
 ---
 

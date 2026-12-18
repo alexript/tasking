@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/query"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
@@ -29,7 +30,7 @@ type DependencyEditor struct {
 
 func (a *App) registerDependencyAction() {
 	if err := a.Actions.Register(Action{
-		ID: ActionDependencies, Label: "dependencies", Keys: []KeyBinding{runeBinding('D')},
+		ID: ActionDependencies, Label: l10n.Tr("action.dependencies"), Keys: []KeyBinding{runeBinding('D')},
 		Run: func() {
 			if a.selected != "" {
 				a.ShowDependencies(a.selected)
@@ -47,15 +48,15 @@ func (a *App) ShowDependencies(id domain.ID) *DependencyEditor {
 		Summary: tview.NewTextView(),
 	}
 	editor.version, _ = a.Service.Version(id)
-	editor.Search.SetLabel("Fuzzy: ").SetChangedFunc(func(string) { editor.refreshCandidates() })
-	editor.Candidates.SetBorder(true).SetTitle(" Candidates (Enter adds) ")
-	editor.Current.SetBorder(true).SetTitle(" Current dependencies (Enter removes) ")
-	editor.Summary.SetBorder(true).SetTitle(" Relations ")
+	editor.Search.SetLabel(l10n.Tr("tui.fuzzy")).SetChangedFunc(func(string) { editor.refreshCandidates() })
+	editor.Candidates.SetBorder(true).SetTitle(l10n.Tr("tui.candidates"))
+	editor.Current.SetBorder(true).SetTitle(l10n.Tr("tui.current_dependencies"))
+	editor.Summary.SetBorder(true).SetTitle(l10n.Tr("tui.relations"))
 	lists := tview.NewFlex().AddItem(editor.Candidates, 0, 1, false).AddItem(editor.Current, 0, 1, false)
 	editor.Layout.AddItem(editor.Search, 1, 0, true).
 		AddItem(lists, 0, 1, false).
 		AddItem(editor.Summary, 8, 0, false).
-		AddItem(tview.NewTextView().SetText(" a add · r remove · Esc close "), 1, 0, false)
+		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.dependencies_footer")), 1, 0, false)
 	editor.Candidates.SetSelectedFunc(func(int, string, string, rune) { _ = editor.AddSelected() })
 	editor.Current.SetSelectedFunc(func(int, string, string, rune) { _ = editor.RemoveSelected() })
 	editor.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
@@ -131,7 +132,7 @@ func (e *DependencyEditor) refreshCandidates() {
 	e.Candidates.Clear()
 	for _, match := range e.matches {
 		entity := match.Entity
-		e.Candidates.AddItem(fmt.Sprintf("%s %s", entity.Kind, entity.Title), string(entity.ID), 0, nil)
+		e.Candidates.AddItem(fmt.Sprintf("%s %s", kindLabel(entity.Kind), entity.Title), string(entity.ID), 0, nil)
 	}
 }
 
@@ -144,18 +145,18 @@ func (e *DependencyEditor) refreshCurrent() {
 	e.Current.Clear()
 	e.currentIDs = append([]domain.ID(nil), entity.DependsOn...)
 	for _, id := range e.currentIDs {
-		title := "missing"
+		title := l10n.Tr("tui.missing")
 		if dependency := entities[id]; dependency != nil {
 			title = dependency.Title
 		}
 		e.Current.AddItem(title, string(id), 0, nil)
 	}
 	var summary strings.Builder
-	fmt.Fprintf(&summary, "Depends on: %d\n", len(e.currentIDs))
+	fmt.Fprintf(&summary, "%s: %d\n", l10n.Tr("tui.depends_on"), len(e.currentIDs))
 	for _, id := range e.currentIDs {
 		fmt.Fprintf(&summary, "- %s\n", id)
 	}
-	summary.WriteString("Blocks:\n")
+	summary.WriteString(l10n.Tr("tui.blocks") + ":\n")
 	for _, id := range domain.Blocks(entities, e.entityID) {
 		fmt.Fprintf(&summary, "- %s %s\n", id, entities[id].Title)
 	}

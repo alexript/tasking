@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/theme"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
@@ -39,7 +40,16 @@ func (p *appPages) SwitchToPage(name string) *tview.Pages {
 }
 
 func (a *App) setMode(mode string) {
-	a.Header.SetText("tasking · " + a.Service.Root() + " · " + mode)
+	a.mode = mode
+	a.Header.SetText("tasking · " + a.Service.Root() + " · " + l10n.Tr("mode."+mode))
+}
+
+func kindLabel(kind domain.Kind) string {
+	return l10n.Tr("kind." + string(kind))
+}
+
+func stateLabel(state domain.State) string {
+	return l10n.Tr("state." + string(state))
 }
 
 func (a *App) configInt(key string) int {
@@ -157,7 +167,7 @@ func (a *App) nerdFontEnabled() bool {
 
 func (a *App) registerHelpAction() {
 	if err := a.Actions.Register(Action{
-		ID: ActionHelp, Label: "help", Keys: []KeyBinding{runeBinding('?')}, Run: func() { a.ShowHelp() },
+		ID: ActionHelp, Label: l10n.Tr("action.help"), Keys: []KeyBinding{runeBinding('?')}, Run: func() { a.ShowHelp() },
 	}); err != nil {
 		panic(err)
 	}
@@ -166,11 +176,11 @@ func (a *App) registerHelpAction() {
 func (a *App) ShowHelp() *tview.TextView {
 	help := tview.NewTextView().SetDynamicColors(true).SetWrap(true)
 	help.SetBorder(true)
-	help.SetTitle(" Help and active key bindings ")
+	help.SetTitle(l10n.Tr("tui.help"))
 	var text strings.Builder
-	text.WriteString("Tasking keyboard controls\n\n")
-	text.WriteString("Up/Down: navigate the tree and lists\nLeft/Right: scroll the tree horizontally\nSpace or mouse click: toggle a parent branch\nTab/Backtab: move between form fields\nEnter: select or activate\nEsc: close the current screen\n\n")
-	text.WriteString("Actions:\n")
+	text.WriteString(l10n.Tr("tui.help_controls") + "\n\n")
+	text.WriteString(l10n.Tr("tui.help_navigation") + "\n\n")
+	text.WriteString(l10n.Tr("tui.help_actions") + "\n")
 	ids := make([]string, 0, len(a.Actions.actions))
 	for id := range a.Actions.actions {
 		ids = append(ids, string(id))
@@ -180,7 +190,7 @@ func (a *App) ShowHelp() *tview.TextView {
 		action := a.Actions.actions[ActionID(id)]
 		fmt.Fprintf(&text, "%-28s %s\n", id, action.Label)
 	}
-	text.WriteString("\nCurrent bindings:\n")
+	text.WriteString("\n" + l10n.Tr("tui.help_bindings") + "\n")
 	text.WriteString(a.Actions.Hints())
 	help.SetText(text.String())
 	help.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {

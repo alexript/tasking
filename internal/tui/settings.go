@@ -9,6 +9,7 @@ import (
 
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/theme"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
@@ -26,6 +27,7 @@ type SettingsScreen struct {
 	Layout             *tview.Flex
 	Form               *tview.Form
 	Scope              *tview.DropDown
+	Locale             *tview.DropDown
 	Theme              *tview.DropDown
 	NerdFont           *tview.DropDown
 	Scrollbars         *tview.Checkbox
@@ -37,6 +39,7 @@ type SettingsScreen struct {
 	Keys               *tview.TextArea
 	ResetKey           *tview.DropDown
 	Sources            *tview.TextView
+	Footer             *tview.TextView
 	saveButton         *tview.Button
 	applySessionButton *tview.Button
 	resetButton        *tview.Button
@@ -47,13 +50,22 @@ type SettingsScreen struct {
 
 func (a *App) registerSettingsAction() {
 	if err := a.Actions.Register(Action{
-		ID: ActionSettings, Label: "settings", Keys: []KeyBinding{runeBinding('s')}, Run: func() { a.ShowSettings() },
+		ID: ActionSettings, Label: l10n.Tr("action.settings"), Keys: []KeyBinding{runeBinding('s')}, Run: func() { a.ShowSettings() },
 	}); err != nil {
 		panic(err)
 	}
 }
 
 func (a *App) ShowSettings() *SettingsScreen {
+	languages := l10n.Languages()
+	languageNames := make([]string, len(languages))
+	currentLanguage := 0
+	for index, language := range languages {
+		languageNames[index] = language.Name
+		if language.Code == a.Config.String("locale") {
+			currentLanguage = index
+		}
+	}
 	availableThemes := a.Themes.List()
 	themeLabels := make([]string, len(availableThemes))
 	currentTheme := 0
@@ -69,23 +81,24 @@ func (a *App) ShowSettings() *SettingsScreen {
 	}
 	screen := &SettingsScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), Form: tview.NewForm(),
-		Scope: tview.NewDropDown(), Theme: tview.NewDropDown(), NerdFont: tview.NewDropDown(),
+		Scope: tview.NewDropDown(), Locale: tview.NewDropDown(), Theme: tview.NewDropDown(), NerdFont: tview.NewDropDown(),
 		Scrollbars: tview.NewCheckbox(), SearchSort: tview.NewInputField(), SearchGroup: tview.NewInputField(), SearchLimit: tview.NewInputField(),
 		Agents: tview.NewTextArea(), Keys: tview.NewTextArea(), ResetKey: tview.NewDropDown(), Sources: tview.NewTextView(),
 		DefaultPriorities: priorityFields,
 		themes:            availableThemes,
 	}
-	screen.Scope.SetLabel("Save scope: ").SetOptions([]string{"user", "project"}, nil)
-	screen.Theme.SetLabel("Theme: ").SetOptions(themeLabels, nil).SetCurrentOption(currentTheme)
-	screen.NerdFont.SetLabel("Nerd Font: ").SetOptions([]string{"auto", "never", "always"}, nil)
+	screen.Scope.SetLabel(l10n.Tr("tui.save_scope")).SetOptions([]string{l10n.Tr("tui.scope_user"), l10n.Tr("tui.scope_project")}, nil)
+	screen.Locale.SetLabel(l10n.Tr("tui.language")).SetOptions(languageNames, nil).SetCurrentOption(currentLanguage)
+	screen.Theme.SetLabel(l10n.Tr("tui.theme")).SetOptions(themeLabels, nil).SetCurrentOption(currentTheme)
+	screen.NerdFont.SetLabel(l10n.Tr("tui.nerdfont")).SetOptions([]string{l10n.Tr("tui.nerdfont_auto"), l10n.Tr("tui.nerdfont_never"), l10n.Tr("tui.nerdfont_always")}, nil)
 	screen.NerdFont.SetCurrentOption(max(indexOf([]string{"auto", "never", "always"}, a.Config.String("nerdfont")), 0))
-	screen.Scrollbars.SetLabel("Scrollbars: ").SetChecked(a.Config.Bool("scrollbars"))
-	screen.SearchSort.SetLabel("Search sort: ").SetText(a.Config.String("search.sort"))
-	screen.SearchGroup.SetLabel("Search group: ").SetText(a.Config.String("search.group"))
-	screen.SearchLimit.SetLabel("Search limit: ").SetText(strconv.Itoa(a.configInt("search.limit")))
+	screen.Scrollbars.SetLabel(l10n.Tr("tui.scrollbars")).SetChecked(a.Config.Bool("scrollbars"))
+	screen.SearchSort.SetLabel(l10n.Tr("tui.search_sort")).SetText(a.Config.String("search.sort"))
+	screen.SearchGroup.SetLabel(l10n.Tr("tui.search_group")).SetText(a.Config.String("search.group"))
+	screen.SearchLimit.SetLabel(l10n.Tr("tui.search_limit")).SetText(strconv.Itoa(a.configInt("search.limit")))
 	for _, kind := range defaultPriorityKinds {
 		key := "default_priority." + string(kind)
-		screen.DefaultPriorities[kind].SetLabel(fmt.Sprintf("%s default priority: ", kind)).SetText(strconv.Itoa(a.configInt(key)))
+		screen.DefaultPriorities[kind].SetLabel(l10n.Tr("tui.default_priority", kindLabel(kind))).SetText(strconv.Itoa(a.configInt(key)))
 	}
 	agents, _ := a.Config.Value("agents")
 	agentData, _ := yaml.Marshal(agents)
@@ -93,8 +106,8 @@ func (a *App) ShowSettings() *SettingsScreen {
 	keys, _ := a.Config.Value("keys")
 	keyData, _ := yaml.Marshal(keys)
 	screen.Keys.SetText(string(keyData), true)
-	screen.ResetKey.SetLabel("Project key to reset: ").SetOptions([]string{"theme", "nerdfont", "scrollbars", "default_priority", "search.sort", "search.group", "search.limit", "agents", "keys"}, nil)
-	for _, item := range []tview.FormItem{screen.Scope, screen.Theme, screen.NerdFont, screen.Scrollbars, screen.SearchSort, screen.SearchGroup, screen.SearchLimit} {
+	screen.ResetKey.SetLabel(l10n.Tr("tui.project_reset_key")).SetOptions([]string{"theme", "nerdfont", "scrollbars", "default_priority", "search.sort", "search.group", "search.limit", "agents", "keys", "locale"}, nil)
+	for _, item := range []tview.FormItem{screen.Scope, screen.Locale, screen.Theme, screen.NerdFont, screen.Scrollbars, screen.SearchSort, screen.SearchGroup, screen.SearchLimit} {
 		screen.Form.AddFormItem(item)
 	}
 	for _, kind := range defaultPriorityKinds {
@@ -103,30 +116,31 @@ func (a *App) ShowSettings() *SettingsScreen {
 	for _, item := range []tview.FormItem{screen.Agents, screen.Keys, screen.ResetKey} {
 		screen.Form.AddFormItem(item)
 	}
-	screen.Form.AddButton("Save", func() {
+	screen.Form.AddButton(l10n.Tr("tui.save"), func() {
 		if err := screen.Save(); err != nil {
 			a.setError(err)
 		}
-	}).AddButton("Apply session", func() {
+	}).AddButton(l10n.Tr("tui.apply_session"), func() {
 		if err := screen.ApplySession(); err != nil {
 			a.setError(err)
 		}
-	}).AddButton("Reset project key", func() {
+	}).AddButton(l10n.Tr("tui.reset_project_key"), func() {
 		if err := screen.Reset(); err != nil {
 			a.setError(err)
 		}
-	}).AddButton("Cancel", screen.Close)
+	}).AddButton(l10n.Tr("tui.cancel"), screen.Close)
 	screen.saveButton = screen.Form.GetButton(0)
 	screen.applySessionButton = screen.Form.GetButton(1)
 	screen.resetButton = screen.Form.GetButton(2)
 	screen.cancelButton = screen.Form.GetButton(3)
 	screen.Form.SetBorder(true)
-	screen.Form.SetTitle(" Settings ")
+	screen.Form.SetTitle(l10n.Tr("tui.settings"))
 	a.styleForm(screen.Form)
 	screen.Sources.SetBorder(true)
-	screen.Sources.SetTitle(" Effective values and sources ")
+	screen.Sources.SetTitle(l10n.Tr("tui.sources"))
 	body := tview.NewFlex().AddItem(screen.Form, 0, 1, true).AddItem(screen.Sources, 55, 0, false)
-	screen.Layout.AddItem(body, 0, 1, true).AddItem(tview.NewTextView().SetText(" Esc cancel "), 1, 0, false)
+	screen.Footer = tview.NewTextView().SetText(l10n.Tr("tui.esc_cancel"))
+	screen.Layout.AddItem(body, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			screen.Close()
@@ -149,7 +163,7 @@ func (s *SettingsScreen) ApplySession() error {
 	}
 	patch = changedValues(patch, s.initial)
 	s.app.configOptions.Session = mergeSessionValues(s.app.configOptions.Session, patch)
-	return s.reloadWithMessage("Session settings applied (temporary)")
+	return s.reloadWithMessage("tui.session_applied")
 }
 
 func mergeSessionValues(base, patch map[string]any) map[string]any {
@@ -169,6 +183,36 @@ func mergeSessionValues(base, patch map[string]any) map[string]any {
 	return result
 }
 
+func removeSessionValues(base, patch map[string]any) map[string]any {
+	result := map[string]any{}
+	for key, value := range base {
+		result[key] = value
+	}
+	for key, value := range patch {
+		patchMap, patchIsMap := value.(map[string]any)
+		baseMap, baseIsMap := result[key].(map[string]any)
+		if patchIsMap && baseIsMap {
+			result[key] = removeSessionValues(baseMap, patchMap)
+		} else {
+			delete(result, key)
+		}
+	}
+	return result
+}
+
+func removeSessionKey(base map[string]any, key string) map[string]any {
+	parts := strings.Split(key, ".")
+	patch := map[string]any{}
+	current := patch
+	for _, part := range parts[:len(parts)-1] {
+		nested := map[string]any{}
+		current[part] = nested
+		current = nested
+	}
+	current[parts[len(parts)-1]] = nil
+	return removeSessionValues(base, patch)
+}
+
 func (s *SettingsScreen) Save() error {
 	patch, err := s.values()
 	if err != nil {
@@ -182,43 +226,50 @@ func (s *SettingsScreen) Save() error {
 	if _, err := s.app.saveConfig(scope, s.app.Service.Root(), patch); err != nil {
 		return err
 	}
+	s.app.configOptions.Session = removeSessionValues(s.app.configOptions.Session, patch)
 	return s.reload()
 }
 
 func (s *SettingsScreen) values() (map[string]any, error) {
+	languageIndex, _ := s.Locale.GetCurrentOption()
+	languages := l10n.Languages()
+	if languageIndex < 0 || languageIndex >= len(languages) {
+		return nil, fmt.Errorf("%s", l10n.Tr("error.select_locale"))
+	}
 	themeIndex, _ := s.Theme.GetCurrentOption()
 	if themeIndex < 0 || themeIndex >= len(s.themes) {
-		return nil, fmt.Errorf("select a valid theme")
+		return nil, fmt.Errorf("%s", l10n.Tr("error.select_theme"))
 	}
 	agents := map[string]any{}
 	if err := yaml.Unmarshal([]byte(s.Agents.GetText()), &agents); err != nil {
-		return nil, fmt.Errorf("decode agents YAML: %w", err)
+		return nil, fmt.Errorf("%s: %w", l10n.Tr("error.decode_agents"), err)
 	}
 	keys := map[string]any{}
 	if err := yaml.Unmarshal([]byte(s.Keys.GetText()), &keys); err != nil {
-		return nil, fmt.Errorf("decode keys YAML: %w", err)
+		return nil, fmt.Errorf("%s: %w", l10n.Tr("error.decode_keys"), err)
 	}
 	priorities := map[string]any{}
 	for _, kind := range defaultPriorityKinds {
 		priority, err := strconv.Atoi(strings.TrimSpace(s.DefaultPriorities[kind].GetText()))
 		if err != nil || priority < 0 {
-			return nil, fmt.Errorf("%s default priority must be a non-negative integer", kind)
+			return nil, fmt.Errorf("%s", l10n.Tr("error.default_priority", kindLabel(kind)))
 		}
 		priorities[string(kind)] = priority
 	}
 	sortField := strings.TrimSpace(s.SearchSort.GetText())
 	if !slices.Contains([]string{"relevance", "priority", "title", "id", "created", "updated", "dependencies"}, sortField) {
-		return nil, fmt.Errorf("invalid search sort %q", sortField)
+		return nil, fmt.Errorf("%s", l10n.Tr("error.invalid_search_sort", sortField))
 	}
 	groupField := strings.TrimSpace(s.SearchGroup.GetText())
 	if !slices.Contains([]string{"none", "parent", "kind", "state", "priority"}, groupField) {
-		return nil, fmt.Errorf("invalid search group %q", groupField)
+		return nil, fmt.Errorf("%s", l10n.Tr("error.invalid_search_group", groupField))
 	}
 	limit, err := strconv.Atoi(strings.TrimSpace(s.SearchLimit.GetText()))
 	if err != nil || limit < 0 {
-		return nil, fmt.Errorf("search limit must be a non-negative integer")
+		return nil, fmt.Errorf("%s", l10n.Tr("error.search_limit"))
 	}
 	return map[string]any{
+		"locale":           languages[languageIndex].Code,
 		"theme":            s.themes[themeIndex].Name,
 		"nerdfont":         []string{"auto", "never", "always"}[max(currentKindIndex(s.NerdFont), 0)],
 		"scrollbars":       s.Scrollbars.IsChecked(),
@@ -249,21 +300,22 @@ func changedValues(current, initial map[string]any) map[string]any {
 
 func (s *SettingsScreen) Reset() error {
 	index, _ := s.ResetKey.GetCurrentOption()
-	keys := []string{"theme", "nerdfont", "scrollbars", "default_priority", "search.sort", "search.group", "search.limit", "agents", "keys"}
+	keys := []string{"theme", "nerdfont", "scrollbars", "default_priority", "search.sort", "search.group", "search.limit", "agents", "keys", "locale"}
 	if index < 0 || index >= len(keys) {
 		return nil
 	}
 	if err := config.ResetProjectOverride(s.app.Service.Root(), keys[index]); err != nil {
 		return err
 	}
+	s.app.configOptions.Session = removeSessionKey(s.app.configOptions.Session, keys[index])
 	return s.reload()
 }
 
 func (s *SettingsScreen) reload() error {
-	return s.reloadWithMessage("Settings saved")
+	return s.reloadWithMessage("tui.settings_saved")
 }
 
-func (s *SettingsScreen) reloadWithMessage(message string) error {
+func (s *SettingsScreen) reloadWithMessage(messageKey string) error {
 	options := s.app.configOptions
 	options.ProjectRoot = s.app.Service.Root()
 	loaded, err := s.app.loadConfig(options)
@@ -275,6 +327,8 @@ func (s *SettingsScreen) reloadWithMessage(message string) error {
 		return err
 	}
 	s.app.ApplyPreferences()
+	s.app.applyLocalizedText()
+	s.selectLocale(s.app.Config.String("locale"))
 	s.selectTheme(s.app.Config.String("theme"))
 	s.SearchLimit.SetText(strconv.Itoa(s.app.configInt("search.limit")))
 	for _, kind := range defaultPriorityKinds {
@@ -286,12 +340,12 @@ func (s *SettingsScreen) reloadWithMessage(message string) error {
 	if err != nil {
 		return err
 	}
-	s.app.Status.SetText(message)
+	s.app.Status.SetText(l10n.Tr(messageKey))
 	return nil
 }
 
 func (s *SettingsScreen) refreshSources() {
-	keys := []string{"theme", "nerdfont", "scrollbars", "search.sort", "search.group", "search.limit"}
+	keys := []string{"locale", "theme", "nerdfont", "scrollbars", "search.sort", "search.group", "search.limit"}
 	for _, kind := range defaultPriorityKinds {
 		keys = append(keys, "default_priority."+string(kind))
 	}
@@ -299,9 +353,43 @@ func (s *SettingsScreen) refreshSources() {
 	var text strings.Builder
 	for _, key := range keys {
 		value, _ := s.app.Config.Value(key)
-		fmt.Fprintf(&text, "%s\n  value: %v\n  source: %s\n", key, value, s.app.Config.Source(key))
+		fmt.Fprintf(&text, "%s\n  %s: %v\n  %s: %s\n", key, l10n.Tr("tui.source_value"), value, l10n.Tr("tui.source_name"), s.app.Config.Source(key))
 	}
 	s.Sources.SetText(text.String())
+}
+
+func (s *SettingsScreen) localize() {
+	scopeIndex, _ := s.Scope.GetCurrentOption()
+	s.Scope.SetLabel(l10n.Tr("tui.save_scope")).SetOptions([]string{l10n.Tr("tui.scope_user"), l10n.Tr("tui.scope_project")}, nil).SetCurrentOption(max(scopeIndex, 0))
+	s.Locale.SetLabel(l10n.Tr("tui.language"))
+	s.Theme.SetLabel(l10n.Tr("tui.theme"))
+	nerdFontIndex, _ := s.NerdFont.GetCurrentOption()
+	s.NerdFont.SetLabel(l10n.Tr("tui.nerdfont")).SetOptions([]string{l10n.Tr("tui.nerdfont_auto"), l10n.Tr("tui.nerdfont_never"), l10n.Tr("tui.nerdfont_always")}, nil).SetCurrentOption(max(nerdFontIndex, 0))
+	s.Scrollbars.SetLabel(l10n.Tr("tui.scrollbars"))
+	s.SearchSort.SetLabel(l10n.Tr("tui.search_sort"))
+	s.SearchGroup.SetLabel(l10n.Tr("tui.search_group"))
+	s.SearchLimit.SetLabel(l10n.Tr("tui.search_limit"))
+	for _, kind := range defaultPriorityKinds {
+		s.DefaultPriorities[kind].SetLabel(l10n.Tr("tui.default_priority", kindLabel(kind)))
+	}
+	s.ResetKey.SetLabel(l10n.Tr("tui.project_reset_key"))
+	s.saveButton.SetLabel(l10n.Tr("tui.save"))
+	s.applySessionButton.SetLabel(l10n.Tr("tui.apply_session"))
+	s.resetButton.SetLabel(l10n.Tr("tui.reset_project_key"))
+	s.cancelButton.SetLabel(l10n.Tr("tui.cancel"))
+	s.Form.SetTitle(l10n.Tr("tui.settings"))
+	s.Sources.SetTitle(l10n.Tr("tui.sources"))
+	s.Footer.SetText(l10n.Tr("tui.esc_cancel"))
+	s.refreshSources()
+}
+
+func (s *SettingsScreen) selectLocale(name string) {
+	for index, language := range l10n.Languages() {
+		if language.Code == name {
+			s.Locale.SetCurrentOption(index)
+			return
+		}
+	}
 }
 
 func (s *SettingsScreen) selectTheme(name string) {

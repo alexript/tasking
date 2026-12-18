@@ -2,7 +2,6 @@ package storage
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -11,6 +10,7 @@ import (
 	"time"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/l10n"
 	"gopkg.in/yaml.v3"
 )
 
@@ -49,7 +49,7 @@ func MarshalEntity(entity *domain.Entity) ([]byte, error) {
 	}
 	data, err := yaml.Marshal(metadata)
 	if err != nil {
-		return nil, fmt.Errorf("encode entity %s: %w", entity.ID, err)
+		return nil, fmt.Errorf("%s: %w", l10n.Tr("storage.encode_entity", entity.ID), err)
 	}
 
 	var output bytes.Buffer
@@ -74,7 +74,7 @@ func ParseEntity(data []byte) (*domain.Entity, error) {
 func parseEntity(data []byte, expectedSchema int) (*domain.Entity, error) {
 	normalized := normalizeNewlines(string(data))
 	if !strings.HasPrefix(normalized, "---\n") {
-		return nil, errors.New("entity must start with YAML front matter")
+		return nil, l10n.Message("storage.front_matter_start")
 	}
 	remainder := strings.TrimPrefix(normalized, "---\n")
 	separator := strings.Index(remainder, "\n---\n")
@@ -83,7 +83,7 @@ func parseEntity(data []byte, expectedSchema int) (*domain.Entity, error) {
 		separator = strings.Index(remainder, "\n---")
 		bodyStart = 4
 		if separator < 0 || separator+bodyStart != len(remainder) {
-			return nil, errors.New("entity front matter is not terminated")
+			return nil, l10n.Message("storage.front_matter_end")
 		}
 	}
 	metadataData := remainder[:separator]
@@ -94,23 +94,23 @@ func parseEntity(data []byte, expectedSchema int) (*domain.Entity, error) {
 	decoder.KnownFields(true)
 	var metadata frontMatter
 	if err := decoder.Decode(&metadata); err != nil {
-		return nil, fmt.Errorf("decode entity front matter: %w", err)
+		return nil, fmt.Errorf("%s: %w", l10n.Tr("storage.front_matter_decode"), err)
 	}
 	var extra any
 	if err := decoder.Decode(&extra); err != io.EOF {
 		if err == nil {
-			return nil, errors.New("entity front matter contains multiple YAML documents")
+			return nil, l10n.Message("storage.front_matter_multiple")
 		}
-		return nil, fmt.Errorf("decode entity front matter: %w", err)
+		return nil, fmt.Errorf("%s: %w", l10n.Tr("storage.front_matter_decode"), err)
 	}
 	if metadata.Schema != expectedSchema {
-		return nil, fmt.Errorf("unsupported entity schema %d, expected %d", metadata.Schema, expectedSchema)
+		return nil, fmt.Errorf("%s", l10n.Tr("storage.schema_unsupported", metadata.Schema, expectedSchema))
 	}
 	if metadata.CreatedAt.IsZero() {
-		return nil, errors.New("entity created_at is required")
+		return nil, l10n.Message("storage.created_required")
 	}
 	if metadata.UpdatedAt.IsZero() {
-		return nil, errors.New("entity updated_at is required")
+		return nil, l10n.Message("storage.updated_required")
 	}
 
 	entity := &domain.Entity{
@@ -127,7 +127,7 @@ func parseEntity(data []byte, expectedSchema int) (*domain.Entity, error) {
 		DeletedAt:   utcTimePointer(metadata.DeletedAt),
 	}
 	if err := entity.Validate(); err != nil {
-		return nil, fmt.Errorf("validate entity: %w", err)
+		return nil, fmt.Errorf("%s: %w", l10n.Tr("storage.validate_entity"), err)
 	}
 	return entity, nil
 }
@@ -143,11 +143,11 @@ func ReadEntity(reader io.Reader) (*domain.Entity, error) {
 func ReadEntityFile(path string) (*domain.Entity, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("read entity %s: %w", path, err)
+		return nil, fmt.Errorf("%s: %w", l10n.Tr("storage.read_entity", path), err)
 	}
 	entity, err := ParseEntity(data)
 	if err != nil {
-		return nil, fmt.Errorf("parse entity %s: %w", path, err)
+		return nil, fmt.Errorf("%s: %w", l10n.Tr("storage.parse_entity", path), err)
 	}
 	return entity, nil
 }

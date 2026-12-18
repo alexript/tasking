@@ -9,6 +9,7 @@ import (
 	"github.com/alexript/tasking/internal/acpclient"
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/query"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/state"
@@ -52,6 +53,7 @@ type App struct {
 	rootLayout         *tview.Flex
 	nodes              map[domain.ID]*tview.TreeNode
 	selected           domain.ID
+	mode               string
 	spinnerOps         int
 	spinnerDone        chan struct{}
 	sessionMu          sync.Mutex
@@ -113,10 +115,13 @@ func newAppWithDependencies(service *service.Service, options config.LoadOptions
 	configErr := dependencies.configErr
 	themeErr := dependencies.themeErr
 	sessionErr := dependencies.sessionErr
+	if err := loadedConfig.ApplyLocale(); err != nil && configErr == nil {
+		configErr = err
+	}
 	selectedTheme, themeExists := themeRegistry.Get(loadedConfig.String("theme"))
 	if !themeExists {
 		if themeErr == nil {
-			themeErr = fmt.Errorf("unknown theme %q", loadedConfig.String("theme"))
+			themeErr = fmt.Errorf("%s", l10n.Tr("error.unknown_theme", loadedConfig.String("theme")))
 		}
 		selectedTheme = theme.Default()
 	}
@@ -154,10 +159,10 @@ func newAppWithDependencies(service *service.Service, options config.LoadOptions
 	})
 	app.agentFactory = app.startAgentSession
 	app.Header.SetText("tasking · " + service.Root()).SetTextColor(tcell.ColorAqua)
-	app.Tree.SetBorder(true).SetTitle(" Entities ")
-	app.Details.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(" Details ")
-	app.Dependencies.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(" Dependencies ")
-	app.Status.SetText(" q quit · arrows navigate · Enter select ").SetTextColor(tcell.ColorYellow)
+	app.Tree.SetBorder(true).SetTitle(l10n.Tr("tui.entities"))
+	app.Details.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(l10n.Tr("tui.details"))
+	app.Dependencies.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(l10n.Tr("tui.dependencies"))
+	app.Status.SetTextColor(tcell.ColorYellow)
 	right := tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(app.Details, 0, 1, false).
 		AddItem(app.Dependencies, 10, 0, false)
@@ -267,7 +272,7 @@ func (a *App) refresh(rebuildIndex bool) {
 	}
 	a.selected = ""
 	a.Session.Selected = ""
-	a.Details.SetText("No entities")
+	a.Details.SetText(l10n.Tr("tui.no_entities"))
 	a.Dependencies.SetText("")
 }
 
@@ -281,25 +286,25 @@ func (a *App) Select(id domain.ID) {
 	state := domain.EntityState(entities, id)
 	a.Details.SetText(fmt.Sprintf("[::b]%s[::-]\n\n%s %s\n%s %s\n%s %d\n%s %s\n\n%s",
 		semanticText(entity.Title, a.ColorTheme.Accent),
-		semanticText("ID:", a.ColorTheme.Muted), entity.ID,
-		semanticText("Kind:", a.ColorTheme.Muted), semanticText(string(entity.Kind), a.ColorTheme.KindColor(string(entity.Kind))),
-		semanticText("Priority:", a.ColorTheme.Muted), entity.Priority,
-		semanticText("State:", a.ColorTheme.Muted), semanticText(string(state), a.ColorTheme.StateColor(string(state))),
+		semanticText(l10n.Tr("tui.id"), a.ColorTheme.Muted), entity.ID,
+		semanticText(l10n.Tr("tui.kind"), a.ColorTheme.Muted), semanticText(kindLabel(entity.Kind), a.ColorTheme.KindColor(string(entity.Kind))),
+		semanticText(l10n.Tr("tui.priority"), a.ColorTheme.Muted), entity.Priority,
+		semanticText(l10n.Tr("tui.state"), a.ColorTheme.Muted), semanticText(stateLabel(state), a.ColorTheme.StateColor(string(state))),
 		tview.Escape(entity.Description)))
 	var dependencies strings.Builder
-	dependencies.WriteString("[::b]" + semanticText("Depends on", a.ColorTheme.Highlight) + "[::-]\n")
+	dependencies.WriteString("[::b]" + semanticText(l10n.Tr("tui.depends_on"), a.ColorTheme.Highlight) + "[::-]\n")
 	for _, dependencyID := range entity.DependsOn {
 		dependency := entities[dependencyID]
 		if dependency == nil {
-			fmt.Fprintf(&dependencies, "- %s\n", semanticText(string(dependencyID)+" (missing)", a.ColorTheme.Error))
+			fmt.Fprintf(&dependencies, "- %s\n", semanticText(string(dependencyID)+" ("+l10n.Tr("tui.missing")+")", a.ColorTheme.Error))
 		} else {
 			dependencyState := domain.EntityState(entities, dependencyID)
 			fmt.Fprintf(&dependencies, "- %s %s %s\n", dependencyID,
 				semanticText(dependency.Title, a.ColorTheme.KindColor(string(dependency.Kind))),
-				semanticText("["+string(dependencyState)+"]", a.ColorTheme.StateColor(string(dependencyState))))
+				semanticText("["+stateLabel(dependencyState)+"]", a.ColorTheme.StateColor(string(dependencyState))))
 		}
 	}
-	dependencies.WriteString("\n[::b]" + semanticText("Blocks", a.ColorTheme.Highlight) + "[::-]\n")
+	dependencies.WriteString("\n[::b]" + semanticText(l10n.Tr("tui.blocks"), a.ColorTheme.Highlight) + "[::-]\n")
 	for _, blockedID := range domain.Blocks(entities, id) {
 		blocked := entities[blockedID]
 		fmt.Fprintf(&dependencies, "- %s %s\n", blockedID, semanticText(blocked.Title, a.ColorTheme.KindColor(string(blocked.Kind))))
@@ -311,10 +316,10 @@ func (a *App) Select(id domain.ID) {
 func (a *App) treeNode(node *service.Node) *tview.TreeNode {
 	label := fmt.Sprintf("%s %s %s · %s · %s",
 		semanticText(a.symbol(node.Entity.Kind), a.ColorTheme.KindColor(string(node.Entity.Kind))),
-		semanticText(string(node.Entity.Kind), a.ColorTheme.KindColor(string(node.Entity.Kind))),
+		semanticText(kindLabel(node.Entity.Kind), a.ColorTheme.KindColor(string(node.Entity.Kind))),
 		semanticText(node.Entity.Title, a.ColorTheme.Styles.PrimaryTextColor),
 		semanticText(fmt.Sprintf("p%d", node.Entity.Priority), a.ColorTheme.Muted),
-		semanticText(string(node.State), a.ColorTheme.StateColor(string(node.State))))
+		semanticText(stateLabel(node.State), a.ColorTheme.StateColor(string(node.State))))
 	treeNode := tview.NewTreeNode(label).SetReference(node.Entity.ID).SetExpanded(a.isExpanded(node.Entity.ID))
 	treeNode.SetTextStyle(tcell.StyleDefault.Foreground(a.ColorTheme.Styles.PrimaryTextColor).Background(a.ColorTheme.Styles.PrimitiveBackgroundColor)).
 		SetSelectedTextStyle(tcell.StyleDefault.Foreground(a.ColorTheme.Styles.PrimaryTextColor).Background(a.ColorTheme.Styles.MoreContrastBackgroundColor))

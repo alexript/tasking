@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/oklog/ulid/v2"
 )
 
@@ -25,7 +26,7 @@ const (
 
 type ID string
 
-var ErrInvalidParent = errors.New("invalid parent")
+var ErrInvalidParent error = l10n.Message("domain.invalid_parent")
 
 type EntityError struct {
 	ID  ID
@@ -99,11 +100,11 @@ func (k Kind) CanHaveDependencies() bool {
 
 func NewID(kind Kind, now time.Time) (ID, error) {
 	if !kind.Valid() {
-		return "", fmt.Errorf("invalid entity kind %q", kind)
+		return "", fmt.Errorf("%s", l10n.Tr("domain.invalid_kind", kind))
 	}
 	value, err := ulid.New(ulid.Timestamp(now), rand.Reader)
 	if err != nil {
-		return "", fmt.Errorf("generate entity ID: %w", err)
+		return "", fmt.Errorf("%s: %w", l10n.Tr("domain.generate_id"), err)
 	}
 	return ID(kind.Prefix() + "-" + value.String()), nil
 }
@@ -131,55 +132,55 @@ func NewEntity(kind Kind, title string, parentID ID, now time.Time) (*Entity, er
 
 func (e *Entity) Validate() error {
 	if e == nil {
-		return errors.New("entity is nil")
+		return l10n.Message("domain.nil_entity")
 	}
 	if !e.Kind.Valid() {
-		return fmt.Errorf("invalid entity kind %q", e.Kind)
+		return fmt.Errorf("%s", l10n.Tr("domain.invalid_kind", e.Kind))
 	}
 	prefix := e.Kind.Prefix() + "-"
 	if !strings.HasPrefix(string(e.ID), prefix) {
-		return fmt.Errorf("entity ID %q does not match kind %q", e.ID, e.Kind)
+		return fmt.Errorf("%s", l10n.Tr("domain.id_kind", e.ID, e.Kind))
 	}
 	if _, err := ulid.Parse(strings.TrimPrefix(string(e.ID), prefix)); err != nil {
-		return fmt.Errorf("invalid entity ID %q: %w", e.ID, err)
+		return fmt.Errorf("%s: %w", l10n.Tr("domain.invalid_id", e.ID), err)
 	}
 	if strings.TrimSpace(e.Title) == "" {
-		return errors.New("entity title is required")
+		return l10n.Message("domain.title_required")
 	}
 	if e.Priority < 0 {
-		return errors.New("priority must not be negative")
+		return l10n.Message("domain.priority_negative")
 	}
 	if e.Kind == KindEpic && e.ParentID != "" {
-		return errors.New("epic must not have a parent")
+		return l10n.Message("domain.epic_parent")
 	}
 	if e.Kind != KindEpic && e.ParentID == "" {
-		return fmt.Errorf("%s must have a parent", e.Kind)
+		return fmt.Errorf("%s", l10n.Tr("domain.parent_required", e.Kind))
 	}
 	if len(e.DependsOn) > 0 && !e.Kind.CanHaveDependencies() {
-		return fmt.Errorf("%s cannot have dependencies", e.Kind)
+		return fmt.Errorf("%s", l10n.Tr("domain.dependencies_forbidden", e.Kind))
 	}
 	return nil
 }
 
 func ValidateParent(child, parent *Entity) error {
 	if child == nil {
-		return fmt.Errorf("%w: child entity is nil", ErrInvalidParent)
+		return fmt.Errorf("%w: %s", ErrInvalidParent, l10n.Tr("domain.child_nil"))
 	}
 	expected := validParent[child.Kind]
 	if expected == "" {
 		if parent != nil {
-			return fmt.Errorf("%w: epic must not have a parent", ErrInvalidParent)
+			return fmt.Errorf("%w: %s", ErrInvalidParent, l10n.Tr("domain.epic_parent"))
 		}
 		return nil
 	}
 	if parent == nil {
-		return fmt.Errorf("%w: %s requires parent %s", ErrInvalidParent, child.Kind, expected)
+		return fmt.Errorf("%w: %s", ErrInvalidParent, l10n.Tr("domain.parent_kind_required", child.Kind, expected))
 	}
 	if parent.Kind != expected {
-		return fmt.Errorf("%w: %s requires parent %s, got %s", ErrInvalidParent, child.Kind, expected, parent.Kind)
+		return fmt.Errorf("%w: %s", ErrInvalidParent, l10n.Tr("domain.parent_kind_got", child.Kind, expected, parent.Kind))
 	}
 	if child.ID == parent.ID {
-		return fmt.Errorf("%w: entity cannot be its own parent", ErrInvalidParent)
+		return fmt.Errorf("%w: %s", ErrInvalidParent, l10n.Tr("domain.own_parent"))
 	}
 	return nil
 }
@@ -189,10 +190,10 @@ func ValidateParentAvailability(entities map[ID]*Entity, parentID ID) error {
 		return nil
 	}
 	if IsHidden(parentID, entities) {
-		return fmt.Errorf("%w: %s is deleted", ErrInvalidParent, parentID)
+		return fmt.Errorf("%w: %s", ErrInvalidParent, l10n.Tr("domain.parent_deleted", parentID))
 	}
 	if IsDone(entities, parentID) {
-		return fmt.Errorf("%w: %s is complete", ErrInvalidParent, parentID)
+		return fmt.Errorf("%w: %s", ErrInvalidParent, l10n.Tr("domain.parent_complete", parentID))
 	}
 	return nil
 }
@@ -200,7 +201,7 @@ func ValidateParentAvailability(entities map[ID]*Entity, parentID ID) error {
 func (e *Entity) Rename(title string) error {
 	title = strings.TrimSpace(title)
 	if title == "" {
-		return errors.New("entity title is required")
+		return l10n.Message("domain.title_required")
 	}
 	e.Title = title
 	return nil
@@ -208,13 +209,13 @@ func (e *Entity) Rename(title string) error {
 
 func (e *Entity) Move(parentID ID) error {
 	if e.Kind == KindEpic && parentID != "" {
-		return errors.New("epic must not have a parent")
+		return l10n.Message("domain.epic_parent")
 	}
 	if e.Kind != KindEpic && parentID == "" {
-		return fmt.Errorf("%s must have a parent", e.Kind)
+		return fmt.Errorf("%s", l10n.Tr("domain.parent_required", e.Kind))
 	}
 	if parentID == e.ID {
-		return errors.New("entity cannot be its own parent")
+		return l10n.Message("domain.own_parent")
 	}
 	e.ParentID = parentID
 	return nil

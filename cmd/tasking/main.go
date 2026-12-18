@@ -8,8 +8,10 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/alexript/tasking/internal/config"
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/mcpserver"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
@@ -20,7 +22,7 @@ var version = "dev"
 
 const storageSchemaVersion = storage.SchemaVersion
 
-var errInvalidStorage = errors.New("storage validation failed")
+var errInvalidStorage error = l10n.Message("error.invalid_storage")
 
 func main() {
 	os.Exit(execute(os.Args[1:], os.Stdout, os.Stderr))
@@ -35,28 +37,39 @@ func execute(args []string, stdout, stderr io.Writer) int {
 }
 
 func run(args []string, stdout io.Writer) error {
+	_ = l10n.SetLocale(commandLineLocale(args))
 	root, command, cli, err := parseFlags(args)
 	if errors.Is(err, flag.ErrHelp) {
+		if localeErr := loadCommandLocale(root, cli); localeErr != nil {
+			return localeErr
+		}
 		return writeUsage(stdout)
 	}
 	if err != nil {
 		return err
 	}
 	if command == "version" {
-		_, err := fmt.Fprintf(stdout, "tasking %s (storage schema %d)\n", version, storageSchemaVersion)
+		if err := loadCommandLocale(root, cli); err != nil {
+			return err
+		}
+		_, err := fmt.Fprintf(stdout, l10n.Tr("cli.version")+"\n", version, storageSchemaVersion)
 		return err
 	}
 	projectRoot, err := resolveRoot(root)
 	if err != nil {
-		return fmt.Errorf("%w; run 'tasking init' in a project directory", err)
+		return fmt.Errorf("%w; %s", err, l10n.Tr("error.run_init_project"))
 	}
 	loadOptions := config.LoadOptions{ProjectRoot: projectRoot, CLI: cli}
+	effectiveConfig, err := config.Load(loadOptions)
+	if err != nil {
+		return err
+	}
 
 	switch command {
 	case "tui":
 		entityService, err := service.Open(projectRoot)
 		if err != nil {
-			return fmt.Errorf("%w; run 'tasking init'", err)
+			return fmt.Errorf("%w; %s", err, l10n.Tr("error.run_init"))
 		}
 		return tui.NewWithOptions(entityService, loadOptions).Run()
 	case "init":
@@ -65,64 +78,70 @@ func run(args []string, stdout io.Writer) error {
 			return err
 		}
 		if created {
-			_, err = fmt.Fprintf(stdout, "Initialized tasking storage at %s\n", projectRoot)
+			_, err = fmt.Fprintf(stdout, l10n.Tr("cli.initialized")+"\n", projectRoot)
 		} else {
-			_, err = fmt.Fprintf(stdout, "Tasking storage already initialized at %s\n", projectRoot)
+			_, err = fmt.Fprintf(stdout, l10n.Tr("cli.already_initialized")+"\n", projectRoot)
 		}
 		return err
 	case "mcp":
-		effectiveConfig, err := config.Load(loadOptions)
-		if err != nil {
-			return err
-		}
 		entityService, err := service.Open(projectRoot)
 		if err != nil {
-			return fmt.Errorf("%w; run 'tasking init'", err)
+			return fmt.Errorf("%w; %s", err, l10n.Tr("error.run_init"))
 		}
 		return mcpserver.NewWithConfig(entityService, version, effectiveConfig).Run(context.Background())
 	case "doctor":
-		if _, err := config.Load(loadOptions); err != nil {
-			return err
-		}
 		return runDoctor(projectRoot, stdout)
 	default:
-		return fmt.Errorf("unknown command %q", command)
+		return errors.New(l10n.Tr("error.unknown_command", command))
 	}
 }
 
 func writeUsage(output io.Writer) error {
-	_, err := fmt.Fprint(output, `Usage: tasking [options] [command]
+	_, err := fmt.Fprintf(output, `%s
 
-Commands:
-  tui       Open the terminal interface (default)
-  init      Initialize .tasking storage
-  mcp       Run the MCP server over stdin/stdout
-  doctor    Validate project storage
-  version   Print version and storage schema
+%s
+  tui       %s
+  init      %s
+  mcp       %s
+  doctor    %s
+  version   %s
 
-Options:
-  --root string                    Project root
-  --theme string                   Color theme
-  --nerdfont string                Nerd Font mode: auto, never, or always
-  --scrollbars[=bool]              Show scrollbars
-  --search-group string            Search grouping
-  --search-sort string             Search sorting
-  --search-limit int               Maximum search results
-  --default-priority-epic int      Default epic priority
-  --default-priority-story int     Default story priority
-  --default-priority-task int      Default task priority
-  --default-priority-subtask int   Default subtask priority
-  --default-priority-bug int       Default bug priority
-  -h, --help                       Show this help
-`)
+%s
+  --root string                    %s
+  --locale string                  %s
+  --theme string                   %s
+  --nerdfont string                %s
+  --scrollbars[=bool]              %s
+  --search-group string            %s
+  --search-sort string             %s
+  --search-limit int               %s
+  --default-priority-epic int      %s
+  --default-priority-story int     %s
+  --default-priority-task int      %s
+  --default-priority-subtask int   %s
+  --default-priority-bug int       %s
+  -h, --help                       %s
+`,
+		l10n.Tr("cli.usage"), l10n.Tr("cli.commands"),
+		l10n.Tr("cli.command_tui"), l10n.Tr("cli.command_init"), l10n.Tr("cli.command_mcp"),
+		l10n.Tr("cli.command_doctor"), l10n.Tr("cli.command_version"), l10n.Tr("cli.options"),
+		l10n.Tr("cli.flag_root"), l10n.Tr("cli.flag_locale"), l10n.Tr("cli.flag_theme"),
+		l10n.Tr("cli.flag_nerdfont"), l10n.Tr("cli.flag_scrollbars"), l10n.Tr("cli.flag_search_group"),
+		l10n.Tr("cli.flag_search_sort"), l10n.Tr("cli.flag_search_limit"),
+		l10n.Tr("cli.flag_default_priority", l10n.Tr("kind.epic")),
+		l10n.Tr("cli.flag_default_priority", l10n.Tr("kind.story")),
+		l10n.Tr("cli.flag_default_priority", l10n.Tr("kind.task")),
+		l10n.Tr("cli.flag_default_priority", l10n.Tr("kind.subtask")),
+		l10n.Tr("cli.flag_default_priority", l10n.Tr("kind.bug")), l10n.Tr("cli.flag_help"))
 	return err
 }
 
 func parseFlags(args []string) (string, string, map[string]any, error) {
 	flags := flag.NewFlagSet("tasking", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	root := flags.String("root", "", "project root")
-	theme := flags.String("theme", "", "color theme")
+	root := flags.String("root", "", l10n.Tr("cli.flag_root"))
+	locale := flags.String("locale", "", l10n.Tr("cli.flag_locale"))
+	theme := flags.String("theme", "", l10n.Tr("cli.flag_theme"))
 	nerdfont := flags.String("nerdfont", "", "Nerd Font mode: auto, never, or always")
 	scrollbars := flags.Bool("scrollbars", false, "show scrollbars")
 	searchGroup := flags.String("search-group", "", "search grouping")
@@ -132,25 +151,29 @@ func parseFlags(args []string) (string, string, map[string]any, error) {
 	for _, kind := range []string{"epic", "story", "task", "subtask", "bug"} {
 		defaultPriority[kind] = flags.Int("default-priority-"+kind, 0, "default "+kind+" priority")
 	}
-	if err := flags.Parse(args); err != nil {
-		return "", "", nil, err
+	parseErr := flags.Parse(args)
+	if parseErr != nil && !errors.Is(parseErr, flag.ErrHelp) {
+		return "", "", nil, parseErr
 	}
 	command := "tui"
-	if flags.NArg() > 0 {
+	if parseErr == nil && flags.NArg() > 0 {
 		command = flags.Arg(0)
-		if err := flags.Parse(flags.Args()[1:]); err != nil {
-			return "", "", nil, err
+		parseErr = flags.Parse(flags.Args()[1:])
+		if parseErr != nil && !errors.Is(parseErr, flag.ErrHelp) {
+			return "", "", nil, parseErr
 		}
 	}
-	if !knownCommand(command) {
-		return "", "", nil, fmt.Errorf("unknown command %q", command)
+	if parseErr == nil && !knownCommand(command) {
+		return "", "", nil, errors.New(l10n.Tr("error.unknown_command", command))
 	}
-	if flags.NArg() > 0 {
-		return "", "", nil, fmt.Errorf("command %q does not accept positional arguments", command)
+	if parseErr == nil && flags.NArg() > 0 {
+		return "", "", nil, errors.New(l10n.Tr("error.command_arguments", command))
 	}
 	cli := map[string]any{}
 	flags.Visit(func(visited *flag.Flag) {
 		switch visited.Name {
+		case "locale":
+			cli["locale"] = *locale
 		case "theme":
 			cli["theme"] = *theme
 		case "nerdfont":
@@ -171,7 +194,37 @@ func parseFlags(args []string) (string, string, map[string]any, error) {
 			}
 		}
 	})
-	return *root, command, cli, nil
+	return *root, command, cli, parseErr
+}
+
+func loadCommandLocale(root string, cli map[string]any) error {
+	projectRoot, err := resolveRoot(root)
+	if err != nil {
+		if value, ok := cli["locale"].(string); ok {
+			return l10n.SetLocale(value)
+		}
+		return l10n.SetLocale(l10n.SystemLocale())
+	}
+	_, err = config.Load(config.LoadOptions{ProjectRoot: projectRoot, CLI: cli})
+	return err
+}
+
+func commandLineLocale(arguments []string) string {
+	locale := ""
+	for index, argument := range arguments {
+		for _, name := range []string{"-locale", "--locale"} {
+			if argument == name && index+1 < len(arguments) {
+				locale = arguments[index+1]
+			}
+			if strings.HasPrefix(argument, name+"=") {
+				locale = strings.TrimPrefix(argument, name+"=")
+			}
+		}
+	}
+	if locale == "" {
+		return l10n.SystemLocale()
+	}
+	return locale
 }
 
 func knownCommand(command string) bool {

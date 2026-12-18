@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"reflect"
 	"sort"
@@ -10,11 +9,12 @@ import (
 	"time"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/query"
 	"github.com/alexript/tasking/internal/storage"
 )
 
-var ErrInvalidProject = errors.New("project has validation errors")
+var ErrInvalidProject error = l10n.Message("service.invalid_project")
 
 type ProjectValidationError struct {
 	Issues []storage.Issue

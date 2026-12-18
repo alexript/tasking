@@ -1,9 +1,10 @@
 package domain
 
 import (
-	"errors"
 	"fmt"
 	"time"
+
+	"github.com/alexript/tasking/internal/l10n"
 )
 
 type State string
@@ -16,8 +17,8 @@ const (
 	StateDeleted State = "deleted"
 )
 
-var ErrNotManuallyCompletable = errors.New("entity is not manually completable")
-var ErrEntityBlocked = errors.New("entity has unfinished dependencies")
+var ErrNotManuallyCompletable error = l10n.Message("domain.not_manually_completable")
+var ErrEntityBlocked error = l10n.Message("domain.entity_blocked")
 
 func EntityState(entities map[ID]*Entity, id ID) State {
 	entity := entities[id]
@@ -114,7 +115,7 @@ func Complete(entities map[ID]*Entity, id ID, now time.Time) error {
 		return fmt.Errorf("%w: %s", ErrEntityNotFound, id)
 	}
 	if IsHidden(id, entities) {
-		return fmt.Errorf("%w: %s is deleted", ErrNotManuallyCompletable, id)
+		return fmt.Errorf("%w: %s", ErrNotManuallyCompletable, l10n.Tr("domain.parent_deleted", id))
 	}
 	if entity.Kind == KindEpic || entity.Kind == KindStory || len(ActiveChildren(entities, id)) > 0 {
 		return fmt.Errorf("%w: %s", ErrNotManuallyCompletable, id)

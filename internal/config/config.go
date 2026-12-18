@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/storage"
 	"gopkg.in/yaml.v3"
 )
@@ -35,6 +36,7 @@ type Config struct {
 func DefaultValues() map[string]any {
 	return map[string]any{
 		"schema_version": 1,
+		"locale":         l10n.SystemLocale(),
 		"theme":          "default",
 		"nerdfont":       "auto",
 		"scrollbars":     true,
@@ -78,6 +80,9 @@ func Load(options LoadOptions) (*Config, error) {
 	}
 	config.apply(options.CLI, "cli")
 	config.apply(options.Session, "session")
+	if err := config.ApplyLocale(); err != nil {
+		return nil, err
+	}
 	return config, nil
 }
 
@@ -94,7 +99,20 @@ func LoadIsolated(base *Config, projectRoot string, session map[string]any) (*Co
 		}
 	}
 	config.apply(session, "session")
+	if err := config.ApplyLocale(); err != nil {
+		return nil, err
+	}
 	return config, nil
+}
+
+func (c *Config) ApplyLocale() error {
+	name := c.String("locale")
+	normalized, ok := l10n.Normalize(name)
+	if !ok {
+		return errors.New(l10n.Tr("error.unsupported_locale", name))
+	}
+	c.Values["locale"] = normalized
+	return l10n.SetLocale(normalized)
 }
 
 func Save(scope Scope, projectRoot string, patch map[string]any) (string, error) {
@@ -104,11 +122,11 @@ func Save(scope Scope, projectRoot string, patch map[string]any) (string, error)
 		path = filepath.Join(userConfigDirectory(), "tasking", "config.yaml")
 	case ScopeProject:
 		if projectRoot == "" {
-			return "", errors.New("project root is required")
+			return "", l10n.Message("error.project_root_required")
 		}
 		path = filepath.Join(projectRoot, ".tasking", "config.yaml")
 	default:
-		return "", fmt.Errorf("unknown configuration scope %q", scope)
+		return "", fmt.Errorf("%s", l10n.Tr("error.unknown_scope", scope))
 	}
 
 	values, err := readFile(path)
@@ -126,13 +144,13 @@ func Save(scope Scope, projectRoot string, patch map[string]any) (string, error)
 	}
 	data, err := yaml.Marshal(values)
 	if err != nil {
-		return "", fmt.Errorf("encode %s: %w", path, err)
+		return "", fmt.Errorf("%s: %w", l10n.Tr("error.config_encode", path), err)
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return "", err
 	}
 	if _, err := storage.WriteFileAtomic(path, data, nil); err != nil {
-		return "", fmt.Errorf("write %s: %w", path, err)
+		return "", fmt.Errorf("%s: %w", l10n.Tr("error.config_write", path), err)
 	}
 	return path, nil
 }
@@ -184,7 +202,7 @@ func (c *Config) Bool(key string) bool {
 func (c *Config) Int(key string) (int, error) {
 	value, exists := c.Value(key)
 	if !exists {
-		return 0, fmt.Errorf("configuration value %q is missing", key)
+		return 0, fmt.Errorf("%s", l10n.Tr("error.config_missing", key))
 	}
 	switch number := value.(type) {
 	case int:
@@ -193,17 +211,17 @@ func (c *Config) Int(key string) (int, error) {
 		return int(number), nil
 	case float64:
 		if number != float64(int(number)) {
-			return 0, fmt.Errorf("configuration value %q must be an integer", key)
+			return 0, fmt.Errorf("%s", l10n.Tr("error.config_integer", key))
 		}
 		return int(number), nil
 	case string:
 		result, err := strconv.Atoi(number)
 		if err != nil {
-			return 0, fmt.Errorf("configuration value %q must be an integer: %w", key, err)
+			return 0, fmt.Errorf("%s: %w", l10n.Tr("error.config_integer", key), err)
 		}
 		return result, nil
 	default:
-		return 0, fmt.Errorf("configuration value %q must be an integer", key)
+		return 0, fmt.Errorf("%s", l10n.Tr("error.config_integer", key))
 	}
 }
 
@@ -243,7 +261,7 @@ func readFile(path string) (map[string]any, error) {
 	}
 	values := map[string]any{}
 	if err := yaml.Unmarshal(data, &values); err != nil {
-		return nil, fmt.Errorf("decode %s: %w", path, err)
+		return nil, fmt.Errorf("%s: %w", l10n.Tr("error.config_decode", path), err)
 	}
 	return values, nil
 }
@@ -301,11 +319,11 @@ func validateProjectValues(values map[string]any, prefix string) error {
 	if prefix == "" {
 		version, exists := values["schema_version"]
 		if !exists {
-			return fmt.Errorf("project configuration schema_version is required")
+			return l10n.Message("error.schema_required")
 		}
 		versionNumber, ok := version.(int)
 		if !ok || versionNumber != 1 {
-			return fmt.Errorf("unsupported project configuration schema_version %v", version)
+			return fmt.Errorf("%s", l10n.Tr("error.schema_unsupported", version))
 		}
 	}
 	for key, value := range values {
@@ -338,7 +356,7 @@ func validateProjectValue(value any, path, normalizedKey string) error {
 		return nil
 	}
 	if isSecretKey(normalizedKey) || (isString && isSecretValue(text)) {
-		return fmt.Errorf("project configuration key %q may contain a secret; use an environment reference", path)
+		return fmt.Errorf("%s", l10n.Tr("error.project_secret", path))
 	}
 	return nil
 }

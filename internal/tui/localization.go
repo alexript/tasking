@@ -1,0 +1,63 @@
+package tui
+
+import (
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/l10n"
+)
+
+func localizedKindOptions() []string {
+	kinds := []domain.Kind{domain.KindEpic, domain.KindStory, domain.KindTask, domain.KindSubtask, domain.KindBug}
+	options := make([]string, len(kinds))
+	for index, kind := range kinds {
+		options[index] = kindLabel(kind)
+	}
+	return options
+}
+
+func localizedGroupOptions() []string {
+	values := []string{"none", "parent", "kind", "state", "priority"}
+	options := make([]string, len(values))
+	for index, value := range values {
+		options[index] = l10n.Tr("group." + value)
+	}
+	return options
+}
+
+func localizedSortOptions() []string {
+	values := []string{"relevance", "priority", "title", "id", "created", "updated", "dependencies"}
+	options := make([]string, len(values))
+	for index, value := range values {
+		options[index] = l10n.Tr("sort." + value)
+	}
+	return options
+}
+
+var actionLabelKeys = map[ActionID]string{
+	ActionParent: "action.parent", ActionChild: "action.child", ActionExpand: "action.expand",
+	ActionCollapse: "action.collapse", ActionTreeNarrower: "action.narrower", ActionTreeWider: "action.wider",
+	ActionDependency: "action.dependency", ActionBlocked: "action.blocked", ActionQuit: "action.quit",
+	ActionCreate: "action.create", ActionEdit: "action.edit", ActionMove: "action.move",
+	ActionToggleComplete: "action.complete", ActionDelete: "action.delete", ActionTrash: "action.trash",
+	ActionDependencies: "action.dependencies", ActionSearch: "action.search", ActionSettings: "action.settings",
+	ActionAgent: "tui.agent_entity", ActionProjectAgent: "tui.agent_project", ActionPickWork: "tui.agent_recommended",
+	ActionDiagnostics: "action.diagnostics", ActionHelp: "action.help",
+}
+
+func (a *App) applyLocalizedText() {
+	for id, key := range actionLabelKeys {
+		action := a.Actions.actions[id]
+		action.Label = l10n.Tr(key)
+		a.Actions.actions[id] = action
+	}
+	a.Status.SetHints(a.Actions.Hints())
+	a.Tree.SetTitle(l10n.Tr("tui.entities"))
+	a.Details.SetTitle(l10n.Tr("tui.details"))
+	a.Dependencies.SetTitle(l10n.Tr("tui.dependencies"))
+	if a.mode != "" {
+		a.setMode(a.mode)
+	}
+	a.Refresh()
+	if a.activeSettings != nil {
+		a.activeSettings.localize()
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/query"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/theme"
@@ -44,7 +45,7 @@ type SearchScreen struct {
 
 func (a *App) registerSearchAction() {
 	if err := a.Actions.Register(Action{
-		ID: ActionSearch, Label: "search", Keys: []KeyBinding{runeBinding('/')}, Run: func() { a.ShowSearch() },
+		ID: ActionSearch, Label: l10n.Tr("action.search"), Keys: []KeyBinding{runeBinding('/')}, Run: func() { a.ShowSearch() },
 	}); err != nil {
 		panic(err)
 	}
@@ -62,33 +63,33 @@ func (a *App) ShowSearch() *SearchScreen {
 		descending: tview.NewCheckbox(), includeDeleted: tview.NewCheckbox(),
 		Results: NewMouseTable(), Preview: tview.NewTextView(),
 	}
-	screen.Query.SetLabel("Fuzzy: ").SetChangedFunc(func(string) { screen.Refresh() })
+	screen.Query.SetLabel(l10n.Tr("tui.fuzzy")).SetChangedFunc(func(string) { screen.Refresh() })
 	refresh := func(string, int) { screen.Refresh() }
-	screen.kind.SetLabel("Kind: ").SetOptions([]string{"all", "epic", "story", "task", "subtask", "bug"}, refresh)
-	screen.state.SetLabel("State: ").SetOptions([]string{"all", "open", "ready", "blocked", "done", "deleted"}, refresh)
-	screen.parent.SetLabel("Parent ID: ").SetChangedFunc(func(string) { screen.Refresh() })
-	screen.minPriority.SetLabel("Min priority: ").SetChangedFunc(func(string) { screen.Refresh() })
-	screen.maxPriority.SetLabel("Max priority: ").SetChangedFunc(func(string) { screen.Refresh() })
+	screen.kind.SetLabel(l10n.Tr("tui.kind")+" ").SetOptions(append([]string{l10n.Tr("tui.all")}, localizedKindOptions()...), refresh)
+	screen.state.SetLabel(l10n.Tr("tui.state")+" ").SetOptions([]string{l10n.Tr("tui.all"), stateLabel(domain.StateOpen), stateLabel(domain.StateReady), stateLabel(domain.StateBlocked), stateLabel(domain.StateDone), stateLabel(domain.StateDeleted)}, refresh)
+	screen.parent.SetLabel(l10n.Tr("tui.parent_id")).SetChangedFunc(func(string) { screen.Refresh() })
+	screen.minPriority.SetLabel(l10n.Tr("tui.min_priority")).SetChangedFunc(func(string) { screen.Refresh() })
+	screen.maxPriority.SetLabel(l10n.Tr("tui.max_priority")).SetChangedFunc(func(string) { screen.Refresh() })
 	dateFields := []struct {
 		field *tview.InputField
 		label string
 	}{
-		{screen.createdFrom, "Created from (RFC3339): "},
-		{screen.createdTo, "Created to (RFC3339): "},
-		{screen.updatedFrom, "Updated from (RFC3339): "},
-		{screen.updatedTo, "Updated to (RFC3339): "},
-		{screen.completedFrom, "Completed from (RFC3339): "},
-		{screen.completedTo, "Completed to (RFC3339): "},
+		{screen.createdFrom, l10n.Tr("tui.created_from")},
+		{screen.createdTo, l10n.Tr("tui.created_to")},
+		{screen.updatedFrom, l10n.Tr("tui.updated_from")},
+		{screen.updatedTo, l10n.Tr("tui.updated_to")},
+		{screen.completedFrom, l10n.Tr("tui.completed_from")},
+		{screen.completedTo, l10n.Tr("tui.completed_to")},
 	}
 	for _, item := range dateFields {
 		item.field.SetLabel(item.label).SetChangedFunc(func(string) { screen.Refresh() })
 	}
-	screen.group.SetLabel("Group: ").SetOptions([]string{"none", "parent", "kind", "state", "priority"}, refresh)
-	screen.sort.SetLabel("Sort: ").SetOptions([]string{"relevance", "priority", "title", "id", "created", "updated", "dependencies"}, refresh)
+	screen.group.SetLabel(l10n.Tr("tui.group")).SetOptions(localizedGroupOptions(), refresh)
+	screen.sort.SetLabel(l10n.Tr("tui.sort")).SetOptions(localizedSortOptions(), refresh)
 	screen.group.SetCurrentOption(max(indexOf([]string{"none", "parent", "kind", "state", "priority"}, a.Config.String("search.group")), 0))
 	screen.sort.SetCurrentOption(max(indexOf([]string{"relevance", "priority", "title", "id", "created", "updated", "dependencies"}, a.Config.String("search.sort")), 0))
-	screen.descending.SetLabel("Descending: ").SetChangedFunc(func(bool) { screen.Refresh() })
-	screen.includeDeleted.SetLabel("Include deleted: ").SetChangedFunc(func(bool) { screen.Refresh() })
+	screen.descending.SetLabel(l10n.Tr("tui.descending")).SetChangedFunc(func(bool) { screen.Refresh() })
+	screen.includeDeleted.SetLabel(l10n.Tr("tui.include_deleted")).SetChangedFunc(func(bool) { screen.Refresh() })
 	for _, item := range []tview.FormItem{
 		screen.kind, screen.state, screen.parent, screen.minPriority, screen.maxPriority,
 		screen.createdFrom, screen.createdTo, screen.updatedFrom, screen.updatedTo, screen.completedFrom, screen.completedTo,
@@ -96,17 +97,17 @@ func (a *App) ShowSearch() *SearchScreen {
 	} {
 		screen.Controls.AddFormItem(item)
 	}
-	screen.Controls.SetBorder(true).SetTitle(" Filters and view ")
+	screen.Controls.SetBorder(true).SetTitle(l10n.Tr("tui.filters"))
 	a.styleForm(screen.Controls)
 	screen.Results.SetBorder(true)
-	screen.Results.SetTitle(" Results ")
+	screen.Results.SetTitle(l10n.Tr("tui.results"))
 	screen.Results.SetSelectable(true, false)
 	screen.Results.SetFixed(1, 0)
 	screen.Results.SetSelectionChangedFunc(func(row, _ int) { screen.preview(row) })
 	screen.Results.SetSelectedFunc(func(row, _ int) { screen.OpenRow(row) })
 	screen.Results.SetMouseActivateFunc(func(row, _ int) { screen.OpenRow(row) })
 	screen.Preview.SetBorder(true)
-	screen.Preview.SetTitle(" Preview ")
+	screen.Preview.SetTitle(l10n.Tr("tui.preview"))
 	screen.Preview.SetWrap(true)
 	screen.Preview.SetDynamicColors(true)
 	body := tview.NewFlex().
@@ -114,7 +115,7 @@ func (a *App) ShowSearch() *SearchScreen {
 		AddItem(screen.Results, 0, 1, false).
 		AddItem(screen.Preview, 0, 1, false)
 	screen.Layout.AddItem(screen.Query, 1, 0, true).AddItem(body, 0, 1, false).
-		AddItem(tview.NewTextView().SetText(" Enter open · Esc close "), 1, 0, false)
+		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.enter_open_esc_close")), 1, 0, false)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			screen.Close()
@@ -175,13 +176,13 @@ func (s *SearchScreen) showFilterError(name string, err error) {
 	s.result = service.SearchResult{}
 	s.Results.Clear()
 	s.rowResults = map[int]int{}
-	s.Preview.SetText(fmt.Sprintf("Invalid %s date range: %v", name, err))
+	s.Preview.SetText(l10n.Tr("tui.invalid_date_range", l10n.Tr("tui."+name), err))
 }
 
 func (s *SearchScreen) renderResults() {
 	s.Results.Clear()
 	s.rowResults = map[int]int{}
-	for column, title := range []string{"Kind", "Title", "Priority", "State", "ID"} {
+	for column, title := range []string{strings.TrimSuffix(l10n.Tr("tui.kind"), ":"), strings.TrimSuffix(l10n.Tr("tui.title"), ": "), strings.TrimSuffix(l10n.Tr("tui.priority"), ":"), strings.TrimSuffix(l10n.Tr("tui.state"), ":"), strings.TrimSuffix(l10n.Tr("tui.id"), ":")} {
 		s.Results.SetCell(0, column, tview.NewTableCell(title).SetTextColor(s.app.ColorTheme.Highlight).SetSelectable(false))
 	}
 	entities := s.app.Service.Entities()
@@ -195,10 +196,10 @@ func (s *SearchScreen) renderResults() {
 		for _, result := range group.Results {
 			entity := result.Entity
 			state := domain.EntityState(entities, entity.ID)
-			s.Results.SetCell(row, 0, tview.NewTableCell(string(entity.Kind)).SetTextColor(s.app.ColorTheme.KindColor(string(entity.Kind))))
+			s.Results.SetCell(row, 0, tview.NewTableCell(kindLabel(entity.Kind)).SetTextColor(s.app.ColorTheme.KindColor(string(entity.Kind))))
 			s.Results.SetCellSimple(row, 1, highlightTitle(result, s.app.ColorTheme.Highlight))
 			s.Results.SetCell(row, 2, tview.NewTableCell(strconv.FormatInt(entity.Priority, 10)).SetTextColor(s.app.ColorTheme.Muted))
-			s.Results.SetCell(row, 3, tview.NewTableCell(string(state)).SetTextColor(s.app.ColorTheme.StateColor(string(state))))
+			s.Results.SetCell(row, 3, tview.NewTableCell(stateLabel(state)).SetTextColor(s.app.ColorTheme.StateColor(string(state))))
 			s.Results.SetCellSimple(row, 4, highlightText(string(entity.ID), result.Highlights[query.MatchID], s.app.ColorTheme.Highlight))
 			s.rowResults[row] = flatIndex
 			row++
@@ -209,7 +210,7 @@ func (s *SearchScreen) renderResults() {
 		s.Results.Select(1, 0)
 		s.preview(1)
 	} else {
-		s.Preview.SetText("No results")
+		s.Preview.SetText(l10n.Tr("tui.no_results"))
 	}
 }
 
@@ -225,7 +226,7 @@ func (s *SearchScreen) preview(row int) {
 	}
 	entity := result.Entity
 	description := highlightText(entity.Description, result.Highlights[query.MatchDescription], s.app.ColorTheme.Highlight)
-	s.Preview.SetText(fmt.Sprintf("%s\n\n%s · %s · priority %d\n\n%s", tview.Escape(entity.Title), entity.ID, entity.Kind, entity.Priority, description))
+	s.Preview.SetText(fmt.Sprintf("%s\n\n%s · %s · %s %d\n\n%s", tview.Escape(entity.Title), entity.ID, kindLabel(entity.Kind), l10n.Tr("tui.priority_label"), entity.Priority, description))
 }
 
 func (s *SearchScreen) OpenRow(row int) {
@@ -279,7 +280,7 @@ func searchDateBoundary(value string) (*time.Time, error) {
 	}
 	parsed, err := time.Parse(time.RFC3339, value)
 	if err != nil {
-		return nil, fmt.Errorf("%q must be an RFC3339 timestamp", value)
+		return nil, fmt.Errorf("%s", l10n.Tr("tui.rfc3339", value))
 	}
 	return &parsed, nil
 }

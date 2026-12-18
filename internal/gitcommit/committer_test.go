@@ -173,7 +173,6 @@ func TestCommitterRejectsInvalidRequests(t *testing.T) {
 	}{
 		{name: "empty message", mutate: func(r *domain.CommitRequest) { r.Message = " " }},
 		{name: "no changes", mutate: func(r *domain.CommitRequest) { r.Changes = nil }},
-		{name: "missing author", mutate: func(r *domain.CommitRequest) { r.Author.Name = "" }},
 		{name: "absolute path", mutate: func(r *domain.CommitRequest) { r.Changes[0].Path = "/tmp/file" }},
 		{name: "parent path", mutate: func(r *domain.CommitRequest) { r.Changes[0].Path = "../file" }},
 		{name: "unclean path", mutate: func(r *domain.CommitRequest) { r.Changes[0].Path = ".tasking/../file" }},

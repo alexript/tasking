@@ -23,25 +23,42 @@ import (
 )
 
 var (
-	ErrInvalidRequest   = errors.New("invalid git commit request")
-	ErrHeadConflict     = errors.New("git HEAD changed during commit")
-	ErrTreeVerification = errors.New("git tree verification failed")
+	ErrInvalidRequest      = errors.New("invalid git commit request")
+	ErrHeadConflict        = errors.New("git HEAD changed during commit")
+	ErrTreeVerification    = errors.New("git tree verification failed")
+	ErrAuthorNotConfigured = errors.New("git author is not configured")
 )
 
 type Committer struct {
 	repository *gogit.Repository
 	lockPath   string
+	author     domain.CommitSignature
+	committer  domain.CommitSignature
+	now        func() time.Time
 	mu         sync.Mutex
 }
 
+type Options struct {
+	Author    domain.CommitSignature
+	Committer domain.CommitSignature
+	Now       func() time.Time
+}
+
 func New(repository *gogit.Repository) (*Committer, error) {
+	return NewWithOptions(repository, Options{})
+}
+
+func NewWithOptions(repository *gogit.Repository, options Options) (*Committer, error) {
 	if repository == nil {
 		return nil, fmt.Errorf("%w: nil repository", ErrInvalidRequest)
 	}
 	if _, err := repository.Worktree(); err != nil {
 		return nil, fmt.Errorf("open git worktree: %w", err)
 	}
-	result := &Committer{repository: repository}
+	result := &Committer{repository: repository, author: options.Author, committer: options.Committer, now: options.Now}
+	if result.now == nil {
+		result.now = time.Now
+	}
 	if storage, ok := repository.Storer.(interface{ Filesystem() billy.Filesystem }); ok {
 		result.lockPath = filepath.Join(storage.Filesystem().Root(), "tasking.lock")
 	}
@@ -93,12 +110,12 @@ func (c *Committer) Commit(ctx context.Context, request domain.CommitRequest) (d
 		}, nil
 	}
 
-	committer := request.Committer
-	if committer == (domain.CommitSignature{}) {
-		committer = request.Author
+	author, committer, err := c.signatures(request)
+	if err != nil {
+		return domain.CommitResult{}, err
 	}
 	commit := &object.Commit{
-		Author:       signature(request.Author),
+		Author:       signature(author),
 		Committer:    signature(committer),
 		Message:      request.Message,
 		TreeHash:     treeHash,
@@ -409,9 +426,6 @@ func (c *Committer) storeBlob(content []byte) (plumbing.Hash, error) {
 func validateRequest(request domain.CommitRequest) error {
 	if strings.TrimSpace(request.Message) == "" || len(request.Changes) == 0 {
 		return fmt.Errorf("%w: message and changes are required", ErrInvalidRequest)
-	}
-	if strings.TrimSpace(request.Author.Name) == "" || strings.TrimSpace(request.Author.Email) == "" || request.Author.When.IsZero() {
-		return fmt.Errorf("%w: complete author signature is required", ErrInvalidRequest)
 	}
 	seen := make(map[string]struct{}, len(request.Changes))
 	for _, change := range request.Changes {

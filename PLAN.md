@@ -276,6 +276,8 @@ DeleteDocument
 
 Сообщения строятся из typed `MessageContext` и встроенных per-operation defaults. Пользовательские `git.auto_commit.templates` используют безопасный Go `text/template` без пользовательских функций и с `missingkey=error`; синтаксис, неизвестные поля, пустой результат и subject длиннее 72 Unicode-символов проверяются до Save и при загрузке слоёв. Preview в Settings показывает пример выбранной операции и источник default/layer/editor. Ошибка rendering классифицируется как Git commit failure, не откатывает resource write и может сохраняться в pending journal.
 
+Подписи новых коммитов разрешаются в порядке request → Tasking author/committer overrides → Git author/committer и user.name/user.email. Время поступает из injectable clock, одно значение используется для author и committer. Отсутствие обязательных полей возвращает `ErrAuthorNotConfigured` и сохраняется как pending; no-op не требует подписи. Изменение overrides не затрагивает существующие commit objects, а Result содержит commit/tree hashes, message и committed paths.
+
 ### 5.1. Индексация
 
 При открытии проекта строятся индексы в памяти:

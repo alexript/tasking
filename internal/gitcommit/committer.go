@@ -1,0 +1,298 @@
+package gitcommit
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"path"
+	"sort"
+	"strings"
+
+	"github.com/alexript/tasking/internal/domain"
+	gogit "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/filemode"
+	"github.com/go-git/go-git/v5/plumbing/object"
+)
+
+var (
+	ErrInvalidRequest = errors.New("invalid git commit request")
+	ErrHeadConflict   = errors.New("git HEAD changed during commit")
+)
+
+type Committer struct {
+	repository *gogit.Repository
+}
+
+func New(repository *gogit.Repository) (*Committer, error) {
+	if repository == nil {
+		return nil, fmt.Errorf("%w: nil repository", ErrInvalidRequest)
+	}
+	if _, err := repository.Worktree(); err != nil {
+		return nil, fmt.Errorf("open git worktree: %w", err)
+	}
+	return &Committer{repository: repository}, nil
+}
+
+func (c *Committer) Commit(ctx context.Context, request domain.CommitRequest) (domain.CommitResult, error) {
+	if err := ctx.Err(); err != nil {
+		return domain.CommitResult{}, err
+	}
+	if err := validateRequest(request); err != nil {
+		return domain.CommitResult{}, err
+	}
+
+	head, oldReference, target, err := c.head(request.ExpectedHead)
+	if err != nil {
+		return domain.CommitResult{}, err
+	}
+	baseTree := plumbing.ZeroHash
+	var parents []plumbing.Hash
+	if head != nil {
+		commit, err := c.repository.CommitObject(head.Hash())
+		if err != nil {
+			return domain.CommitResult{}, fmt.Errorf("read HEAD commit: %w", err)
+		}
+		baseTree = commit.TreeHash
+		parents = []plumbing.Hash{head.Hash()}
+	}
+
+	treeHash, err := c.applyChanges(baseTree, request.Changes)
+	if err != nil {
+		return domain.CommitResult{}, err
+	}
+	paths := committedPaths(request.Changes)
+	if head != nil && treeHash == baseTree {
+		return domain.CommitResult{
+			CommitHash: head.Hash().String(),
+			TreeHash:   treeHash.String(),
+			Message:    request.Message,
+			Paths:      paths,
+		}, nil
+	}
+
+	committer := request.Committer
+	if committer == (domain.CommitSignature{}) {
+		committer = request.Author
+	}
+	commit := &object.Commit{
+		Author:       signature(request.Author),
+		Committer:    signature(committer),
+		Message:      request.Message,
+		TreeHash:     treeHash,
+		ParentHashes: parents,
+	}
+	commitHash, err := c.store(commit)
+	if err != nil {
+		return domain.CommitResult{}, fmt.Errorf("write git commit: %w", err)
+	}
+	newReference := plumbing.NewHashReference(target, commitHash)
+	if err := c.repository.Storer.CheckAndSetReference(newReference, oldReference); err != nil {
+		return domain.CommitResult{}, fmt.Errorf("%w: %w", ErrHeadConflict, err)
+	}
+	return domain.CommitResult{
+		CommitHash: commitHash.String(),
+		TreeHash:   treeHash.String(),
+		Message:    request.Message,
+		Paths:      paths,
+		Created:    true,
+	}, nil
+}
+
+func (c *Committer) head(expected string) (*plumbing.Reference, *plumbing.Reference, plumbing.ReferenceName, error) {
+	headReference, err := c.repository.Reference(plumbing.HEAD, false)
+	if err != nil {
+		return nil, nil, "", fmt.Errorf("read git HEAD: %w", err)
+	}
+	if headReference.Type() == plumbing.HashReference {
+		if expected != "" && expected != headReference.Hash().String() {
+			return nil, nil, "", ErrHeadConflict
+		}
+		return headReference, headReference, plumbing.HEAD, nil
+	}
+
+	resolved, err := c.repository.Head()
+	if errors.Is(err, plumbing.ErrReferenceNotFound) {
+		if expected != "" {
+			return nil, nil, "", ErrHeadConflict
+		}
+		return nil, nil, headReference.Target(), nil
+	}
+	if err != nil {
+		return nil, nil, "", fmt.Errorf("resolve git HEAD: %w", err)
+	}
+	if expected != "" && expected != resolved.Hash().String() {
+		return nil, nil, "", ErrHeadConflict
+	}
+	return resolved, resolved, resolved.Name(), nil
+}
+
+func (c *Committer) applyChanges(base plumbing.Hash, changes []domain.CommitChange) (plumbing.Hash, error) {
+	grouped := make(map[string]domain.CommitChange, len(changes))
+	for _, change := range changes {
+		grouped[change.Path] = change
+	}
+	hash, err := c.writeTree(base, grouped)
+	if err == nil && hash == plumbing.ZeroHash {
+		return c.store(&object.Tree{})
+	}
+	return hash, err
+}
+
+func (c *Committer) writeTree(base plumbing.Hash, changes map[string]domain.CommitChange) (plumbing.Hash, error) {
+	entries := map[string]object.TreeEntry{}
+	if base != plumbing.ZeroHash {
+		tree, err := object.GetTree(c.repository.Storer, base)
+		if err != nil {
+			return plumbing.ZeroHash, fmt.Errorf("read git tree %s: %w", base, err)
+		}
+		for _, entry := range tree.Entries {
+			entries[entry.Name] = entry
+		}
+	}
+
+	direct := map[string]domain.CommitChange{}
+	nested := map[string]map[string]domain.CommitChange{}
+	for name, change := range changes {
+		first, rest, hasRest := strings.Cut(name, "/")
+		if !hasRest {
+			direct[first] = change
+			continue
+		}
+		if nested[first] == nil {
+			nested[first] = map[string]domain.CommitChange{}
+		}
+		nested[first][rest] = change
+	}
+
+	for name, change := range direct {
+		entry, exists := entries[name]
+		if change.Remove {
+			if exists && entry.Mode == filemode.Dir {
+				return plumbing.ZeroHash, fmt.Errorf("%w: %s is a directory", ErrInvalidRequest, change.Path)
+			}
+			delete(entries, name)
+			continue
+		}
+		if exists && entry.Mode == filemode.Dir {
+			return plumbing.ZeroHash, fmt.Errorf("%w: %s replaces a directory", ErrInvalidRequest, change.Path)
+		}
+		hash, err := c.storeBlob(change.Content)
+		if err != nil {
+			return plumbing.ZeroHash, err
+		}
+		mode := filemode.Regular
+		if change.Mode == domain.CommitFileModeExecutable {
+			mode = filemode.Executable
+		}
+		entries[name] = object.TreeEntry{Name: name, Mode: mode, Hash: hash}
+	}
+
+	for name, childChanges := range nested {
+		if _, conflict := direct[name]; conflict {
+			return plumbing.ZeroHash, fmt.Errorf("%w: file and directory conflict at %s", ErrInvalidRequest, name)
+		}
+		entry, exists := entries[name]
+		if exists && entry.Mode != filemode.Dir {
+			return plumbing.ZeroHash, fmt.Errorf("%w: %s is not a directory", ErrInvalidRequest, name)
+		}
+		childBase := plumbing.ZeroHash
+		if exists {
+			childBase = entry.Hash
+		}
+		childHash, err := c.writeTree(childBase, childChanges)
+		if err != nil {
+			return plumbing.ZeroHash, err
+		}
+		if childHash == plumbing.ZeroHash {
+			delete(entries, name)
+			continue
+		}
+		entries[name] = object.TreeEntry{Name: name, Mode: filemode.Dir, Hash: childHash}
+	}
+
+	if len(entries) == 0 {
+		return plumbing.ZeroHash, nil
+	}
+	ordered := make([]object.TreeEntry, 0, len(entries))
+	for _, entry := range entries {
+		ordered = append(ordered, entry)
+	}
+	sort.Sort(object.TreeEntrySorter(ordered))
+	return c.store(&object.Tree{Entries: ordered})
+}
+
+type encodedObject interface {
+	Encode(plumbing.EncodedObject) error
+}
+
+func (c *Committer) store(value encodedObject) (plumbing.Hash, error) {
+	encoded := c.repository.Storer.NewEncodedObject()
+	if err := value.Encode(encoded); err != nil {
+		return plumbing.ZeroHash, err
+	}
+	return c.repository.Storer.SetEncodedObject(encoded)
+}
+
+func (c *Committer) storeBlob(content []byte) (plumbing.Hash, error) {
+	encoded := c.repository.Storer.NewEncodedObject()
+	encoded.SetType(plumbing.BlobObject)
+	writer, err := encoded.Writer()
+	if err != nil {
+		return plumbing.ZeroHash, fmt.Errorf("create git blob: %w", err)
+	}
+	if _, err := writer.Write(content); err != nil {
+		_ = writer.Close()
+		return plumbing.ZeroHash, fmt.Errorf("write git blob: %w", err)
+	}
+	if err := writer.Close(); err != nil {
+		return plumbing.ZeroHash, fmt.Errorf("close git blob: %w", err)
+	}
+	hash, err := c.repository.Storer.SetEncodedObject(encoded)
+	if err != nil {
+		return plumbing.ZeroHash, fmt.Errorf("store git blob: %w", err)
+	}
+	return hash, nil
+}
+
+func validateRequest(request domain.CommitRequest) error {
+	if strings.TrimSpace(request.Message) == "" || len(request.Changes) == 0 {
+		return fmt.Errorf("%w: message and changes are required", ErrInvalidRequest)
+	}
+	if strings.TrimSpace(request.Author.Name) == "" || strings.TrimSpace(request.Author.Email) == "" || request.Author.When.IsZero() {
+		return fmt.Errorf("%w: complete author signature is required", ErrInvalidRequest)
+	}
+	seen := make(map[string]struct{}, len(request.Changes))
+	for _, change := range request.Changes {
+		if !validPath(change.Path) {
+			return fmt.Errorf("%w: unsafe path %q", ErrInvalidRequest, change.Path)
+		}
+		if _, exists := seen[change.Path]; exists {
+			return fmt.Errorf("%w: duplicate path %q", ErrInvalidRequest, change.Path)
+		}
+		seen[change.Path] = struct{}{}
+		if !change.Remove && change.Mode != 0 && change.Mode != domain.CommitFileModeRegular && change.Mode != domain.CommitFileModeExecutable {
+			return fmt.Errorf("%w: unsupported mode for %q", ErrInvalidRequest, change.Path)
+		}
+	}
+	return nil
+}
+
+func validPath(name string) bool {
+	return name != "" && !strings.HasPrefix(name, "/") && !strings.Contains(name, "\\") && path.Clean(name) == name && name != "." && name != ".." && !strings.HasPrefix(name, "../")
+}
+
+func committedPaths(changes []domain.CommitChange) []string {
+	paths := make([]string, len(changes))
+	for i, change := range changes {
+		paths[i] = change.Path
+	}
+	sort.Strings(paths)
+	return paths
+}
+
+func signature(value domain.CommitSignature) object.Signature {
+	return object.Signature{Name: value.Name, Email: value.Email, When: value.When}
+}
+
+var _ domain.Committer = (*Committer)(nil)

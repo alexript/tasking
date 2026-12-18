@@ -6,8 +6,8 @@ title: Добавить явное сохранение версионируем
 priority: 73
 parent: STO-01MA25S3C9M9PN5FY8PZZHM5TW
 created_at: 2026-12-17T14:20:16.927445301Z
-updated_at: 2026-12-17T14:20:16.927445301Z
-completed_at: null
+updated_at: 2026-12-18T11:47:52.831450151Z
+completed_at: 2026-12-18T11:47:52.831450151Z
 deleted_at: null
 ---
 

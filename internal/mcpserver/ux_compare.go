@@ -54,11 +54,11 @@ func (s *Server) registerUXCompareTool() {
 
 func (s *Server) uxCompareTool(_ context.Context, _ *mcp.CallToolRequest, input UXCompareInput) (*mcp.CallToolResult, UXCompareOutput, error) {
 	store := ux.NewStore(s.Service.Root())
-	baseline, err := store.Load(input.BaselineReportID)
+	baseline, err := loadComparisonReport(store, s.Service.Root(), input.BaselineReportID)
 	if err != nil {
 		return nil, UXCompareOutput{}, err
 	}
-	current, err := store.Load(input.CurrentReportID)
+	current, err := loadComparisonReport(store, s.Service.Root(), input.CurrentReportID)
 	if err != nil {
 		return nil, UXCompareOutput{}, err
 	}
@@ -99,6 +99,18 @@ func (s *Server) uxCompareTool(_ context.Context, _ *mcp.CallToolRequest, input 
 		GoalChanged:  output.Current.GoalAchieved != output.Baseline.GoalAchieved,
 	}
 	return nil, output, nil
+}
+
+func loadComparisonReport(store *ux.Store, projectRoot, id string) (ux.Report, error) {
+	report, err := store.Load(id)
+	if err == nil {
+		return report, nil
+	}
+	baseline, baselineErr := ux.NewBaselineStore(projectRoot).Load(id)
+	if baselineErr != nil {
+		return ux.Report{}, err
+	}
+	return baseline.Report, nil
 }
 
 func findingMap(findings []ux.Finding) map[string]ux.Finding {

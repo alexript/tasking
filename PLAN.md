@@ -512,6 +512,8 @@ MCP запускается отдельным процессом без иниц
 
 `tasking_ux_compare` принимает baseline_report_id и current_report_id, сопоставляет findings по fingerprint и возвращает fixed, new, regressed и unchanged в детерминированном порядке. Возврат ранее исчезнувшей находки определяется по replay history. Сравниваются goal, действия, возвраты, тупики и rule findings; несовместимые сценарии и версии правил перечисляются явно. Агрегированный UXScore не вычисляется.
 
+`tasking_ux_save_baseline` сохраняет выбранный отчёт под стабильным именем в `.tasking/ux/baselines` как детерминированные JSON и Markdown с атомарной записью. Baseline содержит источник, версии, findings, criteria и метрики; snapshots копируются только при `copy_snapshots=true`. BaselineStore загружает такие файлы для compare после очистки XDG state. Повторное сохранение без изменений не меняет файлы.
+
 Fingerprint находки вычисляется по нормализованным category/rule, scenario, screen, control_id, expected и actual. Unicode приводится к NFC, последовательности whitespace — к одному пробелу. ID отчёта, timestamp, пути, evidence и косметическое форматирование не участвуют. Agent и rule findings используют один алгоритм.
 
 ## 8. Интеграция ACP-агентов

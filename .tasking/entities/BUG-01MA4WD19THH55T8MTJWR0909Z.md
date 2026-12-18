@@ -5,9 +5,11 @@ kind: bug
 title: Маленькая фиксированная высота Description в форме редактирования
 priority: 10
 parent: TSK-01MA4Q6WQMEXXHBMZBYS1K4AHT
+result: 'Добавлен `entityFormView`, который перед каждым Draw пересчитывает `TextArea.SetSize` по внутренней высоте формы: вычитаются высоты остальных items, padding и одна строка кнопок, минимум Description — 3 строки. Create и edit используют доступную область, move без Description сохраняет прежнее поведение. Стилизация применяется к вложенному `tview.Form`. В edit form поле занимает 30 строк при 120×40 и 14 при 80×24. Unit regression проверяет bounds Title/Description/Priority/Save/Cancel, отсутствие перекрытий, сохранение длинного текста, логического cursor и focus при обоих размерах. UXDriver regression вводит 20 строк Markdown, выполняет resize 120×40 → 80×24, сохраняет мышью на малом экране, открывает edit, возвращает 120×40 и отменяет форму; данные сохраняются. Коммит `407dad3` (`fix: expand entity description with terminal`). Прошли целевые обычные/race тесты, полные `go test ./...`, `go test -race ./...`, `go vet ./...`, `go build .`.'
 created_at: 2026-12-18T15:30:18.554040183Z
-updated_at: 2026-12-18T15:30:18.554040183Z
-completed_at: null
+updated_at: 2026-12-18T23:21:59.69528567Z
+completed_at: 2026-12-18T23:21:59.69528567Z
+reopened_at: null
 deleted_at: null
 ---
 

@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/query"
@@ -32,6 +33,7 @@ type Service struct {
 	mu      sync.RWMutex
 	project *storage.Project
 	index   *query.Index
+	writes  *WriteDecorator
 }
 
 type CreateInput struct {
@@ -58,11 +60,37 @@ type Node struct {
 }
 
 func Open(root string) (*Service, error) {
+	return OpenWithCommitter(root, nil, nil)
+}
+
+func OpenWithCommitter(root string, committer domain.Committer, cfg *config.Config) (*Service, error) {
 	project, err := storage.LoadProject(root)
 	if err != nil {
 		return nil, err
 	}
-	return &Service{root: root, now: time.Now, project: project, index: query.NewIndex(project.Entities)}, nil
+	if cfg == nil {
+		cfg = config.Default()
+	}
+	settings, err := cfg.GitAutoCommit()
+	if err != nil {
+		return nil, err
+	}
+	if !settings.Enabled {
+		committer = nil
+	}
+	service := &Service{root: root, now: time.Now, project: project, index: query.NewIndex(project.Entities)}
+	service.writes = NewWriteDecorator(committer, func(changes storage.ChangeSet) (domain.CommitRequest, error) {
+		message, err := RenderMessage(MessageContextFromChangeSet(changes), settings.Templates)
+		if err != nil {
+			return domain.CommitRequest{}, err
+		}
+		return domain.CommitRequest{
+			Message:   message,
+			Author:    domain.CommitSignature{Name: settings.Author.Name, Email: settings.Author.Email},
+			Committer: domain.CommitSignature{Name: settings.Committer.Name, Email: settings.Committer.Email},
+		}, nil
+	})
+	return service, nil
 }
 
 func (s *Service) Root() string { return s.root }
@@ -114,7 +142,15 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*domain.Entity
 	if err := domain.ValidateParentAvailability(s.project.Entities, input.ParentID); err != nil {
 		return nil, domain.WithEntityID(input.ParentID, err)
 	}
-	if _, err := storage.WriteEntityAtomic(s.root, entity, &storage.Version{}); err != nil {
+	changes := storage.ChangeSet{
+		Operation: "create", Subject: &storage.ChangeSubject{Kind: entity.Kind, ID: string(entity.ID), Title: entity.Title},
+		Entities: []domain.ID{entity.ID},
+	}
+	resource, _, err := storage.WriteEntityResourceAtomic(s.root, entity, &storage.Version{})
+	if err != nil {
+		return nil, err
+	}
+	if err := changes.Add(resource); err != nil {
 		return nil, err
 	}
 	stored, err := storage.ReadEntityFile(storage.EntityPath(s.root, entity.ID))
@@ -130,8 +166,12 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*domain.Entity
 	s.index.Apply(stored)
 	entities := cloneEntities(s.project.Entities)
 	synchronizeCompletion(entities, s.now())
-	if err := s.persistChangedEntities(s.project.Entities, entities); err != nil {
+	changes, err = s.persistChangedEntities(s.project.Entities, entities, changes)
+	if err != nil {
 		return nil, err
+	}
+	if _, err := s.writes.Commit(ctx, changes); err != nil {
+		return stored.Clone(), err
 	}
 	return stored.Clone(), nil
 }
@@ -163,7 +203,7 @@ func (s *Service) Entities() map[domain.ID]*domain.Entity {
 }
 
 func (s *Service) Update(ctx context.Context, id domain.ID, input UpdateInput) error {
-	return s.mutate(ctx, id, input.ExpectedVersion, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+	return s.mutate(ctx, "update", id, input.ExpectedVersion, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		changed := false
 		if input.Title != nil && *input.Title != entity.Title {
 			if err := entity.Rename(*input.Title); err != nil {
@@ -198,7 +238,7 @@ func (s *Service) Move(ctx context.Context, id, parentID domain.ID) error {
 }
 
 func (s *Service) MoveWithVersion(ctx context.Context, id, parentID domain.ID, expected *storage.Version) error {
-	return s.mutate(ctx, id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+	return s.mutate(ctx, "move", id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		if entity.ParentID == parentID {
 			return false, nil
 		}
@@ -223,7 +263,7 @@ func (s *Service) SetDependencies(ctx context.Context, id domain.ID, dependencie
 }
 
 func (s *Service) SetDependenciesWithVersion(ctx context.Context, id domain.ID, dependencies []domain.ID, expected *storage.Version) error {
-	return s.mutate(ctx, id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+	return s.mutate(ctx, "dependencies", id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		return domain.SetDependencies(entities, id, dependencies, s.now())
 	})
 }
@@ -233,7 +273,7 @@ func (s *Service) AddDependencies(ctx context.Context, id domain.ID, dependencie
 }
 
 func (s *Service) AddDependenciesWithVersion(ctx context.Context, id domain.ID, dependencies []domain.ID, expected *storage.Version) error {
-	return s.mutate(ctx, id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+	return s.mutate(ctx, "dependencies", id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		return domain.AddDependencies(entities, id, dependencies, s.now())
 	})
 }
@@ -243,7 +283,7 @@ func (s *Service) RemoveDependencies(ctx context.Context, id domain.ID, dependen
 }
 
 func (s *Service) RemoveDependenciesWithVersion(ctx context.Context, id domain.ID, dependencies []domain.ID, expected *storage.Version) error {
-	return s.mutate(ctx, id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+	return s.mutate(ctx, "dependencies", id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		return domain.RemoveDependencies(entities, id, dependencies, s.now())
 	})
 }
@@ -253,7 +293,7 @@ func (s *Service) Complete(ctx context.Context, id domain.ID) error {
 }
 
 func (s *Service) CompleteWithVersion(ctx context.Context, id domain.ID, expected *storage.Version) error {
-	return s.mutate(ctx, id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+	return s.mutate(ctx, "complete", id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		if entity.CompletedAt != nil {
 			return false, nil
 		}
@@ -262,7 +302,7 @@ func (s *Service) CompleteWithVersion(ctx context.Context, id domain.ID, expecte
 }
 
 func (s *Service) CompleteWithResult(ctx context.Context, id domain.ID, result *string) error {
-	return s.mutate(ctx, id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+	return s.mutate(ctx, "complete", id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		changed := false
 		if result != nil && *result != entity.Result {
 			entity.Result = *result
@@ -287,7 +327,7 @@ func (s *Service) Reopen(ctx context.Context, id domain.ID) error {
 }
 
 func (s *Service) ReopenWithVersion(ctx context.Context, id domain.ID, expected *storage.Version) error {
-	return s.mutate(ctx, id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+	return s.mutate(ctx, "reopen", id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		if entity.CompletedAt == nil {
 			return false, nil
 		}
@@ -300,7 +340,7 @@ func (s *Service) Delete(ctx context.Context, id domain.ID) error {
 }
 
 func (s *Service) DeleteWithVersion(ctx context.Context, id domain.ID, expected *storage.Version) error {
-	return s.mutate(ctx, id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+	return s.mutate(ctx, "delete", id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		return entity.SoftDelete(s.now()), nil
 	})
 }
@@ -310,7 +350,7 @@ func (s *Service) Restore(ctx context.Context, id domain.ID) error {
 }
 
 func (s *Service) RestoreWithVersion(ctx context.Context, id domain.ID, expected *storage.Version) error {
-	return s.mutate(ctx, id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
+	return s.mutate(ctx, "restore", id, expected, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		return entity.Restore(s.now()), nil
 	})
 }
@@ -385,7 +425,7 @@ func (s *Service) Validate() ([]storage.Issue, error) {
 	return append([]storage.Issue(nil), s.project.Issues...), nil
 }
 
-func (s *Service) mutate(ctx context.Context, id domain.ID, expected *storage.Version, change func(map[domain.ID]*domain.Entity, *domain.Entity) (bool, error)) error {
+func (s *Service) mutate(ctx context.Context, operation string, id domain.ID, expected *storage.Version, change func(map[domain.ID]*domain.Entity, *domain.Entity) (bool, error)) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	lock, err := storage.LockProject(ctx, s.root)
@@ -414,7 +454,16 @@ func (s *Service) mutate(ctx context.Context, id domain.ID, expected *storage.Ve
 		return nil
 	}
 	synchronizeCompletion(entities, s.now())
-	return s.persistChangedEntities(s.project.Entities, entities)
+	changes := storage.ChangeSet{
+		Operation: operation,
+		Subject:   &storage.ChangeSubject{Kind: entity.Kind, ID: string(entity.ID), Title: entity.Title},
+	}
+	changes, err = s.persistChangedEntities(s.project.Entities, entities, changes)
+	if err != nil {
+		return err
+	}
+	_, err = s.writes.Commit(ctx, changes)
+	return err
 }
 
 func synchronizeCompletion(entities map[domain.ID]*domain.Entity, now time.Time) {
@@ -436,7 +485,7 @@ func synchronizeCompletion(entities map[domain.ID]*domain.Entity, now time.Time)
 	}
 }
 
-func (s *Service) persistChangedEntities(original, entities map[domain.ID]*domain.Entity) error {
+func (s *Service) persistChangedEntities(original, entities map[domain.ID]*domain.Entity, changes storage.ChangeSet) (storage.ChangeSet, error) {
 	ids := make([]domain.ID, 0)
 	for id, entity := range entities {
 		if !reflect.DeepEqual(entity, original[id]) {
@@ -446,19 +495,24 @@ func (s *Service) persistChangedEntities(original, entities map[domain.ID]*domai
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	for _, id := range ids {
 		version := s.project.Versions[id]
-		if _, err := storage.WriteEntityAtomic(s.root, entities[id], &version); err != nil {
+		resource, _, err := storage.WriteEntityResourceAtomic(s.root, entities[id], &version)
+		if err != nil {
 			_ = s.reloadLocked()
-			return domain.WithEntityID(id, err)
+			return changes, domain.WithEntityID(id, err)
 		}
+		if err := changes.Add(resource); err != nil {
+			return changes, err
+		}
+		changes.Entities = append(changes.Entities, id)
 		stored, err := storage.ReadEntityFile(storage.EntityPath(s.root, id))
 		if err != nil {
 			_ = s.reloadLocked()
-			return err
+			return changes, err
 		}
 		newVersion, err := storage.FileVersion(storage.EntityPath(s.root, id))
 		if err != nil {
 			_ = s.reloadLocked()
-			return err
+			return changes, err
 		}
 		entities[id] = stored
 		s.project.Versions[id] = newVersion
@@ -467,7 +521,7 @@ func (s *Service) persistChangedEntities(original, entities map[domain.ID]*domai
 	for _, id := range ids {
 		s.index.Apply(entities[id])
 	}
-	return nil
+	return changes, nil
 }
 
 func (s *Service) reloadForWrite() error {

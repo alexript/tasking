@@ -64,15 +64,14 @@ func DefaultTemplate(operation string) string {
 }
 
 func RenderMessage(context MessageContext, overrides map[string]string) (string, error) {
-	text := DefaultTemplate(context.Operation)
 	if override, exists := overrides[context.Operation]; exists {
-		text = override
+		subject, err := config.RenderMessageTemplate(context.Operation, override, context)
+		if err != nil {
+			return "", err
+		}
+		return subject + "\n\n" + StructuredMessageBody(context), nil
 	}
-	subject, err := config.RenderMessageTemplate(context.Operation, text, context)
-	if err != nil {
-		return "", err
-	}
-	return subject + "\n\n" + StructuredMessageBody(context), nil
+	return RenderDefaultMessage(context), nil
 }
 
 type MessagePreview struct {
@@ -102,8 +101,16 @@ func PreviewMessage(cfg *config.Config, operation string) (MessagePreview, error
 }
 
 func RenderDefaultMessage(context MessageContext) string {
-	subject := defaultSubject(context)
+	subject := limitDefaultSubject(defaultSubject(context))
 	return subject + "\n\n" + StructuredMessageBody(context)
+}
+
+func limitDefaultSubject(subject string) string {
+	runes := []rune(subject)
+	if len(runes) <= config.MaxCommitSubjectLength {
+		return subject
+	}
+	return string(runes[:config.MaxCommitSubjectLength-1]) + "…"
 }
 
 func StructuredMessageBody(context MessageContext) string {

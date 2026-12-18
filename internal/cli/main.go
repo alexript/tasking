@@ -13,7 +13,6 @@ import (
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/mcpserver"
-	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/alexript/tasking/internal/tui"
 )
@@ -67,7 +66,7 @@ func run(args []string, stdout io.Writer) error {
 
 	switch command {
 	case "tui":
-		entityService, err := service.Open(projectRoot)
+		entityService, err := openService(projectRoot, effectiveConfig)
 		if err != nil {
 			return fmt.Errorf("%w; %s", err, l10n.Tr("error.run_init"))
 		}
@@ -84,7 +83,7 @@ func run(args []string, stdout io.Writer) error {
 		}
 		return err
 	case "mcp":
-		entityService, err := service.Open(projectRoot)
+		entityService, err := openService(projectRoot, effectiveConfig)
 		if err != nil {
 			return fmt.Errorf("%w; %s", err, l10n.Tr("error.run_init"))
 		}

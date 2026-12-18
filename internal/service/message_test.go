@@ -126,3 +126,13 @@ func TestCustomMessageTemplateAndPreviewSource(t *testing.T) {
 		t.Fatalf("default preview = %#v, %v", defaultPreview, err)
 	}
 }
+
+func TestDefaultMessageTruncatesLongSubject(t *testing.T) {
+	message := RenderDefaultMessage(MessageContext{
+		Operation: "update", Kind: "task", ID: "TSK-01JEXAMPLE0000000000000", Title: strings.Repeat("д", 100),
+	})
+	subject, _, _ := strings.Cut(message, "\n")
+	if len([]rune(subject)) != config.MaxCommitSubjectLength || !strings.HasSuffix(subject, "…") {
+		t.Fatalf("truncated subject = %q (%d runes)", subject, len([]rune(subject)))
+	}
+}

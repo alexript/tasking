@@ -278,6 +278,8 @@ DeleteDocument
 
 Подписи новых коммитов разрешаются в порядке request → Tasking author/committer overrides → Git author/committer и user.name/user.email. Время поступает из injectable clock, одно значение используется для author и committer. Отсутствие обязательных полей возвращает `ErrAuthorNotConfigured` и сохраняется как pending; no-op не требует подписи. Изменение overrides не затрагивает существующие commit objects, а Result содержит commit/tree hashes, message и committed paths.
 
+CLI открывает общий Service с `domain.Committer`, если `git.auto_commit.enabled` и найден Git worktree; TUI, MCP и ACP используют этот Service. Create/update/move/dependencies/complete/reopen/delete/restore формируют один ChangeSet и один коммит на вызов. Автоматическое parent completion входит в тот же набор, а идемпотентные no-op и read-only операции не вызывают Git. WorktreeCommitter переводит project-relative пути в worktree-relative и применяет ignored/conflict политику. При Git failure Create возвращает уже сохранённую сущность вместе с `GitCommitError`, а последующие Get/Reload читают записанные данные. Встроенный длинный subject детерминированно усекается до 72 Unicode-символов; пользовательский длинный subject отклоняется.
+
 ### 5.1. Индексация
 
 При открытии проекта строятся индексы в памяти:

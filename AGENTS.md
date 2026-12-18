@@ -72,6 +72,12 @@ The required minimum total coverage is 60%, with a target of approximately 80%. 
 
 Use `scripts/release.sh <version>` from a clean Git working tree. It creates reproducible CGO-disabled binaries for Linux, macOS, and Windows on amd64 and arm64, embeds the version, and writes the license and SHA-256 checksums to `dist/<version>`. Run the release binary's `version` command and `sha256sum -c SHA256SUMS` before publishing artifacts.
 
+## Tasking feedback loop
+
+When working with Tasking through any interface (MCP, CLI, or TUI), record any difficulty caused by Tasking itself as a bug or task in the project's Tasking storage immediately after it occurs. A difficulty is anything that fails, surprises, or forces a workaround: domain rule rejections, stale or missing data, lock contention, races, unusable tool schemas, or documentation gaps. Include what was attempted, the exact error or unexpected behavior, and the blocking impact. Do not silently retry around the problem without creating the record.
+
+Remember the hierarchy rules when filing: bugs must be created as children of tasks (epic → story → task → subtask/bug).
+
 ## Documentation
 
 Update `PLAN.md` when an agreed architectural decision changes. Update `README.md` when user-facing commands, configuration, or capabilities change. Keep this file aligned with the actual development workflow.

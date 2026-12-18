@@ -25,10 +25,18 @@ type ResourceChange struct {
 
 type ChangeSet struct {
 	Operation string
+	Subject   *ChangeSubject
 	Entities  []domain.ID
 	Documents []domain.DocumentID
 	Resources []string
 	Changes   []ResourceChange
+}
+
+type ChangeSubject struct {
+	Kind     domain.Kind
+	ID       string
+	Title    string
+	EntityID domain.ID
 }
 
 func (c *ChangeSet) Add(change ResourceChange) error {
@@ -66,6 +74,10 @@ func (c ChangeSet) CommitChanges() []domain.CommitChange {
 
 func (c ChangeSet) Clone() ChangeSet {
 	clone := c
+	if c.Subject != nil {
+		subject := *c.Subject
+		clone.Subject = &subject
+	}
 	clone.Entities = append([]domain.ID(nil), c.Entities...)
 	clone.Documents = append([]domain.DocumentID(nil), c.Documents...)
 	clone.Resources = append([]string(nil), c.Resources...)

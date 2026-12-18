@@ -6,8 +6,8 @@ title: Добавить MCP tools tasking_ux_observe и tasking_ux_finish
 priority: 43
 parent: STO-01MA25S30WEV6RA5Z3PK6ZQRQS
 created_at: 2026-12-17T14:18:35.496248559Z
-updated_at: 2026-12-17T14:18:35.496248559Z
-completed_at: null
+updated_at: 2026-12-18T08:56:21.33178998Z
+completed_at: 2026-12-18T08:56:21.33178998Z
 deleted_at: null
 ---
 

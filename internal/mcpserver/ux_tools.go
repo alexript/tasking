@@ -2,6 +2,8 @@ package mcpserver
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"github.com/alexript/tasking/internal/ux"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -39,9 +41,44 @@ type UXActionOutput struct {
 	LimitReached bool             `json:"limit_reached"`
 }
 
+type UXObserveInput struct {
+	SessionID  string `json:"session_id"`
+	Category   string `json:"category"`
+	Severity   string `json:"severity"`
+	Expected   string `json:"expected"`
+	Actual     string `json:"actual"`
+	Impact     string `json:"impact"`
+	ControlID  string `json:"control_id,omitempty"`
+	Suggestion string `json:"suggestion,omitempty"`
+}
+
+type UXFinishInput struct {
+	SessionID    string `json:"session_id"`
+	Summary      string `json:"summary"`
+	GoalAchieved bool   `json:"goal_achieved"`
+}
+
+type UXFinishCounters struct {
+	Steps          int `json:"steps"`
+	Findings       int `json:"findings"`
+	Criteria       int `json:"criteria"`
+	FailedCriteria int `json:"failed_criteria"`
+}
+
+type UXFinishOutput struct {
+	ReportID     string           `json:"report_id"`
+	Paths        ux.ReportPaths   `json:"paths"`
+	Findings     []ux.Finding     `json:"findings"`
+	Counters     UXFinishCounters `json:"counters"`
+	GoalAchieved bool             `json:"goal_achieved"`
+	EndReason    string           `json:"end_reason"`
+}
+
 func (s *Server) registerUXTools() {
 	addTool(s.MCP, &mcp.Tool{Name: "tasking_ux_start", Description: "Start an isolated interactive UX research session"}, s.uxStartTool)
 	addTool(s.MCP, &mcp.Tool{Name: "tasking_ux_action", Description: "Perform exactly one key, text, click, or resize action"}, s.uxActionTool)
+	addTool(s.MCP, &mcp.Tool{Name: "tasking_ux_observe", Description: "Record an evidence-backed UX finding"}, s.uxObserveTool)
+	addTool(s.MCP, &mcp.Tool{Name: "tasking_ux_finish", Description: "Finish the UX session and save its report"}, s.uxFinishTool)
 }
 
 func (s *Server) uxStartTool(_ context.Context, _ *mcp.CallToolRequest, input UXStartInput) (*mcp.CallToolResult, UXStartOutput, error) {
@@ -79,4 +116,96 @@ func (s *Server) uxActionTool(ctx context.Context, _ *mcp.CallToolRequest, input
 	return nil, UXActionOutput{
 		Number: step.Number, Snapshot: *step.After, StateChanges: step.StateChanges, LimitReached: step.LimitReached,
 	}, nil
+}
+
+func (s *Server) uxObserveTool(ctx context.Context, _ *mcp.CallToolRequest, input UXObserveInput) (*mcp.CallToolResult, ux.Finding, error) {
+	finding, err := s.UXSessions.Observe(ctx, input.SessionID, ux.Observation{
+		Category: input.Category, Severity: input.Severity, Expected: input.Expected, Actual: input.Actual,
+		Impact: input.Impact, ControlID: input.ControlID, Suggestion: input.Suggestion,
+	})
+	if err != nil {
+		return nil, ux.Finding{}, err
+	}
+	return nil, finding, nil
+}
+
+func (s *Server) uxFinishTool(ctx context.Context, _ *mcp.CallToolRequest, input UXFinishInput) (*mcp.CallToolResult, UXFinishOutput, error) {
+	session, err := s.UXSessions.Finish(ctx, input.SessionID)
+	if err != nil {
+		return nil, UXFinishOutput{}, err
+	}
+	report := buildUXReport(session, input.Summary, input.GoalAchieved)
+	paths, err := ux.NewStore(s.Service.Root()).Save(report)
+	if err != nil {
+		return nil, UXFinishOutput{}, err
+	}
+	failed := 0
+	for _, criterion := range report.Criteria {
+		if !criterion.Achieved {
+			failed++
+		}
+	}
+	return nil, UXFinishOutput{
+		ReportID: report.ID, Paths: paths, Findings: report.Findings,
+		Counters:     UXFinishCounters{Steps: len(report.Steps), Findings: len(report.Findings), Criteria: len(report.Criteria), FailedCriteria: failed},
+		GoalAchieved: report.GoalAchieved, EndReason: report.EndReason,
+	}, nil
+}
+
+func buildUXReport(session ux.Session, summary string, goalAchieved bool) ux.Report {
+	report := ux.Report{
+		ID: "RPT-" + strings.TrimPrefix(session.ID, "UXS-"), ReportVersion: ux.CurrentReportVersion,
+		PersonaID: session.PersonaID, ScenarioID: session.Scenario.ID, ScenarioVersion: session.Scenario.Version,
+		FixtureVersion: session.Scenario.Fixture.Version, RulesVersion: ux.CurrentRulesVersion,
+		StartedAt: session.StartedAt, FinishedAt: session.FinishedAt, Summary: summary,
+		GoalAchieved: goalAchieved, EndReason: session.EndReason, InitialSnapshot: &session.Initial,
+		FinalSnapshot: session.Final, Steps: session.Steps, Findings: append([]ux.Finding(nil), session.Findings...),
+		Events: []ux.ServiceEvent{},
+	}
+	report.Evidence = uxReportEvidence(report)
+	report.Criteria = evaluateSuccessCriteria(session.Scenario.SuccessCriteria, session.Final)
+	report.Findings = append(report.Findings, ux.NewRuleEngine().Evaluate(report)...)
+	return report
+}
+
+func uxReportEvidence(report ux.Report) []ux.Evidence {
+	evidence := []ux.Evidence{{ID: "screen-initial", Kind: "snapshot"}, {ID: "action-log", Kind: "steps"}}
+	if report.FinalSnapshot != nil {
+		evidence = append(evidence, ux.Evidence{ID: "screen-final", Kind: "snapshot"})
+	}
+	for _, step := range report.Steps {
+		evidence = append(evidence,
+			ux.Evidence{ID: fmt.Sprintf("screen-step-%06d-before", step.Number), Kind: "snapshot", StepNumber: step.Number},
+			ux.Evidence{ID: fmt.Sprintf("screen-step-%06d-after", step.Number), Kind: "snapshot", StepNumber: step.Number},
+		)
+	}
+	return evidence
+}
+
+func evaluateSuccessCriteria(criteria []ux.SuccessCriteria, final *ux.UXSnapshot) []ux.CriterionResult {
+	results := make([]ux.CriterionResult, 0, len(criteria))
+	for _, criterion := range criteria {
+		result := ux.CriterionResult{CriterionID: criterion.ID}
+		if final != nil {
+			result.EvidenceIDs = []string{"screen-final"}
+			if criterion.ControlID == "" {
+				result.Actual = final.Page
+				result.Achieved = criterion.Expected != "" && strings.Contains(final.Text, criterion.Expected)
+				continue
+			}
+			for _, control := range final.Controls {
+				if control.ControlID != criterion.ControlID {
+					continue
+				}
+				result.Actual = control.Value
+				if result.Actual == "" {
+					result.Actual = control.Label
+				}
+				result.Achieved = control.Visible && (criterion.Expected == "" || result.Actual == criterion.Expected)
+				break
+			}
+		}
+		results = append(results, result)
+	}
+	return results
 }

@@ -1,6 +1,7 @@
 package mcpserver_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"os"
@@ -17,6 +18,7 @@ import (
 )
 
 func TestUXStartAndActionProtocol(t *testing.T) {
+	t.Setenv("XDG_STATE_HOME", filepath.Join(t.TempDir(), "state"))
 	root := t.TempDir()
 	if _, err := storage.Initialize(root); err != nil {
 		t.Fatal(err)
@@ -36,6 +38,10 @@ success_criteria:
   - id: navigation
     description: The main tree is visible
     control_id: main.entities
+  - id: unavailable
+    description: An unavailable control is intentionally absent
+    control_id: main.unavailable
+    expected: present
 `)
 	entityService, err := service.Open(root)
 	if err != nil {
@@ -118,9 +124,55 @@ success_criteria:
 	if !ok || len(active.Steps) != 2 || active.Steps[0].Expectation == "" || active.Steps[1].Expectation == "" {
 		t.Fatalf("action log = %#v", active)
 	}
-	if err := server.UXSessions.Shutdown(context.Background()); err != nil {
+	invalidObservation := callRawTool(t, session, "tasking_ux_observe", map[string]any{
+		"session_id": started.SessionID, "category": "usability", "severity": "high", "expected": "", "actual": "Actual", "impact": "Impact",
+	})
+	assertUXError(t, invalidObservation, "invalid_action", started.SessionID)
+	var finding ux.Finding
+	callTestTool(t, session, "tasking_ux_observe", map[string]any{
+		"session_id": started.SessionID, "category": "usability", "severity": "medium",
+		"expected": "The form opens", "actual": "The form opened", "impact": "The observed behavior is confirmed",
+		"control_id": "main.entities", "suggestion": "Keep the keyboard action",
+	}, &finding)
+	if finding.ID == "" || finding.Screen != "main" || !hasEvidence(finding.EvidenceIDs, "screen-step-000002-after") || !hasEvidence(finding.EvidenceIDs, "action-log") {
+		t.Fatalf("finding = %#v", finding)
+	}
+	var finished mcpserver.UXFinishOutput
+	callTestTool(t, session, "tasking_ux_finish", map[string]any{
+		"session_id": started.SessionID, "summary": "Completed keyboard exploration", "goal_achieved": true,
+	}, &finished)
+	if finished.ReportID == "" || finished.Counters.Steps != 2 || finished.Counters.Findings < 1 || finished.Counters.FailedCriteria != 1 || finished.EndReason != "finished" {
+		t.Fatalf("finish = %#v", finished)
+	}
+	for _, path := range []string{finished.Paths.ReportJSON, finished.Paths.ReportMarkdown, finished.Paths.StepsJSONL} {
+		if _, err := os.Stat(path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	report, err := ux.NewStore(root).Load(finished.ReportID)
+	if err != nil || len(report.Findings) < 1 || len(report.Criteria) != 2 || !report.Criteria[0].Achieved || report.Criteria[1].Achieved {
+		t.Fatalf("stored report = %#v, %v", report, err)
+	}
+	beforeRepeat, err := os.ReadFile(finished.Paths.ReportJSON)
+	if err != nil {
 		t.Fatal(err)
 	}
+	var repeated mcpserver.UXFinishOutput
+	callTestTool(t, session, "tasking_ux_finish", map[string]any{
+		"session_id": started.SessionID, "summary": "Completed keyboard exploration", "goal_achieved": true,
+	}, &repeated)
+	afterRepeat, err := os.ReadFile(finished.Paths.ReportJSON)
+	if err != nil || !bytes.Equal(beforeRepeat, afterRepeat) || repeated.ReportID != finished.ReportID {
+		t.Fatalf("repeat finish changed report: %v", err)
+	}
+	if _, active := server.UXSessions.Active(); active {
+		t.Fatal("finished driver remains active")
+	}
+	afterFinish := callRawTool(t, session, "tasking_ux_observe", map[string]any{
+		"session_id": started.SessionID, "category": "usability", "severity": "medium",
+		"expected": "No action", "actual": "Finished", "impact": "No new finding",
+	})
+	assertUXError(t, afterFinish, "session_finished", started.SessionID)
 	verified, err := service.Open(root)
 	if err != nil {
 		t.Fatal(err)
@@ -140,6 +192,15 @@ func assertUXError(t *testing.T, result *mcp.CallToolResult, code, sessionID str
 	if structured.SessionID != sessionID {
 		t.Fatalf("session error = %#v", structured)
 	}
+}
+
+func hasEvidence(values []string, wanted string) bool {
+	for _, value := range values {
+		if value == wanted {
+			return true
+		}
+	}
+	return false
 }
 
 func hasStateChange(changes []ux.StateChange, path string) bool {

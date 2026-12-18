@@ -67,6 +67,8 @@ type Session struct {
 	Scenario   Scenario
 	Initial    UXSnapshot
 	Steps      []Step
+	Findings   []Finding
+	Final      *UXSnapshot
 	StartedAt  time.Time
 	FinishedAt time.Time
 	EndReason  string
@@ -78,14 +80,14 @@ type Session struct {
 }
 
 type SessionManager struct {
-	mu       sync.Mutex
-	factory  SessionDriverFactory
-	active   *Session
-	finished map[string]struct{}
+	mu        sync.Mutex
+	factory   SessionDriverFactory
+	active    *Session
+	completed map[string]Session
 }
 
 func NewSessionManager(factory SessionDriverFactory) *SessionManager {
-	return &SessionManager{factory: factory, finished: map[string]struct{}{}}
+	return &SessionManager{factory: factory, completed: map[string]Session{}}
 }
 
 func (m *SessionManager) Start(ctx context.Context, scenario Scenario, persona Persona, options SessionOptions) (Session, error) {
@@ -177,9 +179,53 @@ func (m *SessionManager) Action(ctx context.Context, sessionID, expectation stri
 		StateChanges: DiffSnapshots(before, after),
 	}
 	step.LimitReached = step.Number == session.Scenario.MaxSteps
+	step.EvidenceIDs = []string{fmt.Sprintf("screen-step-%06d-before", step.Number), fmt.Sprintf("screen-step-%06d-after", step.Number), "action-log"}
 	session.Steps = append(session.Steps, step)
 	m.resetTimerLocked(0)
 	return step, nil
+}
+
+type Observation struct {
+	Category   string
+	Severity   string
+	Expected   string
+	Actual     string
+	Impact     string
+	ControlID  string
+	Suggestion string
+}
+
+func (m *SessionManager) Observe(ctx context.Context, sessionID string, observation Observation) (Finding, error) {
+	if strings.TrimSpace(observation.Expected) == "" || strings.TrimSpace(observation.Actual) == "" || strings.TrimSpace(observation.Impact) == "" {
+		return Finding{}, sessionError(InvalidAction, sessionID, fmt.Errorf("%w: expected, actual, and impact are required", ErrInvalidAction))
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	session, err := m.activeSession(sessionID)
+	if err != nil {
+		return Finding{}, err
+	}
+	snapshot, err := session.driver.Snapshot(ctx)
+	if err != nil {
+		return Finding{}, sessionError(TUIFailure, sessionID, fmt.Errorf("%w: %v", ErrTUIFailure, err))
+	}
+	screenEvidence := "screen-initial"
+	if len(session.Steps) > 0 {
+		screenEvidence = fmt.Sprintf("screen-step-%06d-after", len(session.Steps))
+	}
+	finding := Finding{
+		ID: fmt.Sprintf("FND-%06d", len(session.Findings)+1), Origin: FindingOriginAgent,
+		Category: observation.Category, Severity: observation.Severity, ScenarioID: session.Scenario.ID,
+		Screen: snapshot.Page, ControlID: observation.ControlID, Expected: observation.Expected,
+		Actual: observation.Actual, Impact: observation.Impact, Suggestion: observation.Suggestion,
+		EvidenceIDs: []string{screenEvidence, "action-log"},
+	}
+	if err := finding.Validate(); err != nil {
+		return Finding{}, sessionError(InvalidAction, sessionID, fmt.Errorf("%w: %v", ErrInvalidAction, err))
+	}
+	session.Findings = append(session.Findings, finding)
+	m.resetTimerLocked(0)
+	return finding, nil
 }
 
 func (m *SessionManager) Finish(ctx context.Context, sessionID string) (Session, error) {
@@ -211,7 +257,7 @@ func (m *SessionManager) activeSession(id string) (*Session, error) {
 	if m.active != nil && m.active.ID == id {
 		return m.active, nil
 	}
-	if _, ok := m.finished[id]; ok {
+	if _, ok := m.completed[id]; ok {
 		return nil, sessionError(SessionFinished, id, ErrSessionFinished)
 	}
 	return nil, sessionError(UnknownSession, id, ErrUnknownSession)
@@ -220,16 +266,23 @@ func (m *SessionManager) activeSession(id string) (*Session, error) {
 func (m *SessionManager) finish(ctx context.Context, id, reason string) (Session, error) {
 	m.mu.Lock()
 	if m.active == nil || m.active.ID != id {
-		if _, ok := m.finished[id]; ok {
+		if completed, ok := m.completed[id]; ok {
 			m.mu.Unlock()
-			return Session{}, sessionError(SessionFinished, id, ErrSessionFinished)
+			return completed.snapshot(), nil
 		}
 		m.mu.Unlock()
 		return Session{}, sessionError(UnknownSession, id, ErrUnknownSession)
 	}
 	session := m.active
+	if reason == "finished" {
+		final, err := session.driver.Snapshot(ctx)
+		if err != nil {
+			m.mu.Unlock()
+			return Session{}, sessionError(TUIFailure, id, fmt.Errorf("%w: %v", ErrTUIFailure, err))
+		}
+		session.Final = snapshotPointer(final)
+	}
 	m.active = nil
-	m.finished[id] = struct{}{}
 	if session.timer != nil {
 		session.timer.Stop()
 	}
@@ -237,6 +290,7 @@ func (m *SessionManager) finish(ctx context.Context, id, reason string) (Session
 	session.FinishedAt = time.Now().UTC()
 	session.EndReason = reason
 	result := session.snapshot()
+	m.completed[id] = result
 	m.mu.Unlock()
 	if err := session.driver.Close(ctx); err != nil {
 		return Session{}, sessionError(TUIFailure, id, fmt.Errorf("%w: %v", ErrTUIFailure, err))
@@ -263,6 +317,7 @@ func (m *SessionManager) resetTimerLocked(timeout time.Duration) {
 func (s *Session) snapshot() Session {
 	result := *s
 	result.Steps = append([]Step(nil), s.Steps...)
+	result.Findings = append([]Finding(nil), s.Findings...)
 	result.driver = nil
 	result.cancel = nil
 	result.timer = nil

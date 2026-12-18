@@ -85,8 +85,8 @@ func TestSessionManagerLifecycleAndStepLimit(t *testing.T) {
 	} else {
 		requireSessionCode(t, err, SessionFinished, ErrSessionFinished)
 	}
-	if _, err := manager.Finish(t.Context(), started.ID); err == nil || driver.closed.Load() != 1 {
-		t.Fatalf("second finish = %v, closed = %d", err, driver.closed.Load())
+	if repeated, err := manager.Finish(t.Context(), started.ID); err != nil || len(repeated.Steps) != 2 || driver.closed.Load() != 1 {
+		t.Fatalf("second finish = %#v, %v, closed = %d", repeated, err, driver.closed.Load())
 	}
 	if _, err := manager.Finish(t.Context(), "UXS-unknown"); err == nil {
 		t.Fatal("unknown session finished")

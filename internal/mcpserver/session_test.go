@@ -67,7 +67,7 @@ func TestRunFinishesActiveUXSession(t *testing.T) {
 	if _, active := server.UXSessions.Active(); active || driver.closed.Load() != 1 {
 		t.Fatalf("active = %t, closed = %d", active, driver.closed.Load())
 	}
-	if _, err := server.UXSessions.Finish(t.Context(), started.ID); !errors.Is(err, ux.ErrSessionFinished) {
-		t.Fatalf("finish after server stop = %v", err)
+	if finished, err := server.UXSessions.Finish(t.Context(), started.ID); err != nil || finished.EndReason != "server_stopped" {
+		t.Fatalf("finish after server stop = %#v, %v", finished, err)
 	}
 }

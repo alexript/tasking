@@ -8,6 +8,7 @@ import (
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
+	"github.com/alexript/tasking/internal/ux"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -21,6 +22,7 @@ type ErrorOutput struct {
 	Code       string      `json:"code"`
 	Message    string      `json:"message"`
 	EntityID   string      `json:"entity_id,omitempty"`
+	SessionID  string      `json:"session_id,omitempty"`
 	Field      string      `json:"field,omitempty"`
 	Violations []Violation `json:"violations"`
 }
@@ -61,6 +63,12 @@ func classifyError(err error) ErrorOutput {
 			break
 		}
 	}
+	sessionID := ""
+	var sessionErr *ux.SessionError
+	if errors.As(err, &sessionErr) {
+		code = sessionErr.Code
+		sessionID = sessionErr.SessionID
+	}
 	entityID := ""
 	var entityError *domain.EntityError
 	if errors.As(err, &entityError) {
@@ -85,5 +93,5 @@ func classifyError(err error) ErrorOutput {
 			}
 		}
 	}
-	return ErrorOutput{Code: code, Message: err.Error(), EntityID: entityID, Field: field, Violations: violations}
+	return ErrorOutput{Code: code, Message: err.Error(), EntityID: entityID, SessionID: sessionID, Field: field, Violations: violations}
 }

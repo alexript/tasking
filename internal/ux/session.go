@@ -1,0 +1,285 @@
+package ux
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/oklog/ulid/v2"
+)
+
+const (
+	UnknownSession  = "unknown_session"
+	SessionActive   = "session_active"
+	SessionFinished = "session_finished"
+	StepLimit       = "step_limit"
+	InvalidAction   = "invalid_action"
+	TUIFailure      = "tui_failure"
+)
+
+var (
+	ErrUnknownSession  = errors.New("unknown UX session")
+	ErrSessionActive   = errors.New("a UX session is already active")
+	ErrSessionFinished = errors.New("UX session is finished")
+	ErrStepLimit       = errors.New("UX session step limit reached")
+	ErrInvalidAction   = errors.New("invalid UX action")
+	ErrTUIFailure      = errors.New("TUI driver failure")
+)
+
+type SessionError struct {
+	Code      string `json:"code"`
+	SessionID string `json:"session_id,omitempty"`
+	Err       error  `json:"-"`
+}
+
+func (e *SessionError) Error() string {
+	if e.SessionID != "" {
+		return fmt.Sprintf("%s: %s: %v", e.Code, e.SessionID, e.Err)
+	}
+	return fmt.Sprintf("%s: %v", e.Code, e.Err)
+}
+
+func (e *SessionError) Unwrap() error { return e.Err }
+
+type SessionDriver interface {
+	Perform(context.Context, Action) error
+	Snapshot(context.Context) (UXSnapshot, error)
+	Close(context.Context) error
+}
+
+type SessionOptions struct {
+	Width       int
+	Height      int
+	MaxSteps    int
+	IdleTimeout time.Duration
+}
+
+type SessionDriverFactory func(context.Context, Scenario, Persona, SessionOptions) (SessionDriver, error)
+
+type Session struct {
+	ID         string
+	PersonaID  string
+	Scenario   Scenario
+	Initial    UXSnapshot
+	Steps      []Step
+	StartedAt  time.Time
+	FinishedAt time.Time
+	EndReason  string
+
+	driver      SessionDriver
+	cancel      context.CancelFunc
+	timer       *time.Timer
+	idleTimeout time.Duration
+}
+
+type SessionManager struct {
+	mu       sync.Mutex
+	factory  SessionDriverFactory
+	active   *Session
+	finished map[string]struct{}
+}
+
+func NewSessionManager(factory SessionDriverFactory) *SessionManager {
+	return &SessionManager{factory: factory, finished: map[string]struct{}{}}
+}
+
+func (m *SessionManager) Start(ctx context.Context, scenario Scenario, persona Persona, options SessionOptions) (Session, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.active != nil {
+		return Session{}, sessionError(SessionActive, m.active.ID, ErrSessionActive)
+	}
+	if options.MaxSteps == 0 {
+		options.MaxSteps = scenario.MaxSteps
+	}
+	if options.MaxSteps <= 0 {
+		return Session{}, sessionError(InvalidAction, "", fmt.Errorf("%w: max_steps must be positive", ErrInvalidAction))
+	}
+	if options.IdleTimeout == 0 {
+		options.IdleTimeout = 5 * time.Minute
+	}
+	if options.IdleTimeout < 0 {
+		return Session{}, sessionError(InvalidAction, "", fmt.Errorf("%w: idle timeout must be positive", ErrInvalidAction))
+	}
+	if m.factory == nil {
+		return Session{}, sessionError(TUIFailure, "", fmt.Errorf("%w: no driver factory", ErrTUIFailure))
+	}
+	sessionContext, cancel := context.WithCancel(ctx)
+	driver, err := m.factory(sessionContext, scenario, persona, options)
+	if err != nil {
+		cancel()
+		if errors.Is(err, ErrSessionActive) {
+			return Session{}, sessionError(SessionActive, "", err)
+		}
+		return Session{}, sessionError(TUIFailure, "", fmt.Errorf("%w: %v", ErrTUIFailure, err))
+	}
+	id, err := newSessionID(time.Now())
+	if err != nil {
+		cancel()
+		_ = driver.Close(context.Background())
+		return Session{}, sessionError(TUIFailure, "", err)
+	}
+	initial, err := driver.Snapshot(sessionContext)
+	if err != nil {
+		cancel()
+		_ = driver.Close(context.Background())
+		return Session{}, sessionError(TUIFailure, "", fmt.Errorf("%w: %v", ErrTUIFailure, err))
+	}
+	scenario.MaxSteps = options.MaxSteps
+	session := &Session{
+		ID: id, PersonaID: persona.ID, Scenario: scenario, Initial: initial.Canonical(), Steps: []Step{},
+		StartedAt: time.Now().UTC(), driver: driver, cancel: cancel, idleTimeout: options.IdleTimeout,
+	}
+	m.active = session
+	m.resetTimerLocked(options.IdleTimeout)
+	go func() {
+		<-sessionContext.Done()
+		_, _ = m.finish(context.Background(), id, "cancelled")
+	}()
+	return session.snapshot(), nil
+}
+
+func (m *SessionManager) Action(ctx context.Context, sessionID, expectation string, action Action) (Step, error) {
+	if strings.TrimSpace(expectation) == "" {
+		return Step{}, sessionError(InvalidAction, sessionID, fmt.Errorf("%w: expectation is required", ErrInvalidAction))
+	}
+	if err := action.Validate(); err != nil {
+		return Step{}, sessionError(InvalidAction, sessionID, fmt.Errorf("%w: %v", ErrInvalidAction, err))
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	session, err := m.activeSession(sessionID)
+	if err != nil {
+		return Step{}, err
+	}
+	if len(session.Steps) >= session.Scenario.MaxSteps {
+		return Step{}, sessionError(StepLimit, sessionID, ErrStepLimit)
+	}
+	before, err := session.driver.Snapshot(ctx)
+	if err != nil {
+		return Step{}, sessionError(TUIFailure, sessionID, fmt.Errorf("%w: %v", ErrTUIFailure, err))
+	}
+	if err := session.driver.Perform(ctx, action); err != nil {
+		return Step{}, sessionError(TUIFailure, sessionID, fmt.Errorf("%w: %v", ErrTUIFailure, err))
+	}
+	after, err := session.driver.Snapshot(ctx)
+	if err != nil {
+		return Step{}, sessionError(TUIFailure, sessionID, fmt.Errorf("%w: %v", ErrTUIFailure, err))
+	}
+	step := Step{
+		Number: len(session.Steps) + 1, Timestamp: time.Now().UTC(), Expectation: expectation,
+		Action: action.Canonical(), Before: snapshotPointer(before), After: snapshotPointer(after),
+	}
+	step.LimitReached = step.Number == session.Scenario.MaxSteps
+	session.Steps = append(session.Steps, step)
+	m.resetTimerLocked(0)
+	return step, nil
+}
+
+func (m *SessionManager) Finish(ctx context.Context, sessionID string) (Session, error) {
+	return m.finish(ctx, sessionID, "finished")
+}
+
+func (m *SessionManager) Shutdown(ctx context.Context) error {
+	m.mu.Lock()
+	if m.active == nil {
+		m.mu.Unlock()
+		return nil
+	}
+	id := m.active.ID
+	m.mu.Unlock()
+	_, err := m.finish(ctx, id, "server_stopped")
+	return err
+}
+
+func (m *SessionManager) Active() (Session, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.active == nil {
+		return Session{}, false
+	}
+	return m.active.snapshot(), true
+}
+
+func (m *SessionManager) activeSession(id string) (*Session, error) {
+	if m.active != nil && m.active.ID == id {
+		return m.active, nil
+	}
+	if _, ok := m.finished[id]; ok {
+		return nil, sessionError(SessionFinished, id, ErrSessionFinished)
+	}
+	return nil, sessionError(UnknownSession, id, ErrUnknownSession)
+}
+
+func (m *SessionManager) finish(ctx context.Context, id, reason string) (Session, error) {
+	m.mu.Lock()
+	if m.active == nil || m.active.ID != id {
+		if _, ok := m.finished[id]; ok {
+			m.mu.Unlock()
+			return Session{}, sessionError(SessionFinished, id, ErrSessionFinished)
+		}
+		m.mu.Unlock()
+		return Session{}, sessionError(UnknownSession, id, ErrUnknownSession)
+	}
+	session := m.active
+	m.active = nil
+	m.finished[id] = struct{}{}
+	if session.timer != nil {
+		session.timer.Stop()
+	}
+	session.cancel()
+	session.FinishedAt = time.Now().UTC()
+	session.EndReason = reason
+	result := session.snapshot()
+	m.mu.Unlock()
+	if err := session.driver.Close(ctx); err != nil {
+		return Session{}, sessionError(TUIFailure, id, fmt.Errorf("%w: %v", ErrTUIFailure, err))
+	}
+	return result, nil
+}
+
+func (m *SessionManager) resetTimerLocked(timeout time.Duration) {
+	if m.active == nil {
+		return
+	}
+	if timeout == 0 {
+		timeout = m.active.idleTimeout
+	}
+	if m.active.timer != nil {
+		m.active.timer.Stop()
+	}
+	id := m.active.ID
+	m.active.timer = time.AfterFunc(timeout, func() {
+		_, _ = m.finish(context.Background(), id, "idle_timeout")
+	})
+}
+
+func (s *Session) snapshot() Session {
+	result := *s
+	result.Steps = append([]Step(nil), s.Steps...)
+	result.driver = nil
+	result.cancel = nil
+	result.timer = nil
+	return result
+}
+
+func snapshotPointer(snapshot UXSnapshot) *UXSnapshot {
+	canonical := snapshot.Canonical()
+	return &canonical
+}
+
+func newSessionID(now time.Time) (string, error) {
+	value, err := ulid.New(ulid.Timestamp(now), rand.Reader)
+	if err != nil {
+		return "", fmt.Errorf("generate UX session ID: %w", err)
+	}
+	return "UXS-" + value.String(), nil
+}
+
+func sessionError(code, id string, err error) *SessionError {
+	return &SessionError{Code: code, SessionID: id, Err: err}
+}

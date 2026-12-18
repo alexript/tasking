@@ -6,8 +6,8 @@ title: Реализовать менеджер жизненного цикла U
 priority: 41
 parent: STO-01MA25S30WEV6RA5Z3PK6ZQRQS
 created_at: 2026-12-17T14:18:35.384552122Z
-updated_at: 2026-12-17T14:18:35.384552122Z
-completed_at: null
+updated_at: 2026-12-18T08:31:14.935349966Z
+completed_at: 2026-12-18T08:31:14.935349966Z
 deleted_at: null
 ---
 

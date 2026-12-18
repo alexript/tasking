@@ -2,6 +2,7 @@ package mcpserver
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"os"
 	"time"
@@ -9,14 +10,17 @@ import (
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
+	"github.com/alexript/tasking/internal/tui"
+	"github.com/alexript/tasking/internal/ux"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type Server struct {
-	Service *service.Service
-	MCP     *mcp.Server
-	Config  *config.Config
-	logger  *slog.Logger
+	Service    *service.Service
+	MCP        *mcp.Server
+	Config     *config.Config
+	UXSessions *ux.SessionManager
+	logger     *slog.Logger
 }
 
 func New(entityService *service.Service, version string) *Server {
@@ -36,6 +40,7 @@ func NewWithConfig(entityService *service.Service, version string, effectiveConf
 		}),
 		logger: logger, Config: effectiveConfig,
 	}
+	server.UXSessions = ux.NewSessionManager(server.startUXSession)
 	server.registerResources()
 	server.registerReadTools()
 	server.registerWriteTools()
@@ -44,7 +49,21 @@ func NewWithConfig(entityService *service.Service, version string, effectiveConf
 	return server
 }
 
+func (s *Server) startUXSession(ctx context.Context, scenario ux.Scenario, _ ux.Persona, options ux.SessionOptions) (ux.SessionDriver, error) {
+	driver, err := tui.StartUXDriver(ctx, scenario.Fixture, tui.UXDriverOptions{
+		Width: options.Width, Height: options.Height, App: tui.UXAppOptions{Config: s.Config},
+	})
+	if errors.Is(err, tui.ErrUXSessionActive) {
+		return nil, ux.ErrSessionActive
+	}
+	return driver, err
+}
+
 func (s *Server) Run(ctx context.Context) error {
+	return s.run(ctx, &mcp.StdioTransport{})
+}
+
+func (s *Server) run(ctx context.Context, transport mcp.Transport) error {
 	watcher, err := storage.WatchProject(ctx, s.Service.Root(), 100*time.Millisecond)
 	if err != nil {
 		return err
@@ -58,7 +77,8 @@ func (s *Server) Run(ctx context.Context) error {
 		_ = watcher.Close()
 		<-done
 	}()
-	return s.MCP.Run(ctx, &mcp.StdioTransport{})
+	defer func() { _ = s.UXSessions.Shutdown(context.Background()) }()
+	return s.MCP.Run(ctx, transport)
 }
 
 func (s *Server) consumeWatcher(watcher *storage.Watcher) {

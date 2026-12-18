@@ -6,8 +6,8 @@ title: Создать проектный скилл ux-researcher
 priority: 51
 parent: STO-01MA25S33S81PE80JBW03VK3R8
 created_at: 2026-12-17T14:19:26.415656128Z
-updated_at: 2026-12-17T14:19:26.415656128Z
-completed_at: null
+updated_at: 2026-12-18T09:44:56.344909776Z
+completed_at: 2026-12-18T09:44:56.344909776Z
 deleted_at: null
 ---
 

@@ -225,7 +225,12 @@ func (s *SearchScreen) preview(row int) {
 		return
 	}
 	entity := result.Entity
-	description := highlightText(entity.Description, result.Highlights[query.MatchDescription], s.app.ColorTheme.Highlight)
+	description := entity.Description
+	if highlights := result.Highlights[query.MatchDescription]; len(highlights) > 0 {
+		description = highlightText(description, highlights, s.app.ColorTheme.Highlight)
+	} else {
+		description = renderMarkdown(description, textViewWidth(s.Preview), s.app.ColorTheme)
+	}
 	s.Preview.SetText(fmt.Sprintf("%s\n\n%s · %s · %s %d\n\n%s", tview.Escape(entity.Title), entity.ID, kindLabel(entity.Kind), l10n.Tr("tui.priority_label"), entity.Priority, description))
 }
 

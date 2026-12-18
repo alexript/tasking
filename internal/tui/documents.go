@@ -84,7 +84,7 @@ func (s *DocumentsScreen) preview() {
 		s.app.setError(err)
 		return
 	}
-	s.Preview.SetText(tview.Escape(document.Content))
+	s.Preview.SetText(renderMarkdown(document.Content, textViewWidth(s.Preview), s.app.ColorTheme))
 }
 
 func (s *DocumentsScreen) OpenSelected() *tview.TextView {
@@ -99,7 +99,7 @@ func (s *DocumentsScreen) OpenSelected() *tview.TextView {
 	}
 	view := tview.NewTextView().SetWrap(true).SetDynamicColors(true)
 	view.SetBorder(true).SetTitle(l10n.Tr("tui.document", tview.Escape(document.Title)))
-	view.SetText(tview.Escape(document.Content))
+	view.SetText(renderMarkdown(document.Content, textViewWidth(view), s.app.ColorTheme))
 	view.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			s.app.closeDocument()

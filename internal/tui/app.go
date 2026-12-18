@@ -294,7 +294,7 @@ func (a *App) Select(id domain.ID) {
 		semanticText(l10n.Tr("tui.kind"), a.ColorTheme.Muted), semanticText(kindLabel(entity.Kind), a.ColorTheme.KindColor(string(entity.Kind))),
 		semanticText(l10n.Tr("tui.priority"), a.ColorTheme.Muted), entity.Priority,
 		semanticText(l10n.Tr("tui.state"), a.ColorTheme.Muted), semanticText(stateLabel(state), a.ColorTheme.StateColor(string(state))),
-		tview.Escape(entity.Description)))
+		renderMarkdown(entity.Description, textViewWidth(a.Details), a.ColorTheme)))
 	var dependencies strings.Builder
 	dependencies.WriteString("[::b]" + semanticText(l10n.Tr("tui.depends_on"), a.ColorTheme.Highlight) + "[::-]\n")
 	for _, dependencyID := range entity.DependsOn {

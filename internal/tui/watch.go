@@ -32,7 +32,7 @@ func (a *App) handleExternal(event storage.WatchEvent) {
 			if a.activeDocument != nil {
 				if document, err := a.Service.GetDocument(a.activeDocumentID); err == nil {
 					a.activeDocument.SetTitle(l10n.Tr("tui.document", tview.Escape(document.Title)))
-					a.activeDocument.SetText(tview.Escape(document.Content))
+					a.activeDocument.SetText(renderMarkdown(document.Content, textViewWidth(a.activeDocument), a.ColorTheme))
 				}
 			}
 			return

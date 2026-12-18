@@ -10,6 +10,7 @@ Tasking is a terminal-native operational project management tool written in Go. 
 - Calculated `ready`, `blocked`, and `done` states, including automatic parent completion.
 - Numeric priorities, where `0` is highest and larger values are lower.
 - Unicode fuzzy search with filtering, grouping, highlighting, and deterministic sorting.
+- Theme-aware Markdown rendering with syntax-highlighted code blocks in details, search previews, and linked documents.
 - Soft deletion and restoration without removing Markdown files.
 - Linked Markdown documents for every entity kind, with TUI viewing and typed MCP tools.
 - Atomic writes, optimistic version checks, project locking, and external-change watching.
@@ -141,6 +142,8 @@ The front matter parser rejects unknown fields, duplicate YAML keys, invalid ide
 ### Linked documents
 
 Every entity can have any number of Markdown documents for notes, specifications, and research. Press `o` on the main tree to list documents linked to the selected entity, preview one, and press Enter to open its Markdown. Esc returns from the document to the list and then to the tree.
+
+Entity descriptions and documents are rendered as Markdown, including headings, emphasis, lists, quotes, links, tables, inline code, and syntax-highlighted fenced code blocks. Rendering follows the active theme and wraps to the available panel width; normal scrolling works on the rendered text.
 
 Documents use stable `DOC-` identifiers and live in `.tasking/documents/<ID>.md`. Their front matter contains only document metadata and the stable `entity_id`; the body is arbitrary Markdown. Renaming or moving the entity preserves its documents. Documents do not appear in the entity tree, search, readiness, dependencies, `tasking_pick_work`, or parent completion rules. Deleting a document is soft: `deleted_at` is set and the file remains readable by ID.
 

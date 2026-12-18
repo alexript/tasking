@@ -32,7 +32,7 @@ func TestDocumentsListAndMarkdownViewer(t *testing.T) {
 	app.Layout().Draw(simulation)
 	simulation.Show()
 	content := simulationText(simulation, 120, 40)
-	for _, wanted := range []string{"Linked documents", "Research 🚀", "Specification", "# Findings"} {
+	for _, wanted := range []string{"Linked documents", "Research 🚀", "Specification", "Findings"} {
 		if !strings.Contains(content, wanted) {
 			t.Fatalf("document screen does not contain %q:\n%s", wanted, content)
 		}
@@ -50,7 +50,7 @@ func TestDocumentsListAndMarkdownViewer(t *testing.T) {
 	version, _ := storage.FileVersion(storage.DocumentPath(app.Service.Root(), first.ID))
 	app.queueUpdate = func(update func()) { update() }
 	app.handleExternal(storage.WatchEvent{Path: storage.DocumentPath(app.Service.Root(), first.ID), Document: updated, Version: version})
-	if !strings.Contains(viewer.GetText(true), "External **Markdown**") || !strings.Contains(viewer.GetTitle(), title) {
+	if !strings.Contains(viewer.GetText(true), "External") || !strings.Contains(viewer.GetText(true), "Markdown") || !strings.Contains(viewer.GetTitle(), title) {
 		t.Fatalf("updated viewer = %q, title = %q", viewer.GetText(true), viewer.GetTitle())
 	}
 	app.closeDocument()

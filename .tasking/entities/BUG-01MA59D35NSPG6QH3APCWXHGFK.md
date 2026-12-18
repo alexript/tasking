@@ -6,7 +6,7 @@ title: 'Windows: DiscoverWorktree не открывает проект чере�
 priority: 0
 parent: TSK-01MA4T9XZ1HH4H0XJY62V9B4KE
 created_at: 2026-12-18T19:17:31.9576076Z
-updated_at: 2026-12-18T20:20:37.303261065Z
+updated_at: 2026-12-18T20:33:54.499539599Z
 completed_at: null
 deleted_at: null
 ---
@@ -18,29 +18,32 @@ deleted_at: null
 `DiscoverWorktree` должен прозрачно работать, когда переданный project root является Windows junction или symlink и отличается от канонического Git worktree root. Автоматические коммиты и MCP должны запускаться без ручного выбора между исходным и resolved-путём.
 
 ## Область исследования и исправление
-Воспроизвести ошибку на уровне `internal/gitcommit.DiscoverWorktree` и определить конкретный вызов, возвращающий `ERROR_PATH_NOT_FOUND`. Проверить согласованность `cleanProjectRoot`, `canonicalDirectory`, `openRepository`, `worktree.Filesystem.Root()` и `pathWithin` при преобразовании junction-пути. Ошибки этапов должны содержать операцию и фактический путь.
+Причина: Windows `filepath.EvalSymlinks` возвращает `ERROR_PATH_NOT_FOUND` при junction (Go issue #82447). Проверены `cleanProjectRoot`, `canonicalDirectory`, `openRepository`, `worktree.Filesystem.Root()`, `resolveResource` и `pathWithin`. Добавлен Windows fallback через `CreateFile` + `GetFinalPathNameByHandle` для существующих путей; ошибки этапов содержат операцию и фактический путь. Есть общий alias regression и native Windows `mklink /J` тест: discovery, `ResolveResourcePath` для отсутствующего/существующего ресурса и реальный коммит через исходный путь.
 
-Добавить Windows regression-тест с junction к временному репозиторию: discovery, `ResolveResourcePath` и реальный автоматический коммит через исходный путь. Проверить отсутствие регрессий для обычных каталогов, `.git`-файла и linked worktree.
-
-## Knowhow: запуск Windows-тестов из Linux через Wine без root
-1. Распаковать пакеты во временный root, не устанавливая их в систему:
+## Knowhow: Windows-тесты из Linux через Wine без root
+1. Распаковать runtime без системной установки:
    ```bash
    mkdir -p /tmp/tasking-wine/packages /tmp/tasking-wine/root
    cd /tmp/tasking-wine/packages
    apt-get download wine64 libwine wine wine64-preloader libz-mingw-w64
    for package in ./*.deb; do dpkg-deb -x "$package" /tmp/tasking-wine/root; done
    ```
-2. В извлечённом `/tmp/tasking-wine/root/usr/lib/wine/wineserver` заменить hardcoded `/usr/lib/wine/wineserver32` и `/usr/lib/wine/wineserver64` на пути внутри `/tmp/tasking-wine/root`.
-3. Debian помещает `zlib1.dll` отдельно; для инициализации Wine добавить symlink:
+2. В `/tmp/tasking-wine/root/usr/lib/wine/wineserver` заменить hardcoded `/usr/lib/wine/wineserver32` и `/usr/lib/wine/wineserver64` на пути внутри `/tmp/tasking-wine/root`.
+3. Debian помещает `zlib1.dll` отдельно. Нужен symlink в DLL-каталог Wine:
    ```bash
    ln -sf /tmp/tasking-wine/root/usr/x86_64-w64-mingw32ucrt/lib/zlib1.dll \
      /tmp/tasking-wine/root/usr/lib/x86_64-linux-gnu/wine/x86_64-windows/zlib1.dll
    ```
-4. Собрать Windows test binary:
+   После первой инициализации prefix добавить тот же DLL в `system32`, иначе `cmd.exe` завершится `0xc0000135`:
+   ```bash
+   ln -sf /tmp/tasking-wine/root/usr/x86_64-w64-mingw32ucrt/lib/zlib1.dll \
+     /tmp/tasking-wine/prefix/drive_c/windows/system32/zlib1.dll
+   ```
+4. Собрать test binary:
    ```bash
    GOOS=windows GOARCH=amd64 go test -c -o /tmp/tasking-wine/gitcommit.test.exe ./internal/gitcommit
    ```
-5. Запускать через `bubblewrap`, накладывая временный root поверх `/usr`, чтобы Wine нашёл скомпилированные пути `/usr/share/wine`, `/usr/lib/wine` и DLL:
+5. Запуск через `bubblewrap` с overlay временного root поверх `/usr`:
    ```bash
    bwrap --dev-bind / / \
      --overlay-src /usr --overlay-src /tmp/tasking-wine/root/usr --ro-overlay /usr \
@@ -50,9 +53,11 @@ deleted_at: null
      --setenv WINEARCH win64 \
      --setenv WINEDLLPATH /usr/lib/x86_64-linux-gnu/wine \
      --setenv WINEDEBUG -all \
-     /usr/bin/wine-stable /tmp/tasking-wine/gitcommit.test.exe \
-       -test.run '^TestDiscoverWorktreeWindowsJunction$' -test.v
+     /usr/bin/wine-stable /tmp/tasking-wine/gitcommit.test.exe -test.v
    ```
-   Если overlay `/usr` запрещён окружением, те же пути можно переназначить через `proot`; он также распаковывается локально вместе с `libtalloc2`.
+   Дополнительно ограничить тесты можно флагами `-test.run` и `-test.skip`. Если overlay недоступен, локально распакованные `proot` + `libtalloc2` позволяют переназначить те же пути.
 
-Так Wine успешно дошёл до выполнения `TestDiscoverWorktreeWindowsJunction`. Текущее ограничение проверки: `cmd /c mklink /J` завершается `0xc0000135` из-за неполного Wine runtime/syswow64, поэтому настоящий junction в Wine ещё не создан. Это не считать успешным Windows end-to-end результатом до отдельного прохода теста.
+## Фактически проверено и оставшаяся граница
+Wine запускает Windows test binary и `cmd.exe`. Под Wine прошли `TestFinalPathExistingDirectory`, ordinary/no-git/bare, `.git`-файл, linked worktree и ignore policy. Linux alias test, полный Linux test/race/vet/build и Windows cross-compile/vet также проходят.
+
+`mklink /J` в этом Wine завершается `Failed to open <link>`, а `os.Symlink` создаёт dangling link. Поэтому настоящий junction под Wine не создан и native Windows end-to-end не считается проверенным. Для закрытия бага обязателен успешный запуск `go test ./internal/gitcommit -run '^TestDiscoverWorktreeWindowsJunction$' -v` на native Windows.

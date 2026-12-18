@@ -6,8 +6,8 @@ title: Формировать Markdown-задачи и обрабатывать 
 priority: 63
 parent: STO-01MA25S37XFTJPV45VVVJERFJC
 created_at: 2026-12-17T14:19:26.648714585Z
-updated_at: 2026-12-17T14:19:26.648714585Z
-completed_at: null
+updated_at: 2026-12-18T11:16:06.430114443Z
+completed_at: 2026-12-18T11:16:06.430114443Z
 deleted_at: null
 ---
 

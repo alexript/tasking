@@ -73,7 +73,7 @@ func TestUXCreateTasksDryRunDedupAndConflicts(t *testing.T) {
 		t.Fatalf("created entity = %#v", entity)
 	}
 	stored, err := storage.ReadEntityFile(storage.EntityPath(root, entity.ID))
-	if err != nil || !strings.Contains(stored.Description, "tasking-ux:fingerprint=fp-high") {
+	if err != nil || stored.Description != description || !strings.Contains(stored.Description, "tasking-ux:fingerprint=fp-high") {
 		t.Fatalf("stored entity = %#v, %v", stored, err)
 	}
 	var repeated mcpserver.UXCreateTasksOutput
@@ -97,6 +97,21 @@ func TestUXCreateTasksDryRunDedupAndConflicts(t *testing.T) {
 	}
 	if _, err := ux.NewStore(root).Load(errorReport.ID); err != nil {
 		t.Fatalf("report was lost: %v", err)
+	}
+	currentDone, _ := entityService.Get(done.ID)
+	currentDeleted, _ := entityService.Get(deleted.ID)
+	if currentDone.CompletedAt == nil || currentDeleted.DeletedAt == nil {
+		t.Fatal("create tasks reopened or restored conflicts automatically")
+	}
+	var mutation mcpserver.MutationOutput
+	callTestTool(t, session, "tasking_reopen", map[string]any{"id": done.ID}, &mutation)
+	callTestTool(t, session, "tasking_restore", map[string]any{"id": deleted.ID}, &mutation)
+	var restored mcpserver.UXCreateTasksOutput
+	callTestTool(t, session, "tasking_ux_create_tasks", map[string]any{
+		"report_id": report.ID, "parent_id": parent.ID, "min_severity": "medium", "dry_run": false,
+	}, &restored)
+	if len(restored.Created) != 0 || len(restored.Conflicts) != 0 || len(restored.Duplicates) != 3 {
+		t.Fatalf("duplicates after explicit reopen/restore = %#v", restored)
 	}
 }
 

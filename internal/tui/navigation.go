@@ -71,10 +71,15 @@ func (a *App) handleKey(event *tcell.EventKey) *tcell.EventKey {
 		a.Status.SetHints(a.Actions.Hints())
 		a.Status.SetTextColor(a.ColorTheme.Highlight)
 	}
-	if focus := a.Application.GetFocus(); focus != nil && focus != a.Tree {
-		if !acceptsRuneInput(focus) && a.Actions.HandleQuit(event) {
-			return nil
-		}
+	// Registered actions are scoped to the main page: other pages own their
+	// keys through their own input captures, and the mouse can move the main
+	// page focus to the details panel, so the focus alone must not decide
+	// whether global hotkeys react.
+	page, _ := a.Pages.GetFrontPage()
+	if page != "main" {
+		return event
+	}
+	if acceptsRuneInput(a.Application.GetFocus()) {
 		return event
 	}
 	if a.Actions.Handle(event) {
@@ -83,15 +88,8 @@ func (a *App) handleKey(event *tcell.EventKey) *tcell.EventKey {
 	return event
 }
 
-// quitBindingActive reports whether the quit binding acts on the current
-// focus. It stays true on the tree and on navigation primitives such as
-// lists, tables, and dialogs, and false while text input owns the focus,
-// where the bound key has to insert its literal character.
-func (a *App) quitBindingActive() bool {
-	focus := a.Application.GetFocus()
-	return focus == nil || focus == a.Tree || !acceptsRuneInput(focus)
-}
-
+// acceptsRuneInput reports whether the focused primitive would treat the
+// event's character as literal text, so the bindings must not consume it.
 func acceptsRuneInput(focus tview.Primitive) bool {
 	switch focus.(type) {
 	case *tview.Form, *tview.InputField, *tview.TextArea, *tview.DropDown:

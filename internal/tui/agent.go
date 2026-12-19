@@ -405,6 +405,15 @@ func (a *App) authorizeAgent(ctx context.Context, request acpclient.PermissionRe
 			a.Pages.SwitchToPage("agent")
 			decision <- index == 0
 		})
+		modal.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+			if event.Key() == tcell.KeyEscape {
+				a.Pages.RemovePage("agent-permission")
+				a.Pages.SwitchToPage("agent")
+				decision <- false
+				return nil
+			}
+			return event
+		})
 		a.Pages.AddAndSwitchToPage("agent-permission", modal, true)
 		a.Application.SetFocus(modal)
 	})

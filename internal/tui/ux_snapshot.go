@@ -71,11 +71,7 @@ func (a *App) captureUXSnapshot(screen tcell.SimulationScreen) ux.UXSnapshot {
 			}
 			keys = append(keys, key)
 		}
-		enabled := page == "main"
-		if id == ActionQuit {
-			enabled = a.quitBindingActive()
-		}
-		bindings = append(bindings, ux.BindingSnapshot{ID: string(id), Key: strings.Join(keys, "/"), Description: action.Label, Enabled: enabled})
+		bindings = append(bindings, ux.BindingSnapshot{ID: string(id), Key: strings.Join(keys, "/"), Description: action.Label, Enabled: page == "main"})
 	}
 	if a.activeForm != nil {
 		bindings = append(bindings,

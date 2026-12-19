@@ -77,6 +77,13 @@ func (a *App) ConfirmDelete(id domain.ID) *tview.Modal {
 	modal.SetDoneFunc(func(buttonIndex int, _ string) {
 		a.finishDelete(entity, buttonIndex == 0)
 	})
+	modal.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEscape {
+			a.finishDelete(entity, false)
+			return nil
+		}
+		return event
+	})
 	a.Pages.AddAndSwitchToPage("confirm-delete", modal, true)
 	a.Application.SetFocus(modal)
 	return modal

@@ -5,8 +5,9 @@ kind: task
 title: Ограничить и диагностировать ожидание блокировки проекта
 priority: 30
 parent: STO-01MA5B2BRPAQ9X75RZGPFRD1G8
+result: 'Реализовано в коммите 640c035. storage.LockProjectWait ограничивает ожидание flock; storage.LockProject использует DefaultLockWait = 5s. Истечение ожидания возвращает структурированный storage.ErrLockBusy с подсказкой о повторе; отмена/таймаут контекста вызывающего сохраняются без маскировки. Новый ключ конфигурации lock.project_wait_seconds (default 5; 0 — ждать до отмены контекста; отрицательные/дробные значения отклоняются в Load/LoadIsolated/SaveResource) и флаг CLI --project-lock-wait; переводы во все 9 локалей. Все точки входа service (create/mutate/documents/config/ux) используют s.lockProject(ctx). MCP: код lock_busy с Action-подсказкой о повторе. Тесты: storage (busy, раннее освобождение, unlimited с отменой, сохранение ошибки контекста), config (default/слои/некорректные значения), service (ErrLockBusy за ожидаемое время; порядок захвата локов через probe-коммитер: project flock удерживается во время git-коммита, второй писатель сериализуется), mcpserver (classify lock_busy), CLI (флаг). go test/race/vet/build и coverage 83.8% проходят. Дочерний баг BUG-01MA5B2ZD67CCTX1X9SW4RQ2FN закрыт. Замечание вне области: repository flock (.git/tasking.lock) в internal/gitcommit/committer.go остаётся ограниченным только контекстом запроса; конкурирующие процессы останавливаются на bounded project lock раньше.'
 created_at: 2026-12-18T19:46:50.302558575Z
-updated_at: 2026-12-19T07:12:22.306143455Z
+updated_at: 2026-12-19T07:12:28.108437289Z
 completed_at: 2026-12-19T07:12:22.306143455Z
 reopened_at: null
 deleted_at: null

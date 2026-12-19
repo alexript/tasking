@@ -2,8 +2,11 @@ package domain
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/alexript/tasking/internal/l10n"
 )
 
 func TestDependencyReadinessAndCompletion(t *testing.T) {
@@ -196,5 +199,30 @@ func TestDeletedChildrenAreExcluded(t *testing.T) {
 	bug.SoftDelete(time.Now())
 	if err := Complete(entities, first.ID, time.Now()); err != nil {
 		t.Fatalf("task with deleted child was not completable: %v", err)
+	}
+}
+
+func TestCompleteRefusalNamesUnfinishedChildren(t *testing.T) {
+	locale := l10n.Locale()
+	t.Cleanup(func() { _ = l10n.SetLocale(locale) })
+	if err := l10n.SetLocale("en-US"); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	epic, _ := NewEntity(KindEpic, "Epic", "", now)
+	story, _ := NewEntity(KindStory, "Story", epic.ID, now)
+	task, _ := NewEntity(KindTask, "Task", story.ID, now)
+	entities := map[ID]*Entity{epic.ID: epic, story.ID: story, task.ID: task}
+	if err := Complete(entities, story.ID, now); !errors.Is(err, ErrNotManuallyCompletable) {
+		t.Fatalf("container completion error = %v", err)
+	} else if !strings.Contains(err.Error(), string(task.ID)) || !strings.Contains(err.Error(), "unfinished children") {
+		t.Fatalf("refusal does not name the unfinished child: %v", err)
+	}
+	emptyEpic, _ := NewEntity(KindEpic, "Empty epic", "", now)
+	entities[emptyEpic.ID] = emptyEpic
+	if err := Complete(entities, emptyEpic.ID, now); !errors.Is(err, ErrNotManuallyCompletable) {
+		t.Fatalf("empty epic completion error = %v", err)
+	} else if strings.Contains(err.Error(), string(emptyEpic.ID)) || !strings.Contains(err.Error(), "automatically") {
+		t.Fatalf("empty epic refusal = %v", err)
 	}
 }

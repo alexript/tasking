@@ -2,6 +2,7 @@ package domain
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -109,6 +110,23 @@ func ActiveChildren(entities map[ID]*Entity, id ID) []*Entity {
 	return children
 }
 
+// manualCompletionRefusal explains why a container entity cannot be completed
+// manually: it names the unfinished children, or reports the automatic
+// completion rule when no child blocks completion.
+func manualCompletionRefusal(entities map[ID]*Entity, entity *Entity) string {
+	var unfinished []string
+	for _, child := range ActiveChildren(entities, entity.ID) {
+		if !IsDone(entities, child.ID) {
+			unfinished = append(unfinished, fmt.Sprintf("%s %s", child.ID, l10n.Tr("kind."+string(child.Kind))))
+		}
+	}
+	if len(unfinished) == 0 {
+		return fmt.Sprintf(l10n.Tr("domain.auto_completable_kind"), l10n.Tr("kind."+string(entity.Kind)))
+	}
+	sort.Strings(unfinished)
+	return fmt.Sprintf(l10n.Tr("domain.complete_children_first"), strings.Join(unfinished, ", "))
+}
+
 func BlockedDependencies(entities map[ID]*Entity, id ID) []ID {
 	entity := entities[id]
 	if entity == nil {
@@ -140,7 +158,7 @@ func Complete(entities map[ID]*Entity, id ID, now time.Time) error {
 		return fmt.Errorf("%w: %s", ErrNotManuallyCompletable, l10n.Tr("domain.parent_deleted", id))
 	}
 	if entity.Kind == KindEpic || entity.Kind == KindStory || len(ActiveChildren(entities, id)) > 0 {
-		return fmt.Errorf("%w: %s", ErrNotManuallyCompletable, id)
+		return fmt.Errorf("%w: %s", ErrNotManuallyCompletable, manualCompletionRefusal(entities, entity))
 	}
 	if blocked := BlockedDependencies(entities, id); len(blocked) > 0 {
 		return fmt.Errorf("%w: %v", ErrEntityBlocked, blocked)

@@ -4,8 +4,9 @@ id: EPI-01MA4T4QCR83N8ZF9V2S5FMH30
 kind: epic
 title: Автоматические Git-коммиты ресурсов Tasking через go-git
 priority: 10
+result: 'Эпик завершён 2026-12-19. Реализация: low-level tree/commit от HEAD без захвата пользовательского index, WorktreeCommitter с index.lock + repository flock + commondir-aware открытием, CAS ref update, pending journal с dedup, шаблоны сообщений со слоями конфигурации. Проверки: failure/recovery/race-тесты, матрица временных репозиториев (unborn/ветка/detached/nested/.git-file/linked/batch/no-git, коммит e68a0e2), документация PLAN/README, фикс CI без git identity, атомарность .git/index между процессами (907eed4). Windows-валидация junction исключена по решению пользователя и перенесена в EPI-01MA4WKZ64VJNW3MBT26Z2WXC6: TSK-01MA6Q19TVAFTS586HA7JHK151 + BUG-01MA59D35NSPG6QH3APCWXHGFK.'
 created_at: 2026-12-18T14:50:49.112445037Z
-updated_at: 2026-12-19T08:35:33.829089608Z
+updated_at: 2026-12-19T08:36:06.433796158Z
 completed_at: 2026-12-19T08:35:33.829089608Z
 reopened_at: null
 deleted_at: null

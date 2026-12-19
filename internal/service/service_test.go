@@ -176,6 +176,9 @@ func TestServiceIndexMatchesAfterEveryMutation(t *testing.T) {
 	external.Title = "Watched title"
 	service.ApplyExternal(storage.WatchEvent{Entity: external})
 	assertIndex()
+	if err := os.Remove(storage.EntityPath(service.Root(), secondTask.ID)); err != nil {
+		t.Fatal(err)
+	}
 	service.ApplyExternal(storage.WatchEvent{Path: storage.EntityPath(service.Root(), secondTask.ID), Removed: true})
 	assertIndex()
 	if _, err := service.Get(secondTask.ID); !errors.Is(err, domain.ErrEntityNotFound) {

@@ -138,7 +138,7 @@ deleted_at: null
 Describe the work in ordinary Markdown.
 ```
 
-Files may be edited outside Tasking. The TUI and MCP server watch entity files and reload external changes. Writes use temporary files, synchronization, atomic rename, and a project lock whose waiting time is bounded by `lock.project_wait_seconds` (default 5 seconds); an expired wait returns a structured `lock_busy` error instead of blocking forever. An edit form also checks the original file version before saving, so an external update is reported instead of being overwritten silently.
+Files may be edited outside Tasking. The TUI and MCP server watch entity files and reload external changes. Watch events are resolved by file digest, not timestamps: a debounced snapshot that is behind the disk is re-read before it is applied, so the in-memory index and versions match the file contents regardless of event order or duplicate notifications. Writes use temporary files, synchronization, atomic rename, and a project lock whose waiting time is bounded by `lock.project_wait_seconds` (default 5 seconds); an expired wait returns a structured `lock_busy` error instead of blocking forever. An edit form also checks the original file version before saving, so an external update is reported instead of being overwritten silently.
 
 The front matter parser rejects unknown fields, duplicate YAML keys, invalid identifiers, and unsupported schema versions. `tasking doctor` reports malformed entities, missing or invalid parents and dependencies, duplicate IDs, and dependency cycles.
 

@@ -62,12 +62,29 @@ func indexBaseFromTree(tree *object.Tree, changes []domain.CommitChange) (map[st
 	return base, nil
 }
 
+const indexSyncAttempts = 4
+
 func (c *WorktreeCommitter) synchronizeCommittedIndex(commitHash string, changes []domain.CommitChange, base map[string]indexBaseEntry) error {
-	indexPath, err := c.gitIndexPath()
-	if err != nil {
-		return fmt.Errorf("%w: %w", ErrIndexUpdate, err)
+	var lastErr error
+	for attempt := 0; attempt < indexSyncAttempts; attempt++ {
+		err := c.synchronizeCommittedIndexAttempt(commitHash, changes, base)
+		if err == nil {
+			return nil
+		}
+		if !errors.Is(err, internalstorage.ErrVersionConflict) {
+			return err
+		}
+		lastErr = err
 	}
-	version, err := internalstorage.FileVersion(indexPath)
+	return fmt.Errorf("%w: %w", ErrIndexUpdate, lastErr)
+}
+
+// synchronizeCommittedIndexAttempt rebuilds the index from the current on-disk
+// index instead of an earlier in-memory snapshot, so entries committed by other
+// processes between snapshots are never dropped, and compare-and-swap write
+// rejects the attempt when another writer slips in between read and write.
+func (c *WorktreeCommitter) synchronizeCommittedIndexAttempt(commitHash string, changes []domain.CommitChange, base map[string]indexBaseEntry) error {
+	indexPath, err := c.gitIndexPath()
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrIndexUpdate, err)
 	}
@@ -75,6 +92,10 @@ func (c *WorktreeCommitter) synchronizeCommittedIndex(commitHash string, changes
 		return fmt.Errorf("%w: %w", ErrIndexUpdate, err)
 	}
 	idx, err := c.worktree.Repository.Storer.Index()
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrIndexUpdate, err)
+	}
+	version, err := internalstorage.FileVersion(indexPath)
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrIndexUpdate, err)
 	}

@@ -65,6 +65,11 @@ func TestWriteToolsEndToEnd(t *testing.T) {
 		if tool.Name == "tasking_complete" && !strings.Contains(tool.Description, "without active children") {
 			t.Fatalf("complete description = %q", tool.Description)
 		}
+		if tool.Name == "tasking_create" || tool.Name == "tasking_move" {
+			if !strings.Contains(tool.Description, "subtask and bug require a task parent") {
+				t.Fatalf("%s description lacks the hierarchy rule: %q", tool.Name, tool.Description)
+			}
+		}
 		if tool.Name != "tasking_create" {
 			continue
 		}

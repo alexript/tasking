@@ -48,10 +48,12 @@ type MutationOutput struct {
 	Entity EntityView `json:"entity"`
 }
 
+const hierarchyRule = " Hierarchy: epic has no parent, story requires an epic parent, task requires a story parent, subtask and bug require a task parent; a wrong parent kind is rejected with invalid_parent."
+
 func (s *Server) registerWriteTools() {
-	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_create", Description: "Create an entity"}, s.createTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_create", Description: "Create an entity." + hierarchyRule}, s.createTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_update", Description: "Update entity fields"}, s.updateTool)
-	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_move", Description: "Move an entity to another parent"}, s.moveTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_move", Description: "Move an entity to another parent." + hierarchyRule}, s.moveTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_set_dependencies", Description: "Replace entity dependencies"}, s.setDependenciesTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_complete", Description: "Complete a subtask, bug, or task without active children"}, s.completeTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_reopen", Description: "Reopen an entity"}, s.reopenTool)

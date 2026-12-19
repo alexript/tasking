@@ -88,7 +88,7 @@ Available configuration flags are `--locale`, `--theme`, `--nerdfont`, `--scroll
 | `subtask` | task | none | yes |
 | `bug` | task | none | yes |
 
-IDs use `EPI-`, `STO-`, `TSK-`, `SUB-`, and `BUG-` prefixes followed by a ULID. An entity keeps its ID and filename when renamed or moved. Creating or moving an entity under a deleted or complete parent is rejected with an `invalid_parent` error.
+IDs use `EPI-`, `STO-`, `TSK-`, `SUB-`, and `BUG-` prefixes followed by a ULID. An entity keeps its ID and filename when renamed or moved. Creating or moving an entity under a deleted or complete parent is rejected with an `invalid_parent` error. The `tasking_create` and `tasking_move` tool descriptions repeat the allowed-parent rule so MCP agents can pick the right parent kind before calling.
 
 Tasks, subtasks, and bugs have a `result` Markdown field for what changed, how the cause was addressed, and how the work was verified. It can be supplied through `tasking_create`, changed through `tasking_update`, or passed directly to `tasking_complete`. Existing entities without a result remain valid.
 

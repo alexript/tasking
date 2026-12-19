@@ -6,8 +6,9 @@ title: Разрешение внешних событий по digest, а не �
 priority: 40
 parent: STO-01MA5B2BRPAQ9X75RZGPFRD1G8
 created_at: 2026-12-18T19:46:50.466971915Z
-updated_at: 2026-12-18T19:46:50.466971915Z
-completed_at: null
+updated_at: 2026-12-19T07:23:09.351381373Z
+completed_at: 2026-12-19T07:23:09.351381373Z
+reopened_at: null
 deleted_at: null
 ---
 

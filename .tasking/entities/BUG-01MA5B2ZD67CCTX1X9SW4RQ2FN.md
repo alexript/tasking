@@ -5,9 +5,11 @@ kind: bug
 title: Неограниченное ожидание блокировки проекта без диагностики
 priority: 10
 parent: TSK-01MA5B2R9YKYDTAWXT15VVMW2B
+result: 'Исправлено в коммите 640c035: ожидание project flock ограничено lock.project_wait_seconds (default 5s, 0 — до отмены контекста, флаг --project-lock-wait); по истечении возвращается структурированный lock_busy с подсказкой о повторе; отмена контекста вызывающего не маскируется. Покрыто тестами storage/config/service/mcpserver/CLI; race/vet/build/coverage 83.8% проходят.'
 created_at: 2026-12-18T19:46:57.574992652Z
-updated_at: 2026-12-18T19:46:57.574992652Z
-completed_at: null
+updated_at: 2026-12-19T07:12:22.306135954Z
+completed_at: 2026-12-19T07:12:22.306135954Z
+reopened_at: null
 deleted_at: null
 ---
 

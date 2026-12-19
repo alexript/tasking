@@ -6,8 +6,9 @@ title: Ограничить и диагностировать ожидание �
 priority: 30
 parent: STO-01MA5B2BRPAQ9X75RZGPFRD1G8
 created_at: 2026-12-18T19:46:50.302558575Z
-updated_at: 2026-12-18T19:46:50.302558575Z
-completed_at: null
+updated_at: 2026-12-19T07:12:22.306143455Z
+completed_at: 2026-12-19T07:12:22.306143455Z
+reopened_at: null
 deleted_at: null
 ---
 

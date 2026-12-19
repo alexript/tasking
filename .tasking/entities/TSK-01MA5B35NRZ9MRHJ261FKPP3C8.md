@@ -5,9 +5,11 @@ kind: task
 title: Документировать правила иерархии в схемах MCP-инструментов
 priority: 60
 parent: STO-01MA5B2BRPAQ9X75RZGPFRD1G8
+result: 'Выполнено в коммите 56471a3. Описания инструментов tasking_create и tasking_move дополнены правилом иерархии: epic без родителя, story требует epic, task требует story, subtask и bug требуют task; неправильный kind родителя отклоняется кодом invalid_parent. Тест write_tools_test.go проверяет наличие правила в tools/list. README.md (Data model) указывает, что правило продублировано в описаниях MCP-инструментов. Валидация до применения уже существует в домене (domain.ValidateParent), поэтому достаточно схемы. Стандартные проверки проходят.'
 created_at: 2026-12-18T19:47:03.992978196Z
-updated_at: 2026-12-18T19:47:03.992978196Z
-completed_at: null
+updated_at: 2026-12-19T07:38:14.820793377Z
+completed_at: 2026-12-19T07:38:14.820793377Z
+reopened_at: null
 deleted_at: null
 ---
 

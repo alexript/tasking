@@ -5,9 +5,10 @@ kind: bug
 title: Периодически не работает выход из программы по q
 priority: 10
 parent: TSK-01MA4QD6S8FEEN7YX51CPKASKB
+result: 'Причина найдена в коде и исправлена в коммите 4f79e96. handleKey (internal/tui/navigation.go) пропускал все глобальные действия, когда фокус был не на дереве: нижняя панель продолжала показывать "q quit", но q молча игнорировалась на ready/documents/diagnostics/help/agent/trash. Исправление: действие quit теперь глобально и выполняется при любом фокусе, кроме полей ввода и форм (InputField/TextArea/Form/DropDown), где ключ должен вставлять символ; Ctrl-C не изменился. UX-снапшот отдаёт фактическую доступность quit вместо page == main. Регрессионные тесты internal/tui/navigation_test.go: q потребляется на ready-экране и в дереве, НЕ потребляется в поисковом вводе и форме создания, прочие действия не перехватываются вне дерева; полный test/race/vet/build проходят. Сценарии из отчёта UXS-01MA5P98E1BAJTYS6AY5TBJ834 покрыты: на entity-form и search q корректно вводит символ (dirty state не уничтожается), на списковых экранах q завершает приложение.'
 created_at: 2026-12-18T15:27:15.710966453Z
-updated_at: 2026-12-18T23:05:29.656185945Z
-completed_at: null
+updated_at: 2026-12-19T07:36:11.034085234Z
+completed_at: 2026-12-19T07:36:11.034085234Z
 reopened_at: null
 deleted_at: null
 ---

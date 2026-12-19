@@ -6,8 +6,9 @@ title: Сценарий справки и способов ввода
 priority: 650
 parent: STO-01MA4Q5NBH88AG2A5Y5TV1EF0V
 created_at: 2026-12-18T14:03:01.288727675Z
-updated_at: 2026-12-18T15:23:09.943055552Z
-completed_at: null
+updated_at: 2026-12-19T07:36:11.034102235Z
+completed_at: 2026-12-19T07:36:11.034102235Z
+reopened_at: null
 deleted_at: null
 ---
 

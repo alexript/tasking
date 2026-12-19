@@ -5,8 +5,9 @@ kind: epic
 title: Автоматические Git-коммиты ресурсов Tasking через go-git
 priority: 10
 created_at: 2026-12-18T14:50:49.112445037Z
-updated_at: 2026-12-18T14:50:49.112445037Z
-completed_at: null
+updated_at: 2026-12-19T08:35:33.829089608Z
+completed_at: 2026-12-19T08:35:33.829089608Z
+reopened_at: null
 deleted_at: null
 ---
 

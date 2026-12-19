@@ -4,9 +4,9 @@ id: TSK-01MA6Q19TVAFTS586HA7JHK151
 kind: task
 title: Windows-валидация Git-интеграции (junction и native-прогон)
 priority: 10
-parent: STO-01MA4T5DD5ZAPN7D1TF2X29DHP
+parent: STO-01MA6Q22BG3JBQTM03A3XFXE1X
 created_at: 2026-12-19T08:35:00.059682309Z
-updated_at: 2026-12-19T08:35:00.059682309Z
+updated_at: 2026-12-19T08:35:33.829089308Z
 completed_at: null
 reopened_at: null
 deleted_at: null

@@ -44,7 +44,7 @@ func (s *Service) WriteUXResources(ctx context.Context, resources []UXResourceIn
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	lock, err := storage.LockProject(ctx, s.root)
+	lock, err := s.lockProject(ctx)
 	if err != nil {
 		return err
 	}
@@ -73,7 +73,7 @@ func (s *Service) WriteUXResources(ctx context.Context, resources []UXResourceIn
 func (s *Service) SaveUXBaseline(ctx context.Context, name, reportID string, copySnapshots bool) (ux.BaselinePaths, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	lock, err := storage.LockProject(ctx, s.root)
+	lock, err := s.lockProject(ctx)
 	if err != nil {
 		return ux.BaselinePaths{}, err
 	}

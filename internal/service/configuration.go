@@ -4,14 +4,13 @@ import (
 	"context"
 
 	"github.com/alexript/tasking/internal/config"
-	"github.com/alexript/tasking/internal/storage"
 )
 
 func (s *Service) SaveConfiguration(ctx context.Context, scope config.Scope, patch map[string]any) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if scope == config.ScopeProject {
-		lock, err := storage.LockProject(ctx, s.root)
+		lock, err := s.lockProject(ctx)
 		if err != nil {
 			return "", err
 		}
@@ -33,7 +32,7 @@ func (s *Service) SaveConfiguration(ctx context.Context, scope config.Scope, pat
 func (s *Service) ResetConfiguration(ctx context.Context, key string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	lock, err := storage.LockProject(ctx, s.root)
+	lock, err := s.lockProject(ctx)
 	if err != nil {
 		return err
 	}

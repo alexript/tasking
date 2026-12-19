@@ -102,6 +102,7 @@ cli.flag_git_template: 'Переопределение шаблона Git-соо
 cli.flag_search_group: 'Группировка результатов поиска'
 cli.flag_search_sort: 'Сортировка результатов поиска'
 cli.flag_search_limit: 'Максимальное число результатов поиска'
+cli.flag_project_lock_wait: 'Ожидание блокировки проекта в секундах; 0 — ждать без ограничения'
 cli.flag_default_priority: 'Приоритет по умолчанию для %s'
 cli.flag_help: 'Показать эту справку'
 cli.version: 'tasking %s (схема хранилища %d)'

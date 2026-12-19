@@ -102,6 +102,7 @@ cli.flag_git_template: 'Modello di messaggio Git personalizzato (ripetibile)'
 cli.flag_search_group: 'Raggruppamento della ricerca'
 cli.flag_search_sort: 'Ordinamento della ricerca'
 cli.flag_search_limit: 'Numero massimo di risultati'
+cli.flag_project_lock_wait: "Attesa del blocco progetto in secondi; 0 attende all'infinito"
 cli.flag_default_priority: 'Priorità predefinita di %s'
 cli.flag_help: 'Mostrare questo aiuto'
 cli.version: 'tasking %s (schema archivio %d)'

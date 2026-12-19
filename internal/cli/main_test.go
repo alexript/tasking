@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/storage"
@@ -135,6 +136,29 @@ func TestParseFlagsOmitsUnsetConfigValues(t *testing.T) {
 	}
 	if len(cli) != 0 {
 		t.Fatalf("CLI layer = %#v", cli)
+	}
+}
+
+func TestProjectLockWaitFlag(t *testing.T) {
+	isolateCLIConfig(t)
+	_, _, cli, err := parseFlags([]string{"--project-lock-wait", "7", "version"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lock, _ := cli["lock"].(map[string]any)
+	if lock["project_wait_seconds"] != 7 {
+		t.Fatalf("CLI layer = %#v", cli)
+	}
+	effective, err := config.Load(config.LoadOptions{CLI: cli})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wait, err := effective.ProjectLockWait()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if wait != 7*time.Second || effective.Source("lock.project_wait_seconds") != "cli" {
+		t.Fatalf("lock wait = %v, source = %q", wait, effective.Source("lock.project_wait_seconds"))
 	}
 }
 

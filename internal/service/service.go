@@ -86,6 +86,9 @@ func openWithCapabilities(root string, committer domain.Committer, cfg *config.C
 	if _, err := cfg.GitAutoCommit(); err != nil {
 		return nil, err
 	}
+	if _, err := cfg.ProjectLockWait(); err != nil {
+		return nil, err
+	}
 	service := &Service{root: root, now: time.Now, project: project, index: query.NewIndex(project.Entities), committer: committer, config: cfg, capabilities: append([]string(nil), capabilities...)}
 	service.writes = NewWriteDecorator(configuredCommitter{service: service}, func(changes storage.ChangeSet) (domain.CommitRequest, error) {
 		settings, err := service.config.GitAutoCommit()
@@ -107,6 +110,14 @@ func openWithCapabilities(root string, committer domain.Committer, cfg *config.C
 
 func (s *Service) Root() string { return s.root }
 
+func (s *Service) lockProject(ctx context.Context) (*storage.ProjectLock, error) {
+	wait, err := s.config.ProjectLockWait()
+	if err != nil {
+		return nil, err
+	}
+	return storage.LockProjectWait(ctx, s.root, wait)
+}
+
 type configuredCommitter struct {
 	service *Service
 }
@@ -123,6 +134,9 @@ func (s *Service) ApplyConfig(cfg *config.Config) error {
 		return errors.New("configuration is required")
 	}
 	if _, err := cfg.GitAutoCommit(); err != nil {
+		return err
+	}
+	if _, err := cfg.ProjectLockWait(); err != nil {
 		return err
 	}
 	s.mu.Lock()
@@ -150,7 +164,7 @@ func (s *Service) reloadLocked() error {
 func (s *Service) Create(ctx context.Context, input CreateInput) (*domain.Entity, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	lock, err := storage.LockProject(ctx, s.root)
+	lock, err := s.lockProject(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -476,7 +490,7 @@ func (s *Service) Validate() ([]storage.Issue, error) {
 func (s *Service) mutate(ctx context.Context, operation string, id domain.ID, expected *storage.Version, change func(map[domain.ID]*domain.Entity, *domain.Entity) (bool, error)) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	lock, err := storage.LockProject(ctx, s.root)
+	lock, err := s.lockProject(ctx)
 	if err != nil {
 		return err
 	}

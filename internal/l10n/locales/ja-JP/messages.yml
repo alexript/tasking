@@ -102,6 +102,7 @@ cli.flag_git_template: 'Git メッセージテンプレートの上書き（繰�
 cli.flag_search_group: '検索のグループ化'
 cli.flag_search_sort: '検索の並べ替え'
 cli.flag_search_limit: '検索結果の最大数'
+cli.flag_project_lock_wait: 'プロジェクトロックの待機秒数（0は無制限に待機）'
 cli.flag_default_priority: '%s のデフォルト優先度'
 cli.flag_help: 'このヘルプを表示'
 cli.version: 'tasking %s（ストレージスキーマ %d）'

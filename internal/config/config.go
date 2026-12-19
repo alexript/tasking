@@ -51,6 +51,9 @@ func DefaultValues() map[string]any {
 		},
 		"keys":   map[string]any{},
 		"agents": map[string]any{},
+		"lock": map[string]any{
+			"project_wait_seconds": 5,
+		},
 		"git": map[string]any{
 			"auto_commit": map[string]any{
 				"enabled":   true,
@@ -95,6 +98,9 @@ func Load(options LoadOptions) (*Config, error) {
 	if _, err := config.GitAutoCommit(); err != nil {
 		return nil, err
 	}
+	if _, err := config.ProjectLockWait(); err != nil {
+		return nil, err
+	}
 	return config, nil
 }
 
@@ -115,6 +121,9 @@ func LoadIsolated(base *Config, projectRoot string, session map[string]any) (*Co
 		return nil, err
 	}
 	if _, err := config.GitAutoCommit(); err != nil {
+		return nil, err
+	}
+	if _, err := config.ProjectLockWait(); err != nil {
 		return nil, err
 	}
 	return config, nil
@@ -163,6 +172,9 @@ func SaveResource(scope Scope, projectRoot string, patch map[string]any) (string
 		}
 	}
 	if err := validateGitValues(values); err != nil {
+		return "", storage.ChangeSet{}, err
+	}
+	if err := validateLockValues(values); err != nil {
 		return "", storage.ChangeSet{}, err
 	}
 	data, err := yaml.Marshal(values)

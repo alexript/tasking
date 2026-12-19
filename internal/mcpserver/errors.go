@@ -81,6 +81,7 @@ func classifyError(err error, versions ...string) ErrorOutput {
 		{domain.ErrEntityBlocked, "entity_blocked"},
 		{domain.ErrNotManuallyCompletable, "not_manually_completable"},
 		{service.ErrInvalidProject, "invalid_project"},
+		{storage.ErrLockBusy, "lock_busy"},
 	} {
 		if errors.Is(err, candidate.target) {
 			code = candidate.code
@@ -103,6 +104,10 @@ func classifyError(err error, versions ...string) ErrorOutput {
 		field = "result"
 	}
 	violations := []Violation{{Rule: code, Detail: err.Error(), Field: field}}
+	action := ""
+	if code == "lock_busy" {
+		action = "Wait for the current holder to release the project lock, then retry the same operation."
+	}
 	var projectError *service.ProjectValidationError
 	if errors.As(err, &projectError) && len(projectError.Issues) > 0 {
 		violations = make([]Violation, 0, len(projectError.Issues))
@@ -117,5 +122,5 @@ func classifyError(err error, versions ...string) ErrorOutput {
 			}
 		}
 	}
-	return ErrorOutput{Code: code, Message: err.Error(), EntityID: entityID, SessionID: sessionID, Field: field, Violations: violations}
+	return ErrorOutput{Code: code, Message: err.Error(), EntityID: entityID, SessionID: sessionID, Field: field, Action: action, Violations: violations}
 }

@@ -76,7 +76,7 @@ tasking --locale ru-RU --theme light --nerdfont never --scrollbars=false
 tasking --search-sort priority --search-limit 50 --default-priority-task 10 doctor
 ```
 
-Available configuration flags are `--locale`, `--theme`, `--nerdfont`, `--scrollbars`, `--git-auto-commit`, `--git-author-name`, `--git-author-email`, `--git-committer-name`, `--git-committer-email`, `--git-template`, `--search-group`, `--search-sort`, `--search-limit`, and `--default-priority-{epic,story,task,subtask,bug}`. Boolean values use forms such as `--scrollbars` or `--scrollbars=false`. Repeat `--git-template operation=template` to override multiple message templates.
+Available configuration flags are `--locale`, `--theme`, `--nerdfont`, `--scrollbars`, `--git-auto-commit`, `--git-author-name`, `--git-author-email`, `--git-committer-name`, `--git-committer-email`, `--git-template`, `--search-group`, `--search-sort`, `--search-limit`, `--project-lock-wait`, and `--default-priority-{epic,story,task,subtask,bug}`. Boolean values use forms such as `--scrollbars` or `--scrollbars=false`. Repeat `--git-template operation=template` to override multiple message templates.
 
 ## Data model
 
@@ -138,7 +138,7 @@ deleted_at: null
 Describe the work in ordinary Markdown.
 ```
 
-Files may be edited outside Tasking. The TUI and MCP server watch entity files and reload external changes. Writes use temporary files, synchronization, atomic rename, and a project lock. An edit form also checks the original file version before saving, so an external update is reported instead of being overwritten silently.
+Files may be edited outside Tasking. The TUI and MCP server watch entity files and reload external changes. Writes use temporary files, synchronization, atomic rename, and a project lock whose waiting time is bounded by `lock.project_wait_seconds` (default 5 seconds); an expired wait returns a structured `lock_busy` error instead of blocking forever. An edit form also checks the original file version before saving, so an external update is reported instead of being overwritten silently.
 
 The front matter parser rejects unknown fields, duplicate YAML keys, invalid identifiers, and unsupported schema versions. `tasking doctor` reports malformed entities, missing or invalid parents and dependencies, duplicate IDs, and dependency cycles.
 
@@ -233,6 +233,8 @@ search:
     group: state
     sort: priority
     limit: 100
+lock:
+    project_wait_seconds: 5
 keys:
     entity.create: C
     search.open:
@@ -307,6 +309,8 @@ Commits use low-level Git objects derived from HEAD. Tasking honors native `inde
 ### Entity and search defaults
 
 `default_priority` controls the initial priority in the entity creation form. Every kind defaults to `20` and can be changed independently in the settings dialog or in any configuration layer. Values must be non-negative integers.
+
+`lock.project_wait_seconds` bounds how long a write waits for the project lock before failing. The default is `5` seconds; `0` keeps waiting until the caller cancels. Every configuration layer accepts the key, and `--project-lock-wait <seconds>` overrides it for one invocation. When the wait expires, the operation is rejected with the structured `lock_busy` error, whose `action` field tells the agent to wait for the current holder and retry; cancelling the caller's context still cancels the wait.
 
 `search.sort`, `search.group`, and `search.limit` control the initial TUI search view. The MCP `tasking_search` tool inherits the configured limit; its optional `limit` argument overrides it, and `0` disables the limit. Sort and group values are validated in the settings dialog.
 
@@ -433,7 +437,7 @@ Every entity returned by MCP reads, resources, work selection, and mutations inc
 }
 ```
 
-If another process changes the file first, the update is rejected with structured `version_conflict` and does not overwrite the newer content. Read a fresh entity and use its new `version` before retrying. MCP entity and document reads reload storage from disk before responding, so a second process observes completed writes immediately without waiting for filesystem notifications.
+If another process changes the file first, the update is rejected with structured `version_conflict` and does not overwrite the newer content. Read a fresh entity and use its new `version` before retrying. When another Tasking process holds the project lock longer than `lock.project_wait_seconds`, the tool returns structured `lock_busy` with a retry hint instead of blocking; retrying the same call later succeeds without any cleanup. MCP entity and document reads reload storage from disk before responding, so a second process observes completed writes immediately without waiting for filesystem notifications.
 
 `tasking_ux_start` loads a persona and scenario from `.tasking/ux`, starts one isolated SimulationScreen session, and returns its goal, success criteria, and first snapshot. This repository provides versioned `newcomer` and `experienced` personas plus `create-first-task`, `find-and-edit-task`, and `change-theme` scenarios. Their service-backed fixtures and success criteria are tested at 120×40 and 80×24. `tasking_ux_action` requires an expectation and exactly one `key`, `text`, `click`, or `resize` action. It returns the step number, snapshot, state changes, and step-limit status. Only one session can be active; it is cleaned up on timeout, cancellation, or MCP server shutdown without modifying the source project.
 

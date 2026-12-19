@@ -120,6 +120,7 @@ func writeUsage(output io.Writer) error {
   --search-group string            %s
   --search-sort string             %s
   --search-limit int               %s
+  --project-lock-wait int          %s
   --default-priority-epic int      %s
   --default-priority-story int     %s
   --default-priority-task int      %s
@@ -136,6 +137,7 @@ func writeUsage(output io.Writer) error {
 		l10n.Tr("cli.flag_git_committer_name"), l10n.Tr("cli.flag_git_committer_email"), l10n.Tr("cli.flag_git_template"),
 		l10n.Tr("cli.flag_search_group"),
 		l10n.Tr("cli.flag_search_sort"), l10n.Tr("cli.flag_search_limit"),
+		l10n.Tr("cli.flag_project_lock_wait"),
 		l10n.Tr("cli.flag_default_priority", l10n.Tr("kind.epic")),
 		l10n.Tr("cli.flag_default_priority", l10n.Tr("kind.story")),
 		l10n.Tr("cli.flag_default_priority", l10n.Tr("kind.task")),
@@ -162,6 +164,7 @@ func parseFlags(args []string) (string, string, map[string]any, error) {
 	searchGroup := flags.String("search-group", "", "search grouping")
 	searchSort := flags.String("search-sort", "", "search sorting")
 	searchLimit := flags.Int("search-limit", 0, "maximum search results")
+	projectLockWait := flags.Int("project-lock-wait", 0, "project lock wait in seconds; 0 waits indefinitely")
 	defaultPriority := map[string]*int{}
 	for _, kind := range []string{"epic", "story", "task", "subtask", "bug"} {
 		defaultPriority[kind] = flags.Int("default-priority-"+kind, 0, "default "+kind+" priority")
@@ -217,6 +220,8 @@ func parseFlags(args []string) (string, string, map[string]any, error) {
 			setNestedCLIValue(cli, "search", "sort", *searchSort)
 		case "search-limit":
 			setNestedCLIValue(cli, "search", "limit", *searchLimit)
+		case "project-lock-wait":
+			setCLIPath(cli, *projectLockWait, "lock", "project_wait_seconds")
 		default:
 			for kind, value := range defaultPriority {
 				if visited.Name == "default-priority-"+kind {

@@ -24,7 +24,7 @@ type DocumentUpdateInput struct {
 func (s *Service) CreateDocument(ctx context.Context, input DocumentCreateInput) (*domain.Document, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	lock, err := storage.LockProject(ctx, s.root)
+	lock, err := s.lockProject(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -127,7 +127,7 @@ func (s *Service) DeleteDocument(ctx context.Context, id domain.DocumentID) erro
 func (s *Service) mutateDocument(ctx context.Context, operation string, id domain.DocumentID, expected *storage.Version, change func(*domain.Document) bool) (*domain.Document, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	lock, err := storage.LockProject(ctx, s.root)
+	lock, err := s.lockProject(ctx)
 	if err != nil {
 		return nil, err
 	}

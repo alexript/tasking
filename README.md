@@ -395,6 +395,10 @@ Writes are rejected without changing resources until the MCP process is restarte
 
 `tasking_validate` returns the same compact information in `compatibility`, with `valid: false`. CLI `doctor` includes the aggregate compatibility object, and TUI Diagnostics shows one incompatibility entry. Restart the MCP server after upgrading Tasking or opening storage written by a newer version; a restarted compatible server can perform the same operation normally.
 
+### Concurrent MCP processes
+
+Several Tasking processes, including independent MCP servers over the same project, serialize all writes with a project lock whose wait is bounded by `lock.project_wait_seconds`. To avoid a lost update, read the entity first and pass its `version` back as `expected_version`; a competing writer rejects the stale write with structured `version_conflict`, after which the caller reads a fresh version and retries. Updates without `expected_version` are last-write-wins. When the lock is busy longer than the configured wait, the tool returns `lock_busy` with a retry hint instead of blocking. MCP reads reload storage from disk before responding, so one process observes another process's completed writes immediately. `tasking_validate`, `tasking_tree`, and `tasking_search` stay consistent across processes because every write is atomic and the in-memory index is reconciled with the disk by file digest.
+
 A typical MCP client process configuration is:
 
 ```json

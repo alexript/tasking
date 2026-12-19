@@ -5,9 +5,11 @@ kind: task
 title: Атомарность .git/index при автокоммитах из нескольких процессов
 priority: 20
 parent: STO-01MA5B2BRPAQ9X75RZGPFRD1G8
+result: 'Выполнено в коммите 907eed4. synchronizeCommittedIndex теперь строит новый index от актуального индекса на диске (загрузка index → версия файла → изменение → encode → compare-and-swap запись), а при конфликте версии между чтением и записью перезагружает и повторяет обновление ограниченное число раз (indexSyncAttempts=4); ошибки, не связанные с конфликтом, возвращаются сразу. Запись сериализована между процессами repository flock (.git/tasking.lock) + native index.lock, которые удерживаются весь критический интервал. Конкурентный тест TestWorktreeCommitterConcurrentProcessesKeepIndexConsistent (internal/gitcommit/worktree_concurrent_test.go): два реальных процесса (helper-процесс через exec self) коммитят create-операции вперемешку, после каждой операции родитель проверяет, что каждый путь HEAD имеет stage-0 index entry с тем же blob, что content worktree совпадает, и что нет .tasking-записей в index вне HEAD (ложные staged deletions); финальная проверка полноты истории (13 коммитов). Прогон под race-детектором трижды и полный test/race/vet/build — зелёные. PLAN.md и README.md описывают модель сериализации и rebuild.'
 created_at: 2026-12-18T19:48:13.655386874Z
-updated_at: 2026-12-18T19:48:13.655386874Z
-completed_at: null
+updated_at: 2026-12-19T07:30:56.874750659Z
+completed_at: 2026-12-19T07:30:56.874750659Z
+reopened_at: null
 deleted_at: null
 ---
 

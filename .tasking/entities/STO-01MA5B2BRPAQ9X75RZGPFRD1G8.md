@@ -6,8 +6,9 @@ title: Свежесть чтений, версионность и диагнос
 priority: 10
 parent: EPI-01MA5B1VE47J920WP1JPGH60BN
 created_at: 2026-12-18T19:46:37.462979893Z
-updated_at: 2026-12-18T19:46:37.462979893Z
-completed_at: null
+updated_at: 2026-12-19T07:43:05.610106936Z
+completed_at: 2026-12-19T07:43:05.610106936Z
+reopened_at: null
 deleted_at: null
 ---
 

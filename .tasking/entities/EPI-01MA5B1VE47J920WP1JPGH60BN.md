@@ -5,8 +5,9 @@ kind: epic
 title: Устойчивость к одновременной работе нескольких агентов через MCP
 priority: 10
 created_at: 2026-12-18T19:46:20.740033653Z
-updated_at: 2026-12-18T19:46:20.740033653Z
-completed_at: null
+updated_at: 2026-12-19T07:43:05.610106936Z
+completed_at: 2026-12-19T07:43:05.610106936Z
+reopened_at: null
 deleted_at: null
 ---
 

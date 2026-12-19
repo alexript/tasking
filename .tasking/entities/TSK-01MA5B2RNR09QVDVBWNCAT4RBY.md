@@ -5,9 +5,11 @@ kind: task
 title: Сквозные конкурентные тесты и документация модели конкурентности
 priority: 50
 parent: STO-01MA5B2BRPAQ9X75RZGPFRD1G8
+result: 'Выполнено в коммите c0e659f. Новый сквозной тест TestMCPProcessesConcurrentMixedOperations (internal/mcpserver/concurrent_test.go): два реальных stdio MCP-процесса (собранный бинарник через mcp.CommandTransport) над одним проектом выполняют вперемешку create (bug/subtask), update, search, tree; затем complete с result, optimistic-обновления одной сущности обоими процессами с чтением version и ретраями на version_conflict (12 попыток), финальный update; проверяются: отсутствие потери обновлений, каждый созданный ID ровно один раз в дереве, tasking_validate valid, storage.LoadProject valid, все баги завершены. Тест выполняется под race-детектором в стандартном suite. Документация: PLAN.md — абзац модели конкурентности (project flock как единица сериализации, порядок локов, bounded wait/lock_busy, атомарность, expected_version/version_conflict, last-write-wins, свежесть MCP-чтений, digest-модель watcher); README.md — раздел Concurrent MCP processes с протоколом для агентов. Стандартные test/race/vet/build проходят.'
 created_at: 2026-12-18T19:46:50.680760249Z
-updated_at: 2026-12-18T19:46:50.680760249Z
-completed_at: null
+updated_at: 2026-12-19T07:43:05.610098036Z
+completed_at: 2026-12-19T07:43:05.610098036Z
+reopened_at: null
 deleted_at: null
 ---
 

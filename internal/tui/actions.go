@@ -78,6 +78,17 @@ func (r *ActionRegistry) Handle(event *tcell.EventKey) bool {
 	return true
 }
 
+// HandleQuit runs only the quit action so it stays global while other
+// bindings remain contextual to the tree focus.
+func (r *ActionRegistry) HandleQuit(event *tcell.EventKey) bool {
+	id, exists := r.byKey[KeyBinding{Key: event.Key(), Rune: event.Rune()}]
+	if !exists || id != ActionQuit {
+		return false
+	}
+	r.actions[id].Run()
+	return true
+}
+
 func (r *ActionRegistry) SetShowIcons(enabled bool) {
 	r.showIcons = enabled
 }

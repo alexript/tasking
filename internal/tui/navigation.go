@@ -72,12 +72,32 @@ func (a *App) handleKey(event *tcell.EventKey) *tcell.EventKey {
 		a.Status.SetTextColor(a.ColorTheme.Highlight)
 	}
 	if focus := a.Application.GetFocus(); focus != nil && focus != a.Tree {
+		if !acceptsRuneInput(focus) && a.Actions.HandleQuit(event) {
+			return nil
+		}
 		return event
 	}
 	if a.Actions.Handle(event) {
 		return nil
 	}
 	return event
+}
+
+// quitBindingActive reports whether the quit binding acts on the current
+// focus. It stays true on the tree and on navigation primitives such as
+// lists, tables, and dialogs, and false while text input owns the focus,
+// where the bound key has to insert its literal character.
+func (a *App) quitBindingActive() bool {
+	focus := a.Application.GetFocus()
+	return focus == nil || focus == a.Tree || !acceptsRuneInput(focus)
+}
+
+func acceptsRuneInput(focus tview.Primitive) bool {
+	switch focus.(type) {
+	case *tview.Form, *tview.InputField, *tview.TextArea, *tview.DropDown:
+		return true
+	}
+	return false
 }
 
 func (a *App) setSelectedBranchExpanded(expanded bool) {

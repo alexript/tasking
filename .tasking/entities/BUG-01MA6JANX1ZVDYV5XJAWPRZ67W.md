@@ -5,9 +5,10 @@ kind: bug
 title: not_manually_completable не называет незавершённых детей
 priority: 40
 parent: TSK-01MA6JAGYCTPS42DNGF0QMGGF9
+result: 'Исправлено в коммите d5a2dac. Отказ ручного завершения контейнера теперь объясняет причину: перечисляет незавершённых активных детей с ID и kind (отсортировано детерминированно) либо сообщает правило автоматического завершения для %s, когда дети не блокируют. Сформулировано через новые l10n-ключи domain.complete_children_first и domain.auto_completable_kind во всех 9 локалях; правило иерархии для `invalid parent: bug requires parent task` осталось без изменений (это отдельный record в готовых задачах про документирование иерархии). Регрессионный тест TestCompleteRefusalNamesUnfinishedChildren (internal/domain/status_test.go): сообщение содержит ID ребёнка и не содержит ID сущности для пустого эпика. MCP-классификация not_manually_completable сохранена.'
 created_at: 2026-12-19T07:12:44.449966005Z
-updated_at: 2026-12-19T07:12:44.449966005Z
-completed_at: null
+updated_at: 2026-12-19T07:27:09.773600356Z
+completed_at: 2026-12-19T07:27:09.773600356Z
 reopened_at: null
 deleted_at: null
 ---

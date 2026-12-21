@@ -64,7 +64,7 @@ func (a *App) stateSymbol(state domain.State) string {
 }
 
 func selectorLabel(label string) string {
-	return strings.TrimSpace(label) + " ▼"
+	return strings.TrimSpace(label)
 }
 
 func applyBorderStyle(nerdFont bool) {

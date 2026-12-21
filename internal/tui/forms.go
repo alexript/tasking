@@ -190,17 +190,17 @@ func newEntityForm(app *App, mode formMode) *EntityForm {
 	entityForm.parent.SetLabel(selectorLabel(l10n.Tr("tui.parent")))
 	switch mode {
 	case formCreate:
-		entityForm.Form.AddFormItem(entityForm.kind).
+		entityForm.Form.AddFormItem(app.formItem(entityForm.kind)).
 			AddFormItem(entityForm.title).
 			AddFormItem(entityForm.description).
 			AddFormItem(entityForm.priority).
-			AddFormItem(entityForm.parent)
+			AddFormItem(app.formItem(entityForm.parent))
 	case formEdit:
 		entityForm.Form.AddFormItem(entityForm.title).
 			AddFormItem(entityForm.description).
 			AddFormItem(entityForm.priority)
 	case formMove:
-		entityForm.Form.AddFormItem(entityForm.parent)
+		entityForm.Form.AddFormItem(app.formItem(entityForm.parent))
 	}
 	entityForm.Form.AddButton(app.iconText(iconSave, l10n.Tr("tui.save")), func() {
 		if err := entityForm.save(); err != nil {

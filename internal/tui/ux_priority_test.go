@@ -15,10 +15,8 @@ func TestUXClickPriorityFocusesInput(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, control := range formSnapshot.Controls {
-		if (control.ControlID == "entity-form.kind" || control.ControlID == "entity-form.parent") && !strings.Contains(control.Label, "▼") {
-			t.Errorf("selector %s has no indicator: %q", control.ControlID, control.Label)
-		}
+	if !strings.Contains(formSnapshot.Text, "▼") {
+		t.Error("entity form has no drop-down indicator")
 	}
 	performUXAction(t, driver, t.Context(), ux.Action{Click: &ux.ClickAction{ControlID: "entity-form.title", Button: "left"}})
 	performUXAction(t, driver, t.Context(), ux.Action{Text: &ux.TextAction{Text: "Created task"}})

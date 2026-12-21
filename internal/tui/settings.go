@@ -211,13 +211,13 @@ func (a *App) ShowSettings() *SettingsScreen {
 	screen.Form.SetBorderPadding(1, 1, 1, 2)
 	screen.formPanel = &settingsFormPanel{Form: screen.Form, scrollbars: a.Config.Bool("scrollbars")}
 	for _, item := range []tview.FormItem{screen.Scope, screen.Locale, screen.Theme, screen.NerdFont, screen.Scrollbars, screen.GitAutoCommit, screen.GitAuthorName, screen.GitAuthorEmail, screen.GitCommitterName, screen.GitCommitterEmail, screen.SearchSort, screen.SearchGroup, screen.SearchLimit} {
-		screen.Form.AddFormItem(item)
+		screen.Form.AddFormItem(a.formItem(item))
 	}
 	for _, kind := range defaultPriorityKinds {
 		screen.Form.AddFormItem(screen.DefaultPriorities[kind])
 	}
 	for _, item := range []tview.FormItem{screen.GitTemplateOperation, screen.GitTemplates, screen.Agents, screen.Keys, screen.ResetKey} {
-		screen.Form.AddFormItem(item)
+		screen.Form.AddFormItem(a.formItem(item))
 	}
 	screen.ButtonBar.AddButton(a.iconText(iconSave, l10n.Tr("tui.save")), func() {
 		if err := screen.Save(); err != nil {
@@ -260,7 +260,7 @@ func (a *App) ShowSettings() *SettingsScreen {
 			screen.Close()
 			return nil
 		}
-		focus := a.Application.GetFocus()
+		focus := baseFormPrimitive(a.Application.GetFocus())
 		buttons := screen.buttons()
 		buttonIndex := screen.buttonIndex(focus)
 		switch event.Key() {

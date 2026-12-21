@@ -569,7 +569,7 @@ func TestSettingsButtonsKeyboardAndMouseRealEventLoop(t *testing.T) {
 	}
 	waitFocus := func(wanted tview.Primitive) {
 		t.Helper()
-		within(func() bool { return focused() == wanted }, "focus did not reach the expected settings control")
+		within(func() bool { return baseFormPrimitive(focused()) == wanted }, "focus did not reach the expected settings control")
 	}
 	click := func(button *tview.Button) {
 		t.Helper()

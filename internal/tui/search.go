@@ -95,7 +95,7 @@ func (a *App) ShowSearch() *SearchScreen {
 		screen.createdFrom, screen.createdTo, screen.updatedFrom, screen.updatedTo, screen.completedFrom, screen.completedTo,
 		screen.group, screen.sort, screen.descending, screen.includeDeleted,
 	} {
-		screen.Controls.AddFormItem(item)
+		screen.Controls.AddFormItem(a.formItem(item))
 	}
 	screen.Controls.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionSearch), l10n.Tr("tui.filters")))
 	a.styleForm(screen.Controls)

@@ -98,3 +98,7 @@ Remember the hierarchy rules when filing: bugs must be created as children of ta
 ## Documentation
 
 Update the product plan document in `.tasking` when an agreed architectural decision changes. Update `README.md` when user-facing commands, configuration, or capabilities change. Keep this file aligned with the actual development workflow.
+
+## Interface demo GIF
+
+README.md embeds a recorded interface demo (`docs/demo.gif`) generated with vhs from the tape script `docs/demo.tape`. When a change alters the user interface — layout, key bindings, labels, forms, or themes — create or update the affected `*.tape` files, re-record the GIFs with `vhs <file>.tape`, verify the recordings, and keep the README references to them up to date. The step-by-step recording guide with tooling prerequisites and known pitfalls is the linked tasking document `DOC-01MACMTC2EVX946GVP2N1EW914` under the epic «Улучшение интерфейса», readable in the TUI documents screen and through the `tasking_document_get` MCP tool.

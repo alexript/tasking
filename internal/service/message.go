@@ -52,6 +52,8 @@ func DefaultTemplate(operation string) string {
 		return "tasking: " + operation + " {{.Kind}} {{.ID}} {{.Title}}"
 	case "dependencies", "set_dependencies":
 		return "tasking: dependencies {{.Kind}} {{.ID}} {{.Title}}"
+	case "link_related", "unlink_related":
+		return "tasking: " + operation + " {{.Kind}} {{.ID}} {{.Title}}"
 	case "document.create", "document_create":
 		return "tasking: create document {{.ID}} {{.Title}}"
 	case "document.update", "document_update":

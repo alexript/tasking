@@ -1,0 +1,195 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"reflect"
+	"testing"
+
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/storage"
+)
+
+func relationFixture(t *testing.T) (*Service, domain.ID, domain.ID, domain.ID) {
+	t.Helper()
+	service := newTestService(t)
+	epic, err := service.Create(context.Background(), CreateInput{Kind: domain.KindEpic, Title: "Epic"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	story, err := service.Create(context.Background(), CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := service.Create(context.Background(), CreateInput{Kind: domain.KindTask, Title: "First", ParentID: story.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := service.Create(context.Background(), CreateInput{Kind: domain.KindTask, Title: "Second", ParentID: story.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return service, epic.ID, first.ID, second.ID
+}
+
+func TestServiceLinkRelatedRoundTrip(t *testing.T) {
+	service, _, first, second := relationFixture(t)
+	ctx := context.Background()
+
+	created, err := service.LinkRelated(ctx, first, second)
+	if err != nil || !created {
+		t.Fatalf("created = %v, error = %v", created, err)
+	}
+	created, err = service.LinkRelated(ctx, first, second)
+	if err != nil || created {
+		t.Fatalf("repeated created = %v, error = %v", created, err)
+	}
+	created, err = service.LinkRelated(ctx, second, first)
+	if err != nil || created {
+		t.Fatalf("reversed created = %v, error = %v", created, err)
+	}
+
+	reopened, err := Open(service.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	forward, err := reopened.Related(first)
+	if err != nil || !reflect.DeepEqual(forward, []domain.ID{second}) {
+		t.Fatalf("related first = %#v, error = %v", forward, err)
+	}
+	reverse, err := reopened.Related(second)
+	if err != nil || !reflect.DeepEqual(reverse, []domain.ID{first}) {
+		t.Fatalf("related second = %#v, error = %v", reverse, err)
+	}
+}
+
+func TestServiceLinkRelatedVersionConflict(t *testing.T) {
+	service, _, first, second := relationFixture(t)
+	ctx := context.Background()
+	version, err := service.Version(first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	created, err := service.LinkRelatedWithVersion(ctx, first, second, &version)
+	if err != nil || !created {
+		t.Fatalf("created = %v, error = %v", created, err)
+	}
+	stale := version
+	stale.Digest = "deadbeef"
+	if _, err := service.LinkRelatedWithVersion(ctx, first, second, &stale); !errors.Is(err, storage.ErrVersionConflict) {
+		t.Fatalf("stale version error = %v", err)
+	}
+	current, err := service.Version(first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	created, err = service.LinkRelatedWithVersion(ctx, first, second, &current)
+	if err != nil || created {
+		t.Fatalf("idempotent with version created = %v, error = %v", created, err)
+	}
+}
+
+func TestServiceLinkRelatedValidation(t *testing.T) {
+	service, epic, first, second := relationFixture(t)
+	ctx := context.Background()
+	if _, err := service.LinkRelated(ctx, first, first); err == nil {
+		t.Fatal("self link accepted")
+	}
+	if _, err := service.LinkRelated(ctx, epic, first); err == nil {
+		t.Fatal("epic link accepted")
+	}
+	if _, err := service.LinkRelated(ctx, first, "BUG-01ARZ3NDEKTSV4RRFFQ69G5FAV"); !errors.Is(err, domain.ErrEntityNotFound) {
+		t.Fatalf("unknown related error = %v", err)
+	}
+	created, err := service.LinkRelated(ctx, first, second)
+	if err != nil || !created {
+		t.Fatalf("created = %v, error = %v", created, err)
+	}
+	if err := service.Delete(ctx, second); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.LinkRelated(ctx, first, second); err == nil {
+		t.Fatal("link to deleted accepted")
+	}
+	if err := service.Restore(ctx, second); err != nil {
+		t.Fatal(err)
+	}
+	created, err = service.LinkRelated(ctx, first, second)
+	if err != nil || created {
+		t.Fatalf("link after restore created = %v, error = %v", created, err)
+	}
+}
+
+func TestServiceUnlinkRelated(t *testing.T) {
+	service, _, first, second := relationFixture(t)
+	ctx := context.Background()
+	if _, err := service.LinkRelated(ctx, first, second); err != nil {
+		t.Fatal(err)
+	}
+	removed, err := service.UnlinkRelated(ctx, second, first)
+	if err != nil || !removed {
+		t.Fatalf("removed = %v, error = %v", removed, err)
+	}
+	removed, err = service.UnlinkRelated(ctx, first, second)
+	if err != nil || removed {
+		t.Fatalf("repeated removed = %v, error = %v", removed, err)
+	}
+	relations, err := service.Related(first)
+	if err != nil || len(relations) != 0 {
+		t.Fatalf("related = %#v, error = %v", relations, err)
+	}
+	if _, err := service.UnlinkRelated(ctx, first, "BUG-01ARZ3NDEKTSV4RRFFQ69G5FAV"); !errors.Is(err, domain.ErrEntityNotFound) {
+		t.Fatalf("unknown unlink error = %v", err)
+	}
+}
+
+func TestServiceRelatedUnknownEntity(t *testing.T) {
+	service, _, _, _ := relationFixture(t)
+	if _, err := service.Related("TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV"); !errors.Is(err, domain.ErrEntityNotFound) {
+		t.Fatalf("unknown related error = %v", err)
+	}
+}
+
+func TestServiceRelationsSurviveLifecycle(t *testing.T) {
+	service, epicID, first, second := relationFixture(t)
+	ctx := context.Background()
+	if _, err := service.LinkRelated(ctx, first, second); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.Update(ctx, first, UpdateInput{Title: pointer("Renamed")}); err != nil {
+		t.Fatal(err)
+	}
+	otherStory, err := service.Create(ctx, CreateInput{Kind: domain.KindStory, Title: "Other", ParentID: epicID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := service.Move(ctx, first, otherStory.ID); err != nil {
+		t.Fatal(err)
+	}
+	relations, err := service.Related(first)
+	if err != nil || !reflect.DeepEqual(relations, []domain.ID{second}) {
+		t.Fatalf("related after rename and move = %#v, error = %v", relations, err)
+	}
+	if err := service.Delete(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+	relations, err = service.Related(second)
+	if err != nil || len(relations) != 1 {
+		t.Fatalf("related while deleted = %#v, error = %v", relations, err)
+	}
+	if err := service.Restore(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+	relations, err = service.Related(first)
+	if err != nil || !reflect.DeepEqual(relations, []domain.ID{second}) {
+		t.Fatalf("related after restore = %#v, error = %v", relations, err)
+	}
+	created, err := service.LinkRelated(ctx, first, second)
+	if err != nil || created {
+		t.Fatalf("relink after restore created = %v, error = %v", created, err)
+	}
+}
+
+func pointer(value string) *string {
+	return &value
+}

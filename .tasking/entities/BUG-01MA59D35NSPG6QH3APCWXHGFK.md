@@ -3,10 +3,10 @@ schema: 1
 id: BUG-01MA59D35NSPG6QH3APCWXHGFK
 kind: bug
 title: 'Windows: DiscoverWorktree не открывает проект через junction'
-priority: 0
+priority: 70
 parent: TSK-01MA6Q19TVAFTS586HA7JHK151
 created_at: 2026-12-18T19:17:31.9576076Z
-updated_at: 2026-12-19T08:35:10.795731545Z
+updated_at: 2026-12-21T14:39:41.533371835Z
 completed_at: null
 reopened_at: null
 deleted_at: null

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -59,6 +60,7 @@ type Entity struct {
 	Priority    int64
 	ParentID    ID
 	DependsOn   []ID
+	RelatedTo   []ID
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 	CompletedAt *time.Time
@@ -97,6 +99,10 @@ func (k Kind) Prefix() string {
 }
 
 func (k Kind) CanHaveDependencies() bool {
+	return k == KindTask || k == KindSubtask || k == KindBug
+}
+
+func (k Kind) CanHaveRelations() bool {
 	return k == KindTask || k == KindSubtask || k == KindBug
 }
 
@@ -160,6 +166,12 @@ func (e *Entity) Validate() error {
 	}
 	if len(e.DependsOn) > 0 && !e.Kind.CanHaveDependencies() {
 		return fmt.Errorf("%s", l10n.Tr("domain.dependencies_forbidden", e.Kind))
+	}
+	if len(e.RelatedTo) > 0 && !e.Kind.CanHaveRelations() {
+		return fmt.Errorf("%s", l10n.Tr("domain.relations_forbidden", e.Kind))
+	}
+	if slices.Contains(e.RelatedTo, e.ID) {
+		return fmt.Errorf("%s", l10n.Tr("domain.related_self", e.ID))
 	}
 	return nil
 }
@@ -229,6 +241,7 @@ func (e *Entity) Clone() *Entity {
 	}
 	clone := *e
 	clone.DependsOn = append([]ID(nil), e.DependsOn...)
+	clone.RelatedTo = append([]ID(nil), e.RelatedTo...)
 	if e.CompletedAt != nil {
 		value := *e.CompletedAt
 		clone.CompletedAt = &value

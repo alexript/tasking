@@ -1,9 +1,11 @@
 package mcpserver_test
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -150,26 +152,21 @@ success_criteria:
 	if requests := fake.Requests(); len(requests) != 0 {
 		t.Fatalf("isolated UX session created source-project commits: %#v", requests)
 	}
-	for _, path := range []string{finished.Paths.ReportJSON, finished.Paths.ReportMarkdown, finished.Paths.StepsJSONL} {
-		if _, err := os.Stat(path); err != nil {
-			t.Fatal(err)
-		}
+	for _, name := range []string{finished.Paths.ReportJSON, finished.Paths.ReportMarkdown, finished.Paths.StepsJSONL} {
+		readReportEntry(t, finished.Paths, name)
 	}
 	report, err := ux.NewStore(root).Load(finished.ReportID)
 	if err != nil || len(report.Findings) < 1 || len(report.Criteria) != 2 || !report.Criteria[0].Achieved || report.Criteria[1].Achieved {
 		t.Fatalf("stored report = %#v, %v", report, err)
 	}
-	beforeRepeat, err := os.ReadFile(finished.Paths.ReportJSON)
-	if err != nil {
-		t.Fatal(err)
-	}
+	beforeRepeat := readReportEntry(t, finished.Paths, finished.Paths.ReportJSON)
 	var repeated mcpserver.UXFinishOutput
 	callTestTool(t, session, "tasking_ux_finish", map[string]any{
 		"session_id": started.SessionID, "summary": "Completed keyboard exploration", "goal_achieved": true,
 	}, &repeated)
-	afterRepeat, err := os.ReadFile(finished.Paths.ReportJSON)
-	if err != nil || !bytes.Equal(beforeRepeat, afterRepeat) || repeated.ReportID != finished.ReportID {
-		t.Fatalf("repeat finish changed report: %v", err)
+	afterRepeat := readReportEntry(t, finished.Paths, finished.Paths.ReportJSON)
+	if !bytes.Equal(beforeRepeat, afterRepeat) || repeated.ReportID != finished.ReportID {
+		t.Fatalf("repeat finish changed report")
 	}
 	if _, active := server.UXSessions.Active(); active {
 		t.Fatal("finished driver remains active")
@@ -207,6 +204,33 @@ func hasEvidence(values []string, wanted string) bool {
 		}
 	}
 	return false
+}
+
+func readReportEntry(t *testing.T, paths ux.ReportPaths, name string) []byte {
+	t.Helper()
+
+	reader, err := zip.OpenReader(paths.Archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+	for _, entry := range reader.File {
+		if entry.Name != name {
+			continue
+		}
+		stream, err := entry.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := io.ReadAll(stream)
+		stream.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
+	}
+	t.Fatalf("archive %s has no entry %s", paths.Archive, name)
+	return nil
 }
 
 func hasStateChange(changes []ux.StateChange, path string) bool {

@@ -1,9 +1,11 @@
 package ux
 
 import (
+	"archive/zip"
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -30,21 +32,26 @@ func TestStoreRoundTripPreservesSourceProject(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Save(): %v", err)
 	}
-	if paths.Directory != filepath.Join(stateHome, "tasking", "projects", projectStateHash(projectRoot), "ux", "runs", report.ID) {
-		t.Fatalf("Save() directory = %q", paths.Directory)
+	expectedArchive := filepath.Join(stateHome, "tasking", "projects", projectStateHash(projectRoot), "ux", "runs", report.ID+".zip")
+	if paths.Archive != expectedArchive {
+		t.Fatalf("Save() archive = %q, want %q", paths.Archive, expectedArchive)
 	}
-	for _, path := range []string{
-		paths.ReportJSON, paths.ReportMarkdown, paths.StepsJSONL,
-		filepath.Join(paths.Directory, "events.jsonl"),
-		filepath.Join(paths.Directory, "screens", "initial.json"),
-		filepath.Join(paths.Directory, "screens", "step-000001-before.json"),
-		filepath.Join(paths.Directory, "screens", "step-000001-after.json"),
-		filepath.Join(paths.Directory, "screens", "final.json"),
+	if paths.ReportJSON != "report.json" || paths.ReportMarkdown != "report.md" || paths.StepsJSONL != "steps.jsonl" {
+		t.Fatalf("Save() entry names = %#v", paths)
+	}
+	entries := archiveEntries(t, paths.Archive)
+	for _, name := range []string{
+		"manifest.json", "report.json", "report.md", "steps.jsonl", "events.jsonl",
+		"screens/initial.json", "screens/step-000001-before.json", "screens/step-000001-after.json", "screens/final.json",
 	} {
-		if info, err := os.Stat(path); err != nil || info.Size() == 0 {
-			t.Errorf("artifact %s: info=%v error=%v", path, info, err)
+		if data, ok := entries[name]; !ok || len(data) == 0 {
+			t.Errorf("artifact %s missing or empty in archive", name)
 		}
 	}
+	if len(entries) != 9 {
+		t.Errorf("archive contains %d entries, want 9", len(entries))
+	}
+	verifyArchiveManifest(t, paths.Archive, report.ID)
 
 	loaded, err := store.Load(report.ID)
 	if err != nil {
@@ -59,16 +66,13 @@ func TestStoreRoundTripPreservesSourceProject(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(projectRoot, ".tasking", "ux")); !os.IsNotExist(err) {
 		t.Fatalf("source .tasking/ux was created: %v", err)
 	}
-	markdown, err := os.ReadFile(paths.ReportMarkdown)
-	if err != nil {
-		t.Fatal(err)
-	}
+	markdown := entries["report.md"]
 	if strings.Contains(string(markdown), stateHome) || !strings.Contains(string(markdown), "input_without_label") {
 		t.Fatalf("report.md contains temporary paths or misses findings:\n%s", markdown)
 	}
 }
 
-func TestStoreRepeatedSaveDoesNotRewriteArtifacts(t *testing.T) {
+func TestStoreRepeatedSaveDoesNotRewriteArchive(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))
 	store := NewStore(filepath.Join(root, "project"))
@@ -77,14 +81,14 @@ func TestStoreRepeatedSaveDoesNotRewriteArtifacts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	before := snapshotFiles(t, paths.Directory)
+	before := archiveSnapshot(t, paths.Archive)
 	time.Sleep(20 * time.Millisecond)
 	if _, err := store.Save(report); err != nil {
 		t.Fatalf("second Save(): %v", err)
 	}
-	after := snapshotFiles(t, paths.Directory)
+	after := archiveSnapshot(t, paths.Archive)
 	if !reflect.DeepEqual(after, before) {
-		t.Fatalf("second Save() changed files\nbefore: %#v\nafter:  %#v", before, after)
+		t.Fatalf("second Save() changed the archive\nbefore: %#v\nafter:  %#v", before, after)
 	}
 	loaded, err := store.Load(report.ID)
 	if err != nil {
@@ -93,7 +97,7 @@ func TestStoreRepeatedSaveDoesNotRewriteArtifacts(t *testing.T) {
 	if _, err := store.Save(loaded); err != nil {
 		t.Fatalf("Save(loaded): %v", err)
 	}
-	assertNoTemporaryFiles(t, paths.Directory)
+	assertNoTemporaryFiles(t, filepath.Dir(paths.Archive))
 }
 
 func TestStoreConcurrentSavesPublishConsistentGeneration(t *testing.T) {
@@ -115,21 +119,24 @@ func TestStoreConcurrentSavesPublishConsistentGeneration(t *testing.T) {
 			t.Fatalf("concurrent Save(): %v", err)
 		}
 	}
-	loaded, err := NewStore(projectRoot).Load("RPT-1")
+	store := NewStore(projectRoot)
+	loaded, err := store.Load("RPT-1")
 	if err != nil {
 		t.Fatalf("Load() after concurrent saves: %v", err)
 	}
 	if !strings.HasPrefix(loaded.Summary, "generation-") {
 		t.Fatalf("loaded summary = %q", loaded.Summary)
 	}
-	assertNoTemporaryFiles(t, filepath.Dir(storePaths(t, NewStore(projectRoot), loaded.ID).ReportJSON))
+	paths := storePaths(t, store, loaded.ID)
+	verifyArchiveManifest(t, paths.Archive, loaded.ID)
+	assertNoTemporaryFiles(t, filepath.Dir(paths.Archive))
 }
 
 func TestStoreChangedSaveRemovesStaleArtifactsAndEvidence(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))
 	store := NewStore(filepath.Join(root, "project"))
-	paths, err := store.Save(storeTestReport())
+	_, err := store.Save(storeTestReport())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,12 +145,14 @@ func TestStoreChangedSaveRemovesStaleArtifactsAndEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	loaded.Steps = nil
-	if _, err := store.Save(loaded); err != nil {
+	paths, err := store.Save(loaded)
+	if err != nil {
 		t.Fatalf("Save(changed): %v", err)
 	}
+	entries := archiveEntries(t, paths.Archive)
 	for _, relative := range []string{"screens/step-000001-before.json", "screens/step-000001-after.json"} {
-		if _, err := os.Stat(filepath.Join(paths.Directory, filepath.FromSlash(relative))); !os.IsNotExist(err) {
-			t.Errorf("stale artifact %s remains: %v", relative, err)
+		if _, ok := entries[relative]; ok {
+			t.Errorf("stale artifact %s remains in archive", relative)
 		}
 	}
 	reloaded, err := store.Load("RPT-1")
@@ -155,6 +164,41 @@ func TestStoreChangedSaveRemovesStaleArtifactsAndEvidence(t *testing.T) {
 			t.Errorf("stale generated evidence remains: %#v", evidence)
 		}
 	}
+}
+
+func TestStoreMigratesLegacyDirectoryOnSave(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))
+	store := NewStore(filepath.Join(root, "project"))
+	paths, err := store.Save(storeTestReport())
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacyDirectory := filepath.Join(filepath.Dir(paths.Archive), "RPT-1")
+	extractArchive(t, paths.Archive, legacyDirectory)
+	if err := os.Remove(paths.Archive); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := store.Load("RPT-1")
+	if err != nil {
+		t.Fatalf("Load() legacy directory: %v", err)
+	}
+	if _, err := os.Stat(paths.Archive); !os.IsNotExist(err) {
+		t.Fatalf("archive recreated without Save: %v", err)
+	}
+	if _, err := store.Save(loaded); err != nil {
+		t.Fatalf("Save() migration: %v", err)
+	}
+	if _, err := os.Stat(paths.Archive); err != nil {
+		t.Fatalf("migrated archive: %v", err)
+	}
+	if _, err := os.Stat(legacyDirectory); !os.IsNotExist(err) {
+		t.Fatalf("legacy directory remains: %v", err)
+	}
+	if _, err := store.Load("RPT-1"); err != nil {
+		t.Fatalf("Load() after migration: %v", err)
+	}
+	assertNoTemporaryFiles(t, filepath.Dir(paths.Archive))
 }
 
 func TestStoreRequiresFileBackedEvidenceInput(t *testing.T) {
@@ -173,14 +217,40 @@ func TestStoreRejectsSymlinkedRun(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))
 	store := NewStore(filepath.Join(root, "project"))
 	paths := storePaths(t, store, "RPT-1")
-	if err := os.MkdirAll(filepath.Dir(paths.Directory), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(paths.Archive), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	external := filepath.Join(root, "external")
 	if err := os.MkdirAll(external, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(external, paths.Directory); err != nil {
+	if err := os.Symlink(external, paths.Archive); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	if _, err := store.Save(storeTestReport()); err == nil || !strings.Contains(err.Error(), "symlink") {
+		t.Fatalf("Save() symlink error = %v", err)
+	}
+	if _, err := store.Load("RPT-1"); err == nil || !strings.Contains(err.Error(), "symlink") {
+		t.Fatalf("Load() symlink error = %v", err)
+	}
+	if entries, err := os.ReadDir(external); err != nil || len(entries) != 0 {
+		t.Fatalf("external directory modified: entries=%v error=%v", entries, err)
+	}
+}
+
+func TestStoreRejectsSymlinkedLegacyDirectory(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))
+	store := NewStore(filepath.Join(root, "project"))
+	paths := storePaths(t, store, "RPT-1")
+	if err := os.MkdirAll(filepath.Dir(paths.Archive), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	external := filepath.Join(root, "external")
+	if err := os.MkdirAll(external, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(external, filepath.Join(filepath.Dir(paths.Archive), "RPT-1")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
 	if _, err := store.Save(storeTestReport()); err == nil || !strings.Contains(err.Error(), "symlink") {
@@ -201,50 +271,88 @@ func TestStoreRejectsCorruptedArtifacts(t *testing.T) {
 		want    string
 	}{
 		{name: "malformed report", corrupt: func(t *testing.T, paths ReportPaths) {
-			writeTestFile(t, paths.ReportJSON, []byte("{"))
+			rebuildArchive(t, paths.Archive, func(files map[string][]byte) {
+				files["report.json"] = []byte("{")
+			})
 		}, want: "decode report"},
 		{name: "unknown report field", corrupt: func(t *testing.T, paths ReportPaths) {
-			data, err := os.ReadFile(paths.ReportJSON)
-			if err != nil {
-				t.Fatal(err)
-			}
-			data = bytes.TrimSpace(data)
-			data = append(data[:len(data)-1], []byte(",\"unknown\":true}")...)
-			writeTestFile(t, paths.ReportJSON, data)
+			rebuildArchive(t, paths.Archive, func(files map[string][]byte) {
+				data := bytes.TrimSpace(files["report.json"])
+				files["report.json"] = append(data[:len(data)-1], []byte(",\"unknown\":true}")...)
+			})
 		}, want: "unknown field"},
 		{name: "duplicate report field", corrupt: func(t *testing.T, paths ReportPaths) {
-			data, err := os.ReadFile(paths.ReportJSON)
-			if err != nil {
-				t.Fatal(err)
-			}
-			data = bytes.Replace(data, []byte("{"), []byte("{\n  \"id\": \"RPT-1\","), 1)
-			writeTestFile(t, paths.ReportJSON, data)
+			rebuildArchive(t, paths.Archive, func(files map[string][]byte) {
+				files["report.json"] = bytes.Replace(files["report.json"], []byte("{"), []byte("{\n  \"id\": \"RPT-1\","), 1)
+			})
 		}, want: "duplicate JSON object key"},
 		{name: "mismatched report id", corrupt: func(t *testing.T, paths ReportPaths) {
-			data, err := os.ReadFile(paths.ReportJSON)
+			rebuildArchive(t, paths.Archive, func(files map[string][]byte) {
+				files["report.json"] = bytes.Replace(files["report.json"], []byte(`"id": "RPT-1"`), []byte(`"id": "RPT-OTHER"`), 1)
+			})
+		}, want: "does not match"},
+		{name: "steps mismatch", corrupt: func(t *testing.T, paths ReportPaths) {
+			rebuildArchive(t, paths.Archive, func(files map[string][]byte) {
+				files["steps.jsonl"] = []byte("{}\n")
+			})
+		}, want: "steps.jsonl"},
+		{name: "missing steps", corrupt: func(t *testing.T, paths ReportPaths) {
+			rebuildArchive(t, paths.Archive, func(files map[string][]byte) {
+				delete(files, "steps.jsonl")
+			})
+		}, want: "steps.jsonl"},
+		{name: "events mismatch", corrupt: func(t *testing.T, paths ReportPaths) {
+			rebuildArchive(t, paths.Archive, func(files map[string][]byte) {
+				files["events.jsonl"] = []byte("corrupt\n")
+			})
+		}, want: "events.jsonl"},
+		{name: "markdown mismatch", corrupt: func(t *testing.T, paths ReportPaths) {
+			rebuildArchive(t, paths.Archive, func(files map[string][]byte) {
+				files["report.md"] = []byte("corrupt\n")
+			})
+		}, want: "report.md"},
+		{name: "snapshot mismatch", corrupt: func(t *testing.T, paths ReportPaths) {
+			rebuildArchive(t, paths.Archive, func(files map[string][]byte) {
+				files["screens/step-000001-after.json"] = []byte("{}\n")
+			})
+		}, want: "step-000001-after.json"},
+		{name: "manifest checksum mismatch", corrupt: func(t *testing.T, paths ReportPaths) {
+			rebuildArchiveKeepingManifest(t, paths.Archive, func(files map[string][]byte) {
+				files["events.jsonl"] = []byte("corrupt\n")
+			})
+		}, want: "manifest checksum mismatch"},
+		{name: "missing manifest", corrupt: func(t *testing.T, paths ReportPaths) {
+			rebuildArchiveKeepingManifest(t, paths.Archive, func(files map[string][]byte) {
+				delete(files, "manifest.json")
+			})
+		}, want: "manifest.json is missing"},
+		{name: "manifest schema", corrupt: func(t *testing.T, paths ReportPaths) {
+			rebuildArchiveWithManifest(t, paths.Archive, func(manifest *ArchiveManifest) {
+				manifest.Schema = 99
+			})
+		}, want: "unknown manifest schema"},
+		{name: "manifest report id", corrupt: func(t *testing.T, paths ReportPaths) {
+			rebuildArchiveWithManifest(t, paths.Archive, func(manifest *ArchiveManifest) {
+				manifest.ReportID = "RPT-OTHER"
+			})
+		}, want: "does not match requested id"},
+		{name: "unlisted archive entry", corrupt: func(t *testing.T, paths ReportPaths) {
+			rebuildArchiveKeepingManifest(t, paths.Archive, func(files map[string][]byte) {
+				files["screens/extra.json"] = []byte("{}\n")
+			})
+		}, want: "not listed in the manifest"},
+		{name: "manifest lists missing file", corrupt: func(t *testing.T, paths ReportPaths) {
+			rebuildArchiveWithManifest(t, paths.Archive, func(manifest *ArchiveManifest) {
+				manifest.Files = append(manifest.Files, ArchiveFile{Path: "screens/ghost.json", Size: 2, SHA256: digestBytes([]byte("{}"))})
+			})
+		}, want: "manifest file screens/ghost.json is missing"},
+		{name: "truncated archive", corrupt: func(t *testing.T, paths ReportPaths) {
+			data, err := os.ReadFile(paths.Archive)
 			if err != nil {
 				t.Fatal(err)
 			}
-			data = bytes.Replace(data, []byte(`"id": "RPT-1"`), []byte(`"id": "RPT-OTHER"`), 1)
-			writeTestFile(t, paths.ReportJSON, data)
-		}, want: "does not match"},
-		{name: "steps mismatch", corrupt: func(t *testing.T, paths ReportPaths) {
-			writeTestFile(t, paths.StepsJSONL, []byte("{}\n"))
-		}, want: "steps.jsonl"},
-		{name: "missing steps", corrupt: func(t *testing.T, paths ReportPaths) {
-			if err := os.Remove(paths.StepsJSONL); err != nil {
-				t.Fatal(err)
-			}
-		}, want: "steps.jsonl"},
-		{name: "events mismatch", corrupt: func(t *testing.T, paths ReportPaths) {
-			writeTestFile(t, filepath.Join(paths.Directory, "events.jsonl"), []byte("corrupt\n"))
-		}, want: "events.jsonl"},
-		{name: "markdown mismatch", corrupt: func(t *testing.T, paths ReportPaths) {
-			writeTestFile(t, paths.ReportMarkdown, []byte("corrupt\n"))
-		}, want: "report.md"},
-		{name: "snapshot mismatch", corrupt: func(t *testing.T, paths ReportPaths) {
-			writeTestFile(t, filepath.Join(paths.Directory, "screens", "step-000001-after.json"), []byte("{}\n"))
-		}, want: "step-000001-after.json"},
+			writeTestFile(t, paths.Archive, data[:len(data)/2])
+		}, want: "corrupt"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -261,6 +369,64 @@ func TestStoreRejectsCorruptedArtifacts(t *testing.T) {
 				t.Fatalf("Load() error = %v, want substring %q", err, tt.want)
 			}
 		})
+	}
+}
+
+func TestStoreEvidenceChecksumMismatch(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))
+	store := NewStore(filepath.Join(root, "project"))
+	report := storeTestReport()
+	paths, err := store.Save(report)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rebuildArchive(t, paths.Archive, func(files map[string][]byte) {
+		var stored Report
+		if err := json.Unmarshal(files["report.json"], &stored); err != nil {
+			t.Fatal(err)
+		}
+		for i := range stored.Evidence {
+			if stored.Evidence[i].ID == "snapshot-after" {
+				stored.Evidence[i].Path = "external.txt"
+				stored.Evidence[i].SHA256 = digestBytes([]byte("expected"))
+			}
+		}
+		files["report.json"] = mustMarshalReport(t, stored)
+		files["report.md"] = renderReportMarkdown(stored.Canonical())
+		files["external.txt"] = []byte("actual")
+	})
+	if _, err := store.Load(report.ID); err == nil || !strings.Contains(err.Error(), "checksum mismatch") {
+		t.Fatalf("Load() checksum error = %v", err)
+	}
+	_ = paths
+}
+
+func TestStoreLoadRejectsMissingEvidence(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))
+	store := NewStore(filepath.Join(root, "project"))
+	report := storeTestReport()
+	paths, err := store.Save(report)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rebuildArchive(t, paths.Archive, func(files map[string][]byte) {
+		var stored Report
+		if err := json.Unmarshal(files["report.json"], &stored); err != nil {
+			t.Fatal(err)
+		}
+		for i := range stored.Evidence {
+			if stored.Evidence[i].ID == "snapshot-after" {
+				stored.Evidence[i].Path = "missing.txt"
+				stored.Evidence[i].SHA256 = digestBytes([]byte("missing"))
+			}
+		}
+		files["report.json"] = mustMarshalReport(t, stored)
+		files["report.md"] = renderReportMarkdown(stored.Canonical())
+	})
+	if _, err := store.Load("RPT-1"); err == nil || !strings.Contains(err.Error(), "is missing") {
+		t.Fatalf("Load() missing evidence error = %v", err)
 	}
 }
 
@@ -281,63 +447,187 @@ func TestStoreRejectsInvalidIDsAndReports(t *testing.T) {
 	}
 }
 
-func TestStoreEvidenceChecksumMismatch(t *testing.T) {
-	root := t.TempDir()
-	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))
-	store := NewStore(filepath.Join(root, "project"))
-	report := storeTestReport()
-	paths, err := store.Save(report)
+func archiveSnapshot(t *testing.T, path string) fileSnapshot {
+	t.Helper()
+
+	info, err := os.Stat(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var stored Report
-	data, err := os.ReadFile(paths.ReportJSON)
+	content, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := json.Unmarshal(data, &stored); err != nil {
+	return fileSnapshot{Content: content, ModTime: info.ModTime(), Mode: info.Mode()}
+}
+
+func archiveEntries(t *testing.T, path string) map[string][]byte {
+	t.Helper()
+
+	reader, err := zip.OpenReader(path)
+	if err != nil {
 		t.Fatal(err)
 	}
-	for i := range stored.Evidence {
-		if stored.Evidence[i].ID == "snapshot-after" {
-			stored.Evidence[i].Path = "external.txt"
-			stored.Evidence[i].SHA256 = digestBytes([]byte("expected"))
+	defer reader.Close()
+	entries := make(map[string][]byte, len(reader.File))
+	for _, entry := range reader.File {
+		stream, err := entry.Open()
+		if err != nil {
+			t.Fatal(err)
 		}
+		data, err := io.ReadAll(stream)
+		stream.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		entries[entry.Name] = data
 	}
-	writeTestFile(t, paths.ReportJSON, mustMarshalReport(t, stored))
-	writeTestFile(t, paths.ReportMarkdown, renderReportMarkdown(stored.Canonical()))
-	writeTestFile(t, filepath.Join(paths.Directory, "external.txt"), []byte("actual"))
-	if _, err := store.Load(report.ID); err == nil || !strings.Contains(err.Error(), "checksum mismatch") {
-		t.Fatalf("Load() checksum error = %v", err)
+	return entries
+}
+
+func extractArchive(t *testing.T, path, directory string) {
+	t.Helper()
+
+	reader, err := zip.OpenReader(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+	for _, entry := range reader.File {
+		target := filepath.Join(directory, filepath.FromSlash(entry.Name))
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		stream, err := entry.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := io.ReadAll(stream)
+		stream.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(target, data, 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 
-func TestStoreLoadRejectsMissingEvidence(t *testing.T) {
-	root := t.TempDir()
-	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))
-	store := NewStore(filepath.Join(root, "project"))
-	paths, err := store.Save(storeTestReport())
+func rebuildArchive(t *testing.T, path string, mutate func(map[string][]byte)) {
+	t.Helper()
+
+	files := archiveEntries(t, path)
+	mutate(files)
+	delete(files, "manifest.json")
+	manifest := buildArchiveManifest(strings.TrimSuffix(filepath.Base(path), ".zip"), files)
+	manifestData, err := marshalArchiveManifest(manifest)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var stored Report
-	data, err := os.ReadFile(paths.ReportJSON)
-	if err != nil {
+	files["manifest.json"] = manifestData
+	if err := rewriteArchive(path, files); err != nil {
 		t.Fatal(err)
 	}
-	if err := json.Unmarshal(data, &stored); err != nil {
-		t.Fatal(err)
-	}
-	for i := range stored.Evidence {
-		if stored.Evidence[i].ID == "snapshot-after" {
-			stored.Evidence[i].Path = "missing.txt"
-			stored.Evidence[i].SHA256 = digestBytes([]byte("missing"))
+}
+
+func rebuildArchiveKeepingManifest(t *testing.T, path string, mutate func(map[string][]byte)) {
+	t.Helper()
+
+	files := archiveEntries(t, path)
+	manifest := files["manifest.json"]
+	mutate(files)
+	if manifest != nil {
+		if _, kept := files["manifest.json"]; kept {
+			files["manifest.json"] = manifest
 		}
 	}
-	writeTestFile(t, paths.ReportJSON, mustMarshalReport(t, stored))
-	writeTestFile(t, paths.ReportMarkdown, renderReportMarkdown(stored.Canonical()))
-	if _, err := store.Load("RPT-1"); err == nil || !strings.Contains(err.Error(), "is missing") {
-		t.Fatalf("Load() missing evidence error = %v", err)
+	if err := rewriteArchive(path, files); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func rebuildArchiveWithManifest(t *testing.T, path string, mutate func(*ArchiveManifest)) {
+	t.Helper()
+
+	files := archiveEntries(t, path)
+	delete(files, "manifest.json")
+	manifest := buildArchiveManifest(strings.TrimSuffix(filepath.Base(path), ".zip"), files)
+	mutate(&manifest)
+	manifestData, err := marshalArchiveManifest(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files["manifest.json"] = manifestData
+	if err := rewriteArchive(path, files); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func rewriteArchive(path string, files map[string][]byte) error {
+	temporary, err := os.CreateTemp(filepath.Dir(path), ".tasking-rebuild-*.zip")
+	if err != nil {
+		return err
+	}
+	temporaryPath := temporary.Name()
+	defer os.Remove(temporaryPath)
+	if err := writeArchiveEntries(temporary, files); err != nil {
+		temporary.Close()
+		return err
+	}
+	if err := temporary.Close(); err != nil {
+		return err
+	}
+	return os.Rename(temporaryPath, path)
+}
+
+func mustMarshalManifest(t *testing.T, manifest ArchiveManifest) []byte {
+	t.Helper()
+
+	data, err := marshalArchiveManifest(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func verifyArchiveManifest(t *testing.T, path, reportID string) {
+	t.Helper()
+
+	entries := archiveEntries(t, path)
+	manifestData, ok := entries["manifest.json"]
+	if !ok {
+		t.Fatal("archive has no manifest")
+	}
+	var manifest ArchiveManifest
+	if err := json.Unmarshal(manifestData, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	if manifest.Schema != archiveSchema {
+		t.Fatalf("manifest schema = %d", manifest.Schema)
+	}
+	if manifest.ReportID != reportID {
+		t.Fatalf("manifest report id = %q, want %q", manifest.ReportID, reportID)
+	}
+	if len(manifest.Files) != len(entries)-1 {
+		t.Fatalf("manifest lists %d files, archive has %d entries", len(manifest.Files), len(entries))
+	}
+	previous := ""
+	for _, file := range manifest.Files {
+		if file.Path == "manifest.json" {
+			t.Error("manifest lists itself")
+		}
+		if previous != "" && file.Path <= previous {
+			t.Errorf("manifest files are not strictly ordered at %s", file.Path)
+		}
+		previous = file.Path
+		data, ok := entries[file.Path]
+		if !ok {
+			t.Errorf("manifest file %s is missing from archive", file.Path)
+			continue
+		}
+		if int64(len(data)) != file.Size || digestBytes(data) != file.SHA256 {
+			t.Errorf("manifest mismatch for %s", file.Path)
+		}
 	}
 }
 

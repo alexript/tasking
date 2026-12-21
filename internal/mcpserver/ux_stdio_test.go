@@ -3,6 +3,7 @@ package mcpserver_test
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -138,6 +139,48 @@ success_criteria:
 	if err != nil || len(report.Steps) != len(actions) || report.FinalSnapshot == nil || report.FinalSnapshot.State.EntityCount != 3 {
 		t.Fatalf("stored report = %#v, %v", report, err)
 	}
+	if _, err := os.Stat(finished.Paths.Archive); err != nil {
+		t.Fatalf("report archive: %v", err)
+	}
+
+	var replayed mcpserver.UXReplayOutput
+	callTestTool(t, session, "tasking_ux_replay", map[string]any{"report_id": finished.ReportID}, &replayed)
+	if replayed.ReplayOfReportID != finished.ReportID || replayed.Steps != len(actions) || replayed.GoalAchieved != finished.GoalAchieved {
+		t.Fatalf("replay = %#v", replayed)
+	}
+	var comparison mcpserver.UXCompareOutput
+	callTestTool(t, session, "tasking_ux_compare", map[string]any{
+		"baseline_report_id": finished.ReportID, "current_report_id": replayed.ReportID,
+	}, &comparison)
+	if comparison.Baseline.Steps != len(actions) || comparison.Current.Steps != len(actions) || comparison.Delta.GoalChanged || len(comparison.Fixed) != 1 {
+		t.Fatalf("compare = %#v", comparison)
+	}
+	dryRun := true
+	var drafts mcpserver.UXCreateTasksOutput
+	callTestTool(t, session, "tasking_ux_create_tasks", map[string]any{
+		"report_id": finished.ReportID, "parent_id": "TSK-0000", "min_severity": "info", "dry_run": dryRun,
+	}, &drafts)
+	if !drafts.DryRun || len(drafts.Planned) < 1 || len(drafts.Created) != 0 {
+		t.Fatalf("create_tasks = %#v", drafts)
+	}
+	var saved mcpserver.UXSaveBaselineOutput
+	callTestTool(t, session, "tasking_ux_save_baseline", map[string]any{
+		"report_id": replayed.ReportID, "name": "stdio-zip", "copy_snapshots": true,
+	}, &saved)
+	if saved.SourceReportID != replayed.ReportID {
+		t.Fatalf("save_baseline = %#v", saved)
+	}
+	for _, path := range []string{saved.Paths.JSON, saved.Paths.Markdown} {
+		info, err := os.Stat(path)
+		if err != nil || info.Size() == 0 {
+			t.Fatalf("baseline artifact %s: info=%v error=%v", path, info, err)
+		}
+	}
+	baseline, err := ux.NewBaselineStore(root).Load("stdio-zip")
+	if err != nil || baseline.SourceReportID != replayed.ReportID || len(baseline.Report.Steps) != len(actions) {
+		t.Fatalf("baseline = %#v, %v", baseline, err)
+	}
+
 	verified, err := service.Open(root)
 	if err != nil || len(verified.Entities()) != 0 {
 		t.Fatalf("source project changed: %#v, %v", verified, err)

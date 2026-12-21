@@ -1,6 +1,7 @@
 package ux
 
 import (
+	"archive/zip"
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
@@ -10,16 +11,16 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"time"
 
 	"github.com/alexript/tasking/internal/state"
-	"github.com/alexript/tasking/internal/storage"
 	"github.com/gofrs/flock"
 )
 
 type ReportPaths struct {
-	Directory      string `json:"directory"`
+	Archive        string `json:"archive"`
 	ReportJSON     string `json:"report_json"`
 	ReportMarkdown string `json:"report_markdown"`
 	StepsJSONL     string `json:"steps_jsonl"`
@@ -37,12 +38,11 @@ func (s *Store) Paths(reportID string) (ReportPaths, error) {
 	if !safePathComponent(reportID) {
 		return ReportPaths{}, fmt.Errorf("invalid report id %q", reportID)
 	}
-	directory := filepath.Join(s.runsDirectory, reportID)
 	return ReportPaths{
-		Directory:      directory,
-		ReportJSON:     filepath.Join(directory, "report.json"),
-		ReportMarkdown: filepath.Join(directory, "report.md"),
-		StepsJSONL:     filepath.Join(directory, "steps.jsonl"),
+		Archive:        filepath.Join(s.runsDirectory, reportID+".zip"),
+		ReportJSON:     "report.json",
+		ReportMarkdown: "report.md",
+		StepsJSONL:     "steps.jsonl",
 	}, nil
 }
 
@@ -65,7 +65,8 @@ func (s *Store) Save(report Report) (ReportPaths, error) {
 		return ReportPaths{}, err
 	}
 	defer lock.Unlock()
-	if err := recoverRunDirectory(paths.Directory); err != nil {
+	legacyDirectory := filepath.Join(s.runsDirectory, report.ID)
+	if err := recoverRunDirectory(legacyDirectory); err != nil {
 		return ReportPaths{}, err
 	}
 
@@ -88,46 +89,76 @@ func (s *Store) Save(report Report) (ReportPaths, error) {
 	if err := canonical.Validate(); err != nil {
 		return ReportPaths{}, fmt.Errorf("validate report artifacts: %w", err)
 	}
-
-	staging, err := os.MkdirTemp(s.runsDirectory, "."+report.ID+"-*.tmp")
-	if err != nil {
-		return ReportPaths{}, fmt.Errorf("create report staging directory: %w", err)
+	files := map[string][]byte{
+		"steps.jsonl":  stepsData,
+		"events.jsonl": eventsData,
+		"report.md":    renderReportMarkdown(canonical),
 	}
-	defer os.RemoveAll(staging)
 	for _, artifact := range snapshots {
-		if err := writeReportFile(staging, artifact.path, artifact.data); err != nil {
-			return ReportPaths{}, err
-		}
-	}
-	if err := writeReportFile(staging, "steps.jsonl", stepsData); err != nil {
-		return ReportPaths{}, err
-	}
-	if err := writeReportFile(staging, "events.jsonl", eventsData); err != nil {
-		return ReportPaths{}, err
-	}
-	markdown := renderReportMarkdown(canonical)
-	if err := writeReportFile(staging, "report.md", markdown); err != nil {
-		return ReportPaths{}, err
+		files[artifact.path] = artifact.data
 	}
 	reportData, err := marshalReportJSON(canonical)
 	if err != nil {
 		return ReportPaths{}, fmt.Errorf("encode report: %w", err)
 	}
-	if err := writeReportFile(staging, "report.json", reportData); err != nil {
-		return ReportPaths{}, err
-	}
+	files["report.json"] = reportData
 
-	unchanged, err := reportDirectoriesEqual(paths.Directory, staging)
+	manifest := buildArchiveManifest(report.ID, files)
+	unchanged, err := archiveMatchesManifest(paths.Archive, manifest)
 	if err != nil {
 		return ReportPaths{}, err
 	}
-	if unchanged {
+	legacyExists := false
+	if _, err := os.Lstat(legacyDirectory); err == nil {
+		legacyExists = true
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return ReportPaths{}, fmt.Errorf("stat legacy report directory: %w", err)
+	}
+	if unchanged && !legacyExists {
 		return paths, nil
 	}
-	if err := publishRunDirectory(staging, paths.Directory); err != nil {
-		return ReportPaths{}, err
+	if !unchanged {
+		if _, err := writeReportArchive(s.runsDirectory, report.ID, files); err != nil {
+			return ReportPaths{}, err
+		}
+	}
+	if legacyExists {
+		if err := removeLegacyReportDirectory(legacyDirectory); err != nil {
+			return ReportPaths{}, err
+		}
 	}
 	return paths, nil
+}
+
+func archiveMatchesManifest(path string, manifest ArchiveManifest) (bool, error) {
+	if _, err := os.Lstat(path); errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	} else if err != nil {
+		return false, fmt.Errorf("stat report archive: %w", err)
+	}
+	reader, err := zip.OpenReader(path)
+	if err != nil {
+		return false, nil
+	}
+	defer reader.Close()
+	artifacts := &reportArtifacts{source: path, kind: artifactsZip, reader: reader}
+	if err := artifacts.loadZipEntries(path, manifest.ReportID); err != nil {
+		return false, nil
+	}
+	if err := artifacts.verifyManifest(); err != nil {
+		return false, nil
+	}
+	return reflect.DeepEqual(normalizeManifest(artifacts.manifest), normalizeManifest(manifest)), nil
+}
+
+func removeLegacyReportDirectory(directory string) error {
+	if err := os.RemoveAll(directory); err != nil {
+		return fmt.Errorf("remove legacy report directory: %w", err)
+	}
+	if err := os.RemoveAll(directory + ".backup"); err != nil {
+		return fmt.Errorf("remove legacy report backup: %w", err)
+	}
+	return nil
 }
 
 func (s *Store) Load(reportID string) (Report, error) {
@@ -143,19 +174,21 @@ func (s *Store) Load(reportID string) (Report, error) {
 		return Report{}, err
 	}
 	defer lock.Unlock()
-	if err := recoverRunDirectory(paths.Directory); err != nil {
+	if err := recoverRunDirectory(filepath.Join(s.runsDirectory, reportID)); err != nil {
 		return Report{}, err
 	}
-	if err := rejectSymlinks(paths.Directory); err != nil {
+	artifacts, err := openReportArtifacts(s.runsDirectory, reportID)
+	if err != nil {
 		return Report{}, err
 	}
-	data, err := os.ReadFile(paths.ReportJSON)
+	defer artifacts.close()
+	data, err := artifacts.read("report.json")
 	if err != nil {
 		return Report{}, fmt.Errorf("read report: %w", err)
 	}
 	var report Report
 	if err := decodeStrictJSON(data, &report); err != nil {
-		return Report{}, fmt.Errorf("decode report %s: %w", paths.ReportJSON, err)
+		return Report{}, fmt.Errorf("decode report %s: %w", paths.Archive, err)
 	}
 	if report.ID != reportID {
 		return Report{}, fmt.Errorf("report id %q does not match requested id %q", report.ID, reportID)
@@ -164,7 +197,7 @@ func (s *Store) Load(reportID string) (Report, error) {
 		return Report{}, fmt.Errorf("validate report: %w", err)
 	}
 	canonical := report.Canonical()
-	if err := verifyStoredArtifacts(paths.Directory, canonical); err != nil {
+	if err := verifyStoredArtifacts(artifacts, canonical); err != nil {
 		return Report{}, err
 	}
 	return canonical, nil
@@ -411,23 +444,23 @@ func upsertEvidence(report *Report, evidence Evidence) {
 	report.Evidence = append(report.Evidence, evidence)
 }
 
-func verifyStoredArtifacts(directory string, report Report) error {
+func verifyStoredArtifacts(artifacts *reportArtifacts, report Report) error {
 	stepsData, err := encodeSteps(report.Steps)
 	if err != nil {
 		return fmt.Errorf("encode expected steps: %w", err)
 	}
-	if err := verifyReportFile(directory, "steps.jsonl", stepsData); err != nil {
+	if err := verifyReportArtifact(artifacts, "steps.jsonl", stepsData); err != nil {
 		return err
 	}
 	eventsData, err := encodeEvents(report.Events)
 	if err != nil {
 		return fmt.Errorf("encode expected events: %w", err)
 	}
-	if err := verifyReportFile(directory, "events.jsonl", eventsData); err != nil {
+	if err := verifyReportArtifact(artifacts, "events.jsonl", eventsData); err != nil {
 		return err
 	}
-	if err := verifyReportFile(directory, "report.md", renderReportMarkdown(report)); err != nil {
-		if legacyErr := verifyReportFile(directory, "report.md", withoutFingerprintMarkers(renderReportMarkdown(report))); legacyErr != nil {
+	if err := verifyReportArtifact(artifacts, "report.md", renderReportMarkdown(report)); err != nil {
+		if legacyErr := verifyReportArtifact(artifacts, "report.md", withoutFingerprintMarkers(renderReportMarkdown(report))); legacyErr != nil {
 			return err
 		}
 	}
@@ -436,7 +469,7 @@ func verifyStoredArtifacts(directory string, report Report) error {
 		return err
 	}
 	for _, artifact := range snapshots {
-		if err := verifyReportFile(directory, artifact.path, artifact.data); err != nil {
+		if err := verifyReportArtifact(artifacts, artifact.path, artifact.data); err != nil {
 			return err
 		}
 	}
@@ -444,7 +477,7 @@ func verifyStoredArtifacts(directory string, report Report) error {
 		if evidence.Path == "" || evidence.SHA256 == "" {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(directory, filepath.FromSlash(evidence.Path)))
+		data, err := artifacts.read(evidence.Path)
 		if errors.Is(err, os.ErrNotExist) {
 			return fmt.Errorf("evidence %s file %s is missing", evidence.ID, evidence.Path)
 		}
@@ -458,17 +491,8 @@ func verifyStoredArtifacts(directory string, report Report) error {
 	return nil
 }
 
-func writeReportFile(directory, relativePath string, data []byte) error {
-	path := filepath.Join(directory, filepath.FromSlash(relativePath))
-	if _, err := storage.WriteFileAtomic(path, data, nil); err != nil {
-		return fmt.Errorf("write report artifact %s: %w", relativePath, err)
-	}
-	return nil
-}
-
-func verifyReportFile(directory, relativePath string, expected []byte) error {
-	path := filepath.Join(directory, filepath.FromSlash(relativePath))
-	actual, err := os.ReadFile(path)
+func verifyReportArtifact(artifacts *reportArtifacts, relativePath string, expected []byte) error {
+	actual, err := artifacts.read(relativePath)
 	if err != nil {
 		return fmt.Errorf("read report artifact %s: %w", relativePath, err)
 	}

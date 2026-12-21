@@ -14,15 +14,17 @@ import (
 
 func evalSymlinks(name string) (string, error) {
 	resolved, err := filepath.EvalSymlinks(name)
-	if err == nil || (!errors.Is(err, os.ErrNotExist) && !errors.Is(err, windows.ERROR_PATH_NOT_FOUND)) {
-		return resolved, err
+	if err != nil {
+		if !errors.Is(err, os.ErrNotExist) && !errors.Is(err, windows.ERROR_PATH_NOT_FOUND) {
+			return "", err
+		}
+		if _, statErr := os.Stat(name); statErr != nil {
+			return "", err
+		}
 	}
-	if _, statErr := os.Stat(name); statErr != nil {
-		return "", err
-	}
-	resolved, finalErr := finalPath(name)
-	if finalErr != nil {
-		return "", fmt.Errorf("resolve final path %s: %w", name, finalErr)
+	resolved, err = finalPath(name)
+	if err != nil {
+		return "", fmt.Errorf("resolve final path %s: %w", name, err)
 	}
 	return filepath.Clean(resolved), nil
 }

@@ -208,8 +208,8 @@ func (w *Watcher) run(ctx context.Context, filesystem *fsnotify.Watcher, directo
 }
 
 func (w *Watcher) handleResourceEvent(ctx context.Context, filesystem *fsnotify.Watcher, event fsnotify.Event, debounce time.Duration, pending *map[string]time.Time, timer **time.Timer, timerChannel *<-chan time.Time) {
-	if event.Op&(fsnotify.Create|fsnotify.Rename) != 0 {
-		if info, err := os.Stat(event.Name); err == nil && info.IsDir() {
+	if info, err := os.Stat(event.Name); err == nil && info.IsDir() {
+		if event.Op&(fsnotify.Create|fsnotify.Rename) != 0 {
 			_ = filesystem.Add(event.Name)
 			if w.inResourceTree(event.Name) {
 				w.addResourceTree(filesystem, event.Name)
@@ -221,8 +221,8 @@ func (w *Watcher) handleResourceEvent(ctx context.Context, filesystem *fsnotify.
 					}
 				}
 			}
-			return
 		}
+		return
 	}
 	if event.Op&(fsnotify.Write|fsnotify.Create|fsnotify.Remove|fsnotify.Rename) == 0 || !w.inResourceTree(event.Name) {
 		return

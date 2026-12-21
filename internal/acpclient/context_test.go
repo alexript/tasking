@@ -54,9 +54,10 @@ func TestEntityContextAndAgentMCPIntegration(t *testing.T) {
 	if len(servers) != 1 || servers[0].Stdio.Command != taskingBinary {
 		t.Fatalf("servers = %#v", servers)
 	}
+	agentBinary := buildTestAgent(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	agent, err := StartSecure(ctx, AgentConfig{Command: buildTestAgent(t)}, root, func(context.Context, PermissionRequest) (bool, error) { return true, nil })
+	agent, err := StartSecure(ctx, AgentConfig{Command: agentBinary}, root, func(context.Context, PermissionRequest) (bool, error) { return true, nil })
 	if err != nil {
 		t.Fatal(err)
 	}

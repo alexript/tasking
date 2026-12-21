@@ -9,10 +9,11 @@ import (
 )
 
 func TestSessionsPromptCancelAndRestart(t *testing.T) {
+	agentBinary := buildTestAgent(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	root := t.TempDir()
-	agent, err := StartSecure(ctx, AgentConfig{Command: buildTestAgent(t)}, root, func(context.Context, PermissionRequest) (bool, error) {
+	agent, err := StartSecure(ctx, AgentConfig{Command: agentBinary}, root, func(context.Context, PermissionRequest) (bool, error) {
 		return true, nil
 	})
 	if err != nil {
@@ -55,7 +56,7 @@ func TestSessionsPromptCancelAndRestart(t *testing.T) {
 		t.Fatal("disconnect did not fail")
 	}
 	_ = agent.Close()
-	agent, err = StartSecure(ctx, AgentConfig{Command: buildTestAgent(t)}, root, func(context.Context, PermissionRequest) (bool, error) {
+	agent, err = StartSecure(ctx, AgentConfig{Command: agentBinary}, root, func(context.Context, PermissionRequest) (bool, error) {
 		return true, nil
 	})
 	if err != nil {

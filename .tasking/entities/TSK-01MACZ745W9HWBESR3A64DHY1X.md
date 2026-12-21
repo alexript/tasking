@@ -5,9 +5,10 @@ kind: task
 title: Упростить диалог настройки ACP-клиентов по индустриальным образцам
 priority: 10
 parent: STO-01MAC8ZM7Q2WY1S7EC3V37NZ1K
+result: 'Raw YAML в Settings заменён селектором Agents с name-sorted записями (имя, команда, Config.Source agents.<name>) и Add agent. Структурированный AgentEditorScreen содержит name, command, args (по строкам), cwd, env (KEY=VALUE), allow_read/write/terminal и Save/Duplicate/Delete/Cancel. Редактор изменяет backing YAML только до общего Apply session/Save; существующие конфигурации открываются без перезаписи. Валидация до сохранения переводит фокус на конкретное поле: пустые name/command, duplicate names, формат и дубликаты env; project scope использует config.ValidateProjectValues, принимает $NAME и отклоняет secret literals. Исправлены перенос allow_* и map[string]any для env. Тесты SimulationScreen и service проверяют добавление, сохранение, AgentsFromConfig, round-trip, ошибки, секреты, duplicate/delete и отсутствие открытия редактора при программном refresh. Добавлены mode.agent-editor и 16 строк через localetl во все 9 локалей, ru-RU переведён; validate: 377 ключей везде. README и руководство демо обновлены, demo.tape содержит путь к Add agent, demo.gif перезаписан и проверен по кадрам. UX control settings.agents теперь указывает на видимый selector. Пройдены gofmt, go test ./..., go vet ./..., go build ., UX-прогоны и coverage 82.9% при минимуме 60%. go test -race недоступен на windows/arm64.'
 created_at: 2026-12-21T18:53:26.0761328Z
-updated_at: 2026-12-21T18:53:26.0761328Z
-completed_at: null
+updated_at: 2026-12-21T22:59:12.5184016Z
+completed_at: 2026-12-21T22:59:12.5184016Z
 reopened_at: null
 deleted_at: null
 ---

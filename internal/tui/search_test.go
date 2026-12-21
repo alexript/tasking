@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/theme"
 	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
 )
 
 func TestSearchScreenFiltersNavigationAndPreview(t *testing.T) {
@@ -192,4 +194,92 @@ func TestSearchScreenPrioritySortAndDeletedFilter(t *testing.T) {
 		t.Fatalf("deleted results = %#v", search.result.Results)
 	}
 	search.Close()
+}
+
+func TestSearchKeyboardNavigationRealEventLoop(t *testing.T) {
+	app, task := newTestApp(t)
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	screen.SetSize(120, 40)
+	app.Application.SetScreen(screen)
+	runDone := make(chan error, 1)
+	go func() { runDone <- app.Run() }()
+	defer func() {
+		app.Application.Stop()
+		select {
+		case <-runDone:
+		case <-time.After(3 * time.Second):
+		}
+		screen.Fini()
+	}()
+	focused := func() tview.Primitive {
+		result := make(chan tview.Primitive, 1)
+		app.Application.QueueUpdateDraw(func() { result <- app.Application.GetFocus() })
+		return <-result
+	}
+	within := func(check func() bool, message string) {
+		t.Helper()
+		deadline := time.Now().Add(3 * time.Second)
+		for time.Now().Before(deadline) {
+			if check() {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Fatal(message)
+	}
+	waitFocus := func(wanted tview.Primitive) {
+		t.Helper()
+		within(func() bool { return baseFormPrimitive(focused()) == wanted }, fmt.Sprintf("focus did not reach %T", wanted))
+	}
+	screen.InjectKey(tcell.KeyRune, '/', tcell.ModNone)
+	within(func() bool { return app.activeSearch != nil }, "search did not open")
+	search := app.activeSearch
+	waitFocus(search.Query)
+	screen.InjectKey(tcell.KeyTab, 0, tcell.ModNone)
+	waitFocus(search.kind)
+	screen.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
+	for range 3 {
+		screen.InjectKey(tcell.KeyDown, 0, tcell.ModNone)
+	}
+	screen.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
+	waitFocus(search.kind)
+	within(func() bool {
+		count := 0
+		app.Application.QueueUpdateDraw(func() { count = len(search.result.Results) })
+		return count == 1
+	}, "kind filter did not reduce results to the task")
+	for _, item := range []tview.FormItem{
+		search.state, search.parent, search.minPriority, search.maxPriority,
+		search.createdFrom, search.createdTo, search.updatedFrom, search.updatedTo,
+		search.completedFrom, search.completedTo, search.group, search.sort, search.descending, search.includeDeleted,
+	} {
+		screen.InjectKey(tcell.KeyTab, 0, tcell.ModNone)
+		waitFocus(item)
+	}
+	screen.InjectKey(tcell.KeyTab, 0, tcell.ModNone)
+	waitFocus(search.Results)
+	screen.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
+	within(func() bool {
+		selected := ""
+		app.Application.QueueUpdateDraw(func() { selected = string(app.selected) })
+		return app.activeSearch == nil && selected == string(task.ID)
+	}, "Enter did not open the filtered result")
+
+	screen.InjectKey(tcell.KeyRune, '/', tcell.ModNone)
+	within(func() bool { return app.activeSearch != nil }, "search did not reopen")
+	search = app.activeSearch
+	waitFocus(search.Query)
+	screen.InjectKey(tcell.KeyBacktab, 0, tcell.ModNone)
+	waitFocus(search.Results)
+	screen.InjectKey(tcell.KeyTab, 0, tcell.ModNone)
+	waitFocus(search.Query)
+	screen.InjectKey(tcell.KeyDown, 0, tcell.ModNone)
+	waitFocus(search.kind)
+	screen.InjectKey(tcell.KeyBacktab, 0, tcell.ModNone)
+	waitFocus(search.Query)
+	screen.InjectKey(tcell.KeyEscape, 0, tcell.ModNone)
+	within(func() bool { return app.activeSearch == nil }, "Esc did not close search")
 }

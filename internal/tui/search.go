@@ -121,6 +121,35 @@ func (a *App) ShowSearch() *SearchScreen {
 			screen.Close()
 			return nil
 		}
+		focus := baseFormPrimitive(a.Application.GetFocus())
+		switch event.Key() {
+		case tcell.KeyTab, tcell.KeyDown, tcell.KeyEnter:
+			if focus == screen.Query {
+				a.Application.SetFocus(screen.Controls)
+				return nil
+			}
+			if focus == screen.includeDeleted && event.Key() != tcell.KeyEnter {
+				a.Application.SetFocus(screen.Results)
+				return nil
+			}
+			if focus == screen.Results && event.Key() == tcell.KeyTab {
+				a.Application.SetFocus(screen.Query)
+				return nil
+			}
+		case tcell.KeyBacktab:
+			if focus == screen.Query {
+				a.Application.SetFocus(screen.Results)
+				return nil
+			}
+			if focus == screen.kind {
+				a.Application.SetFocus(screen.Query)
+				return nil
+			}
+			if focus == screen.Results {
+				a.Application.SetFocus(screen.includeDeleted)
+				return nil
+			}
+		}
 		return event
 	})
 	a.activeSearch = screen

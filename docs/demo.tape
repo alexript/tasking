@@ -36,6 +36,15 @@ Sleep 2000ms
 Escape
 Sleep 1000ms
 
+Type "/"
+Sleep 1000ms
+Type "Record"
+Sleep 1000ms
+Tab
+Sleep 1000ms
+Escape
+Sleep 1000ms
+
 Type "s"
 Sleep 2500ms
 Tab

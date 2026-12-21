@@ -46,6 +46,23 @@ Follow the package boundaries defined in the product plan document (see Project 
 
 Use deterministic serialization and ordering. Preserve stable file diffs by avoiding unrelated rewrites.
 
+## Locale files
+
+Never edit `internal/l10n/locales/<locale>/messages.yml` by hand or with ad-hoc scripts. Use the `localetl` tool, which preserves key order, quoting, and file formatting, and rejects unsafe changes:
+
+```bash
+go run ./cmd/localetl add error.new_key 'message text' --locale en-US
+go run ./cmd/localetl update error.new_key 'translated text' --locale ru-RU
+go run ./cmd/localetl delete error.old_key
+go run ./cmd/localetl rename error.old_key error.new_key
+go run ./cmd/localetl get error.new_key
+go run ./cmd/localetl list
+go run ./cmd/localetl missing
+go run ./cmd/localetl validate
+```
+
+`--locale` accepts one locale code or `all` and defaults to `all`. A value may contain `\n` for a newline; values with newlines are written in double-quoted style, everything else in single-quoted style. Run `validate` after every change: it rejects YAML syntax errors, incorrect quoting or escaping, duplicate or empty values, and differing key sets between locales. Keys follow `name.sub_name` ASCII identifiers.
+
 ## Validation
 
 After code changes, run the applicable standard checks:

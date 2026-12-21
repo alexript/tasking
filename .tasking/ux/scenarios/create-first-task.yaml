@@ -1,5 +1,5 @@
 id: create-first-task
-version: 1
+version: 2
 title: Create the first hierarchy
 goal: Create an epic, story, and task, then recover after entering an invalid priority.
 max_steps: 60
@@ -15,5 +15,8 @@ success_criteria:
     control_id: main.details
     expected: Created task
   - id: created_task_visible
-    description: The final screen contains the created task title.
+    description: The title column of the final tree contains the created task title.
     expected: Created task
+  - id: created_task_priority
+    description: The priority column remains visible alongside the created task title.
+    expected: p20

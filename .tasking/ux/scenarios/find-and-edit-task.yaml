@@ -1,5 +1,5 @@
 id: find-and-edit-task
-version: 1
+version: 2
 title: Find, edit, and complete an existing task
 goal: Find the existing task with fuzzy search, open it in the tree, edit its title, and complete it.
 max_steps: 40
@@ -24,8 +24,11 @@ success_criteria:
     description: Fuzzy search displays the existing task.
     expected: Existing task
   - id: edited_title
-    description: The edited title is visible after returning to the tree.
+    description: The edited title is visible in the title column after returning to the tree.
     expected: Edited task
+  - id: tree_priority_column
+    description: The priority remains visible in its own tree column.
+    expected: p20
   - id: completed_task
     description: The selected task reaches the done state.
     expected: done

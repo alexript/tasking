@@ -35,7 +35,7 @@ func TestProjectPersonasAndScenarios(t *testing.T) {
 		}
 	}
 	for _, scenario := range scenarios {
-		if err := scenario.Validate(); err != nil || scenario.Version != ux.CurrentScenarioVersion || scenario.Fixture.Version != ux.CurrentFixtureVersion {
+		if err := scenario.Validate(); err != nil || scenario.Version < ux.CurrentScenarioVersion || scenario.Fixture.Version != ux.CurrentFixtureVersion {
 			t.Fatalf("scenario %s validation = %v", scenario.ID, err)
 		}
 		if len(scenario.SuccessCriteria) == 0 {

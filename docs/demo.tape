@@ -12,49 +12,14 @@ Set CursorBlink false
 Hide
 Type "rm -rf /tmp/tasking-demo && mkdir -p /tmp/tasking-demo && tasking init --root /tmp/tasking-demo" Enter
 Type "printf 'schema_version: 1\ntheme: catppuccin-macchiato\n' > /tmp/tasking-demo/.tasking/config.yaml" Enter
+Type "printf '%s\n' '---' 'schema: 1' 'id: EPI-01MACY2QCT8EDCNTD46XC9PNN5' 'kind: epic' 'title: Tasking' 'priority: 10' 'created_at: 2026-01-01T00:00:00Z' 'updated_at: 2026-01-01T00:00:00Z' 'completed_at: null' 'reopened_at: null' 'deleted_at: null' '---' '' 'Demo project' > /tmp/tasking-demo/.tasking/entities/EPI-01MACY2QCT8EDCNTD46XC9PNN5.md" Enter
+Type "printf '%s\n' '---' 'schema: 1' 'id: STO-01MACY2QCT8EDCNTD46XC9PNN5' 'kind: story' 'title: Projects' 'priority: 20' 'parent: EPI-01MACY2QCT8EDCNTD46XC9PNN5' 'created_at: 2026-01-01T00:00:00Z' 'updated_at: 2026-01-01T00:00:00Z' 'completed_at: null' 'reopened_at: null' 'deleted_at: null' '---' '' 'Demo story' > /tmp/tasking-demo/.tasking/entities/STO-01MACY2QCT8EDCNTD46XC9PNN5.md" Enter
+Type "printf '%s\n' '---' 'schema: 1' 'id: TSK-01MACY2QCT8EDCNTD46XC9PNN5' 'kind: task' 'title: Record the demo with a three-column entity tree' 'priority: 30' 'parent: STO-01MACY2QCT8EDCNTD46XC9PNN5' 'created_at: 2026-01-01T00:00:00Z' 'updated_at: 2026-01-01T00:00:00Z' 'completed_at: null' 'reopened_at: null' 'deleted_at: null' '---' '' 'Demo task' > /tmp/tasking-demo/.tasking/entities/TSK-01MACY2QCT8EDCNTD46XC9PNN5.md" Enter
+Type "clear" Enter
 Show
 
 Type "tasking --root /tmp/tasking-demo --locale en-US" Enter
-Sleep 3s
-
-Insert
-Sleep 800ms
-Tab
-Type "Tasking"
-Tab
-Tab
-Tab
-Tab
-Sleep 400ms
-Enter
-Sleep 2000ms
-
-Insert
-Sleep 800ms
-Down
-Tab
-Type "Projects"
-Tab
-Tab
-Tab
-Tab
-Sleep 400ms
-Enter
-Sleep 2000ms
-
-Insert
-Sleep 800ms
-Down
-Down
-Tab
-Type "Record the demo"
-Tab
-Tab
-Tab
-Tab
-Sleep 400ms
-Enter
-Sleep 2000ms
+Sleep 5s
 
 Type "r"
 Sleep 2000ms

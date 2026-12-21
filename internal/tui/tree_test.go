@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -160,6 +161,177 @@ func TestTreePartialExpansionKeepsUnlistedBranchesExpanded(t *testing.T) {
 	app.setBranchExpanded(storyID, false)
 	if app.isExpanded(storyID) || !app.isExpanded(task.ID) {
 		t.Fatal("explicit and default expansion states are inconsistent")
+	}
+}
+
+func TestTreeEntityColumnsAreAlignedAndSelected(t *testing.T) {
+	app, task := newTestApp(t)
+	priorityText := fmt.Sprintf("p%d", task.Priority)
+	app.Config.Values["nerdfont"] = "never"
+	app.ApplyPreferences()
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	screen.SetSize(100, 8)
+	app.Tree.SetRect(0, 0, 100, 8)
+	app.Tree.Draw(screen)
+	screen.Show()
+	content := simulationText(screen, 100, 8)
+	lines := strings.Split(content, "\n")
+	attributeX, priorityX := -1, -1
+	for _, row := range []struct {
+		title     string
+		attribute string
+	}{{"Epic title", "E epic"}, {"Story title", "S story"}, {"Task title", "T task"}} {
+		line := ""
+		for _, candidate := range lines {
+			if strings.Contains(candidate, row.title) {
+				line = candidate
+				break
+			}
+		}
+		if line == "" {
+			t.Fatalf("tree does not contain %q:\n%s", row.title, content)
+		}
+		if got := strings.Index(line, row.attribute); attributeX == -1 {
+			attributeX = got
+		} else if got != attributeX {
+			t.Fatalf("attribute column for %q = %d, want %d:\n%s", row.title, got, attributeX, content)
+		}
+		if got := strings.Index(line, priorityText); priorityX == -1 {
+			priorityX = got
+		} else if got != priorityX {
+			t.Fatalf("priority column for %q = %d, want %d:\n%s", row.title, got, priorityX, content)
+		}
+	}
+	for _, wanted := range []string{"E epic", "S story", "T task", "open", "ready"} {
+		if !strings.Contains(content, wanted) {
+			t.Fatalf("tree does not contain complete attribute %q:\n%s", wanted, content)
+		}
+	}
+	selectedY := -1
+	for y := range lines {
+		if strings.Contains(lines[y], "Task title") {
+			selectedY = y
+			break
+		}
+	}
+	titleX := strings.Index(lines[selectedY], "Task title")
+	for _, x := range []int{attributeX, priorityX, titleX} {
+		_, _, style, _ := screen.GetContent(x, selectedY)
+		_, background, _ := style.Decompose()
+		if background != app.ColorTheme.Styles.MoreContrastBackgroundColor {
+			t.Fatalf("selected background at x=%d = %v, want %v", x, background, app.ColorTheme.Styles.MoreContrastBackgroundColor)
+		}
+	}
+}
+
+func TestTreeEntityColumnsAtSupportedSizes(t *testing.T) {
+	for _, size := range []struct{ width, height int }{{120, 40}, {80, 24}} {
+		t.Run(fmt.Sprintf("%dx%d", size.width, size.height), func(t *testing.T) {
+			app, task := newTestApp(t)
+			priorityText := fmt.Sprintf("p%d", task.Priority)
+			app.Config.Values["nerdfont"] = "never"
+			app.ApplyPreferences()
+			screen := tcell.NewSimulationScreen("UTF-8")
+			if err := screen.Init(); err != nil {
+				t.Fatal(err)
+			}
+			defer screen.Fini()
+			screen.SetSize(size.width, size.height)
+			app.Layout().SetRect(0, 0, size.width, size.height)
+			app.Layout().Draw(screen)
+			screen.Show()
+			content := simulationText(screen, size.width, size.height)
+			attributeX, priorityX := -1, -1
+			for _, row := range []struct{ title, attribute string }{{"Epic title", "E epic"}, {"Story title", "S story"}, {"Task title", "T task"}} {
+				for _, line := range strings.Split(content, "\n") {
+					if !strings.Contains(line, row.title) {
+						continue
+					}
+					if got := strings.Index(line, row.attribute); got < 0 || (attributeX >= 0 && got != attributeX) {
+						t.Fatalf("attribute alignment for %q = %d, want %d:\n%s", row.title, got, attributeX, content)
+					} else {
+						attributeX = got
+					}
+					if got := strings.Index(line, priorityText); got < 0 || (priorityX >= 0 && got != priorityX) {
+						t.Fatalf("priority alignment for %q = %d, want %d:\n%s", row.title, got, priorityX, content)
+					} else {
+						priorityX = got
+					}
+					break
+				}
+			}
+		})
+	}
+}
+
+func TestTreeEntityColumnsPreserveTitlesOnNarrowScreens(t *testing.T) {
+	app, task := newTestApp(t)
+	priorityText := fmt.Sprintf("p%d", task.Priority)
+	app.Config.Values["nerdfont"] = "never"
+	app.ApplyPreferences()
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	screen.SetSize(40, 8)
+	app.Tree.SetRect(0, 0, 40, 8)
+	app.Tree.Draw(screen)
+	screen.Show()
+	content := simulationText(screen, 40, 8)
+	for _, wanted := range []string{"E " + priorityText, "S " + priorityText, "T " + priorityText, "Epic", "Story", "Task"} {
+		if !strings.Contains(content, wanted) {
+			t.Fatalf("narrow tree does not contain %q:\n%s", wanted, content)
+		}
+	}
+	for _, unwanted := range []string{"E epic", "S story", "T task", "open", "ready"} {
+		if strings.Contains(content, unwanted) {
+			t.Fatalf("narrow tree retains full attribute %q:\n%s", unwanted, content)
+		}
+	}
+}
+
+func TestTreeHorizontalScrollKeepsEntityColumnsFixed(t *testing.T) {
+	app, task := newTestApp(t)
+	priorityText := fmt.Sprintf("p%d", task.Priority)
+	app.Config.Values["nerdfont"] = "never"
+	app.ApplyPreferences()
+	app.nodes[task.ID].SetText(semanticText("Task title with a long suffix and END-MARKER", app.ColorTheme.Styles.PrimaryTextColor))
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	screen.SetSize(80, 8)
+	app.Tree.SetRect(0, 0, 80, 8)
+	app.Tree.Draw(screen)
+	before := simulationText(screen, 80, 8)
+	attributeX := strings.Index(before, "E epic")
+	priorityX := strings.Index(before, priorityText)
+	if attributeX < 0 || priorityX < 0 || strings.Contains(before, "END-MARKER") {
+		t.Fatalf("unexpected initial tree:\n%s", before)
+	}
+	for range 20 {
+		app.Tree.InputHandler()(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone), func(tview.Primitive) {})
+	}
+	app.Tree.Draw(screen)
+	screen.Show()
+	after := simulationText(screen, 80, 8)
+	if !strings.Contains(after, "END-MARKER") {
+		t.Fatalf("title suffix is not reachable:\n%s", after)
+	}
+	if got := strings.Index(after, "E epic"); got != attributeX {
+		t.Fatalf("attribute moved from %d to %d:\n%s", attributeX, got, after)
+	}
+	if got := strings.Index(after, priorityText); got != priorityX {
+		t.Fatalf("priority moved from %d to %d:\n%s", priorityX, got, after)
+	}
+	if app.Tree.GetCurrentNode() != app.nodes[task.ID] {
+		t.Fatal("horizontal scrolling changed the selected entity")
 	}
 }
 

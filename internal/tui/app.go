@@ -263,6 +263,7 @@ func (a *App) refresh(rebuildIndex bool) {
 		a.Index.Rebuild(a.Service.Entities())
 	}
 	a.nodes = map[domain.ID]*tview.TreeNode{}
+	a.Tree.ClearColumns()
 	root := tview.NewTreeNode("tasking").SetExpanded(true)
 	a.Tree.SetRoot(root).SetCurrentNode(root)
 	for _, node := range a.Service.Tree("") {
@@ -336,15 +337,20 @@ func (a *App) treeNode(node *service.Node) *tview.TreeNode {
 	if symbol := a.stateSymbol(node.State); symbol != "" {
 		stateText = symbol + " " + stateText
 	}
-	label := fmt.Sprintf("%s %s %s · %s · %s",
-		semanticText(a.symbol(node.Entity.Kind), a.ColorTheme.KindColor(string(node.Entity.Kind))),
-		semanticText(kindLabel(node.Entity.Kind), a.ColorTheme.KindColor(string(node.Entity.Kind))),
-		semanticText(node.Entity.Title, a.ColorTheme.Styles.PrimaryTextColor),
-		semanticText(fmt.Sprintf("p%d", node.Entity.Priority), a.ColorTheme.Muted),
-		semanticText(stateText, a.ColorTheme.StateColor(string(node.State))))
+	kindSymbol := semanticText(a.symbol(node.Entity.Kind), a.ColorTheme.KindColor(string(node.Entity.Kind)))
+	kindText := semanticText(kindLabel(node.Entity.Kind), a.ColorTheme.KindColor(string(node.Entity.Kind)))
+	state := semanticText(stateText, a.ColorTheme.StateColor(string(node.State)))
+	priority := semanticText(fmt.Sprintf("p%d", node.Entity.Priority), a.ColorTheme.Muted)
+	label := semanticText(node.Entity.Title, a.ColorTheme.Styles.PrimaryTextColor)
 	treeNode := tview.NewTreeNode(label).SetReference(node.Entity.ID).SetExpanded(a.isExpanded(node.Entity.ID))
 	treeNode.SetTextStyle(tcell.StyleDefault.Foreground(a.ColorTheme.Styles.PrimaryTextColor).Background(a.ColorTheme.Styles.PrimitiveBackgroundColor)).
 		SetSelectedTextStyle(tcell.StyleDefault.Foreground(a.ColorTheme.Styles.PrimaryTextColor).Background(a.ColorTheme.Styles.MoreContrastBackgroundColor))
+	a.Tree.SetColumns(treeNode,
+		fmt.Sprintf("%s %s · %s", kindSymbol, kindText, state),
+		fmt.Sprintf("%s %s", kindSymbol, state),
+		kindSymbol,
+		priority,
+	)
 	a.nodes[node.Entity.ID] = treeNode
 	for _, child := range node.Children {
 		treeNode.AddChild(a.treeNode(child))

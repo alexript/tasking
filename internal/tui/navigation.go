@@ -77,6 +77,10 @@ func (a *App) handleKey(event *tcell.EventKey) *tcell.EventKey {
 	// whether global hotkeys react.
 	page, _ := a.Pages.GetFrontPage()
 	if page != "main" {
+		if event.Key() == tcell.KeyRune && event.Rune() == 'q' && !acceptsRuneInput(a.Application.GetFocus()) {
+			a.Application.Stop()
+			return nil
+		}
 		return event
 	}
 	if acceptsRuneInput(a.Application.GetFocus()) {

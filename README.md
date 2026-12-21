@@ -154,7 +154,7 @@ Documents use stable `DOC-` identifiers and live in `.tasking/documents/<ID>.md`
 
 ## Keyboard controls
 
-Up and Down navigate trees and lists. Left and Right scroll the main tree horizontally; a scrollbar on its bottom border shows the position. Space or a mouse click toggles a parent branch. Tab and Backtab move between form fields, Enter activates the selected item, and Esc closes the current screen or form. Ctrl-C quits the application. When the footer is too narrow for every binding, it ends with `… ? all keys`; press `?` for the full list.
+Up and Down navigate trees and lists. Left and Right scroll the main tree horizontally; a scrollbar on its bottom border shows the position. Space or a mouse click toggles a parent branch. Tab and Backtab move between form fields, Enter activates the selected item, and Esc closes the current screen or form. Ctrl-C quits the application. On non-main screens, `q` also quits when the focused control does not accept literal text input. When the footer is too narrow for every binding, it ends with `… ? all keys`; press `?` for the full list.
 
 Default actions on the main tree:
 

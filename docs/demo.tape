@@ -98,8 +98,5 @@ Sleep 1000ms
 
 Type "?"
 Sleep 2000ms
-Escape
-Sleep 1000ms
-
 Type "q"
 Sleep 1500ms

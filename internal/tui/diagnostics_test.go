@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/service"
@@ -104,6 +105,95 @@ func TestDiagnosticsScreenShowsAndRefreshesStorageIssues(t *testing.T) {
 	screen.handleInput(tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone))
 	if app.activeDiagnostics != nil {
 		t.Fatal("diagnostics screen did not close")
+	}
+}
+
+func TestDiagnosticsRefreshEscapeAndCtrlCRealEventLoop(t *testing.T) {
+	app, task := newTestApp(t)
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	screen.SetSize(120, 40)
+	app.Application.SetScreen(screen)
+	runDone := make(chan error, 1)
+	go func() { runDone <- app.Run() }()
+	defer func() {
+		app.Application.Stop()
+		select {
+		case <-runDone:
+		case <-time.After(3 * time.Second):
+		}
+		screen.Fini()
+	}()
+	within := func(check func() bool, message string) {
+		t.Helper()
+		deadline := time.Now().Add(3 * time.Second)
+		for time.Now().Before(deadline) {
+			if check() {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Fatal(message)
+	}
+	screen.InjectKey(tcell.KeyRune, 'v', tcell.ModNone)
+	within(func() bool { return app.activeDiagnostics != nil }, "v did not open diagnostics")
+	diagnostics := app.activeDiagnostics
+	if err := os.WriteFile(storage.EntityPath(app.Service.Root(), task.ID), []byte("broken"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	screen.InjectKey(tcell.KeyRune, 'r', tcell.ModNone)
+	within(func() bool { return len(diagnostics.issues) > 0 }, "r did not revalidate storage")
+	if _, err := storage.WriteEntityAtomic(app.Service.Root(), task, nil); err != nil {
+		t.Fatal(err)
+	}
+	screen.InjectKey(tcell.KeyRune, 'r', tcell.ModNone)
+	within(func() bool { return len(diagnostics.issues) == 0 }, "second r did not revalidate repaired storage")
+	screen.InjectKey(tcell.KeyEscape, 0, tcell.ModNone)
+	within(func() bool { return app.activeDiagnostics == nil }, "Esc did not close diagnostics")
+	screen.InjectKey(tcell.KeyRune, 'v', tcell.ModNone)
+	within(func() bool { return app.activeDiagnostics != nil }, "diagnostics did not reopen")
+	screen.InjectKey(tcell.KeyCtrlC, 0, tcell.ModCtrl)
+	select {
+	case err := <-runDone:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("Ctrl+C did not quit from diagnostics")
+	}
+}
+
+func TestDiagnosticsQuitRealEventLoop(t *testing.T) {
+	app, _ := newTestApp(t)
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	screen.SetSize(80, 24)
+	app.Application.SetScreen(screen)
+	runDone := make(chan error, 1)
+	go func() { runDone <- app.Run() }()
+	defer screen.Fini()
+	deadline := time.Now().Add(3 * time.Second)
+	for app.activeDiagnostics == nil && time.Now().Before(deadline) {
+		screen.InjectKey(tcell.KeyRune, 'v', tcell.ModNone)
+		time.Sleep(20 * time.Millisecond)
+	}
+	if app.activeDiagnostics == nil {
+		app.Application.Stop()
+		t.Fatal("diagnostics did not open")
+	}
+	screen.InjectKey(tcell.KeyRune, 'q', tcell.ModNone)
+	select {
+	case err := <-runDone:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(3 * time.Second):
+		app.Application.Stop()
+		t.Fatal("q did not quit from diagnostics")
 	}
 }
 

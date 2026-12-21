@@ -5,9 +5,12 @@ kind: task
 title: Документация и стандартные проверки
 priority: 900
 parent: STO-01MA4RJVAM2KD4FRC6PYYXWC3D
+related_to:
+    - TSK-01MA4SS7HHM5164ZEYZCYRHEFB
 created_at: 2026-12-18T14:25:34.508879246Z
-updated_at: 2026-12-18T15:19:36.877620969Z
+updated_at: 2026-12-21T14:46:47.964604607Z
 completed_at: null
+reopened_at: null
 deleted_at: null
 ---
 

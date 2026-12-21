@@ -5,9 +5,12 @@ kind: task
 title: MCP tasking_related
 priority: 300
 parent: STO-01MA4RJV4GEN2V74FHGMGBVMJB
+related_to:
+    - TSK-01MA4RNSA1M14D26PMWJCCY7F2
 created_at: 2026-12-18T14:25:10.908035348Z
-updated_at: 2026-12-18T15:19:35.995081379Z
+updated_at: 2026-12-21T14:46:48.097134414Z
 completed_at: null
+reopened_at: null
 deleted_at: null
 ---
 

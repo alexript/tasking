@@ -131,3 +131,45 @@ func TestMarkdownDetailsSimulationAndWidth(t *testing.T) {
 	app.Details.ScrollTo(3, 0)
 	app.Layout().Draw(screen)
 }
+
+func TestMarkdownDetailsResizeRerendersAndPreservesScroll(t *testing.T) {
+	app, task := newTestApp(t)
+	description := strings.Repeat("A readable paragraph that wraps at the Details panel width. ", 20)
+	if err := app.Service.Update(t.Context(), task.ID, service.UpdateInput{Description: &description}); err != nil {
+		t.Fatal(err)
+	}
+	app.selectNode(task.ID)
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	screen.SetSize(120, 40)
+	app.Layout().SetRect(0, 0, 120, 40)
+	app.Layout().Draw(screen)
+	wide := app.Details.GetText(false)
+	app.Details.ScrollTo(3, 0)
+
+	screen.SetSize(80, 24)
+	app.Layout().SetRect(0, 0, 80, 24)
+	app.Layout().Draw(screen)
+	narrow := app.Details.GetText(false)
+	if narrow == wide || strings.Count(narrow, "\n") <= strings.Count(wide, "\n") {
+		t.Fatalf("Markdown was not reflowed on resize: wide lines = %d, narrow lines = %d", strings.Count(wide, "\n"), strings.Count(narrow, "\n"))
+	}
+	row, column := app.Details.GetScrollOffset()
+	if row != 3 || column != 0 {
+		t.Fatalf("scroll after resize = %d,%d, want 3,0", row, column)
+	}
+
+	app.Session.DependencyProportion = 2
+	app.detailPanels.ResizeItem(app.Dependencies, 0, 2)
+	app.Layout().Draw(screen)
+	if reflowed := app.Details.GetText(false); reflowed == narrow {
+		t.Fatal("Markdown was not reflowed after changing the panel proportion")
+	}
+	row, column = app.Details.GetScrollOffset()
+	if row != 3 || column != 0 {
+		t.Fatalf("scroll after proportion change = %d,%d, want 3,0", row, column)
+	}
+}

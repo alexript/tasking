@@ -11,15 +11,16 @@ import (
 )
 
 type Session struct {
-	Selected         string   `yaml:"selected"`
-	Expanded         []string `yaml:"expanded,omitempty"`
-	Collapsed        []string `yaml:"collapsed,omitempty"`
-	TreeProportion   int      `yaml:"tree_proportion"`
-	DetailProportion int      `yaml:"detail_proportion"`
+	Selected             string   `yaml:"selected"`
+	Expanded             []string `yaml:"expanded,omitempty"`
+	Collapsed            []string `yaml:"collapsed,omitempty"`
+	TreeProportion       int      `yaml:"tree_proportion"`
+	DetailProportion     int      `yaml:"detail_proportion"`
+	DependencyProportion int      `yaml:"dependency_proportion"`
 }
 
 func DefaultSession() Session {
-	return Session{Expanded: []string{}, Collapsed: []string{}, TreeProportion: 1, DetailProportion: 2}
+	return Session{Expanded: []string{}, Collapsed: []string{}, TreeProportion: 1, DetailProportion: 2, DependencyProportion: 1}
 }
 
 func Load(projectRoot string) (Session, error) {
@@ -39,6 +40,9 @@ func Load(projectRoot string) (Session, error) {
 	}
 	if session.DetailProportion <= 0 {
 		session.DetailProportion = 2
+	}
+	if session.DependencyProportion <= 0 {
+		session.DependencyProportion = 1
 	}
 	return session, nil
 }

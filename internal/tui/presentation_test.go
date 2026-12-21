@@ -109,6 +109,69 @@ func TestPanelResizePersistsSession(t *testing.T) {
 	}
 }
 
+func TestDetailsAndDependenciesHorizontalAtSupportedSizes(t *testing.T) {
+	for _, test := range []struct {
+		name   string
+		width  int
+		height int
+	}{{"wide", 120, 40}, {"narrow", 80, 24}} {
+		t.Run(test.name, func(t *testing.T) {
+			app, _ := newTestApp(t)
+			screen := tcell.NewSimulationScreen("UTF-8")
+			if err := screen.Init(); err != nil {
+				t.Fatal(err)
+			}
+			defer screen.Fini()
+			screen.SetSize(test.width, test.height)
+			app.Layout().SetRect(0, 0, test.width, test.height)
+			app.Layout().Draw(screen)
+			_, detailsY, detailsWidth, detailsHeight := app.Details.GetRect()
+			_, dependenciesY, dependenciesWidth, dependenciesHeight := app.Dependencies.GetRect()
+			if detailsY != dependenciesY || detailsHeight != dependenciesHeight {
+				t.Fatalf("panels are not horizontal neighbors: Details y=%d h=%d, Dependencies y=%d h=%d", detailsY, detailsHeight, dependenciesY, dependenciesHeight)
+			}
+			if detailsWidth <= dependenciesWidth {
+				t.Fatalf("Details width = %d, Dependencies width = %d", detailsWidth, dependenciesWidth)
+			}
+			if dependenciesWidth < 24 {
+				t.Fatalf("Dependencies width = %d, want at least 24", dependenciesWidth)
+			}
+		})
+	}
+}
+
+func TestDependencyProportionPersistsAcrossRuns(t *testing.T) {
+	app, _ := newTestApp(t)
+	app.Session.DependencyProportion = 2
+	app.detailPanels.ResizeItem(app.Dependencies, 0, 2)
+	app.flushSession()
+	loaded, err := state.Load(app.Service.Root())
+	if err != nil || loaded.DependencyProportion != 2 {
+		t.Fatalf("saved session = %#v, error = %v", loaded, err)
+	}
+	reopenedService, err := service.Open(app.Service.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened := New(reopenedService)
+	if reopened.Session.DependencyProportion != 2 {
+		t.Fatalf("restored dependency proportion = %d", reopened.Session.DependencyProportion)
+	}
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	screen.SetSize(120, 40)
+	reopened.Layout().SetRect(0, 0, 120, 40)
+	reopened.Layout().Draw(screen)
+	_, _, detailsWidth, _ := reopened.Details.GetRect()
+	_, _, dependenciesWidth, _ := reopened.Dependencies.GetRect()
+	if detailsWidth != dependenciesWidth {
+		t.Fatalf("restored widths: Details = %d, Dependencies = %d", detailsWidth, dependenciesWidth)
+	}
+}
+
 func TestSessionRestoresWithoutChangingProjectMarkdown(t *testing.T) {
 	app, task := newTestApp(t)
 	app.Select(task.ID)

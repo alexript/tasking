@@ -56,6 +56,8 @@ type App struct {
 	defaultBindings    map[ActionID][]KeyBinding
 	layout             *tview.Flex
 	body               *tview.Flex
+	detailPanels       *tview.Flex
+	detailsPanel       *detailsPanel
 	rootLayout         *tview.Flex
 	nodes              map[domain.ID]*tview.TreeNode
 	selected           domain.ID
@@ -72,6 +74,25 @@ type App struct {
 	researchRoot       string
 	uxEntityIDs        map[string]domain.ID
 	uxDisabled         map[string]bool
+}
+
+type detailsPanel struct {
+	*tview.TextView
+	lastWidth int
+	onResize  func()
+}
+
+func (p *detailsPanel) Draw(screen tcell.Screen) {
+	width := textViewWidth(p.TextView)
+	if width != p.lastWidth {
+		row, column := p.GetScrollOffset()
+		p.lastWidth = width
+		if p.onResize != nil {
+			p.onResize()
+		}
+		p.ScrollTo(row, column)
+	}
+	p.TextView.Draw(screen)
 }
 
 type appDependencies struct {
@@ -173,9 +194,16 @@ func newAppWithDependencies(service *service.Service, options config.LoadOptions
 	app.Details.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(app.symbolTitle(kindIcons[domain.KindStory], l10n.Tr("tui.details")))
 	app.Dependencies.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(app.symbolTitle(iconForAction(ActionDependencies), l10n.Tr("tui.dependencies")))
 	app.Status.SetTextColor(tcell.ColorYellow)
-	right := tview.NewFlex().SetDirection(tview.FlexRow).
-		AddItem(app.Details, 0, 1, false).
-		AddItem(app.Dependencies, 10, 0, false)
+	app.detailsPanel = &detailsPanel{TextView: app.Details}
+	app.detailsPanel.onResize = func() {
+		if app.selected != "" {
+			app.Select(app.selected)
+		}
+	}
+	right := tview.NewFlex().
+		AddItem(app.detailsPanel, 0, 2, false).
+		AddItem(app.Dependencies, 0, session.DependencyProportion, false)
+	app.detailPanels = right
 	body := tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(app.Tree, 0, session.TreeProportion, true).
 		AddItem(right, 0, session.DetailProportion, false)

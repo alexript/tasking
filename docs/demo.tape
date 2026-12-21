@@ -20,6 +20,10 @@ Show
 
 Type "tasking --root /tmp/tasking-demo --locale en-US" Enter
 Sleep 5s
+Type "n"
+Sleep 800ms
+Type "n"
+Sleep 1500ms
 
 Type "r"
 Sleep 2000ms

@@ -61,6 +61,9 @@ func NewUXApp(ctx context.Context, fixture ux.Fixture, options UXAppOptions) (*A
 	if session.DetailProportion <= 0 {
 		session.DetailProportion = 2
 	}
+	if session.DependencyProportion <= 0 {
+		session.DependencyProportion = 1
+	}
 	app := newAppWithDependencies(researchService, config.LoadOptions{ProjectRoot: temporaryRoot}, appDependencies{
 		config: baseConfig, themes: themes, session: session,
 		loadConfig: func(options config.LoadOptions) (*config.Config, error) {

@@ -12,7 +12,7 @@ func TestSessionRoundTrip(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))
 	project := filepath.Join(root, "project")
 	session, err := Load(project)
-	if err != nil || session.TreeProportion != 1 || session.DetailProportion != 2 {
+	if err != nil || session.TreeProportion != 1 || session.DetailProportion != 2 || session.DependencyProportion != 1 {
 		t.Fatalf("default session = %#v, error = %v", session, err)
 	}
 	session.Selected = "TSK-1"
@@ -20,6 +20,7 @@ func TestSessionRoundTrip(t *testing.T) {
 	session.Collapsed = []string{"STO-2"}
 	session.TreeProportion = 3
 	session.DetailProportion = 4
+	session.DependencyProportion = 2
 	if err := Save(project, session); err != nil {
 		t.Fatal(err)
 	}

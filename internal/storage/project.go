@@ -26,6 +26,12 @@ type Project struct {
 	Versions         map[domain.ID]Version
 	Documents        map[domain.DocumentID]*domain.Document
 	DocumentVersions map[domain.DocumentID]Version
+	Plans            map[domain.RegressionPlanID]*domain.RegressionPlan
+	PlanVersions     map[domain.RegressionPlanID]Version
+	PlansByEntity    map[domain.ID][]domain.RegressionPlanID
+	Runs             map[domain.RegressionRunID]*domain.RegressionRun
+	RunVersions      map[domain.RegressionRunID]Version
+	RunsByPlan       map[domain.RegressionPlanID][]domain.RegressionRunID
 	Issues           []Issue
 	Compatibility    *CompatibilityError
 }
@@ -54,6 +60,8 @@ func LoadProjectWithCapabilities(projectRoot string, capabilities []string) (*Pr
 	project := &Project{
 		Root: root, Entities: map[domain.ID]*domain.Entity{}, Versions: map[domain.ID]Version{},
 		Documents: map[domain.DocumentID]*domain.Document{}, DocumentVersions: map[domain.DocumentID]Version{},
+		Plans: map[domain.RegressionPlanID]*domain.RegressionPlan{}, PlanVersions: map[domain.RegressionPlanID]Version{},
+		Runs: map[domain.RegressionRunID]*domain.RegressionRun{}, RunVersions: map[domain.RegressionRunID]Version{},
 	}
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".md") {
@@ -96,6 +104,17 @@ func LoadProjectWithCapabilities(projectRoot string, capabilities []string) (*Pr
 		return nil, err
 	}
 	project.Issues = append(project.Issues, documentIssues...)
+	planIssues, err := project.loadRegressionPlans()
+	if err != nil {
+		return nil, err
+	}
+	project.Issues = append(project.Issues, planIssues...)
+	runIssues, err := project.loadRegressionRuns()
+	if err != nil {
+		return nil, err
+	}
+	project.Issues = append(project.Issues, runIssues...)
+	project.buildRegressionIndexes()
 	if project.Compatibility == nil {
 		project.Issues = append(project.Issues, ValidateEntities(project.Entities)...)
 	}

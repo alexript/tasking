@@ -12,6 +12,7 @@ import (
 
 type RegressionPlanID string
 type RegressionCaseID string
+type RegressionRunID string
 
 const (
 	RegressionPlanPrefix = "RPL-"
@@ -85,10 +86,7 @@ func (p *RegressionPlan) Validate() error {
 	if p == nil {
 		return fmt.Errorf("%w: %s", ErrInvalidRegressionPlan, l10n.Message("domain.nil_entity"))
 	}
-	if !strings.HasPrefix(string(p.ID), RegressionPlanPrefix) {
-		return fmt.Errorf("%w: %s", ErrInvalidRegressionPlan, l10n.Tr("domain.regression_plan_id", p.ID))
-	}
-	if _, err := ulid.Parse(strings.TrimPrefix(string(p.ID), RegressionPlanPrefix)); err != nil {
+	if _, err := parsePrefixedULID(string(p.ID), RegressionPlanPrefix); err != nil {
 		return fmt.Errorf("%w: %s", ErrInvalidRegressionPlan, l10n.Tr("domain.regression_plan_id", p.ID))
 	}
 	kind, ok := IDKind(p.EntityID)
@@ -112,10 +110,7 @@ func (p *RegressionPlan) Validate() error {
 }
 
 func (c *RegressionCase) Validate() error {
-	if !strings.HasPrefix(string(c.ID), RegressionCasePrefix) {
-		return fmt.Errorf("%w: %s", ErrInvalidRegressionPlan, l10n.Tr("domain.regression_case_id", c.ID))
-	}
-	if _, err := ulid.Parse(strings.TrimPrefix(string(c.ID), RegressionCasePrefix)); err != nil {
+	if _, err := parsePrefixedULID(string(c.ID), RegressionCasePrefix); err != nil {
 		return fmt.Errorf("%w: %s", ErrInvalidRegressionPlan, l10n.Tr("domain.regression_case_id", c.ID))
 	}
 	if c.Priority < 0 {
@@ -246,4 +241,106 @@ func ValidateRegressionPlanTarget(entities map[ID]*Entity, entityID ID) error {
 		return fmt.Errorf("%w: %s", ErrInvalidRegressionTarget, l10n.Tr("domain.regression_target_deleted", entityID))
 	}
 	return nil
+}
+
+type RegressionRunStatus string
+
+const (
+	RegressionRunPrefix                     = "RRN-"
+	RunStatusNotRun     RegressionRunStatus = "not_run"
+	RunStatusPass       RegressionRunStatus = "pass"
+	RunStatusFail       RegressionRunStatus = "fail"
+	RunStatusBlocked    RegressionRunStatus = "blocked"
+	RunStatusSkipped    RegressionRunStatus = "skipped"
+)
+
+func (s RegressionRunStatus) Valid() bool {
+	switch s {
+	case RunStatusNotRun, RunStatusPass, RunStatusFail, RunStatusBlocked, RunStatusSkipped:
+		return true
+	}
+	return false
+}
+
+type RegressionCaseResult struct {
+	CaseID RegressionCaseID
+	Status RegressionRunStatus
+	Note   string
+}
+
+type RegressionRun struct {
+	ID         RegressionRunID
+	PlanID     RegressionPlanID
+	EntityID   ID
+	PlanDigest string
+	Results    []RegressionCaseResult
+	Summary    string
+	CreatedAt  time.Time
+}
+
+func NewRegressionRunID(now time.Time) (RegressionRunID, error) {
+	value, err := ulid.New(ulid.Timestamp(now), rand.Reader)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", l10n.Tr("domain.generate_id"), err)
+	}
+	return RegressionRunID(RegressionRunPrefix + value.String()), nil
+}
+
+func NewRegressionRun(planID RegressionPlanID, entityID ID, planDigest string, results []RegressionCaseResult, summary string, now time.Time) (*RegressionRun, error) {
+	id, err := NewRegressionRunID(now)
+	if err != nil {
+		return nil, err
+	}
+	run := &RegressionRun{
+		ID: id, PlanID: planID, EntityID: entityID, PlanDigest: planDigest,
+		Results:   append([]RegressionCaseResult(nil), results...),
+		Summary:   summary,
+		CreatedAt: now.UTC(),
+	}
+	if err := run.Validate(); err != nil {
+		return nil, err
+	}
+	return run, nil
+}
+
+func (r *RegressionRun) Validate() error {
+	if r == nil {
+		return fmt.Errorf("%w: %s", ErrInvalidRegressionPlan, l10n.Message("domain.nil_entity"))
+	}
+	if _, err := parsePrefixedULID(string(r.ID), RegressionRunPrefix); err != nil {
+		return fmt.Errorf("%w: %s", ErrInvalidRegressionPlan, l10n.Tr("domain.regression_run_id", r.ID))
+	}
+	if _, err := parsePrefixedULID(string(r.PlanID), RegressionPlanPrefix); err != nil {
+		return fmt.Errorf("%w: %s", ErrInvalidRegressionPlan, l10n.Tr("domain.regression_plan_id", r.PlanID))
+	}
+	kind, ok := IDKind(r.EntityID)
+	if !ok || !kind.CanHaveRelations() {
+		return fmt.Errorf("%w: %s", ErrInvalidRegressionTarget, l10n.Tr("domain.regression_target_kind", r.EntityID))
+	}
+	if strings.TrimSpace(r.PlanDigest) == "" {
+		return fmt.Errorf("%w: %s", ErrInvalidRegressionPlan, l10n.Message("domain.regression_run_digest"))
+	}
+	seen := map[RegressionCaseID]struct{}{}
+	for _, result := range r.Results {
+		if _, err := parsePrefixedULID(string(result.CaseID), RegressionCasePrefix); err != nil {
+			return fmt.Errorf("%w: %s", ErrInvalidRegressionPlan, l10n.Tr("domain.regression_case_id", result.CaseID))
+		}
+		if !result.Status.Valid() {
+			return fmt.Errorf("%w: %s", ErrInvalidRegressionPlan, l10n.Tr("domain.regression_run_status", result.Status))
+		}
+		if _, duplicate := seen[result.CaseID]; duplicate {
+			return fmt.Errorf("%w: %s", ErrInvalidRegressionPlan, l10n.Tr("domain.regression_run_result_duplicate", result.CaseID))
+		}
+		seen[result.CaseID] = struct{}{}
+	}
+	return nil
+}
+
+func (r *RegressionRun) Clone() *RegressionRun {
+	if r == nil {
+		return nil
+	}
+	clone := *r
+	clone.Results = append([]RegressionCaseResult(nil), r.Results...)
+	return &clone
 }

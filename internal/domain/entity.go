@@ -128,6 +128,17 @@ func IDKind(id ID) (Kind, bool) {
 	return "", false
 }
 
+func parsePrefixedULID(value, prefix string) (string, error) {
+	trimmed, ok := strings.CutPrefix(value, prefix)
+	if !ok {
+		return "", fmt.Errorf("missing prefix %s", prefix)
+	}
+	if _, err := ulid.Parse(trimmed); err != nil {
+		return "", err
+	}
+	return trimmed, nil
+}
+
 func NewEntity(kind Kind, title string, parentID ID, now time.Time) (*Entity, error) {
 	id, err := NewID(kind, now)
 	if err != nil {

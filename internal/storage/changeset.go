@@ -24,12 +24,14 @@ type ResourceChange struct {
 }
 
 type ChangeSet struct {
-	Operation string
-	Subject   *ChangeSubject
-	Entities  []domain.ID
-	Documents []domain.DocumentID
-	Resources []string
-	Changes   []ResourceChange
+	Operation        string
+	Subject          *ChangeSubject
+	Entities         []domain.ID
+	Documents        []domain.DocumentID
+	RegressionPlans  []domain.RegressionPlanID
+	RegressionRuns   []domain.RegressionRunID
+	Resources        []string
+	Changes          []ResourceChange
 }
 
 type ChangeSubject struct {
@@ -80,6 +82,8 @@ func (c ChangeSet) Clone() ChangeSet {
 	}
 	clone.Entities = append([]domain.ID(nil), c.Entities...)
 	clone.Documents = append([]domain.DocumentID(nil), c.Documents...)
+	clone.RegressionPlans = append([]domain.RegressionPlanID(nil), c.RegressionPlans...)
+	clone.RegressionRuns = append([]domain.RegressionRunID(nil), c.RegressionRuns...)
 	clone.Resources = append([]string(nil), c.Resources...)
 	clone.Changes = make([]ResourceChange, len(c.Changes))
 	for i, change := range c.Changes {

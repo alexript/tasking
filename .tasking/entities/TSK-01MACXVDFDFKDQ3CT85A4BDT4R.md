@@ -6,8 +6,8 @@ title: Исправить клавиатурный доступ и выход в
 priority: 70
 parent: STO-01MAC8ZM7Q2WY1S7EC3V37NZ1K
 created_at: 2026-12-21T18:29:33.8053739Z
-updated_at: 2026-12-21T18:29:33.8053739Z
-completed_at: null
+updated_at: 2026-12-21T23:13:56.548211Z
+completed_at: 2026-12-21T23:13:56.548211Z
 reopened_at: null
 deleted_at: null
 ---

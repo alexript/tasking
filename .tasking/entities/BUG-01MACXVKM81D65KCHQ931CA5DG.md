@@ -5,9 +5,10 @@ kind: bug
 title: 'TUI: в диалоге диагностики не работают горячие клавиши, из диалога и приложения не выйти'
 priority: 70
 parent: TSK-01MACXVDFDFKDQ3CT85A4BDT4R
+result: 'Через реальный tview event loop и SimulationScreen/InjectKey воспроизведён отказ q из диагностики. App.handleKey теперь обрабатывает q как Stop на non-main страницах, если фокус не принимает буквенный ввод; ввод q в текстовых полях сохранён. Ctrl+C остаётся глобальным. Новые регрессионные тесты открывают диагностику по v, повреждают и восстанавливают реальный Markdown, проверяют r до появления/исчезновения parse issue, Esc, повторное открытие и Ctrl+C; отдельный тест подтверждает выход по q. r/Esc/Ctrl+C проходили уже при воспроизведении и теперь закреплены проверками. README и demo.tape обновлены: Help закрывает приложение по q; demo.gif перезаписан. Пройдены gofmt, go test ./..., go vet ./..., go build . и coverage 82.9% при минимуме 60%. go test -race недоступен на windows/arm64.'
 created_at: 2026-12-21T18:29:40.1045208Z
-updated_at: 2026-12-21T18:29:40.1045208Z
-completed_at: null
+updated_at: 2026-12-21T23:13:56.548211Z
+completed_at: 2026-12-21T23:13:56.548211Z
 reopened_at: null
 deleted_at: null
 ---

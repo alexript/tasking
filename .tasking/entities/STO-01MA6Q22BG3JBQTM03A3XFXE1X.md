@@ -6,8 +6,8 @@ title: Windows-валидация сборок и интеграций
 priority: 150
 parent: EPI-01MA4WKZ64VJNW3MBT26Z2WXC6
 created_at: 2026-12-19T08:35:25.168284313Z
-updated_at: 2026-12-19T08:35:25.168284313Z
-completed_at: null
+updated_at: 2026-12-21T18:11:15.67001Z
+completed_at: 2026-12-21T18:11:15.67001Z
 reopened_at: null
 deleted_at: null
 ---

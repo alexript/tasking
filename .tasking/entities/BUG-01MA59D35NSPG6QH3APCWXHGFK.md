@@ -5,9 +5,10 @@ kind: bug
 title: 'Windows: DiscoverWorktree не открывает проект через junction'
 priority: 70
 parent: TSK-01MA6Q19TVAFTS586HA7JHK151
+result: 'Исправлено в коммите 4d7d281: evalSymlinks на Windows уточняет существующий путь через GetFinalPathNameByHandle даже при успешном filepath.EvalSymlinks, который не разрешал junction. На native windows/arm64 успешно выполнен обязательный тест go test ./internal/gitcommit -run ''^TestDiscoverWorktreeWindowsJunction$'' -v (PASS, 0.42s). Полный go test ./..., go vet ./... и go build . также прошли.'
 created_at: 2026-12-18T19:17:31.9576076Z
-updated_at: 2026-12-21T14:39:41.533371835Z
-completed_at: null
+updated_at: 2026-12-21T18:11:15.67001Z
+completed_at: 2026-12-21T18:11:15.67001Z
 reopened_at: null
 deleted_at: null
 ---

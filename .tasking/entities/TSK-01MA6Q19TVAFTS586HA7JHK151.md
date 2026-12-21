@@ -6,8 +6,8 @@ title: Windows-валидация Git-интеграции (junction и native-�
 priority: 10
 parent: STO-01MA6Q22BG3JBQTM03A3XFXE1X
 created_at: 2026-12-19T08:35:00.059682309Z
-updated_at: 2026-12-19T08:35:33.829089308Z
-completed_at: null
+updated_at: 2026-12-21T18:11:15.67001Z
+completed_at: 2026-12-21T18:11:15.67001Z
 reopened_at: null
 deleted_at: null
 ---

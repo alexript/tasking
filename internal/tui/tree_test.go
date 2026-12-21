@@ -130,6 +130,7 @@ func TestTreeBranchKeyboardMouseAndSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	reopened := New(reopenedService)
+	cleanupTestApp(t, reopened)
 	if reopened.isExpanded(storyID) {
 		t.Fatal("collapsed branch was not restored")
 	}
@@ -386,6 +387,7 @@ func TestTreeCtrlArrowBindingsPersistAndRemainMainScoped(t *testing.T) {
 		t.Fatal(err)
 	}
 	reopened := New(reopenedService)
+	cleanupTestApp(t, reopened)
 	if reopened.isExpanded(storyID) {
 		t.Fatal("Ctrl+Left collapse was not restored")
 	}

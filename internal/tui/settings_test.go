@@ -208,6 +208,7 @@ func TestSettingsApplySessionDoesNotWriteFiles(t *testing.T) {
 		t.Fatalf("session settings wrote user configuration: %v", err)
 	}
 	reopened := New(app.Service)
+	cleanupTestApp(t, reopened)
 	if reopened.Config.String("theme") != "default" || reopened.Config.String("search.sort") != "relevance" {
 		t.Fatalf("temporary settings survived restart: %#v", reopened.Config.Values)
 	}
@@ -222,6 +223,7 @@ func TestSettingsReloadPreservesTransientLayers(t *testing.T) {
 	app := NewWithOptions(base.Service, config.LoadOptions{
 		CLI: map[string]any{"theme": "light"}, Session: map[string]any{"nerdfont": "never"},
 	})
+	cleanupTestApp(t, app)
 	settings := app.ShowSettings()
 	settings.Scope.SetCurrentOption(0)
 	settings.SearchSort.SetText("priority")
@@ -387,6 +389,7 @@ func TestCustomThemeSelectionPersistsAcrossRuns(t *testing.T) {
 		t.Fatal(err)
 	}
 	reopened := New(reopenedService)
+	cleanupTestApp(t, reopened)
 	if reopened.Config.String("theme") != "personal" || reopened.ColorTheme.Accent != tcell.GetColor("#a1b2c3") || reopened.ColorTheme.Highlight != tcell.GetColor("#112233") {
 		t.Fatalf("reopened theme = %#v", reopened.ColorTheme)
 	}

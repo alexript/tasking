@@ -61,6 +61,7 @@ func TestAgentSettingsAddSaveAndRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	reopened := New(reopenedService)
+	cleanupTestApp(t, reopened)
 	reopenedSettings := reopened.ShowSettings()
 	defer reopenedSettings.Close()
 	if len(reopenedSettings.agentNames) != 1 || reopenedSettings.agentNames[0] != "test" {

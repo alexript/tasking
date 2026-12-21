@@ -105,6 +105,7 @@ func TestPanelResizePersistsSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	reopened := New(reopenedService)
+	cleanupTestApp(t, reopened)
 	if reopened.Session.TreeProportion != 2 {
 		t.Fatalf("restored tree proportion = %d", reopened.Session.TreeProportion)
 	}
@@ -155,6 +156,7 @@ func TestDependencyProportionPersistsAcrossRuns(t *testing.T) {
 		t.Fatal(err)
 	}
 	reopened := New(reopenedService)
+	cleanupTestApp(t, reopened)
 	if reopened.Session.DependencyProportion != 2 {
 		t.Fatalf("restored dependency proportion = %d", reopened.Session.DependencyProportion)
 	}
@@ -188,6 +190,7 @@ func TestSessionRestoresWithoutChangingProjectMarkdown(t *testing.T) {
 		t.Fatal(err)
 	}
 	reopened := New(reopenedService)
+	cleanupTestApp(t, reopened)
 	if reopened.selected != task.ID || reopened.Session.TreeProportion != 3 || reopened.Session.DetailProportion != 4 {
 		t.Fatalf("restored session = %#v, selected = %s", reopened.Session, reopened.selected)
 	}

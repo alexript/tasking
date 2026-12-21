@@ -103,6 +103,7 @@ func TestStageThreeKeyboardEndToEnd(t *testing.T) {
 		t.Fatal(err)
 	}
 	reopened := New(reopenedService)
+	cleanupTestApp(t, reopened)
 	entity, _ = reopened.Service.Get(created)
 	if entity.Title != "Keyboard created" || entity.ParentID != secondStory.ID || len(entity.DependsOn) != 1 || entity.DeletedAt != nil {
 		t.Fatalf("reopened entity = %#v", entity)

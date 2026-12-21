@@ -105,6 +105,7 @@ func TestNewWithOptionsAppliesCLIConfig(t *testing.T) {
 	app := NewWithOptions(entityService, config.LoadOptions{CLI: map[string]any{
 		"theme": "light", "scrollbars": false,
 	}})
+	cleanupTestApp(t, app)
 	if app.Config.String("theme") != "light" || app.Config.Source("theme") != "cli" || app.Config.Bool("scrollbars") {
 		t.Fatalf("CLI config = %#v", app.Config.Values)
 	}
@@ -140,7 +141,13 @@ func newTestApp(t *testing.T) (*App, *domain.Entity) {
 	}
 	app := New(entityService)
 	app.Select(task.ID)
+	cleanupTestApp(t, app)
 	return app, task
+}
+
+func cleanupTestApp(t *testing.T, app *App) {
+	t.Helper()
+	t.Cleanup(app.flushSession)
 }
 
 func simulationText(screen tcell.SimulationScreen, width, height int) string {

@@ -26,7 +26,7 @@ func TestUXResourceWritesCommitOnlyManagedProjectFiles(t *testing.T) {
 	}
 	resources := []UXResourceInput{
 		{Path: ".tasking/ux/personas/newcomer.yaml", Content: []byte("id: newcomer\nversion: 1\nname: Newcomer\n")},
-		{Path: ".tasking/ux/scenarios/explore.yaml", Content: []byte("id: explore\nversion: 1\n")},
+		{Path: ".tasking/ux/scenarios/explore.yaml", Content: []byte(scenarioTestYAML)},
 		{Path: ".agents/skills/ux-researcher/SKILL.md", Content: []byte("# UX researcher\n")},
 	}
 	if err := service.WriteUXResources(t.Context(), resources); err != nil {

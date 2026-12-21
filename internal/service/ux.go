@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -105,6 +106,9 @@ func (s *Service) writeUXResources(ctx context.Context, operation string, resour
 	if err := s.reloadForWrite(); err != nil {
 		return err
 	}
+	if err := s.validateScenarioWrites(paths, resources); err != nil {
+		return err
+	}
 	writes := make([]storage.ManagedResourceWrite, len(resources))
 	for index, input := range resources {
 		expected := input.ExpectedVersion
@@ -125,6 +129,76 @@ func (s *Service) writeUXResources(ctx context.Context, operation string, resour
 	}
 	_, err = s.writes.Commit(ctx, changes)
 	return err
+}
+
+func (s *Service) validateScenarioWrites(paths []string, resources []UXResourceInput) error {
+	for index, resource := range resources {
+		kind, ok := ux.ResourceKindForPath(resource.Path)
+		if !ok || kind != ux.ResourceScenario {
+			continue
+		}
+		next, err := ux.ParseResource[ux.Scenario](resource.Path, bytes.NewReader(resource.Content))
+		if err != nil {
+			return fmt.Errorf("scenario %q: %w", resource.Path, err)
+		}
+		if err := next.Validate(); err != nil {
+			return fmt.Errorf("scenario %q: %w", resource.Path, err)
+		}
+		previous, err := os.ReadFile(paths[index])
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("read scenario %q: %w", resource.Path, err)
+		}
+		old, err := ux.ParseResource[ux.Scenario](resource.Path, bytes.NewReader(previous))
+		if err != nil {
+			continue
+		}
+		reasons := ux.CompareScenarios(old, next)
+		if len(reasons) == 0 || next.Version > old.Version {
+			continue
+		}
+		impact, err := ux.FindScenarioImpact(s.root, old.ID)
+		if err != nil {
+			return err
+		}
+		return &ux.ScenarioIncompatibleError{ScenarioID: old.ID, Reasons: reasons, Impact: impact}
+	}
+	return nil
+}
+
+type UXResourceMigration struct {
+	Path    string
+	Old     []byte
+	New     []byte
+	Version int
+}
+
+func (s *Service) MigrateUXScenario(ctx context.Context, name string, version int) (UXResourceMigration, error) {
+	if kind, _ := ux.ResourceKindForPath(name); kind != ux.ResourceScenario {
+		return UXResourceMigration{}, fmt.Errorf("UX resource %q is not a scenario", name)
+	}
+	snapshot, err := s.ReadUXResource(name)
+	if err != nil {
+		return UXResourceMigration{}, err
+	}
+	if !snapshot.Version.Exists {
+		return UXResourceMigration{}, fmt.Errorf("UX resource %q does not exist", name)
+	}
+	migrated, err := ux.MigrateScenarioContent(snapshot.Content, version)
+	if err != nil {
+		return UXResourceMigration{}, err
+	}
+	input := UXResourceInput{Path: name, Content: migrated, ExpectedVersion: &snapshot.Version}
+	if err := s.writeUXResources(ctx, "ux.migrate", []UXResourceInput{input}, false); err != nil {
+		return UXResourceMigration{}, err
+	}
+	return UXResourceMigration{Path: name, Old: snapshot.Content, New: migrated, Version: version}, nil
+}
+
+func (s *Service) UXScenarioImpact(scenarioID string) (ux.ScenarioImpact, error) {
+	return ux.FindScenarioImpact(s.root, scenarioID)
 }
 
 func mapResourceConflictPaths(err error, paths []string, resources []UXResourceInput) error {

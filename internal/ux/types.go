@@ -18,6 +18,11 @@ const (
 )
 
 const (
+	OldestSupportedScenarioVersion = 1
+	OldestSupportedFixtureVersion  = 1
+)
+
+const (
 	FindingOriginAgent = "agent"
 	FindingOriginRule  = "rule"
 )
@@ -64,7 +69,7 @@ func (s Scenario) Validate() error {
 	if s.Version <= 0 {
 		return fmt.Errorf("version must be positive")
 	}
-	if s.Version != CurrentScenarioVersion {
+	if s.Version < OldestSupportedScenarioVersion {
 		return fmt.Errorf("unsupported version %d", s.Version)
 	}
 	if strings.TrimSpace(s.Goal) == "" {
@@ -118,7 +123,7 @@ func (f Fixture) Validate() error {
 	if f.Version <= 0 {
 		return fmt.Errorf("version must be positive")
 	}
-	if f.Version != CurrentFixtureVersion {
+	if f.Version < OldestSupportedFixtureVersion {
 		return fmt.Errorf("unsupported version %d", f.Version)
 	}
 	seen := make(map[string]struct{}, len(f.Entities))
@@ -755,8 +760,6 @@ func (r Report) Validate() error {
 		supported int
 	}{
 		{name: "report_version", value: r.ReportVersion, supported: CurrentReportVersion},
-		{name: "scenario_version", value: r.ScenarioVersion, supported: CurrentScenarioVersion},
-		{name: "fixture_version", value: r.FixtureVersion, supported: CurrentFixtureVersion},
 		{name: "rules_version", value: r.RulesVersion, supported: CurrentRulesVersion},
 	} {
 		if field.value <= 0 {
@@ -764,6 +767,17 @@ func (r Report) Validate() error {
 		}
 		if field.value != field.supported {
 			return fmt.Errorf("unsupported %s %d", field.name, field.value)
+		}
+	}
+	for _, field := range []struct {
+		name  string
+		value int
+	}{
+		{name: "scenario_version", value: r.ScenarioVersion},
+		{name: "fixture_version", value: r.FixtureVersion},
+	} {
+		if field.value <= 0 {
+			return fmt.Errorf("%s must be positive", field.name)
 		}
 	}
 	for _, field := range []struct {

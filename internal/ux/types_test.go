@@ -256,17 +256,35 @@ func TestUnsupportedVersions(t *testing.T) {
 	}
 	scenario := validScenario()
 	scenario.Version++
-	if err := scenario.Validate(); err == nil || !strings.Contains(err.Error(), "unsupported version") {
+	if err := scenario.Validate(); err != nil {
+		t.Fatalf("Scenario.Validate() error = %v", err)
+	}
+	scenario.Version = 0
+	if err := scenario.Validate(); err == nil || !strings.Contains(err.Error(), "version must be positive") {
 		t.Fatalf("Scenario.Validate() error = %v", err)
 	}
 	fixture := validScenario().Fixture
 	fixture.Version++
-	if err := fixture.Validate(); err == nil || !strings.Contains(err.Error(), "unsupported version") {
+	if err := fixture.Validate(); err != nil {
+		t.Fatalf("Fixture.Validate() error = %v", err)
+	}
+	fixture.Version = 0
+	if err := fixture.Validate(); err == nil || !strings.Contains(err.Error(), "version must be positive") {
 		t.Fatalf("Fixture.Validate() error = %v", err)
 	}
 	report := validReport()
 	report.ReportVersion++
 	if err := report.Validate(); err == nil || !strings.Contains(err.Error(), "unsupported report_version") {
+		t.Fatalf("Report.Validate() error = %v", err)
+	}
+	report = validReport()
+	report.ScenarioVersion++
+	if err := report.Validate(); err != nil {
+		t.Fatalf("Report.Validate() error = %v", err)
+	}
+	report = validReport()
+	report.ScenarioVersion = 0
+	if err := report.Validate(); err == nil || !strings.Contains(err.Error(), "scenario_version must be positive") {
 		t.Fatalf("Report.Validate() error = %v", err)
 	}
 }

@@ -59,11 +59,11 @@ func TestReadUXResourceReturnsVersionedSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := ".tasking/ux/scenarios/explore.yaml"
-	if err := service.WriteUXResources(t.Context(), []UXResourceInput{{Path: path, Content: []byte("id: explore\n")}}); err != nil {
+	if err := service.WriteUXResources(t.Context(), []UXResourceInput{{Path: path, Content: []byte(scenarioTestYAML)}}); err != nil {
 		t.Fatal(err)
 	}
 	snapshot, err := service.ReadUXResource(path)
-	if err != nil || snapshot.Path != path || string(snapshot.Content) != "id: explore\n" || !snapshot.Version.Exists {
+	if err != nil || snapshot.Path != path || string(snapshot.Content) != scenarioTestYAML || !snapshot.Version.Exists {
 		t.Fatalf("snapshot = %#v, %v", snapshot, err)
 	}
 	external := []byte("id: explore\nversion: 2\n")

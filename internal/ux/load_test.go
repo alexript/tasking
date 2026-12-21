@@ -175,14 +175,10 @@ func TestLoadScenarioErrors(t *testing.T) {
 		}, wantField: "fixture.version", wantError: "duplicate field"},
 		{name: "missing id", mutate: func(s string) string { return strings.Replace(s, "id: create-first-task\n", "", 1) }, wantField: "id", wantError: "id is required"},
 		{name: "missing version", mutate: func(s string) string { return strings.Replace(s, "version: 1\ntitle:", "title:", 1) }, wantField: "version", wantError: "must be positive"},
-		{name: "unsupported version", mutate: func(s string) string { return strings.Replace(s, "version: 1\ntitle:", "version: 99\ntitle:", 1) }, wantField: "version", wantError: "unsupported version"},
 		{name: "missing goal", mutate: func(s string) string { return strings.Replace(s, "goal: Create a task through the interface\n", "", 1) }, wantField: "goal", wantError: "goal is required"},
 		{name: "missing fixture version", mutate: func(s string) string {
 			return strings.Replace(s, "fixture:\n  version: 1", "fixture:\n  version: 0", 1)
 		}, wantField: "fixture.version", wantError: "version must be positive"},
-		{name: "unsupported fixture version", mutate: func(s string) string {
-			return strings.Replace(s, "fixture:\n  version: 1", "fixture:\n  version: 99", 1)
-		}, wantField: "fixture.version", wantError: "unsupported version"},
 		{name: "missing criteria", mutate: func(s string) string { return replaceSection(s, "success_criteria:\n", "max_steps:", "") }, wantField: "success_criteria", wantError: "at least one"},
 		{name: "missing criterion description", mutate: func(s string) string { return strings.Replace(s, "    description: The new task is visible\n", "", 1) }, wantField: "success_criteria[0].description", wantError: "description is required"},
 		{name: "duplicate criterion id", mutate: func(s string) string {

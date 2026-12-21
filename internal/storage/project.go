@@ -135,7 +135,18 @@ func ValidateEntities(entities map[domain.ID]*domain.Entity) []Issue {
 				issues = append(issues, Issue{Code: "invalid_dependency", EntityID: string(id), Message: "dependency " + string(dependencyID) + " has an invalid type"})
 			}
 		}
+		for _, relatedID := range entity.RelatedTo {
+			related := entities[relatedID]
+			if related == nil {
+				issues = append(issues, Issue{Code: "missing_relation", EntityID: string(id), Message: "related entity " + string(relatedID) + " does not exist"})
+				continue
+			}
+			if !entity.Kind.CanHaveRelations() || !related.Kind.CanHaveRelations() {
+				issues = append(issues, Issue{Code: "invalid_relation", EntityID: string(id), Message: "related entity " + string(relatedID) + " has an invalid type"})
+			}
+		}
 	}
+	issues = append(issues, duplicateRelations(entities, ids)...)
 	for _, cycle := range dependencyCycles(entities) {
 		issues = append(issues, Issue{Code: "dependency_cycle", EntityID: cycle[0], Message: "dependency cycle: " + strings.Join(cycle, " -> ")})
 	}
@@ -183,6 +194,31 @@ func dependencyCycles(entities map[domain.ID]*domain.Entity) [][]string {
 		visit(id)
 	}
 	return cycles
+}
+
+func duplicateRelations(entities map[domain.ID]*domain.Entity, ids []domain.ID) []Issue {
+	seen := map[string]bool{}
+	reported := map[string]bool{}
+	var issues []Issue
+	for _, id := range ids {
+		entity := entities[id]
+		for _, relatedID := range entity.RelatedTo {
+			left, right := id, relatedID
+			if right < left {
+				left, right = right, left
+			}
+			key := string(left) + "->" + string(right)
+			if seen[key] && !reported[key] {
+				reported[key] = true
+				issues = append(issues, Issue{
+					Code: "duplicate_relation", EntityID: string(id),
+					Message: "relation " + string(left) + " -> " + string(right) + " is stored more than once",
+				})
+			}
+			seen[key] = true
+		}
+	}
+	return issues
 }
 
 func sortedIDs(entities map[domain.ID]*domain.Entity) []domain.ID {

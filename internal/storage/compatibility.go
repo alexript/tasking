@@ -13,6 +13,7 @@ import (
 const (
 	CapabilityEntityResult     = "entity.result"
 	CapabilityEntityReopenedAt = "entity.reopened_at"
+	CapabilityEntityRelatedTo  = "entity.related_to"
 )
 
 var ErrStorageIncompatible = errors.New("storage is incompatible with this Tasking process")
@@ -38,7 +39,7 @@ func (e *CompatibilityError) Error() string {
 func (e *CompatibilityError) Unwrap() error { return ErrStorageIncompatible }
 
 func CurrentStorageCapabilities() []string {
-	return []string{CapabilityEntityResult, CapabilityEntityReopenedAt}
+	return []string{CapabilityEntityResult, CapabilityEntityReopenedAt, CapabilityEntityRelatedTo}
 }
 
 func prepareEntityMetadata(metadata []byte, supported []string, expectedSchema int) ([]byte, error) {
@@ -104,6 +105,7 @@ var entityFieldCapabilities = map[string]string{
 	"schema": "", "id": "", "kind": "", "title": "", "priority": "", "parent": "", "depends_on": "",
 	"created_at": "", "updated_at": "", "completed_at": "", "deleted_at": "",
 	"result": CapabilityEntityResult, "reopened_at": CapabilityEntityReopenedAt,
+	"related_to": CapabilityEntityRelatedTo,
 }
 
 func hasCapability(capabilities []string, required string) bool {

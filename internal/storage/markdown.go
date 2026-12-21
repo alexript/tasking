@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -24,6 +25,7 @@ type frontMatter struct {
 	Priority    int64       `yaml:"priority"`
 	ParentID    domain.ID   `yaml:"parent,omitempty"`
 	DependsOn   []domain.ID `yaml:"depends_on,omitempty"`
+	RelatedTo   []domain.ID `yaml:"related_to,omitempty"`
 	Result      string      `yaml:"result,omitempty"`
 	CreatedAt   time.Time   `yaml:"created_at"`
 	UpdatedAt   time.Time   `yaml:"updated_at"`
@@ -44,6 +46,7 @@ func MarshalEntity(entity *domain.Entity) ([]byte, error) {
 		Priority:    entity.Priority,
 		ParentID:    entity.ParentID,
 		DependsOn:   entity.DependsOn,
+		RelatedTo:   normalizeRelatedTo(entity.RelatedTo),
 		Result:      normalizeNewlines(entity.Result),
 		CreatedAt:   entity.CreatedAt.UTC(),
 		UpdatedAt:   entity.UpdatedAt.UTC(),
@@ -132,6 +135,9 @@ func parseEntityCapabilities(data []byte, expectedSchema int, capabilities []str
 	if metadata.UpdatedAt.IsZero() {
 		return nil, l10n.Message("storage.updated_required")
 	}
+	if err := validateRelatedTo(metadata.ID, metadata.RelatedTo); err != nil {
+		return nil, err
+	}
 
 	entity := &domain.Entity{
 		ID:          metadata.ID,
@@ -141,6 +147,7 @@ func parseEntityCapabilities(data []byte, expectedSchema int, capabilities []str
 		Priority:    metadata.Priority,
 		ParentID:    metadata.ParentID,
 		DependsOn:   metadata.DependsOn,
+		RelatedTo:   metadata.RelatedTo,
 		Result:      metadata.Result,
 		CreatedAt:   metadata.CreatedAt.UTC(),
 		UpdatedAt:   metadata.UpdatedAt.UTC(),
@@ -193,4 +200,38 @@ func utcTimePointer(value *time.Time) *time.Time {
 	}
 	utc := value.UTC()
 	return &utc
+}
+
+func normalizeRelatedTo(ids []domain.ID) []domain.ID {
+	if len(ids) == 0 {
+		return nil
+	}
+	seen := map[domain.ID]struct{}{}
+	unique := make([]domain.ID, 0, len(ids))
+	for _, id := range ids {
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		unique = append(unique, id)
+	}
+	slices.Sort(unique)
+	return unique
+}
+
+func validateRelatedTo(id domain.ID, relatedTo []domain.ID) error {
+	seen := map[domain.ID]struct{}{}
+	for _, relatedID := range relatedTo {
+		if _, ok := domain.IDKind(relatedID); !ok {
+			return fmt.Errorf("%s", l10n.Tr("storage.related_invalid_id", relatedID))
+		}
+		if relatedID == id {
+			return fmt.Errorf("%s", l10n.Tr("domain.related_self", id))
+		}
+		if _, ok := seen[relatedID]; ok {
+			return fmt.Errorf("%s", l10n.Tr("storage.related_duplicate", relatedID))
+		}
+		seen[relatedID] = struct{}{}
+	}
+	return nil
 }

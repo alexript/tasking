@@ -117,6 +117,17 @@ func NewID(kind Kind, now time.Time) (ID, error) {
 	return ID(kind.Prefix() + "-" + value.String()), nil
 }
 
+func IDKind(id ID) (Kind, bool) {
+	for kind := range validParent {
+		if value, found := strings.CutPrefix(string(id), kind.Prefix()+"-"); found {
+			if _, err := ulid.Parse(value); err == nil {
+				return kind, true
+			}
+		}
+	}
+	return "", false
+}
+
 func NewEntity(kind Kind, title string, parentID ID, now time.Time) (*Entity, error) {
 	id, err := NewID(kind, now)
 	if err != nil {

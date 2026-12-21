@@ -18,6 +18,7 @@ type Index struct {
 	ByKind         map[domain.Kind]idSet
 	ByDependency   map[domain.ID]idSet
 	Blocks         map[domain.ID]idSet
+	Relations      map[domain.ID]idSet
 	ByState        map[domain.State]idSet
 	NormalizedText map[domain.ID]string
 }
@@ -37,6 +38,7 @@ func (i *Index) Rebuild(entities map[domain.ID]*domain.Entity) {
 	i.ByKind = map[domain.Kind]idSet{}
 	i.ByDependency = map[domain.ID]idSet{}
 	i.Blocks = map[domain.ID]idSet{}
+	i.Relations = map[domain.ID]idSet{}
 	i.ByState = map[domain.State]idSet{}
 	i.NormalizedText = map[domain.ID]string{}
 	for _, entity := range i.entities {
@@ -102,6 +104,12 @@ func (i *Index) BlockedBy(id domain.ID) []domain.ID {
 	i.mu.RLock()
 	defer i.mu.RUnlock()
 	return sortedSet(i.Blocks[id])
+}
+
+func (i *Index) Related(id domain.ID) []domain.ID {
+	i.mu.RLock()
+	defer i.mu.RUnlock()
+	return sortedSet(i.Relations[id])
 }
 
 func (i *Index) StateIDs(state domain.State) []domain.ID {
@@ -221,6 +229,11 @@ func (i *Index) addRelations(entity *domain.Entity) {
 		addToSet(i.Blocks, dependency, entity.ID)
 	}
 	i.ByDependency[entity.ID] = dependencies
+	relations := entity.RelatedTo
+	for _, related := range relations {
+		addToSet(i.Relations, entity.ID, related)
+		addToSet(i.Relations, related, entity.ID)
+	}
 	i.NormalizedText[entity.ID] = strings.ToLower(strings.Join([]string{
 		string(entity.ID), entity.Title, entity.Description,
 	}, "\n"))
@@ -232,6 +245,10 @@ func (i *Index) removeRelations(entity *domain.Entity) {
 	delete(i.ByDependency, entity.ID)
 	for _, dependency := range entity.DependsOn {
 		removeFromSet(i.Blocks, dependency, entity.ID)
+	}
+	for _, related := range entity.RelatedTo {
+		removeFromSet(i.Relations, entity.ID, related)
+		removeFromSet(i.Relations, related, entity.ID)
 	}
 	for _, ids := range i.ByState {
 		delete(ids, entity.ID)

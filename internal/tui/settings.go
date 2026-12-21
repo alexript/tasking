@@ -138,6 +138,7 @@ func (a *App) ShowSettings() *SettingsScreen {
 	keyData, _ := yaml.Marshal(keys)
 	screen.Keys.SetText(string(keyData), true)
 	screen.ResetKey.SetLabel(l10n.Tr("tui.project_reset_key")).SetOptions([]string{"theme", "nerdfont", "scrollbars", "git.auto_commit", "default_priority", "search.sort", "search.group", "search.limit", "agents", "keys", "locale"}, nil)
+	screen.Form.SetItemPadding(0)
 	for _, item := range []tview.FormItem{screen.Scope, screen.Locale, screen.Theme, screen.NerdFont, screen.Scrollbars, screen.GitAutoCommit, screen.GitAuthorName, screen.GitAuthorEmail, screen.GitCommitterName, screen.GitCommitterEmail, screen.SearchSort, screen.SearchGroup, screen.SearchLimit} {
 		screen.Form.AddFormItem(item)
 	}

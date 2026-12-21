@@ -392,6 +392,53 @@ func TestCustomThemeSelectionPersistsAcrossRuns(t *testing.T) {
 	}
 }
 
+func TestSettingsItemsHaveNoVerticalPadding(t *testing.T) {
+	for _, size := range []struct{ width, height int }{{120, 40}, {80, 24}} {
+		t.Run(fmt.Sprintf("%dx%d", size.width, size.height), func(t *testing.T) {
+			app, _ := newTestApp(t)
+			settings := app.ShowSettings()
+			defer settings.Close()
+			screen := tcell.NewSimulationScreen("UTF-8")
+			if err := screen.Init(); err != nil {
+				t.Fatal(err)
+			}
+			defer screen.Fini()
+			screen.SetSize(size.width, size.height)
+			settings.Layout.SetRect(0, 0, size.width, size.height)
+			settings.Layout.Draw(screen)
+			screen.Show()
+
+			for _, items := range [][2]tview.FormItem{
+				{settings.Scope, settings.Locale},
+				{settings.Locale, settings.Theme},
+				{settings.SearchSort, settings.SearchGroup},
+				{settings.SearchGroup, settings.SearchLimit},
+				{settings.GitTemplates, settings.Agents},
+				{settings.Agents, settings.Keys},
+				{settings.Keys, settings.ResetKey},
+			} {
+				_, firstY, _, firstHeight := items[0].GetRect()
+				_, secondY, _, _ := items[1].GetRect()
+				if secondY != firstY+firstHeight {
+					t.Fatalf("items have vertical padding: first y=%d h=%d, second y=%d", firstY, firstHeight, secondY)
+				}
+			}
+			for index := 0; index < settings.Form.GetFormItemCount(); index++ {
+				_, _, _, height := settings.Form.GetFormItem(index).GetRect()
+				if height == 0 {
+					t.Fatalf("form item %d became inaccessible", index)
+				}
+			}
+			for _, button := range settings.buttons() {
+				_, y, _, height := button.GetRect()
+				if y != size.height-2 || height != 1 {
+					t.Fatalf("fixed button %q rect y=%d h=%d", button.GetLabel(), y, height)
+				}
+			}
+		})
+	}
+}
+
 func TestSettingsButtonsStayVisible(t *testing.T) {
 	for _, size := range []struct {
 		width  int

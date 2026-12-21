@@ -518,7 +518,7 @@ scripts/check-coverage.sh coverage.out
 
 The required minimum total coverage is 60%, with a target of approximately 80%. Set `COVERAGE_MIN` to override the threshold for a local check. GitHub Actions runs tests, the race detector, vet, build, and coverage validation, then uploads `coverage.out` as a build artifact.
 
-See [PLAN.md](PLAN.md) for the implementation design, [`.tasking/entities`](.tasking/entities) for implementation progress, and [AGENTS.md](AGENTS.md) for contributor and automation guidance.
+See the product plan (`.tasking/documents/DOC-01MAC8TJ9VF5KXW9BJE899823Z.md`, the linked document of the «История проекта (PLAN)» epic; open it in the TUI documents screen or read it with the `tasking_document_get` MCP tool) for the implementation design, [`.tasking/entities`](.tasking/entities) for implementation progress, and [AGENTS.md](AGENTS.md) for contributor and automation guidance.
 
 ## License
 

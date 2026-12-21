@@ -4,7 +4,7 @@
 
 Tasking is a terminal-native operational project management tool written in Go. Epics, stories, tasks, subtasks, and bugs belong to the project and are stored alongside its source code in `.tasking`.
 
-Read `PLAN.md` for product requirements and the agreed implementation design before changing behavior or architecture.
+Read the product plan for requirements and the agreed implementation design before changing behavior or architecture. The plan lives in Tasking itself: the linked document `DOC-01MAC8TJ9VF5KXW9BJE899823Z` under the epic «История проекта (PLAN)» (`.tasking/documents/DOC-01MAC8TJ9VF5KXW9BJE899823Z.md`), readable in the TUI documents screen and through the `tasking_document_get` MCP tool.
 
 ## Core principles
 
@@ -42,7 +42,7 @@ Keep session state in the XDG state directory. Project entities and project conf
 
 ## Code organization
 
-Follow the package boundaries in `PLAN.md`: domain, storage, query, service, config, theme, TUI, MCP, ACP, and user state. Keep interface-specific code out of domain and storage packages.
+Follow the package boundaries defined in the product plan document (see Project overview): domain, storage, query, service, config, theme, TUI, MCP, ACP, and user state. Keep interface-specific code out of domain and storage packages.
 
 Use deterministic serialization and ordering. Preserve stable file diffs by avoiding unrelated rewrites.
 
@@ -80,4 +80,4 @@ Remember the hierarchy rules when filing: bugs must be created as children of ta
 
 ## Documentation
 
-Update `PLAN.md` when an agreed architectural decision changes. Update `README.md` when user-facing commands, configuration, or capabilities change. Keep this file aligned with the actual development workflow.
+Update the product plan document in `.tasking` when an agreed architectural decision changes. Update `README.md` when user-facing commands, configuration, or capabilities change. Keep this file aligned with the actual development workflow.

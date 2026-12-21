@@ -33,6 +33,7 @@ type SettingsScreen struct {
 	app                  *App
 	Layout               *tview.Flex
 	Form                 *tview.Form
+	ButtonBar            *tview.Form
 	Scope                *tview.DropDown
 	Locale               *tview.DropDown
 	Theme                *tview.DropDown
@@ -96,7 +97,7 @@ func (a *App) ShowSettings() *SettingsScreen {
 		priorityFields[kind] = tview.NewInputField()
 	}
 	screen := &SettingsScreen{
-		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), Form: tview.NewForm(),
+		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), Form: tview.NewForm(), ButtonBar: tview.NewForm().SetHorizontal(true),
 		Scope: tview.NewDropDown(), Locale: tview.NewDropDown(), Theme: tview.NewDropDown(), NerdFont: tview.NewDropDown(),
 		Scrollbars: tview.NewCheckbox(), GitAutoCommit: tview.NewCheckbox(),
 		GitAuthorName: tview.NewInputField(), GitAuthorEmail: tview.NewInputField(),
@@ -146,7 +147,7 @@ func (a *App) ShowSettings() *SettingsScreen {
 	for _, item := range []tview.FormItem{screen.GitTemplateOperation, screen.GitTemplates, screen.Agents, screen.Keys, screen.ResetKey} {
 		screen.Form.AddFormItem(item)
 	}
-	screen.Form.AddButton(a.iconText(iconSave, l10n.Tr("tui.save")), func() {
+	screen.ButtonBar.AddButton(a.iconText(iconSave, l10n.Tr("tui.save")), func() {
 		if err := screen.Save(); err != nil {
 			a.setError(err)
 		}
@@ -164,14 +165,16 @@ func (a *App) ShowSettings() *SettingsScreen {
 				a.setError(err)
 			}
 		})
-	screen.saveButton = screen.Form.GetButton(0)
-	screen.applySessionButton = screen.Form.GetButton(1)
-	screen.resetButton = screen.Form.GetButton(2)
-	screen.cancelButton = screen.Form.GetButton(3)
-	screen.previewButton = screen.Form.GetButton(4)
+	screen.saveButton = screen.ButtonBar.GetButton(0)
+	screen.applySessionButton = screen.ButtonBar.GetButton(1)
+	screen.resetButton = screen.ButtonBar.GetButton(2)
+	screen.cancelButton = screen.ButtonBar.GetButton(3)
+	screen.previewButton = screen.ButtonBar.GetButton(4)
+	screen.ButtonBar.SetBorderPadding(0, 0, 0, 0)
 	screen.Form.SetBorder(true)
 	screen.Form.SetTitle(a.symbolTitle(iconForAction(ActionSettings), l10n.Tr("tui.settings")))
 	a.styleForm(screen.Form)
+	a.styleForm(screen.ButtonBar)
 	screen.Sources.SetBorder(true)
 	screen.Sources.SetTitle(l10n.Tr("tui.sources"))
 	right := tview.NewFlex().SetDirection(tview.FlexRow).
@@ -179,11 +182,47 @@ func (a *App) ShowSettings() *SettingsScreen {
 		AddItem(screen.GitTemplatePreview, 0, 1, false)
 	body := tview.NewFlex().AddItem(screen.Form, 0, 1, true).AddItem(right, 55, 0, false)
 	screen.Footer = tview.NewTextView().SetText(l10n.Tr("tui.esc_cancel"))
-	screen.Layout.AddItem(body, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
+	screen.Layout.AddItem(body, 0, 1, true).AddItem(screen.ButtonBar, 1, 0, false).AddItem(screen.Footer, 1, 0, false)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			screen.Close()
 			return nil
+		}
+		focus := a.Application.GetFocus()
+		buttons := screen.buttons()
+		buttonIndex := screen.buttonIndex(focus)
+		switch event.Key() {
+		case tcell.KeyTab, tcell.KeyDown:
+			if focus == screen.ResetKey {
+				a.Application.SetFocus(screen.saveButton)
+				return nil
+			}
+			if buttonIndex >= 0 {
+				if buttonIndex == len(buttons)-1 {
+					a.Application.SetFocus(screen.Scope)
+				} else {
+					a.Application.SetFocus(buttons[buttonIndex+1])
+				}
+				return nil
+			}
+		case tcell.KeyBacktab:
+			if focus == screen.Scope {
+				a.Application.SetFocus(screen.previewButton)
+				return nil
+			}
+			if buttonIndex >= 0 {
+				if buttonIndex == 0 {
+					a.Application.SetFocus(screen.ResetKey)
+				} else {
+					a.Application.SetFocus(buttons[buttonIndex-1])
+				}
+				return nil
+			}
+		case tcell.KeyUp:
+			if buttonIndex >= 0 {
+				a.Application.SetFocus(screen.ResetKey)
+				return nil
+			}
 		}
 		return event
 	})
@@ -507,6 +546,19 @@ func (s *SettingsScreen) selectTheme(name string) {
 			return
 		}
 	}
+}
+
+func (s *SettingsScreen) buttons() []*tview.Button {
+	return []*tview.Button{s.saveButton, s.applySessionButton, s.resetButton, s.cancelButton, s.previewButton}
+}
+
+func (s *SettingsScreen) buttonIndex(focus tview.Primitive) int {
+	for index, button := range s.buttons() {
+		if focus == button {
+			return index
+		}
+	}
+	return -1
 }
 
 func (s *SettingsScreen) Close() {

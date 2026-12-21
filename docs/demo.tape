@@ -1,4 +1,4 @@
-Output docs/demo.gif
+Output "docs/demo.gif"
 
 Set Shell bash
 Set FontSize 20
@@ -58,6 +58,11 @@ Sleep 2000ms
 
 Type "r"
 Sleep 2000ms
+Escape
+Sleep 1000ms
+
+Type "s"
+Sleep 2500ms
 Escape
 Sleep 1000ms
 

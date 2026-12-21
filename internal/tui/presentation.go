@@ -121,6 +121,7 @@ func (a *App) ApplyPreferences() {
 	}
 	if a.activeSettings != nil {
 		a.styleForm(a.activeSettings.Form)
+		a.styleForm(a.activeSettings.ButtonBar)
 	}
 	if a.activeSearch != nil {
 		a.styleForm(a.activeSearch.Controls)

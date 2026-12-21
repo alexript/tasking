@@ -2,11 +2,13 @@ package tui
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
@@ -388,6 +390,141 @@ func TestCustomThemeSelectionPersistsAcrossRuns(t *testing.T) {
 	if reopened.Config.String("theme") != "personal" || reopened.ColorTheme.Accent != tcell.GetColor("#a1b2c3") || reopened.ColorTheme.Highlight != tcell.GetColor("#112233") {
 		t.Fatalf("reopened theme = %#v", reopened.ColorTheme)
 	}
+}
+
+func TestSettingsButtonsStayVisible(t *testing.T) {
+	for _, size := range []struct {
+		width  int
+		height int
+	}{{width: 120, height: 40}, {width: 80, height: 24}} {
+		t.Run(fmt.Sprintf("%dx%d", size.width, size.height), func(t *testing.T) {
+			app, _ := newTestApp(t)
+			settings := app.ShowSettings()
+			defer settings.Close()
+			screen := tcell.NewSimulationScreen("UTF-8")
+			if err := screen.Init(); err != nil {
+				t.Fatal(err)
+			}
+			defer screen.Fini()
+			screen.SetSize(size.width, size.height)
+			settings.Layout.SetRect(0, 0, size.width, size.height)
+			settings.Layout.Draw(screen)
+			screen.Show()
+
+			if settings.Form.GetButtonCount() != 0 || settings.ButtonBar.GetButtonCount() != 5 {
+				t.Fatalf("form buttons = %d, fixed buttons = %d", settings.Form.GetButtonCount(), settings.ButtonBar.GetButtonCount())
+			}
+			content := simulationText(screen, size.width, size.height)
+			for _, button := range []*tview.Button{settings.saveButton, settings.applySessionButton, settings.resetButton, settings.cancelButton, settings.previewButton} {
+				_, y, width, height := button.GetRect()
+				if width == 0 || height != 1 || y != size.height-2 {
+					t.Fatalf("button %q rect = y %d, width %d, height %d", button.GetLabel(), y, width, height)
+				}
+				if !strings.Contains(content, button.GetLabel()) {
+					t.Fatalf("button %q is not visible:\n%s", button.GetLabel(), content)
+				}
+			}
+		})
+	}
+}
+
+func TestSettingsButtonsKeyboardAndMouseRealEventLoop(t *testing.T) {
+	app, _ := newTestApp(t)
+	settings := app.ShowSettings()
+	selectSettingsTheme(t, settings, "dark")
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	screen.SetSize(80, 24)
+	app.Application.SetScreen(screen)
+	runDone := make(chan error, 1)
+	go func() { runDone <- app.Run() }()
+	defer func() {
+		app.Application.Stop()
+		if err := <-runDone; err != nil {
+			t.Fatal(err)
+		}
+	}()
+
+	focused := func() tview.Primitive {
+		result := make(chan tview.Primitive, 1)
+		app.Application.QueueUpdateDraw(func() { result <- app.Application.GetFocus() })
+		return <-result
+	}
+	within := func(check func() bool, message string) {
+		t.Helper()
+		deadline := time.Now().Add(5 * time.Second)
+		for time.Now().Before(deadline) {
+			if check() {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Fatal(message)
+	}
+	waitFocus := func(wanted tview.Primitive) {
+		t.Helper()
+		within(func() bool { return focused() == wanted }, "focus did not reach the expected settings control")
+	}
+	click := func(button *tview.Button) {
+		t.Helper()
+		type rectangle struct{ x, y, width, height int }
+		rect := make(chan rectangle, 1)
+		app.Application.QueueUpdateDraw(func() {
+			x, y, width, height := button.GetRect()
+			rect <- rectangle{x: x, y: y, width: width, height: height}
+		})
+		bounds := <-rect
+		screen.InjectMouse(bounds.x+bounds.width/2, bounds.y+bounds.height/2, tcell.ButtonPrimary, tcell.ModNone)
+		screen.InjectMouse(bounds.x+bounds.width/2, bounds.y+bounds.height/2, tcell.ButtonNone, tcell.ModNone)
+	}
+	configuredTheme := func() string {
+		result := make(chan string, 1)
+		app.Application.QueueUpdateDraw(func() { result <- app.Config.String("theme") })
+		return <-result
+	}
+	settingsOpen := func() bool {
+		result := make(chan bool, 1)
+		app.Application.QueueUpdateDraw(func() { result <- app.activeSettings != nil })
+		return <-result
+	}
+
+	waitFocus(settings.Scope)
+	screen.InjectKey(tcell.KeyBacktab, 0, tcell.ModNone)
+	waitFocus(settings.previewButton)
+	for _, wanted := range []tview.Primitive{settings.cancelButton, settings.resetButton, settings.applySessionButton, settings.saveButton} {
+		screen.InjectKey(tcell.KeyBacktab, 0, tcell.ModNone)
+		waitFocus(wanted)
+	}
+	screen.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
+	within(func() bool { return configuredTheme() == "dark" }, "Save was not activated from the keyboard")
+
+	app.Application.QueueUpdateDraw(func() { app.Application.SetFocus(settings.ResetKey) })
+	screen.InjectKey(tcell.KeyTab, 0, tcell.ModNone)
+	waitFocus(settings.saveButton)
+	screen.InjectKey(tcell.KeyUp, 0, tcell.ModNone)
+	waitFocus(settings.ResetKey)
+	screen.InjectKey(tcell.KeyDown, 0, tcell.ModNone)
+	waitFocus(settings.saveButton)
+	screen.InjectKey(tcell.KeyBacktab, 0, tcell.ModNone)
+	waitFocus(settings.ResetKey)
+
+	click(settings.cancelButton)
+	within(func() bool { return !settingsOpen() }, "Cancel was not activated by the mouse")
+
+	app.Application.QueueUpdateDraw(func() { settings = app.ShowSettings() })
+	waitFocus(settings.Scope)
+	click(settings.saveButton)
+	within(func() bool { return configuredTheme() == "dark" }, "Save was not activated by the mouse")
+
+	for range 3 {
+		screen.InjectKey(tcell.KeyTab, 0, tcell.ModNone)
+	}
+	waitFocus(settings.cancelButton)
+	screen.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
+	within(func() bool { return !settingsOpen() }, "Cancel was not activated from the keyboard")
 }
 
 func selectSettingsTheme(t *testing.T, settings *SettingsScreen, name string) {

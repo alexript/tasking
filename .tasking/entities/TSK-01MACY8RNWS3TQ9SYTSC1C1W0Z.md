@@ -5,9 +5,10 @@ kind: task
 title: Горизонтальное расположение «Сведений» и «Зависимостей» на основном экране
 priority: 10
 parent: STO-01MAC8ZM7Q2WY1S7EC3V37NZ1K
+result: Details и Dependencies размещены горизонтально в нижней зоне; дерево остаётся верхней полосой. По умолчанию Details:Dependencies = 2:1, на 80×24 Dependencies имеет 26 ячеек и сохраняет читаемость с wrap. Добавлено session-поле dependency_proportion (default 1), нормализация при Load и UX defaults, восстановление пропорции после перезапуска. detailsPanel отслеживает фактическую ширину, повторно вызывает рендеринг выбранной сущности при resize/изменении пропорции и восстанавливает scroll offset. Тесты покрывают геометрию 120×40 и 80×24, round-trip session, равные ширины при proportion 2, reflow Markdown и сохранение прокрутки. Клавиши [ и ] не изменены; UX control_id и критерии не требовали изменений. docs/demo.tape показывает переходы к дочерней задаче, GIF перезаписан и проверен по кадрам; руководство записи актуализировано. Пройдены gofmt, go test ./..., go vet ./..., go build ., UX-прогоны и coverage 82.8% при минимуме 60%. go test -race недоступен на windows/arm64 (race is not supported).
 created_at: 2026-12-21T18:36:51.2600756Z
-updated_at: 2026-12-21T18:36:51.2600756Z
-completed_at: null
+updated_at: 2026-12-21T20:55:46.2419674Z
+completed_at: 2026-12-21T20:55:46.2419674Z
 reopened_at: null
 deleted_at: null
 ---

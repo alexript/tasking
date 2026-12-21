@@ -1,0 +1,153 @@
+package query
+
+import (
+	"slices"
+	"sort"
+
+	"github.com/alexript/tasking/internal/domain"
+)
+
+const DefaultSimilarLimit = 10
+
+type SimilarOptions struct {
+	Limit          int
+	MinScore       float64
+	Kinds          []domain.Kind
+	AncestorID     domain.ID
+	IncludeDone    bool
+	IncludeDeleted bool
+}
+
+type SimilarCandidate struct {
+	Entity         *domain.Entity
+	Score          float64
+	Factors        []SimilarityFactor
+	AlreadyRelated bool
+}
+
+func SimilarCandidates(index *Index, source *domain.Entity, options SimilarOptions) []SimilarCandidate {
+	limit := options.Limit
+	if limit <= 0 {
+		limit = DefaultSimilarLimit
+	}
+	minScore := options.MinScore
+	if minScore < 0 {
+		minScore = 0
+	}
+	if minScore > 1 {
+		minScore = 1
+	}
+	allowed := map[domain.Kind]bool{}
+	if len(options.Kinds) == 0 {
+		for _, kind := range []domain.Kind{domain.KindTask, domain.KindSubtask, domain.KindBug} {
+			allowed[kind] = true
+		}
+	} else {
+		for _, kind := range options.Kinds {
+			if kind.CanHaveRelations() {
+				allowed[kind] = true
+			}
+		}
+	}
+	if options.AncestorID != "" {
+		if _, ok := index.Entity(options.AncestorID); !ok {
+			return []SimilarCandidate{}
+		}
+	}
+	related := index.Relations[source.ID]
+	sourceDocument := similarityDocument(source, setIDs(related))
+
+	ids := make([]domain.ID, 0, len(index.ByID))
+	for id := range index.ByID {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+
+	candidates := []SimilarCandidate{}
+	done := index.ByState[domain.StateDone]
+	for _, id := range ids {
+		if id == source.ID {
+			continue
+		}
+		entity := index.ByID[id]
+		if !allowed[entity.Kind] {
+			continue
+		}
+		if _, isDone := done[id]; isDone && !options.IncludeDone {
+			continue
+		}
+		if entity.DeletedAt != nil && !options.IncludeDeleted {
+			continue
+		}
+		if options.AncestorID != "" && !indexIsDescendantOf(index, entity, options.AncestorID) {
+			continue
+		}
+		result := ScoreSimilarity(sourceDocument, similarityDocument(entity, setIDs(index.Relations[id])))
+		if result.Score < minScore {
+			continue
+		}
+		_, alreadyRelated := related[entity.ID]
+		candidates = append(candidates, SimilarCandidate{
+			Entity:         entity,
+			Score:          result.Score,
+			Factors:        result.Factors,
+			AlreadyRelated: alreadyRelated,
+		})
+	}
+	sort.Slice(candidates, func(i, j int) bool {
+		if candidates[i].Score != candidates[j].Score {
+			return candidates[i].Score > candidates[j].Score
+		}
+		if candidates[i].Entity.Priority != candidates[j].Entity.Priority {
+			return candidates[i].Entity.Priority < candidates[j].Entity.Priority
+		}
+		if !candidates[i].Entity.CreatedAt.Equal(candidates[j].Entity.CreatedAt) {
+			return candidates[i].Entity.CreatedAt.Before(candidates[j].Entity.CreatedAt)
+		}
+		return candidates[i].Entity.ID < candidates[j].Entity.ID
+	})
+	if len(candidates) > limit {
+		candidates = candidates[:limit]
+	}
+	return candidates
+}
+
+func similarityDocument(entity *domain.Entity, related []domain.ID) SimilarityDocument {
+	return SimilarityDocument{
+		Kind:        entity.Kind,
+		Title:       entity.Title,
+		Description: entity.Description,
+		Result:      entity.Result,
+		Parent:      entity.ParentID,
+		RelatedTo:   related,
+	}
+}
+
+func setIDs(set idSet) []domain.ID {
+	ids := make([]domain.ID, 0, len(set))
+	for id := range set {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	return ids
+}
+
+func indexIsDescendantOf(index *Index, entity *domain.Entity, ancestor domain.ID) bool {
+	visited := map[domain.ID]bool{entity.ID: true}
+	current := entity
+	for current.ParentID != "" {
+		if current.ParentID == ancestor {
+			return true
+		}
+		if visited[current.ParentID] {
+			return false
+		}
+		visited[current.ParentID] = true
+		parent, ok := index.Entity(current.ParentID)
+		if !ok {
+			return false
+		}
+		current = parent
+	}
+	return false
+}

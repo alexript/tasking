@@ -123,8 +123,10 @@ func ParseResource[T any](name string, reader io.Reader) (T, error) {
 	if len(document.Content) != 1 {
 		return zero, &LoadError{Path: name, Field: "document", Err: fmt.Errorf("empty YAML document")}
 	}
-	if err := validateYAMLNode(name, "", document.Content[0], reflect.TypeFor[T]()); err != nil {
-		return zero, err
+	var issues []ResourceIssue
+	validateYAMLNodeIssues(name, "", document.Content[0], reflect.TypeFor[T](), &issues)
+	if len(issues) > 0 {
+		return zero, &LoadError{Path: name, Field: displayField(issues[0].Field), Err: fmt.Errorf("%s", issues[0].Message)}
 	}
 	var definition T
 	if err := document.Content[0].Decode(&definition); err != nil {

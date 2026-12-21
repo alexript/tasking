@@ -8,6 +8,7 @@ import (
 
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/service"
+	"github.com/alexript/tasking/internal/storage"
 	"github.com/alexript/tasking/internal/ux"
 	"github.com/gdamore/tcell/v2"
 )
@@ -257,14 +258,53 @@ func TestResourceEditorInvalidYAMLBlocksSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	editor.Editor.SetText("id: newcomer\nversion: 5\nname: Broken\n", true)
+	versionBefore, _ := storage.FileVersion(filepath.Join(app.Service.Root(), filepath.FromSlash(path)))
+
+	editor.Editor.SetText("id: newcomer\nversion: 5\nname: Broken\nbroken: true\n", true)
 	editor.save()
+	if !editor.issuesShown || len(editor.currentIssues) != 2 {
+		t.Fatalf("issues panel = shown %v, issues %#v", editor.issuesShown, editor.currentIssues)
+	}
 	data, err := os.ReadFile(filepath.Join(app.Service.Root(), filepath.FromSlash(path)))
 	if err != nil || string(data) != "id: newcomer\nversion: 1\nname: Newcomer\n" {
 		t.Fatalf("invalid save changed the resource: %q, %v", data, err)
 	}
-	if !editor.dirty {
-		t.Fatal("failed save cleared the dirty state")
+	versionAfter, _ := storage.FileVersion(filepath.Join(app.Service.Root(), filepath.FromSlash(path)))
+	if versionBefore != versionAfter {
+		t.Fatal("rejected save changed the resource version")
+	}
+
+	editor.jumpToIssue(0)
+	fromRow, _, toRow, _ := editor.Editor.GetCursor()
+	if fromRow != 3 || toRow != 3 {
+		t.Fatalf("jump cursor rows = %d..%d, want 3", fromRow, toRow)
+	}
+	selection, _, _ := editor.Editor.GetSelection()
+	if !strings.Contains(selection, "broken") {
+		t.Fatalf("jump selection = %q", selection)
+	}
+	if app.activeResource != editor {
+		t.Fatal("jump did not return focus to the editor")
+	}
+
+	editor.jumpToIssue(1)
+	fromRow, _, toRow, _ = editor.Editor.GetCursor()
+	if fromRow != 1 || toRow != 1 {
+		t.Fatalf("semantic jump cursor rows = %d..%d, want 1", fromRow, toRow)
+	}
+	selection, _, _ = editor.Editor.GetSelection()
+	if !strings.Contains(selection, "version") {
+		t.Fatalf("semantic jump selection = %q", selection)
+	}
+
+	editor.Editor.SetText("id: newcomer\nversion: 1\nname: Fixed\n", true)
+	editor.save()
+	if editor.issuesShown || editor.dirty {
+		t.Fatal("successful save did not clear the issues panel")
+	}
+	data, err = os.ReadFile(filepath.Join(app.Service.Root(), filepath.FromSlash(path)))
+	if err != nil || string(data) != "id: newcomer\nversion: 1\nname: Fixed\n" {
+		t.Fatalf("fixed resource = %q, %v", data, err)
 	}
 }
 

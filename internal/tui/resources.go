@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/service"
@@ -23,12 +24,16 @@ type ResourceEditorScreen struct {
 	version  storage.Version
 	saved    string
 
-	Layout      *tview.Flex
-	Editor      *tview.TextArea
-	Footer      *tview.TextView
-	conflict    *storage.ResourceConflict
-	diffPanes   *tview.Flex
-	confirmText string
+	Layout *tview.Flex
+	Editor *tview.TextArea
+	Footer *tview.TextView
+	Issues *tview.List
+
+	issuesShown   bool
+	currentIssues []ux.ResourceIssue
+	conflict      *storage.ResourceConflict
+	diffPanes     *tview.Flex
+	confirmText   string
 }
 
 func uxSessionInProgress() bool {
@@ -105,6 +110,18 @@ func (a *App) openResourceEditor(snapshot service.UXResourceSnapshot, creating b
 		}
 	})
 	screen.Editor.SetWrap(true)
+	screen.Issues = tview.NewList()
+	screen.Issues.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionDocuments), l10n.Tr("tui.resource_issues_title")))
+	screen.Issues.SetSelectedFunc(func(index int, _, _ string, _ rune) {
+		screen.jumpToIssue(index)
+	})
+	screen.Issues.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEscape {
+			screen.app.Application.SetFocus(screen.Editor)
+			return nil
+		}
+		return event
+	})
 	screen.Footer.SetText(l10n.Tr("tui.resource_hint")).
 		SetDynamicColors(true).SetTextAlign(tview.AlignCenter)
 	screen.Layout = tview.NewFlex().SetDirection(tview.FlexRow).
@@ -161,10 +178,16 @@ func (s *ResourceEditorScreen) text() string {
 }
 
 func (s *ResourceEditorScreen) save() {
-	if err := ux.ValidateResourceYAML(s.path, s.content()); err != nil {
-		s.app.setError(err)
+	issues, validateErr := ux.ValidateResourceIssues(s.path, s.content())
+	if validateErr != nil {
+		s.app.setError(validateErr)
 		return
 	}
+	if len(issues) > 0 {
+		s.showIssues(issues)
+		return
+	}
+	s.hideIssues()
 	ctx := context.Background()
 	var err error
 	if s.creating || !s.version.Exists {
@@ -194,8 +217,55 @@ func (s *ResourceEditorScreen) markSaved(message string) {
 	s.saved = s.text()
 	s.creating = false
 	s.dirty = false
+	s.hideIssues()
 	s.updateTitle()
 	s.app.Status.SetText(message)
+}
+
+func (s *ResourceEditorScreen) showIssues(issues []ux.ResourceIssue) {
+	s.currentIssues = issues
+	s.Issues.Clear()
+	for _, issue := range issues {
+		label := issue.String()
+		if issue.Line > 0 {
+			label += l10n.Tr("tui.resource_issue_line", issue.Line)
+		}
+		s.Issues.AddItem(tview.Escape(label), "", 0, nil)
+	}
+	if !s.issuesShown {
+		s.Layout.RemoveItem(s.Footer)
+		s.Layout.AddItem(s.Issues, 4, 0, false)
+		s.Layout.AddItem(s.Footer, 1, 0, false)
+		s.issuesShown = true
+	}
+	s.app.Status.SetText(l10n.Tr("tui.resource_issues_rejected"))
+	s.app.Application.SetFocus(s.Issues)
+}
+
+func (s *ResourceEditorScreen) hideIssues() {
+	if !s.issuesShown {
+		return
+	}
+	s.issuesShown = false
+	s.currentIssues = nil
+	s.Layout.RemoveItem(s.Issues)
+}
+
+func (s *ResourceEditorScreen) jumpToIssue(index int) {
+	s.app.Application.SetFocus(s.Editor)
+	if index < 0 || index >= len(s.currentIssues) {
+		return
+	}
+	issue := s.currentIssues[index]
+	if issue.Line <= 0 {
+		return
+	}
+	start := runeOffsetOfLine(s.text(), issue.Line)
+	length := runesOnLine(s.text(), issue.Line)
+	if length == 0 {
+		length = 1
+	}
+	s.Editor.Select(start, start+length)
 }
 
 func (s *ResourceEditorScreen) showConflict(conflict *storage.ResourceConflict) {
@@ -364,6 +434,26 @@ func (s *ResourceEditorScreen) finishArchive(confirmed bool) {
 	}
 	s.Close()
 	s.app.Status.SetText(l10n.Tr("tui.resource_archived", s.path))
+}
+
+func runeOffsetOfLine(text string, line int) int {
+	if line <= 1 {
+		return 0
+	}
+	offset := 0
+	lines := strings.SplitAfter(text, "\n")
+	for index := 0; index < line-1 && index < len(lines); index++ {
+		offset += utf8.RuneCountInString(lines[index])
+	}
+	return offset
+}
+
+func runesOnLine(text string, line int) int {
+	lines := strings.SplitAfter(text, "\n")
+	if line <= 0 || line > len(lines) {
+		return 0
+	}
+	return utf8.RuneCountInString(strings.TrimSuffix(lines[line-1], "\n"))
 }
 
 func diffLines(local, external []string) string {

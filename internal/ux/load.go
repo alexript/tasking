@@ -134,14 +134,16 @@ func loadDefinition[T any](path string) (T, error) {
 	return ParseResource[T](path, file)
 }
 
-func validateYAMLNode(path, field string, node *yaml.Node, target reflect.Type) error {
+func validateYAMLNodeIssues(path, field string, node *yaml.Node, target reflect.Type, issues *[]ResourceIssue) {
 	if node.Kind == yaml.AliasNode {
-		return &LoadError{Path: path, Field: displayField(field), Err: fmt.Errorf("YAML aliases are not supported")}
+		appendResourceIssue(issues, path, displayField(field), node.Line, "YAML aliases are not supported")
+		return
 	}
 	switch target.Kind() {
 	case reflect.Struct:
 		if node.Kind != yaml.MappingNode {
-			return nodeTypeError(path, field, "object")
+			appendResourceIssue(issues, path, displayField(field), node.Line, "expected object")
+			return
 		}
 		fields := yamlStructFields(target)
 		seen := make(map[string]struct{}, len(node.Content)/2)
@@ -151,48 +153,49 @@ func validateYAMLNode(path, field string, node *yaml.Node, target reflect.Type) 
 			name := key.Value
 			childField := joinField(field, name)
 			if _, ok := seen[name]; ok {
-				return &LoadError{Path: path, Field: childField, Err: fmt.Errorf("duplicate field")}
+				appendResourceIssue(issues, path, childField, key.Line, "duplicate field")
+				continue
 			}
 			seen[name] = struct{}{}
 			fieldType, ok := fields[name]
 			if !ok {
-				return &LoadError{Path: path, Field: childField, Err: fmt.Errorf("unknown field")}
+				appendResourceIssue(issues, path, childField, key.Line, "unknown field")
+				continue
 			}
-			if err := validateYAMLNode(path, childField, value, fieldType); err != nil {
-				return err
-			}
+			validateYAMLNodeIssues(path, childField, value, fieldType, issues)
 		}
-		return nil
 	case reflect.Slice:
 		if node.Kind != yaml.SequenceNode {
-			return nodeTypeError(path, field, "list")
+			appendResourceIssue(issues, path, displayField(field), node.Line, "expected list")
+			return
 		}
 		for i, child := range node.Content {
-			if err := validateYAMLNode(path, fmt.Sprintf("%s[%d]", field, i), child, target.Elem()); err != nil {
-				return err
-			}
+			validateYAMLNodeIssues(path, fmt.Sprintf("%s[%d]", field, i), child, target.Elem(), issues)
 		}
-		return nil
 	case reflect.String:
-		return validateScalarNode(path, field, node, target, "!!str", "string")
+		validateScalarNodeIssues(path, field, node, target, "!!str", "string", issues)
 	case reflect.Int, reflect.Int64:
-		return validateScalarNode(path, field, node, target, "!!int", "integer")
+		validateScalarNodeIssues(path, field, node, target, "!!int", "integer", issues)
 	case reflect.Bool:
-		return validateScalarNode(path, field, node, target, "!!bool", "boolean")
+		validateScalarNodeIssues(path, field, node, target, "!!bool", "boolean", issues)
 	default:
-		return &LoadError{Path: path, Field: displayField(field), Err: fmt.Errorf("unsupported field type %s", target)}
+		appendResourceIssue(issues, path, displayField(field), node.Line, fmt.Sprintf("unsupported field type %s", target))
 	}
 }
 
-func validateScalarNode(path, field string, node *yaml.Node, target reflect.Type, expectedTag, expected string) error {
+func validateScalarNodeIssues(path, field string, node *yaml.Node, target reflect.Type, expectedTag, expected string, issues *[]ResourceIssue) {
 	if node.Kind != yaml.ScalarNode || node.Tag != expectedTag {
-		return nodeTypeError(path, field, expected)
+		appendResourceIssue(issues, path, displayField(field), node.Line, fmt.Sprintf("expected %s", expected))
+		return
 	}
 	value := reflect.New(target)
 	if err := node.Decode(value.Interface()); err != nil {
-		return &LoadError{Path: path, Field: displayField(field), Err: err}
+		appendResourceIssue(issues, path, displayField(field), node.Line, err.Error())
 	}
-	return nil
+}
+
+func appendResourceIssue(issues *[]ResourceIssue, path, field string, line int, message string) {
+	*issues = append(*issues, ResourceIssue{Path: path, Field: field, Message: message, Line: line})
 }
 
 func yamlStructFields(target reflect.Type) map[string]reflect.Type {
@@ -212,10 +215,6 @@ func yamlStructFields(target reflect.Type) map[string]reflect.Type {
 		fields[name] = field.Type
 	}
 	return fields
-}
-
-func nodeTypeError(path, field, expected string) error {
-	return &LoadError{Path: path, Field: displayField(field), Err: fmt.Errorf("expected %s", expected)}
 }
 
 func displayField(field string) string {

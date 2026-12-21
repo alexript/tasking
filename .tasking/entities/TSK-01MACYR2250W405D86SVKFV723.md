@@ -5,8 +5,10 @@ kind: task
 title: Добавить вертикальный скроллбар в диалог настроек
 priority: 10
 parent: STO-01MAC8ZM7Q2WY1S7EC3V37NZ1K
+depends_on:
+    - TSK-01MACYQT078TPVY52CVN8H1RW2
 created_at: 2026-12-21T18:45:12.389717Z
-updated_at: 2026-12-21T18:45:12.389717Z
+updated_at: 2026-12-21T18:45:17.2762582Z
 completed_at: null
 reopened_at: null
 deleted_at: null

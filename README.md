@@ -2,6 +2,8 @@
 
 Tasking is a terminal-native operational project management tool written in Go. It keeps epics, stories, tasks, subtasks, and bugs next to the source code in version-controlled Markdown files. A keyboard-driven TUI, an MCP server, and ACP coding-agent integration share the same domain rules and storage service.
 
+![Tasking interface demo](docs/demo.gif)
+
 ## Features
 
 - Fixed hierarchy: epic → story → task → subtask or bug.

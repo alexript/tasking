@@ -2,11 +2,11 @@
 schema: 1
 id: TSK-01MACY2QCT8EDCNTD46XC9PNN5
 kind: task
-title: Двухколоночное представление дерева сущностей на основном экране
+title: Трёхколоночное представление дерева сущностей на основном экране
 priority: 10
 parent: STO-01MAC8ZM7Q2WY1S7EC3V37NZ1K
 created_at: 2026-12-21T18:33:33.3381815Z
-updated_at: 2026-12-21T18:34:34.8182116Z
+updated_at: 2026-12-21T18:34:38.712008Z
 completed_at: null
 reopened_at: null
 deleted_at: null

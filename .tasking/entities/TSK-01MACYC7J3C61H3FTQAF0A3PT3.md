@@ -5,9 +5,10 @@ kind: task
 title: Показывать ACP-подсказки в строке состояния только при сконфигурированном ACP
 priority: 10
 parent: STO-01MAC8ZM7Q2WY1S7EC3V37NZ1K
+result: 'ACP-действия A/P/W получили Action.Available. Без валидных сконфигурированных агентов ActionRegistry.Hints пропускает подсказки, Handle оставляет клавиши свободными без error.no_agents, Help и UX bindings отражают недоступность. При наличии агентов поведение сохранено. Settings Apply session с добавлением двух агентов и удалением через {} обновляет подсказки немедленно; для этого исправлена передача пустых map в changedValues/mergeSessionValues/removeSessionValues. Watcher принимает .tasking/config.yaml как Config event, TUI перезагружает эффективную конфигурацию, Service, клавиши и preferences при внешнем добавлении/удалении агентов. README обновлён; demo.gif перезаписан, кадры подтверждают отсутствие ACP-подсказок без агентов. Тесты покрывают 120×40/80×24, Settings и реальный watcher. Пройдены gofmt, go test ./..., go vet ./..., go build ., UX-прогоны и coverage 82.8% при минимуме 60%. go test -race недоступен на windows/arm64. Нестабильность TempDir/watcher в независимых TUI-тестах зафиксирована отдельно: BUG-01MAD76QNQQ25P6PAVMNFGQWAY.'
 created_at: 2026-12-21T18:38:44.8036625Z
-updated_at: 2026-12-21T18:38:44.8036625Z
-completed_at: null
+updated_at: 2026-12-21T21:14:53.6203982Z
+completed_at: 2026-12-21T21:14:53.6203982Z
 reopened_at: null
 deleted_at: null
 ---

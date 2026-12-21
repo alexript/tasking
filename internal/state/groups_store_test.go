@@ -30,7 +30,7 @@ func savedGroup(t *testing.T, store *GroupStore, name string, position int64) Us
 		t.Fatal(err)
 	}
 	group := UserEpicGroup{ID: id, Name: name, Position: position, CreatedAt: groupTestTime, UpdatedAt: groupTestTime}
-	if err := store.SaveGroup(group); err != nil {
+	if err := store.SaveGroup(group, nil); err != nil {
 		t.Fatal(err)
 	}
 	return group
@@ -40,7 +40,7 @@ func savedMembership(t *testing.T, store *GroupStore, projectRoot string, groupI
 	t.Helper()
 
 	membership := EpicGroupMembership{ProjectHash: ProjectHash(projectRoot), EpicID: epic, GroupID: groupID}
-	if err := store.SaveMemberships(projectRoot, []EpicGroupMembership{membership}); err != nil {
+	if err := store.SaveMemberships(projectRoot, []EpicGroupMembership{membership}, nil); err != nil {
 		t.Fatal(err)
 	}
 	return membership
@@ -88,7 +88,7 @@ func TestGroupStoreDeterministicSerialization(t *testing.T) {
 	firstStore, firstDirectory := groupStore(t)
 	secondStore, secondDirectory := groupStore(t)
 	for _, store := range []*GroupStore{firstStore, secondStore} {
-		if err := store.SaveGroup(group); err != nil {
+		if err := store.SaveGroup(group, nil); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -118,7 +118,7 @@ func TestGroupStoreSaveIsNoOpForSameContent(t *testing.T) {
 		t.Fatal(err)
 	}
 	time.Sleep(20 * time.Millisecond)
-	if err := store.SaveGroup(group); err != nil {
+	if err := store.SaveGroup(group, nil); err != nil {
 		t.Fatal(err)
 	}
 	after, err := os.Stat(path)
@@ -137,12 +137,12 @@ func TestGroupStoreRejectsInvalidGroup(t *testing.T) {
 	store, _ := groupStore(t)
 	group := validGroup(t)
 	group.Name = " spaced "
-	if err := store.SaveGroup(group); err == nil || !strings.Contains(err.Error(), "invalid epic group name") {
+	if err := store.SaveGroup(group, nil); err == nil || !strings.Contains(err.Error(), "invalid epic group name") {
 		t.Fatalf("SaveGroup() error = %v", err)
 	}
 	group.Name = "ok"
 	group.ID = "../evil"
-	if err := store.SaveGroup(group); err == nil || !strings.Contains(err.Error(), "invalid epic group id") {
+	if err := store.SaveGroup(group, nil); err == nil || !strings.Contains(err.Error(), "invalid epic group id") {
 		t.Fatalf("SaveGroup() traversal error = %v", err)
 	}
 }
@@ -242,7 +242,7 @@ func TestGroupStorePreservesTombstones(t *testing.T) {
 	deletedAt := groupTestTime.Add(time.Minute)
 	group.DeletedAt = &deletedAt
 	group.UpdatedAt = deletedAt
-	if err := store.SaveGroup(group); err != nil {
+	if err := store.SaveGroup(group, nil); err != nil {
 		t.Fatal(err)
 	}
 	loaded, err := store.LoadGroup(group.ID)
@@ -298,7 +298,7 @@ func TestGroupStoreMembershipOrderAndValidation(t *testing.T) {
 		epics = append(epics, epic)
 		memberships = append(memberships, EpicGroupMembership{ProjectHash: ProjectHash(project), EpicID: epic, GroupID: group.ID})
 	}
-	if err := store.SaveMemberships(project, memberships); err != nil {
+	if err := store.SaveMemberships(project, memberships, nil); err != nil {
 		t.Fatal(err)
 	}
 	loaded, err := store.LoadMemberships(project)
@@ -313,13 +313,13 @@ func TestGroupStoreMembershipOrderAndValidation(t *testing.T) {
 
 	duplicate := append([]EpicGroupMembership{}, loaded...)
 	duplicate[1] = duplicate[0]
-	if err := store.SaveMemberships(project, duplicate); err == nil || !strings.Contains(err.Error(), "duplicate membership") {
+	if err := store.SaveMemberships(project, duplicate, nil); err == nil || !strings.Contains(err.Error(), "duplicate membership") {
 		t.Fatalf("SaveMemberships() duplicate error = %v", err)
 	}
 
 	foreign := loaded[0]
 	foreign.ProjectHash = ProjectHash("/other")
-	if err := store.SaveMemberships(project, []EpicGroupMembership{foreign}); err == nil || !strings.Contains(err.Error(), "belongs to project") {
+	if err := store.SaveMemberships(project, []EpicGroupMembership{foreign}, nil); err == nil || !strings.Contains(err.Error(), "belongs to project") {
 		t.Fatalf("SaveMemberships() foreign hash error = %v", err)
 	}
 
@@ -328,7 +328,7 @@ func TestGroupStoreMembershipOrderAndValidation(t *testing.T) {
 		t.Fatal(err)
 	}
 	nonEpic := EpicGroupMembership{ProjectHash: ProjectHash(project), EpicID: taskID, GroupID: group.ID}
-	if err := store.SaveMemberships(project, []EpicGroupMembership{nonEpic}); err == nil || !strings.Contains(err.Error(), "only epics") {
+	if err := store.SaveMemberships(project, []EpicGroupMembership{nonEpic}, nil); err == nil || !strings.Contains(err.Error(), "only epics") {
 		t.Fatalf("SaveMemberships() non-epic error = %v", err)
 	}
 }
@@ -343,7 +343,7 @@ func TestGroupStoreMembershipTombstonesAndCorruptFiles(t *testing.T) {
 	}
 	deletedAt := groupTestTime
 	membership := EpicGroupMembership{ProjectHash: ProjectHash(project), EpicID: epic, GroupID: group.ID, DeletedAt: &deletedAt}
-	if err := store.SaveMemberships(project, []EpicGroupMembership{membership}); err != nil {
+	if err := store.SaveMemberships(project, []EpicGroupMembership{membership}, nil); err != nil {
 		t.Fatal(err)
 	}
 	loaded, err := store.LoadMemberships(project)
@@ -374,12 +374,49 @@ func TestGroupStoreEmptyMemberships(t *testing.T) {
 	if err != nil || len(memberships) != 0 {
 		t.Fatalf("LoadMemberships() = %#v, %v", memberships, err)
 	}
-	if err := store.SaveMemberships(project, nil); err != nil {
+	if err := store.SaveMemberships(project, nil, nil); err != nil {
 		t.Fatalf("SaveMemberships(nil): %v", err)
 	}
 	memberships, err = store.LoadMemberships(project)
 	if err != nil || len(memberships) != 0 {
 		t.Fatalf("LoadMemberships() after save = %#v, %v", memberships, err)
+	}
+}
+
+func TestGroupStoreVersionCAS(t *testing.T) {
+	store, _ := groupStore(t)
+	group := savedGroup(t, store, "Research", 1)
+
+	version, err := store.GroupVersion(group.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	group.Name = "Renamed"
+	if err := store.SaveGroup(group, &version); err != nil {
+		t.Fatalf("SaveGroup(expected): %v", err)
+	}
+	stale := version
+	if err := store.SaveGroup(group, &stale); err == nil || !errors.Is(err, ErrStateConflict) {
+		t.Fatalf("stale SaveGroup() error = %v", err)
+	}
+
+	project := "/tmp/project"
+	epic, err := domain.NewID(domain.KindEpic, groupTestTime)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SaveMemberships(project, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	membershipsVersion, err := store.MembershipsVersion(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SaveMemberships(project, []EpicGroupMembership{{ProjectHash: ProjectHash(project), EpicID: epic, GroupID: group.ID}}, &membershipsVersion); err != nil {
+		t.Fatalf("SaveMemberships(expected): %v", err)
+	}
+	if err := store.SaveMemberships(project, nil, &membershipsVersion); err == nil || !errors.Is(err, ErrStateConflict) {
+		t.Fatalf("stale SaveMemberships() error = %v", err)
 	}
 }
 
@@ -424,7 +461,7 @@ func TestGroupStoreConcurrentWrites(t *testing.T) {
 				return
 			}
 			memberships = append(memberships, EpicGroupMembership{ProjectHash: ProjectHash(project), EpicID: epic, GroupID: group.ID})
-			if err := store.SaveMemberships(project, memberships); err != nil {
+			if err := store.SaveMemberships(project, memberships, nil); err != nil {
 				lock.Unlock()
 				t.Error(err)
 				return

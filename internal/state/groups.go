@@ -107,6 +107,11 @@ func validateGroupName(name string) error {
 	return nil
 }
 
+// ValidateGroupName exposes name validation for service-level checks.
+func ValidateGroupName(name string) error {
+	return validateGroupName(name)
+}
+
 // NormalizeGroupName collapses whitespace runs and trims the name so that
 // names differing only in surrounding or repeated spaces compare equal.
 func NormalizeGroupName(name string) string {

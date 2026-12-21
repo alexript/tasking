@@ -153,13 +153,22 @@ func (s *GroupStore) LoadGroup(id GroupID) (UserEpicGroup, error) {
 	return group, nil
 }
 
-func (s *GroupStore) SaveGroup(group UserEpicGroup) error {
+func (s *GroupStore) SaveGroup(group UserEpicGroup, expected *StateVersion) error {
 	if err := group.Validate(); err != nil {
 		return fmt.Errorf("save user group %s: %w", group.ID, err)
 	}
 	path, err := s.groupPath(group.ID)
 	if err != nil {
 		return err
+	}
+	if expected != nil {
+		current, err := StateFileVersion(path)
+		if err != nil {
+			return err
+		}
+		if current != *expected {
+			return fmt.Errorf("%w: user group %s", ErrStateConflict, group.ID)
+		}
 	}
 	data, err := json.MarshalIndent(group, "", "  ")
 	if err != nil {
@@ -198,6 +207,10 @@ func (s *GroupStore) LoadMemberships(projectRoot string) ([]EpicGroupMembership,
 		if membership.ProjectHash != projectHash {
 			return nil, fmt.Errorf("decode user group memberships %s: record %d belongs to project %s", path, index, membership.ProjectHash)
 		}
+		if membership.DeletedAt != nil {
+			memberships = append(memberships, membership)
+			continue
+		}
 		key := domainIDKey{projectHash: membership.ProjectHash, epicID: string(membership.EpicID)}
 		if _, exists := seen[key]; exists {
 			return nil, fmt.Errorf("decode user group memberships %s: duplicate membership for %s", path, membership.EpicID)
@@ -211,10 +224,19 @@ func (s *GroupStore) LoadMemberships(projectRoot string) ([]EpicGroupMembership,
 	return memberships, nil
 }
 
-func (s *GroupStore) SaveMemberships(projectRoot string, memberships []EpicGroupMembership) error {
+func (s *GroupStore) SaveMemberships(projectRoot string, memberships []EpicGroupMembership, expected *StateVersion) error {
 	path, err := s.membershipsPath(projectRoot)
 	if err != nil {
 		return err
+	}
+	if expected != nil {
+		current, err := StateFileVersion(path)
+		if err != nil {
+			return err
+		}
+		if current != *expected {
+			return fmt.Errorf("%w: user group memberships", ErrStateConflict)
+		}
 	}
 	records := make([]EpicGroupMembership, len(memberships))
 	seen := map[domainIDKey]struct{}{}
@@ -226,6 +248,9 @@ func (s *GroupStore) SaveMemberships(projectRoot string, memberships []EpicGroup
 		}
 		if membership.ProjectHash != projectHash {
 			return fmt.Errorf("save user group memberships: record %d belongs to project %s", index, membership.ProjectHash)
+		}
+		if membership.DeletedAt != nil {
+			continue
 		}
 		key := domainIDKey{projectHash: membership.ProjectHash, epicID: string(membership.EpicID)}
 		if _, exists := seen[key]; exists {
@@ -248,6 +273,22 @@ func (s *GroupStore) SaveMemberships(projectRoot string, memberships []EpicGroup
 type membershipsFile struct {
 	Schema      int                   `json:"schema"`
 	Memberships []EpicGroupMembership `json:"memberships"`
+}
+
+func (s *GroupStore) GroupVersion(id GroupID) (StateVersion, error) {
+	path, err := s.groupPath(id)
+	if err != nil {
+		return StateVersion{}, err
+	}
+	return StateFileVersion(path)
+}
+
+func (s *GroupStore) MembershipsVersion(projectRoot string) (StateVersion, error) {
+	path, err := s.membershipsPath(projectRoot)
+	if err != nil {
+		return StateVersion{}, err
+	}
+	return StateFileVersion(path)
 }
 
 func membershipLess(left, right EpicGroupMembership) bool {

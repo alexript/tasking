@@ -7,9 +7,10 @@ priority: 10
 parent: STO-01MAC8ZM7Q2WY1S7EC3V37NZ1K
 depends_on:
     - TSK-01MACYQT078TPVY52CVN8H1RW2
+result: Добавлен settingsFormPanel поверх существующей Form. Вертикальный скроллбар вычисляет полную высоту всех параметров, смещение по focused item, размер и позицию ползунка; повторный расчёт выполняется при каждом Draw, включая resize и смену preferences. Правый border padding увеличен до 2, поэтому индикатор ┃ находится внутри рамки и не перекрывает поля. Настройка scrollbars=false отключает отрисовку через ApplyPreferences. Тесты SimulationScreen проверяют видимый thumb, начальный и прокрученный offset, отсутствие перекрытия Scope, отсутствие индикатора когда содержимое помещается и при выключенной настройке; существующие тесты подтверждают кнопки и навигацию. UX-прогоны прошли без изменения сценариев/baselines. demo.tape прокручивает параметры до ResetKey, GIF перезаписан и проверен по кадрам; руководство записи обновлено. Пройдены gofmt, go test ./..., go vet ./..., go build . и coverage 82.8% при минимуме 60%. go test -race недоступен на windows/arm64.
 created_at: 2026-12-21T18:45:12.389717Z
-updated_at: 2026-12-21T18:45:17.2762582Z
-completed_at: null
+updated_at: 2026-12-21T21:57:29.8108867Z
+completed_at: 2026-12-21T21:57:29.8108867Z
 reopened_at: null
 deleted_at: null
 ---

@@ -112,7 +112,7 @@ func (a *App) uxControlAdapters() []uxControlAdapter {
 			formItemUXControl("settings.search.sort", "input", settings.SearchSort),
 			formItemUXControl("settings.search.group", "input", settings.SearchGroup),
 			formItemUXControl("settings.search.limit", "number", settings.SearchLimit),
-			formItemUXControl("settings.agents", "yaml", settings.Agents),
+			formItemUXControl("settings.agents", "selector", settings.AgentsList),
 			formItemUXControl("settings.keys", "yaml", settings.Keys),
 			formItemUXControl("settings.reset-key", "selector", settings.ResetKey),
 			buttonUXControl("settings.save", settings.saveButton),

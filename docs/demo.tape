@@ -83,6 +83,16 @@ Sleep 100ms
 Tab
 Sleep 100ms
 Sleep 1500ms
+Shift+Tab
+Sleep 200ms
+Shift+Tab
+Sleep 200ms
+Enter
+Sleep 500ms
+Enter
+Sleep 1500ms
+Escape
+Sleep 500ms
 Escape
 Sleep 1000ms
 

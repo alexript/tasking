@@ -418,6 +418,10 @@ func validateProjectValues(values map[string]any, prefix string) error {
 	return nil
 }
 
+func ValidateProjectValues(values map[string]any) error {
+	return validateProjectValues(values, "")
+}
+
 func validateProjectValue(value any, path, normalizedKey string) error {
 	if child, ok := value.(map[string]any); ok {
 		return validateProjectValues(child, path)

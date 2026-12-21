@@ -121,6 +121,10 @@ type SettingsScreen struct {
 	SearchLimit          *tview.InputField
 	DefaultPriorities    map[domain.Kind]*tview.InputField
 	Agents               *tview.TextArea
+	AgentsList           *tview.DropDown
+	agentNames           []string
+	refreshingAgents     bool
+	agentEditor          *AgentEditorScreen
 	Keys                 *tview.TextArea
 	ResetKey             *tview.DropDown
 	Sources              *tview.TextView
@@ -173,7 +177,7 @@ func (a *App) ShowSettings() *SettingsScreen {
 		GitCommitterName: tview.NewInputField(), GitCommitterEmail: tview.NewInputField(), GitTemplates: tview.NewTextArea(),
 		GitTemplateOperation: tview.NewDropDown(), GitTemplatePreview: tview.NewTextView(),
 		SearchSort: tview.NewInputField(), SearchGroup: tview.NewInputField(), SearchLimit: tview.NewInputField(),
-		Agents: tview.NewTextArea(), Keys: tview.NewTextArea(), ResetKey: tview.NewDropDown(), Sources: tview.NewTextView(),
+		Agents: tview.NewTextArea(), AgentsList: tview.NewDropDown(), Keys: tview.NewTextArea(), ResetKey: tview.NewDropDown(), Sources: tview.NewTextView(),
 		DefaultPriorities: priorityFields,
 		themes:            availableThemes,
 	}
@@ -203,6 +207,7 @@ func (a *App) ShowSettings() *SettingsScreen {
 	agents, _ := a.Config.Value("agents")
 	agentData, _ := yaml.Marshal(agents)
 	screen.Agents.SetText(string(agentData), true)
+	screen.AgentsList.SetLabel(l10n.Tr("tui.agents"))
 	keys, _ := a.Config.Value("keys")
 	keyData, _ := yaml.Marshal(keys)
 	screen.Keys.SetText(string(keyData), true)
@@ -216,7 +221,7 @@ func (a *App) ShowSettings() *SettingsScreen {
 	for _, kind := range defaultPriorityKinds {
 		screen.Form.AddFormItem(screen.DefaultPriorities[kind])
 	}
-	for _, item := range []tview.FormItem{screen.GitTemplateOperation, screen.GitTemplates, screen.Agents, screen.Keys, screen.ResetKey} {
+	for _, item := range []tview.FormItem{screen.GitTemplateOperation, screen.GitTemplates, screen.AgentsList, screen.Keys, screen.ResetKey} {
 		screen.Form.AddFormItem(a.formItem(item))
 	}
 	screen.ButtonBar.AddButton(a.iconText(iconSave, l10n.Tr("tui.save")), func() {
@@ -298,6 +303,7 @@ func (a *App) ShowSettings() *SettingsScreen {
 		}
 		return event
 	})
+	screen.refreshAgents()
 	screen.refreshSources()
 	screen.initial, _ = screen.values()
 	a.activeSettings = screen
@@ -539,6 +545,10 @@ func (s *SettingsScreen) reloadWithMessage(messageKey string) error {
 	s.GitCommitterEmail.SetText(gitSettings.Committer.Email)
 	templateData, _ := yaml.Marshal(gitSettings.Templates)
 	s.GitTemplates.SetText(string(templateData), true)
+	agents, _ := s.app.Config.Value("agents")
+	agentData, _ := yaml.Marshal(agents)
+	s.Agents.SetText(string(agentData), true)
+	s.refreshAgents()
 	s.app.applyLocalizedText()
 	s.selectLocale(s.app.Config.String("locale"))
 	s.selectTheme(s.app.Config.String("theme"))
@@ -585,6 +595,7 @@ func (s *SettingsScreen) localize() {
 	s.GitCommitterEmail.SetLabel(l10n.Tr("tui.git_committer_email"))
 	s.GitTemplates.SetLabel(l10n.Tr("tui.git_templates"))
 	s.GitTemplateOperation.SetLabel(l10n.Tr("tui.git_templates"))
+	s.AgentsList.SetLabel(l10n.Tr("tui.agents"))
 	s.GitTemplatePreview.SetTitle(l10n.Tr("tui.preview"))
 	s.SearchSort.SetLabel(l10n.Tr("tui.search_sort"))
 	s.SearchGroup.SetLabel(l10n.Tr("tui.search_group"))

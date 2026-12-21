@@ -469,8 +469,8 @@ func TestSettingsItemsHaveNoVerticalPadding(t *testing.T) {
 				{settings.Locale, settings.Theme},
 				{settings.SearchSort, settings.SearchGroup},
 				{settings.SearchGroup, settings.SearchLimit},
-				{settings.GitTemplates, settings.Agents},
-				{settings.Agents, settings.Keys},
+				{settings.GitTemplates, settings.AgentsList},
+				{settings.AgentsList, settings.Keys},
 				{settings.Keys, settings.ResetKey},
 			} {
 				_, firstY, _, firstHeight := items[0].GetRect()
@@ -615,7 +615,7 @@ func TestSettingsButtonsKeyboardAndMouseRealEventLoop(t *testing.T) {
 	waitFocus(settings.ResetKey)
 
 	click(settings.cancelButton)
-	within(func() bool { return !settingsOpen() }, "Cancel was not activated by the mouse")
+	within(func() bool { return !settingsOpen() }, "Cancel was not activated by the mouse:\n"+simulationText(screen, 80, 24))
 
 	app.Application.QueueUpdateDraw(func() { settings = app.ShowSettings() })
 	waitFocus(settings.Scope)

@@ -5,9 +5,10 @@ kind: task
 title: Добавить визуальный признак «стрелочки» выпадающего списка
 priority: 10
 parent: STO-01MAC8ZM7Q2WY1S7EC3V37NZ1K
+result: "Добавлен централизованный dropDownView/FormItem decorator для всех DropDown форм сущностей, Settings и Search. Маркер находится в последней ячейке строки значения и перезаписывает фон длинного текста без наезда; Muted используется обычно, Highlight — при фокусе/раскрытии. Portable символ ▼, при Nerd Font — \U000F0043. selectorLabel больше не добавляет вторую стрелку. baseFormPrimitive нормализует фокус для Settings, acceptsRuneInput распознаёт decorator. Тесты покрывают InputField без маркера, длинное значение, цвета, Nerd Font, Enter/Down/Enter выбор, формы/Settings/Search на 120×40 и 80×24, включая прокрутку к group/sort. UX-сценарии не требовали изменения criteria; baselines не изменены. demo.gif перезаписан и проверен по кадру Settings. Пройдены gofmt, go test ./..., go vet ./..., go build ., UX-прогоны и coverage 82.9% при минимуме 60%. go test -race недоступен на windows/arm64."
 created_at: 2026-12-21T18:49:04.2938462Z
-updated_at: 2026-12-21T18:49:04.2938462Z
-completed_at: null
+updated_at: 2026-12-21T22:28:14.1727705Z
+completed_at: 2026-12-21T22:28:14.1727705Z
 reopened_at: null
 deleted_at: null
 ---

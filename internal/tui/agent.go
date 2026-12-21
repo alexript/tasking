@@ -52,13 +52,13 @@ type AgentScreen struct {
 
 func (a *App) registerAgentAction() {
 	actions := []Action{
-		{ID: ActionAgent, Label: l10n.Tr("tui.agent_entity"), Keys: []KeyBinding{runeBinding('A')}, Run: func() {
+		{ID: ActionAgent, Label: l10n.Tr("tui.agent_entity"), Keys: []KeyBinding{runeBinding('A')}, Available: a.agentsAvailable, Run: func() {
 			a.chooseAgent(a.ShowAgent)
 		}},
-		{ID: ActionProjectAgent, Label: l10n.Tr("tui.agent_project"), Keys: []KeyBinding{runeBinding('P')}, Run: func() {
+		{ID: ActionProjectAgent, Label: l10n.Tr("tui.agent_project"), Keys: []KeyBinding{runeBinding('P')}, Available: a.agentsAvailable, Run: func() {
 			a.chooseAgent(a.ShowProjectAgent)
 		}},
-		{ID: ActionPickWork, Label: l10n.Tr("tui.agent_recommended"), Keys: []KeyBinding{runeBinding('W')}, Run: func() {
+		{ID: ActionPickWork, Label: l10n.Tr("tui.agent_recommended"), Keys: []KeyBinding{runeBinding('W')}, Available: a.agentsAvailable, Run: func() {
 			a.chooseAgent(a.showRecommendedAgent)
 		}},
 	}
@@ -67,6 +67,11 @@ func (a *App) registerAgentAction() {
 			panic(err)
 		}
 	}
+}
+
+func (a *App) agentsAvailable() bool {
+	agents, err := acpclient.AgentsFromConfig(a.Config)
+	return err == nil && len(agents) > 0
 }
 
 func (a *App) chooseAgent(open func(acpclient.AgentConfig) *AgentScreen) {

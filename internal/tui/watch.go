@@ -29,6 +29,10 @@ func (a *App) handleExternal(event storage.WatchEvent) {
 			}
 			return
 		}
+		if storage.IsConfigWatchEvent(event) {
+			a.reloadExternalConfig()
+			return
+		}
 		a.Service.ApplyExternal(event)
 		if storage.IsDocumentWatchEvent(event) {
 			if a.activeDocuments != nil {
@@ -61,6 +65,25 @@ func (a *App) handleExternal(event storage.WatchEvent) {
 			a.Status.SetText(l10n.Tr("tui.external_reloaded"))
 		}
 	})
+}
+
+func (a *App) reloadExternalConfig() {
+	options := a.configOptions
+	options.ProjectRoot = a.Service.Root()
+	loaded, err := a.loadConfig(options)
+	if err != nil {
+		a.setError(err)
+		return
+	}
+	if err := a.Service.ApplyConfig(loaded); err != nil {
+		a.setError(err)
+		return
+	}
+	a.Config = loaded
+	if err := a.applyConfiguredKeys(); err != nil {
+		a.setError(err)
+	}
+	a.ApplyPreferences()
 }
 
 func (a *App) handleExternalResource(event storage.WatchEvent) {

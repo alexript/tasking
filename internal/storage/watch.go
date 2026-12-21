@@ -20,6 +20,7 @@ type WatchEvent struct {
 	Document *domain.Document
 	Resource string
 	Version  Version
+	Config   bool
 	Removed  bool
 	Err      error
 }
@@ -176,7 +177,8 @@ func (w *Watcher) run(ctx context.Context, filesystem *fsnotify.Watcher, directo
 				}
 				continue
 			}
-			if filepath.Ext(event.Name) != ".md" || event.Op&(fsnotify.Write|fsnotify.Create|fsnotify.Remove|fsnotify.Rename) == 0 {
+			isConfig := event.Name == filepath.Join(filepath.Dir(directory), "config.yaml")
+			if (!isConfig && filepath.Ext(event.Name) != ".md") || event.Op&(fsnotify.Write|fsnotify.Create|fsnotify.Remove|fsnotify.Rename) == 0 {
 				continue
 			}
 			pending[event.Name] = time.Now().Add(debounce)
@@ -248,7 +250,7 @@ func (w *Watcher) emitExisting(ctx context.Context, directory string, allFiles b
 }
 
 func (w *Watcher) emit(ctx context.Context, path string) {
-	event := WatchEvent{Path: path}
+	event := WatchEvent{Path: path, Config: path == filepath.Join(w.projectRoot, ".tasking", "config.yaml")}
 	resource := w.inResourceTree(path)
 	if resource {
 		if relative, relativeErr := filepath.Rel(w.projectRoot, path); relativeErr == nil {
@@ -263,7 +265,7 @@ func (w *Watcher) emit(ctx context.Context, path string) {
 		event.Removed = true
 	default:
 		event.Version = version
-		if !resource {
+		if !resource && !event.Config {
 			if filepath.Base(filepath.Dir(path)) == "documents" {
 				event.Document, event.Err = ReadDocumentFile(path)
 			} else {
@@ -302,6 +304,10 @@ func IsDocumentWatchEvent(event WatchEvent) bool {
 
 func IsResourceWatchEvent(event WatchEvent) bool {
 	return event.Resource != ""
+}
+
+func IsConfigWatchEvent(event WatchEvent) bool {
+	return event.Config
 }
 
 func WatchEventDocumentID(event WatchEvent) domain.DocumentID {

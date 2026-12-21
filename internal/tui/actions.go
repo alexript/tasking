@@ -29,11 +29,12 @@ type KeyBinding struct {
 }
 
 type Action struct {
-	ID    ActionID
-	Label string
-	Icon  string
-	Keys  []KeyBinding
-	Run   func()
+	ID        ActionID
+	Label     string
+	Icon      string
+	Keys      []KeyBinding
+	Run       func()
+	Available func() bool
 }
 
 type ActionRegistry struct {
@@ -74,8 +75,16 @@ func (r *ActionRegistry) Handle(event *tcell.EventKey) bool {
 	if !exists {
 		return false
 	}
-	r.actions[id].Run()
-	return true
+	if action := r.actions[id]; action.Available == nil || action.Available() {
+		action.Run()
+		return true
+	}
+	return false
+}
+
+func (r *ActionRegistry) Available(id ActionID) bool {
+	action, exists := r.actions[id]
+	return exists && (action.Available == nil || action.Available())
 }
 
 func (r *ActionRegistry) SetShowIcons(enabled bool) {
@@ -91,6 +100,9 @@ func (r *ActionRegistry) Hints() string {
 	parts := make([]string, 0, len(ids))
 	for _, id := range ids {
 		action := r.actions[ActionID(id)]
+		if action.Available != nil && !action.Available() {
+			continue
+		}
 		keys := make([]string, len(action.Keys))
 		for index, key := range action.Keys {
 			if key.Key == tcell.KeyRune {

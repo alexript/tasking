@@ -190,6 +190,9 @@ func (a *App) ShowHelp() *tview.TextView {
 	sort.Strings(ids)
 	for _, id := range ids {
 		action := a.Actions.actions[ActionID(id)]
+		if action.Available != nil && !action.Available() {
+			continue
+		}
 		fmt.Fprintf(&text, "%-28s %s\n", id, action.Label)
 	}
 	text.WriteString("\n" + l10n.Tr("tui.help_bindings") + "\n")

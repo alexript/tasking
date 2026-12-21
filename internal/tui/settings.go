@@ -252,7 +252,7 @@ func mergeSessionValues(base, patch map[string]any) map[string]any {
 	for key, value := range patch {
 		patchMap, patchIsMap := value.(map[string]any)
 		baseMap, baseIsMap := result[key].(map[string]any)
-		if patchIsMap && baseIsMap {
+		if patchIsMap && baseIsMap && len(patchMap) > 0 {
 			result[key] = mergeSessionValues(baseMap, patchMap)
 		} else {
 			result[key] = value
@@ -269,7 +269,7 @@ func removeSessionValues(base, patch map[string]any) map[string]any {
 	for key, value := range patch {
 		patchMap, patchIsMap := value.(map[string]any)
 		baseMap, baseIsMap := result[key].(map[string]any)
-		if patchIsMap && baseIsMap {
+		if patchIsMap && baseIsMap && len(patchMap) > 0 {
 			result[key] = removeSessionValues(baseMap, patchMap)
 		} else {
 			delete(result, key)
@@ -413,7 +413,9 @@ func changedValues(current, initial map[string]any) map[string]any {
 		currentMap, currentIsMap := value.(map[string]any)
 		initialMap, initialIsMap := initial[key].(map[string]any)
 		if currentIsMap && initialIsMap {
-			if nested := changedValues(currentMap, initialMap); len(nested) > 0 {
+			if len(currentMap) == 0 && len(initialMap) > 0 {
+				changed[key] = currentMap
+			} else if nested := changedValues(currentMap, initialMap); len(nested) > 0 {
 				changed[key] = nested
 			}
 			continue

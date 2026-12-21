@@ -39,6 +39,66 @@ func (s *fakeAgentSession) Cancel(context.Context) error {
 	return nil
 }
 
+func TestAgentActionsFollowConfiguration(t *testing.T) {
+	app, _ := newTestApp(t)
+	actions := []struct {
+		id   ActionID
+		rune rune
+	}{{ActionAgent, 'A'}, {ActionProjectAgent, 'P'}, {ActionPickWork, 'W'}}
+	assertAvailable := func(wanted bool) {
+		t.Helper()
+		hints := app.Actions.Hints()
+		for _, action := range actions {
+			label := app.Actions.actions[action.id].Label
+			if strings.Contains(hints, label) != wanted || app.Actions.Available(action.id) != wanted {
+				t.Fatalf("action %s availability = %t, hints = %q, want %t", action.id, !wanted, hints, wanted)
+			}
+			if handled := app.Actions.Handle(tcell.NewEventKey(tcell.KeyRune, action.rune, tcell.ModNone)); handled != wanted {
+				t.Fatalf("action %s handled = %t, want %t", action.id, handled, wanted)
+			}
+			if wanted {
+				if app.agentSelection == nil {
+					t.Fatalf("action %s did not open agent selection", action.id)
+				}
+				app.closeAgentSelection()
+			}
+		}
+	}
+	assertAvailable(false)
+	if strings.Contains(app.Status.GetText(false), "no agents") {
+		t.Fatalf("unavailable ACP key produced an error: %q", app.Status.GetText(false))
+	}
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	for _, size := range []struct{ width, height int }{{120, 40}, {80, 24}} {
+		screen.SetSize(size.width, size.height)
+		app.Layout().SetRect(0, 0, size.width, size.height)
+		app.Layout().Draw(screen)
+		if content := simulationText(screen, size.width, size.height); strings.Contains(content, "agent for") {
+			t.Fatalf("screen without agents contains ACP hints:\n%s", content)
+		}
+	}
+
+	settings := app.ShowSettings()
+	settings.Agents.SetText("first:\n  command: agent-one\nsecond:\n  command: agent-two\n", true)
+	if err := settings.ApplySession(); err != nil {
+		t.Fatal(err)
+	}
+	settings.Close()
+	assertAvailable(true)
+
+	settings = app.ShowSettings()
+	settings.Agents.SetText("{}", true)
+	if err := settings.ApplySession(); err != nil {
+		t.Fatal(err)
+	}
+	settings.Close()
+	assertAvailable(false)
+}
+
 func TestAgentScreenStreamingCancelAndClose(t *testing.T) {
 	app, _ := newTestApp(t)
 	var ui sync.Mutex

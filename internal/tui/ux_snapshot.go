@@ -71,7 +71,7 @@ func (a *App) captureUXSnapshot(screen tcell.SimulationScreen) ux.UXSnapshot {
 			}
 			keys = append(keys, key)
 		}
-		bindings = append(bindings, ux.BindingSnapshot{ID: string(id), Key: strings.Join(keys, "/"), Description: action.Label, Enabled: page == "main"})
+		bindings = append(bindings, ux.BindingSnapshot{ID: string(id), Key: strings.Join(keys, "/"), Description: action.Label, Enabled: page == "main" && a.Actions.Available(id)})
 	}
 	if a.activeForm != nil {
 		bindings = append(bindings,

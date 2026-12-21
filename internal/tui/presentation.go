@@ -122,6 +122,7 @@ func (a *App) ApplyPreferences() {
 	if a.activeSettings != nil {
 		a.styleForm(a.activeSettings.Form)
 		a.styleForm(a.activeSettings.ButtonBar)
+		a.activeSettings.formPanel.scrollbars = a.Config.Bool("scrollbars")
 	}
 	if a.activeSearch != nil {
 		a.styleForm(a.activeSearch.Controls)

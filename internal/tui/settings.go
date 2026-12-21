@@ -29,10 +29,79 @@ var gitTemplateOperations = []string{
 	"document.create", "document.update", "document.delete", "config", "ux.update", "ux.save_baseline", "batch",
 }
 
+type settingsFormPanel struct {
+	*tview.Form
+	scrollbars bool
+}
+
+func (p *settingsFormPanel) Draw(screen tcell.Screen) {
+	p.Form.Draw(screen)
+	offset, thumbHeight, visible := p.verticalScrollbar()
+	if !visible {
+		return
+	}
+	x, y, width, _ := p.GetRect()
+	_, _, _, height := p.GetInnerRect()
+	_, _, style, _ := screen.GetContent(x+width-1, y+1)
+	maxOffset := p.contentHeight() - height
+	trackHeight := height
+	thumbOffset := 0
+	if maxOffset > 0 && trackHeight > thumbHeight {
+		thumbOffset = (trackHeight - thumbHeight) * offset / maxOffset
+	}
+	for index := 0; index < thumbHeight; index++ {
+		screen.SetContent(x+width-2, y+1+thumbOffset+index, '┃', nil, style)
+	}
+}
+
+func (p *settingsFormPanel) verticalScrollbar() (int, int, bool) {
+	_, _, _, height := p.GetInnerRect()
+	totalHeight := p.contentHeight()
+	if !p.scrollbars || totalHeight <= height || height <= 0 {
+		return 0, 0, false
+	}
+	offset := p.focusOffset(height)
+	thumbHeight := height * height / totalHeight
+	if thumbHeight < 1 {
+		thumbHeight = 1
+	}
+	return offset, thumbHeight, true
+}
+
+func (p *settingsFormPanel) contentHeight() int {
+	total := 0
+	for index := 0; index < p.GetFormItemCount(); index++ {
+		height := p.GetFormItem(index).GetFieldHeight()
+		if height <= 0 {
+			height = tview.DefaultFormFieldHeight
+		}
+		total += height
+	}
+	return total
+}
+
+func (p *settingsFormPanel) focusOffset(viewportHeight int) int {
+	y := 0
+	for index := 0; index < p.GetFormItemCount(); index++ {
+		item := p.GetFormItem(index)
+		height := item.GetFieldHeight()
+		if height <= 0 {
+			height = tview.DefaultFormFieldHeight
+		}
+		if item.HasFocus() {
+			offset := max(0, y+height-viewportHeight)
+			return min(offset, y)
+		}
+		y += height
+	}
+	return 0
+}
+
 type SettingsScreen struct {
 	app                  *App
 	Layout               *tview.Flex
 	Form                 *tview.Form
+	formPanel            *settingsFormPanel
 	ButtonBar            *tview.Form
 	Scope                *tview.DropDown
 	Locale               *tview.DropDown
@@ -139,6 +208,8 @@ func (a *App) ShowSettings() *SettingsScreen {
 	screen.Keys.SetText(string(keyData), true)
 	screen.ResetKey.SetLabel(l10n.Tr("tui.project_reset_key")).SetOptions([]string{"theme", "nerdfont", "scrollbars", "git.auto_commit", "default_priority", "search.sort", "search.group", "search.limit", "agents", "keys", "locale"}, nil)
 	screen.Form.SetItemPadding(0)
+	screen.Form.SetBorderPadding(1, 1, 1, 2)
+	screen.formPanel = &settingsFormPanel{Form: screen.Form, scrollbars: a.Config.Bool("scrollbars")}
 	for _, item := range []tview.FormItem{screen.Scope, screen.Locale, screen.Theme, screen.NerdFont, screen.Scrollbars, screen.GitAutoCommit, screen.GitAuthorName, screen.GitAuthorEmail, screen.GitCommitterName, screen.GitCommitterEmail, screen.SearchSort, screen.SearchGroup, screen.SearchLimit} {
 		screen.Form.AddFormItem(item)
 	}
@@ -181,7 +252,7 @@ func (a *App) ShowSettings() *SettingsScreen {
 	right := tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(screen.Sources, 0, 2, false).
 		AddItem(screen.GitTemplatePreview, 0, 1, false)
-	body := tview.NewFlex().AddItem(screen.Form, 0, 1, true).AddItem(right, 55, 0, false)
+	body := tview.NewFlex().AddItem(screen.formPanel, 0, 1, true).AddItem(right, 55, 0, false)
 	screen.Footer = tview.NewTextView().SetText(l10n.Tr("tui.esc_cancel"))
 	screen.Layout.AddItem(body, 0, 1, true).AddItem(screen.ButtonBar, 1, 0, false).AddItem(screen.Footer, 1, 0, false)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {

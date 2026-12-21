@@ -392,6 +392,62 @@ func TestCustomThemeSelectionPersistsAcrossRuns(t *testing.T) {
 	}
 }
 
+func TestSettingsFormVerticalScrollbar(t *testing.T) {
+	app, _ := newTestApp(t)
+	settings := app.ShowSettings()
+	defer settings.Close()
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	screen.SetSize(80, 24)
+	settings.Layout.SetRect(0, 0, 80, 24)
+	settings.Layout.Draw(screen)
+	screen.Show()
+	offset, thumbHeight, visible := settings.formPanel.verticalScrollbar()
+	if !visible || offset != 0 || thumbHeight <= 0 {
+		t.Fatalf("initial settings scrollbar = offset %d, size %d, visible %t", offset, thumbHeight, visible)
+	}
+	x, _, width, _ := settings.formPanel.GetRect()
+	_, innerY, _, _ := settings.formPanel.GetInnerRect()
+	barX := x + width - 2
+	if char, _, _, _ := screen.GetContent(barX, innerY); char != '┃' {
+		t.Fatalf("initial scrollbar rune = %q", char)
+	}
+	_, _, scopeWidth, _ := settings.Scope.GetRect()
+	scopeX, _, _, _ := settings.Scope.GetRect()
+	if scopeX+scopeWidth > barX {
+		t.Fatalf("scope overlaps scrollbar: right = %d, bar = %d", scopeX+scopeWidth, barX)
+	}
+
+	app.Application.SetFocus(settings.ResetKey)
+	settings.Layout.Draw(screen)
+	scrolledOffset, _, visible := settings.formPanel.verticalScrollbar()
+	if !visible || scrolledOffset == 0 {
+		t.Fatalf("scrollbar did not follow focus: offset %d, visible %t", scrolledOffset, visible)
+	}
+
+	screen.SetSize(120, 200)
+	settings.Layout.SetRect(0, 0, 120, 200)
+	settings.Layout.Draw(screen)
+	if _, _, visible := settings.formPanel.verticalScrollbar(); visible {
+		t.Fatal("scrollbar is visible when all settings fit")
+	}
+	screen.SetSize(80, 24)
+	settings.Layout.SetRect(0, 0, 80, 24)
+	app.Config.Values["scrollbars"] = false
+	app.ApplyPreferences()
+	screen.Clear()
+	settings.Layout.Draw(screen)
+	if _, _, visible := settings.formPanel.verticalScrollbar(); visible {
+		t.Fatal("scrollbar is visible with scrollbars=false")
+	}
+	if char, _, _, _ := screen.GetContent(barX, innerY); char == '┃' {
+		t.Fatal("disabled scrollbar was drawn")
+	}
+}
+
 func TestSettingsItemsHaveNoVerticalPadding(t *testing.T) {
 	for _, size := range []struct{ width, height int }{{120, 40}, {80, 24}} {
 		t.Run(fmt.Sprintf("%dx%d", size.width, size.height), func(t *testing.T) {

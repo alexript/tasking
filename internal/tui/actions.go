@@ -26,6 +26,7 @@ const (
 type KeyBinding struct {
 	Key  tcell.Key
 	Rune rune
+	Mod  tcell.ModMask
 }
 
 type Action struct {
@@ -70,7 +71,7 @@ func (r *ActionRegistry) Register(action Action) error {
 }
 
 func (r *ActionRegistry) Handle(event *tcell.EventKey) bool {
-	key := KeyBinding{Key: event.Key(), Rune: event.Rune()}
+	key := KeyBinding{Key: event.Key(), Rune: event.Rune(), Mod: event.Modifiers()}
 	id, exists := r.byKey[key]
 	if !exists {
 		return false
@@ -105,11 +106,7 @@ func (r *ActionRegistry) Hints() string {
 		}
 		keys := make([]string, len(action.Keys))
 		for index, key := range action.Keys {
-			if key.Key == tcell.KeyRune {
-				keys[index] = string(key.Rune)
-			} else {
-				keys[index] = tcell.KeyNames[key.Key]
-			}
+			keys[index] = keyBindingName(key)
 		}
 		label := action.Label
 		if r.showIcons && action.Icon != "" {
@@ -118,6 +115,24 @@ func (r *ActionRegistry) Hints() string {
 		parts = append(parts, strings.Join(keys, "/")+" "+label)
 	}
 	return strings.Join(parts, " · ")
+}
+
+func keyBindingName(binding KeyBinding) string {
+	name := tcell.KeyNames[binding.Key]
+	if binding.Key == tcell.KeyRune {
+		name = string(binding.Rune)
+	}
+	prefix := ""
+	if binding.Mod&tcell.ModCtrl != 0 {
+		prefix += "Ctrl+"
+	}
+	if binding.Mod&tcell.ModAlt != 0 {
+		prefix += "Alt+"
+	}
+	if binding.Mod&tcell.ModShift != 0 {
+		prefix += "Shift+"
+	}
+	return prefix + name
 }
 
 func runeBinding(key rune) KeyBinding {

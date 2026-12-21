@@ -20,10 +20,10 @@ func (a *App) registerDefaultActions() {
 				a.selectNode(nodes[0].Children[0].Entity.ID)
 			}
 		}},
-		{ID: ActionExpand, Label: l10n.Tr("action.expand"), Keys: []KeyBinding{runeBinding('+')}, Run: func() {
+		{ID: ActionExpand, Label: l10n.Tr("action.expand"), Keys: []KeyBinding{runeBinding('+'), {Key: tcell.KeyRight, Mod: tcell.ModCtrl}}, Run: func() {
 			a.setSelectedBranchExpanded(true)
 		}},
-		{ID: ActionCollapse, Label: l10n.Tr("action.collapse"), Keys: []KeyBinding{runeBinding('-')}, Run: func() {
+		{ID: ActionCollapse, Label: l10n.Tr("action.collapse"), Keys: []KeyBinding{runeBinding('-'), {Key: tcell.KeyLeft, Mod: tcell.ModCtrl}}, Run: func() {
 			a.setSelectedBranchExpanded(false)
 		}},
 		{ID: ActionTreeNarrower, Label: l10n.Tr("action.narrower"), Keys: []KeyBinding{runeBinding('[')}, Run: func() {

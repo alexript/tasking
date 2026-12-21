@@ -24,6 +24,12 @@ Type "n"
 Sleep 800ms
 Type "n"
 Sleep 1500ms
+Type "u"
+Sleep 500ms
+Ctrl+Left
+Sleep 1000ms
+Ctrl+Right
+Sleep 1000ms
 
 Type "r"
 Sleep 2000ms

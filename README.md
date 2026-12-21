@@ -162,8 +162,8 @@ Default actions on the main tree:
 |---|---|
 | `u` | Select parent |
 | `n` | Select first child |
-| `+` | Expand the selected branch |
-| `-` | Collapse the selected branch |
+| `+` / `Ctrl+Right` | Expand the selected branch |
+| `-` / `Ctrl+Left` | Collapse the selected branch |
 | `[` / `]` | Shorten / grow the tree panel vertically and save the proportions |
 | `d` | Select first dependency |
 | `b` | Select first entity blocked by the current entity |

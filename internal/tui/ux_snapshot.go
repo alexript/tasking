@@ -65,11 +65,7 @@ func (a *App) captureUXSnapshot(screen tcell.SimulationScreen) ux.UXSnapshot {
 	for id, action := range a.Actions.actions {
 		keys := make([]string, 0, len(action.Keys))
 		for _, binding := range action.Keys {
-			key := tcell.KeyNames[binding.Key]
-			if binding.Key == tcell.KeyRune {
-				key = string(binding.Rune)
-			}
-			keys = append(keys, key)
+			keys = append(keys, keyBindingName(binding))
 		}
 		bindings = append(bindings, ux.BindingSnapshot{ID: string(id), Key: strings.Join(keys, "/"), Description: action.Label, Enabled: page == "main" && a.Actions.Available(id)})
 	}

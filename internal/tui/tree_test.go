@@ -335,6 +335,75 @@ func TestTreeHorizontalScrollKeepsEntityColumnsFixed(t *testing.T) {
 	}
 }
 
+func TestTreeCtrlArrowBindingsPersistAndRemainMainScoped(t *testing.T) {
+	app, task := newTestApp(t)
+	storyID := task.ParentID
+	app.selectNode(storyID)
+	app.Application.SetFocus(app.Details)
+	if got := app.Actions.byKey[KeyBinding{Key: tcell.KeyLeft, Mod: tcell.ModCtrl}]; got != ActionCollapse {
+		t.Fatalf("Ctrl+Left action = %s", got)
+	}
+	if got := app.Actions.byKey[KeyBinding{Key: tcell.KeyRight, Mod: tcell.ModCtrl}]; got != ActionExpand {
+		t.Fatalf("Ctrl+Right action = %s", got)
+	}
+	hints := app.Actions.Hints()
+	if strings.Count(hints, app.Actions.actions[ActionCollapse].Label) != 1 || !strings.Contains(hints, "Ctrl+"+tcell.KeyNames[tcell.KeyLeft]) {
+		t.Fatalf("collapse hints = %q", hints)
+	}
+	for _, width := range []int{120, 80} {
+		if fitted := fitHints(" "+hints+" ", width); !strings.Contains(fitted, "?") {
+			t.Fatalf("hints at width %d lost help access: %q", width, fitted)
+		}
+	}
+	if event := app.handleKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModCtrl)); event != nil {
+		t.Fatal("Ctrl+Left was not consumed on the main page")
+	}
+	if event := app.handleKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone)); event == nil {
+		t.Fatal("ordinary Right was consumed by Ctrl+Right binding")
+	}
+	if app.nodes[storyID].IsExpanded() || !containsString(app.Session.Collapsed, string(storyID)) {
+		t.Fatal("Ctrl+Left did not collapse and save the selected branch")
+	}
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	screen.SetSize(80, 24)
+	app.Layout().SetRect(0, 0, 80, 24)
+	app.Layout().Draw(screen)
+	if content := simulationText(screen, 80, 24); strings.Contains(content, "Task title") {
+		t.Fatalf("Ctrl+Left left the child visible:\n%s", content)
+	}
+	app.flushSession()
+	loaded, err := state.Load(app.Service.Root())
+	if err != nil || !containsString(loaded.Collapsed, string(storyID)) {
+		t.Fatalf("saved Ctrl+Left state = %#v, error = %v", loaded, err)
+	}
+
+	reopenedService, err := service.Open(app.Service.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened := New(reopenedService)
+	if reopened.isExpanded(storyID) {
+		t.Fatal("Ctrl+Left collapse was not restored")
+	}
+	reopened.Application.SetFocus(reopened.Details)
+	if event := reopened.handleKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModCtrl)); event != nil {
+		t.Fatal("Ctrl+Right was not consumed with Details focused")
+	}
+	if !reopened.nodes[storyID].IsExpanded() || containsString(reopened.Session.Collapsed, string(storyID)) {
+		t.Fatal("Ctrl+Right did not expand and clear the collapsed state")
+	}
+	settings := reopened.ShowSettings()
+	event := reopened.handleKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModCtrl))
+	if event == nil || !reopened.nodes[storyID].IsExpanded() {
+		t.Fatal("Ctrl+Left escaped the main-page action scope")
+	}
+	settings.Close()
+}
+
 func containsString(values []string, wanted string) bool {
 	for _, value := range values {
 		if value == wanted {

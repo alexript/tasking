@@ -5,9 +5,10 @@ kind: task
 title: Добавить Ctrl+Left/Ctrl+Right для сворачивания и разворота ветвей дерева
 priority: 10
 parent: STO-01MAC8ZM7Q2WY1S7EC3V37NZ1K
+result: ActionExpand/ActionCollapse получили вторые bindings Ctrl+Right/Ctrl+Left. В tcell v2.13.10 отдельных KeyCtrlRight/KeyCtrlLeft нет, поэтому KeyBinding расширен ModMask и использует KeyRight/KeyLeft + ModCtrl; обычные Left/Right по-прежнему прокручивают только третью колонку дерева. Hints и UX snapshots используют общий keyBindingName с модификаторами, действие остаётся одной подсказкой. Тесты проверяют byKey без конфликтов, работу при фокусе Details, main-only scope, collapsed в Session и восстановление после перезапуска, видимость потомка на SimulationScreen, -/+/space через существующие тесты и help suffix на 120/80. README и UX-описание демо обновлены, UX-сценарии без отдельных criteria по bindings не менялись. docs/demo.tape содержит Ctrl+Left/Ctrl+Right, GIF перезаписан и проверен по кадрам. Пройдены gofmt, go test ./..., go vet ./..., go build ., UX-прогоны и coverage 82.8% при минимуме 60%. go test -race недоступен на windows/arm64.
 created_at: 2026-12-21T18:41:02.4540398Z
-updated_at: 2026-12-21T18:41:02.4540398Z
-completed_at: null
+updated_at: 2026-12-21T21:30:10.9589186Z
+completed_at: 2026-12-21T21:30:10.9589186Z
 reopened_at: null
 deleted_at: null
 ---

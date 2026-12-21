@@ -5,9 +5,10 @@ kind: task
 title: Закрепить кнопки диалога настроек внизу экрана
 priority: 10
 parent: STO-01MAC8ZM7Q2WY1S7EC3V37NZ1K
+result: Кнопки Save / Apply session / Reset project key / Cancel / Preview вынесены из прокручиваемой формы в отдельную фиксированную нижнюю полосу. Добавлены переходы Tab/Backtab и Up/Down между параметрами и кнопками; стили ButtonBar обновляются вместе с темой. Регрессионные тесты на tcell.SimulationScreen проверяют видимость на 120×40 и 80×24, Save/Cancel клавиатурой и мышью через реальный event loop. UX-сценарии проверены на обоих размерах без изменения control_id и критериев. docs/demo.tape показывает диалог настроек, docs/demo.gif перезаписан и визуально проверен по кадрам. Пройдены gofmt, go test ./..., go vet ./..., go build ., UX-прогоны и coverage 82.7% при минимуме 60%. go test -race недоступен на windows/arm64 (race is not supported).
 created_at: 2026-12-21T18:45:04.1356661Z
-updated_at: 2026-12-21T18:45:04.1356661Z
-completed_at: null
+updated_at: 2026-12-21T19:50:43.9344093Z
+completed_at: 2026-12-21T19:50:43.9344093Z
 reopened_at: null
 deleted_at: null
 ---

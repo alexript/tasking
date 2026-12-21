@@ -6,8 +6,8 @@ title: Макет основного экрана
 priority: 10
 parent: EPI-01MACG7766XYHZZRWSDTA7T9CH
 created_at: 2026-12-21T14:31:24.405776994Z
-updated_at: 2026-12-21T14:31:24.405776994Z
-completed_at: null
+updated_at: 2026-12-21T15:10:07.22092058Z
+completed_at: 2026-12-21T15:10:07.22092058Z
 reopened_at: null
 deleted_at: null
 ---

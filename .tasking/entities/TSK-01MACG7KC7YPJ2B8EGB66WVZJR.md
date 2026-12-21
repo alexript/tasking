@@ -5,9 +5,10 @@ kind: task
 title: Перенос дерева задач из боковой панели в верхнюю
 priority: 10
 parent: STO-01MACG7AZNMR2W686V2T2XSFZ1
+result: 'Реализовано в коммите fc6593e. Компоновка main-экрана в internal/tui/app.go: body переключён на tview.FlexRow — дерево сущностей теперь верхняя полоса во всю ширину экрана, под ней Details, внизу полоса Dependencies (вложенная структура сохранена, изменилось только направление body). Пропорции Session.TreeProportion/DetailProportion (internal/state/session.go) переиспользуются как доли высоты без миграции; клавиши [ и ] (resizeTree в internal/tui/navigation.go) работают без изменений кода и теперь меняют высоту полосы. Подписи действий приведены к вертикальной семантике через localetl во всех 9 локалях (action.narrower: ''shorter tree''/''ниже дерево''…, action.wider: ''taller tree''/''выше дерево''…), localetl validate OK; ID действий не менялись, пользовательские конфигурации клавиш совместимы. README.md: строка таблицы для [ / ] обновлена. Тесты: tree_test (SetRect 120×17 — переполнение дерева даёт вертикальный скроллбар, сворачивание убирает), mouse_test (70×24 для wheel-скролла), markdown_test (100×90, чтобы весь Markdown помещался в Details при верхней полосе) адаптированы под новую геометрию с сохранением исходных проверок. Проверки: gofmt чисто, go test ./..., go test -race ./internal/tui/ ./internal/ux/, go vet ./..., go build . — проходят; coverage 82.9% (порог 60%). UX-фикстуры не требовали изменений: success criteria сценариев проверяют текст и control_id, а не геометрию; baseline — историческая запись.'
 created_at: 2026-12-21T14:31:32.999264604Z
-updated_at: 2026-12-21T14:31:32.999264604Z
-completed_at: null
+updated_at: 2026-12-21T15:10:07.22090868Z
+completed_at: 2026-12-21T15:10:07.22090868Z
 reopened_at: null
 deleted_at: null
 ---

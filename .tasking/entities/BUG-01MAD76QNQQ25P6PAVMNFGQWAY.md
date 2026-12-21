@@ -5,9 +5,10 @@ kind: bug
 title: 'Windows: временные TUI-тесты периодически не удаляют TempDir'
 priority: 70
 parent: TSK-01MA4RBTFCR7CS8BQV2SVM5HHV
+result: 'Повторный go test ./internal/tui -count=10 воспроизвёл TempDir RemoveAll на TestAgentSettingsAddSaveAndRoundTrip. Тестовый harness теперь регистрирует cleanupTestApp для newTestApp и всех New/NewWithOptions reopened/direct экземпляров: cleanup вызывает flushSession, который под sessionMu останавливает time.AfterFunc и сохраняет dirty state до удаления TempDir. Изменены app_test и соответствующие тесты agent_settings/presentation/settings/stage3/tree. После исправления go test ./internal/tui -count=10 полностью прошёл (250.5s); полный go test ./..., vet, build и coverage также зелёные. Общее покрытие 82.9% при минимуме 60%. go test -race недоступен на windows/arm64.'
 created_at: 2026-12-21T21:13:01.8796367Z
-updated_at: 2026-12-21T21:13:01.8796367Z
-completed_at: null
+updated_at: 2026-12-21T23:47:23.1223124Z
+completed_at: 2026-12-21T23:47:23.1223124Z
 reopened_at: null
 deleted_at: null
 ---

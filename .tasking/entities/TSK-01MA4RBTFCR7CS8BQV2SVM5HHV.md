@@ -6,8 +6,9 @@ title: Сквозные тесты UX-редакторов
 priority: 800
 parent: STO-01MA4R6GCCTT58YTKC3GW52T1G
 created_at: 2026-12-18T14:19:44.49252362Z
-updated_at: 2026-12-18T15:21:43.529967649Z
-completed_at: null
+updated_at: 2026-12-21T23:47:23.1223124Z
+completed_at: 2026-12-21T23:47:23.1223124Z
+reopened_at: null
 deleted_at: null
 ---
 

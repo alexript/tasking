@@ -10,6 +10,7 @@ import (
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/state"
 	"github.com/alexript/tasking/internal/storage"
+	"github.com/alexript/tasking/internal/theme"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
@@ -196,6 +197,51 @@ func TestSessionRestoresWithoutChangingProjectMarkdown(t *testing.T) {
 	after, _ := os.ReadFile(path)
 	if string(before) != string(after) {
 		t.Fatal("session persistence changed project Markdown")
+	}
+}
+
+func TestControlScreensRenderForEveryBuiltinTheme(t *testing.T) {
+	for _, palette := range theme.Builtins().List() {
+		for _, size := range []struct{ width, height int }{{120, 40}, {80, 24}} {
+			t.Run(palette.Name, func(t *testing.T) {
+				app, _ := newTestApp(t)
+				app.Config.Values["theme"] = palette.Name
+				app.ApplyPreferences()
+				screen := tcell.NewSimulationScreen("UTF-8")
+				if err := screen.Init(); err != nil {
+					t.Fatal(err)
+				}
+				defer screen.Fini()
+				screen.SetSize(size.width, size.height)
+				app.Layout().SetRect(0, 0, size.width, size.height)
+				app.Layout().Draw(screen)
+				if content := simulationText(screen, size.width, size.height); !strings.Contains(content, "Task title") {
+					t.Fatalf("main tree is not readable: %s", content)
+				}
+				form := app.ShowCreate(domain.KindEpic, "")
+				screen.Clear()
+				app.Layout().Draw(screen)
+				if content := simulationText(screen, size.width, size.height); !strings.Contains(content, strings.TrimSpace(form.title.GetLabel())) {
+					t.Fatalf("entity form is missing its title field: %s", content)
+				}
+				form.cancel()
+				search := app.ShowSearch()
+				screen.Clear()
+				app.Layout().Draw(screen)
+				if content := simulationText(screen, size.width, size.height); !strings.Contains(content, strings.TrimSpace(search.Query.GetLabel())) {
+					t.Fatalf("search is missing its query field: %s", content)
+				}
+				search.Close()
+				settings := app.ShowSettings()
+				screen.Clear()
+				app.Layout().Draw(screen)
+				content := simulationText(screen, size.width, size.height)
+				if !strings.Contains(content, strings.TrimSpace(settings.SearchLimit.GetLabel())) || !strings.Contains(content, settings.saveButton.GetLabel()) {
+					t.Fatalf("settings controls are not visible: %s", content)
+				}
+				settings.Close()
+			})
+		}
 	}
 }
 

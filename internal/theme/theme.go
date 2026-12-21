@@ -12,7 +12,11 @@ import (
 
 const DefaultName = "default"
 
-var defaultStyles = tview.Styles
+var defaultStyles = func() tview.Theme {
+	styles := tview.Styles
+	styles.ContrastSecondaryTextColor = tcell.ColorSilver
+	return styles
+}()
 
 type Theme struct {
 	Name      string
@@ -75,7 +79,7 @@ type Registry struct {
 func Default() Theme {
 	return Theme{
 		Name: DefaultName, Label: "Tasking Default", Styles: defaultStyles,
-		Accent: tcell.ColorAqua, Muted: tcell.ColorGray, Highlight: tcell.ColorYellow, Error: tcell.ColorDarkRed,
+		Accent: tcell.ColorAqua, Muted: tcell.ColorGray, Highlight: tcell.ColorYellow, Error: tcell.ColorRed,
 	}
 }
 
@@ -87,7 +91,7 @@ func Builtins() *Registry {
 	dark.Label = "Dark"
 	dark.Styles.PrimitiveBackgroundColor = tcell.ColorBlack
 	dark.Styles.ContrastBackgroundColor = tcell.ColorBlack
-	dark.Styles.MoreContrastBackgroundColor = tcell.ColorDarkGray
+	dark.Styles.MoreContrastBackgroundColor = tcell.GetColor("#606060")
 	dark.Styles.BorderColor = tcell.ColorBlue
 	dark.Styles.TitleColor = tcell.ColorAqua
 	dark.Styles.PrimaryTextColor = tcell.ColorWhite
@@ -105,9 +109,10 @@ func Builtins() *Registry {
 	light.Styles.PrimaryTextColor = tcell.ColorBlack
 	light.Styles.GraphicsColor = tcell.ColorDarkCyan
 	light.Styles.SecondaryTextColor = tcell.ColorDimGray
+	light.Styles.ContrastSecondaryTextColor = tcell.ColorDimGray
 	light.Styles.InverseTextColor = tcell.ColorWhite
 	light.Accent = tcell.ColorPurple
-	light.Highlight = tcell.ColorDarkCyan
+	light.Highlight = tcell.ColorTeal
 	light.Muted = tcell.ColorDimGray
 	light.Error = tcell.ColorDarkRed
 	registry.add(light)
@@ -173,17 +178,19 @@ func catppuccinTheme(flavor catppuccin.Flavor) Theme {
 			SecondaryTextColor:          catppuccinColor(flavor.Yellow()),
 			TertiaryTextColor:           catppuccinColor(flavor.Overlay1()),
 			InverseTextColor:            catppuccinColor(flavor.Base()),
-			ContrastSecondaryTextColor:  catppuccinColor(flavor.Subtext0()),
+			ContrastSecondaryTextColor:  catppuccinColor(flavor.Subtext1()),
 		},
-		Accent: catppuccinColor(flavor.Sky()), Muted: catppuccinColor(flavor.Overlay1()),
+		Accent: catppuccinColor(flavor.Sky()), Muted: catppuccinColor(flavor.Subtext0()),
 		Highlight: catppuccinColor(flavor.Yellow()), Error: catppuccinColor(flavor.Red()),
 	}
 	if flavor == catppuccin.Latte {
 		result.Accent = catppuccinColor(flavor.Blue())
-		result.Highlight = catppuccinColor(flavor.Red())
-		result.Muted = catppuccinColor(flavor.Subtext0())
+		result.Highlight = tcell.GetColor("#b00020")
+		result.Muted = catppuccinColor(flavor.Subtext1())
+		result.Styles.MoreContrastBackgroundColor = catppuccinColor(flavor.Mantle())
 		result.Styles.GraphicsColor = catppuccinColor(flavor.Blue())
-		result.Styles.SecondaryTextColor = catppuccinColor(flavor.Subtext0())
+		result.Styles.SecondaryTextColor = catppuccinColor(flavor.Text())
+		result.Styles.ContrastSecondaryTextColor = catppuccinColor(flavor.Text())
 	}
 	return result
 }

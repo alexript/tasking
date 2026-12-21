@@ -59,7 +59,7 @@ func TestBuiltins(t *testing.T) {
 		}
 	}
 	light, _ := registry.Get("light")
-	if light.Highlight != tcell.ColorDarkCyan {
+	if light.Highlight != tcell.ColorTeal {
 		t.Fatalf("light highlight = %v", light.Highlight)
 	}
 	for _, name := range []string{"light", "catppuccin-latte"} {
@@ -80,6 +80,37 @@ func TestBuiltins(t *testing.T) {
 	}
 	if got := ColorTag(tcell.GetColor("#12abef")); got != "#12abef" {
 		t.Fatalf("ColorTag(RGB) = %q", got)
+	}
+}
+
+func TestBuiltinControlContrast(t *testing.T) {
+	for _, palette := range Builtins().List() {
+		t.Run(palette.Name, func(t *testing.T) {
+			styles := palette.Styles
+			pairs := []struct {
+				name       string
+				foreground tcell.Color
+				background tcell.Color
+			}{
+				{"label", palette.Muted, styles.PrimitiveBackgroundColor},
+				{"field/display", styles.PrimaryTextColor, styles.ContrastBackgroundColor},
+				{"field/focus", styles.PrimaryTextColor, styles.MoreContrastBackgroundColor},
+				{"field/editing", styles.PrimaryTextColor, styles.MoreContrastBackgroundColor},
+				{"selector", styles.SecondaryTextColor, styles.ContrastBackgroundColor},
+				{"selector/options", styles.ContrastSecondaryTextColor, styles.ContrastBackgroundColor},
+				{"checkbox", styles.PrimaryTextColor, styles.ContrastBackgroundColor},
+				{"button", palette.Highlight, styles.ContrastBackgroundColor},
+				{"button/activated", styles.PrimitiveBackgroundColor, palette.Highlight},
+				{"tree/selected", styles.PrimaryTextColor, styles.MoreContrastBackgroundColor},
+				{"status", palette.Highlight, styles.PrimitiveBackgroundColor},
+				{"error", palette.Error, styles.PrimitiveBackgroundColor},
+			}
+			for _, pair := range pairs {
+				if ratio := contrastRatio(pair.foreground, pair.background); ratio < 4.5 {
+					t.Errorf("%s contrast = %.2f:1, want >= 4.5:1", pair.name, ratio)
+				}
+			}
+		})
 	}
 }
 

@@ -358,3 +358,4 @@ tui.resource_issues_rejected: ' Сохранение отклонено: сна�
 action.ready: 'готовая работа'
 mode.ready: 'готовая работа'
 tui.ready_work: ' Готовые задачи и ошибки '
+tui.resource_saved_warnings: 'Сохранено с предупреждениями'

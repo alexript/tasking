@@ -358,3 +358,4 @@ tui.resource_issues_rejected: ' Enregistrement refusé : corrigez d’abord les 
 action.ready: 'travail prêt'
 mode.ready: 'travail prêt'
 tui.ready_work: ' Tâches et anomalies prêtes '
+tui.resource_saved_warnings: 'Enregistré avec des avertissements'

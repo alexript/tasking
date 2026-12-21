@@ -143,3 +143,7 @@ func managedResourcePath(projectRoot, name string) (string, error) {
 	}
 	return path, nil
 }
+
+func ResolveManagedResourcePath(projectRoot, name string) (string, error) {
+	return managedResourcePath(projectRoot, name)
+}

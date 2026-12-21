@@ -11,10 +11,20 @@ import (
 )
 
 type ResourceIssue struct {
-	Path    string
-	Field   string
-	Message string
-	Line    int
+	Path     string
+	Field    string
+	Message  string
+	Line     int
+	Severity string
+}
+
+const (
+	SeverityError   = "error"
+	SeverityWarning = "warning"
+)
+
+func (i ResourceIssue) Blocking() bool {
+	return i.Severity != SeverityWarning
 }
 
 func (i ResourceIssue) String() string {
@@ -31,15 +41,48 @@ func ValidateResourceIssues(name string, content []byte) ([]ResourceIssue, error
 	}
 	switch kind {
 	case ResourcePersona:
-		return validateResourceIssues[Persona](name, content, func(definition Persona) error {
+		issues, err := validateResourceIssues[Persona](name, content, func(definition Persona) error {
 			return definition.Validate()
 		})
+		if err != nil {
+			return nil, err
+		}
+		appendSecretIssues(name, content, &issues)
+		return issues, nil
 	case ResourceScenario:
-		return validateResourceIssues[Scenario](name, content, func(definition Scenario) error {
+		issues, err := validateResourceIssues[Scenario](name, content, func(definition Scenario) error {
 			return definition.Validate()
 		})
+		if err != nil {
+			return nil, err
+		}
+		appendSecretIssues(name, content, &issues)
+		return issues, nil
+	case ResourceSkill:
+		return validateSkillIssues(name, content), nil
 	default:
 		return nil, nil
+	}
+}
+
+func validateSkillIssues(name string, content []byte) []ResourceIssue {
+	var issues []ResourceIssue
+	if strings.HasSuffix(name, "SKILL.md") && len(content) == 0 {
+		issues = append(issues, ResourceIssue{Path: name, Field: "document", Message: "skill instructions are empty", Severity: SeverityError})
+	}
+	if ResourceFileType(content) == FileTypeBinary {
+		issues = append(issues, ResourceIssue{Path: name, Field: "document", Message: "binary content cannot be edited as text"})
+	}
+	appendSecretIssues(name, content, &issues)
+	return issues
+}
+
+func appendSecretIssues(name string, content []byte, issues *[]ResourceIssue) {
+	for _, finding := range DetectSecrets(content) {
+		*issues = append(*issues, ResourceIssue{
+			Path: name, Field: "content", Line: finding.Line, Severity: SeverityWarning,
+			Message: "possible secret: " + finding.Kind,
+		})
 	}
 }
 

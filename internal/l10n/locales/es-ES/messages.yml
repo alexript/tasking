@@ -358,3 +358,4 @@ tui.resource_issues_rejected: ' Guardado rechazado: corrija primero los problema
 action.ready: 'trabajo listo'
 mode.ready: 'trabajo listo'
 tui.ready_work: ' Tareas y errores listos '
+tui.resource_saved_warnings: 'Guardado con advertencias'

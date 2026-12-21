@@ -358,3 +358,4 @@ tui.resource_issues_rejected: ' Salvataggio rifiutato: correggere prima i proble
 action.ready: 'lavoro pronto'
 mode.ready: 'lavoro pronto'
 tui.ready_work: ' Attività e bug pronti '
+tui.resource_saved_warnings: 'Salvato con avvisi'

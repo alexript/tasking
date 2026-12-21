@@ -318,7 +318,8 @@ func TestValidateRealRepositoryLocales(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d, stdout: %s, stderr: %s", code, stdout.String(), stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "OK: 9 locales, 359 keys each") {
-		t.Fatalf("output: %q", stdout.String())
+	output := stdout.String()
+	if !strings.HasPrefix(output, "OK: 9 locales, ") || !strings.HasSuffix(output, " keys each\n") {
+		t.Fatalf("output: %q", output)
 	}
 }

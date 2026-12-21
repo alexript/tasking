@@ -358,3 +358,4 @@ tui.resource_issues_rejected: ' Speichern abgelehnt: Bitte zuerst die Validierun
 action.ready: 'bereite Arbeit'
 mode.ready: 'bereite Arbeit'
 tui.ready_work: ' Bereite Aufgaben und Fehler '
+tui.resource_saved_warnings: 'Mit Warnungen gespeichert'

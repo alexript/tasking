@@ -358,3 +358,4 @@ tui.resource_issues_rejected: ' 保存を中止しました。先に検証の問
 action.ready: '準備完了の作業'
 mode.ready: '準備完了の作業'
 tui.ready_work: ' 準備完了のタスクとバグ '
+tui.resource_saved_warnings: '警告付きで保存しました'

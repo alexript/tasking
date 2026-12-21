@@ -27,6 +27,7 @@ type UXResourceInput struct {
 	Path            string
 	Content         []byte
 	ExpectedVersion *storage.Version
+	Binary          bool
 }
 
 type UXResourceSnapshot struct {
@@ -39,6 +40,7 @@ type UXResourceSummary struct {
 	Path     string
 	Kind     ux.ResourceKind
 	ID       string
+	Type     ux.FileType
 	Archived bool
 }
 
@@ -58,6 +60,10 @@ func (s *Service) ReadUXResource(name string) (UXResourceSnapshot, error) {
 	resolved, err := managedUXResourcePath(s.root, name)
 	if err != nil {
 		return UXResourceSnapshot{}, err
+	}
+	resolved, err = storage.ResolveManagedResourcePath(s.root, resolved)
+	if err != nil {
+		return UXResourceSnapshot{}, fmt.Errorf("read UX resource %q: %w", name, err)
 	}
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -83,6 +89,9 @@ func (s *Service) writeUXResources(ctx context.Context, operation string, resour
 			return fmt.Errorf("duplicate UX resource path %q", resource.Path)
 		}
 		seen[resource.Path] = struct{}{}
+		if ux.ResourceFileType(resource.Content) == ux.FileTypeBinary && !resource.Binary {
+			return fmt.Errorf("resource %q contains binary data and must be marked as binary", resource.Path)
+		}
 		paths[index] = resolved
 	}
 
@@ -148,7 +157,7 @@ func (s *Service) ListUXResources(includeArchived bool) []UXResourceSummary {
 	for _, root := range managedUXResourceRoots {
 		directory := filepath.Join(s.root, filepath.FromSlash(root))
 		_ = filepath.WalkDir(directory, func(path string, entry fs.DirEntry, err error) error {
-			if err != nil || entry.IsDir() {
+			if err != nil || entry.IsDir() || !entry.Type().IsRegular() {
 				return nil
 			}
 			relative, err := filepath.Rel(s.root, path)
@@ -161,9 +170,10 @@ func (s *Service) ListUXResources(includeArchived bool) []UXResourceSummary {
 				return nil
 			}
 			summary := UXResourceSummary{Path: name, Kind: kind, Archived: strings.HasPrefix(name, ux.ArchiveRoot+"/")}
-			if kind == ux.ResourcePersona || kind == ux.ResourceScenario {
-				content, err := os.ReadFile(path)
-				if err == nil {
+			content, err := os.ReadFile(path)
+			if err == nil {
+				summary.Type = ux.ResourceFileType(content)
+				if kind == ux.ResourcePersona || kind == ux.ResourceScenario {
 					if id, err := ux.ResourceID(name, content); err == nil {
 						summary.ID = id
 					}
@@ -301,7 +311,10 @@ func (s *Service) ArchiveUXResource(ctx context.Context, name string) error {
 	if err := s.reloadForWrite(); err != nil {
 		return err
 	}
-	originalPath := filepath.Join(s.root, filepath.FromSlash(name))
+	originalPath, err := storage.ResolveManagedResourcePath(s.root, filepath.Join(s.root, filepath.FromSlash(name)))
+	if err != nil {
+		return fmt.Errorf("read UX resource %q: %w", name, err)
+	}
 	_, content, err := storage.ReadResourceFile(originalPath)
 	if err != nil {
 		return fmt.Errorf("read UX resource %q: %w", name, err)
@@ -355,7 +368,10 @@ func (s *Service) RestoreUXResource(ctx context.Context, archived string) (strin
 	if err := s.reloadForWrite(); err != nil {
 		return "", err
 	}
-	archivedPath := filepath.Join(s.root, filepath.FromSlash(archived))
+	archivedPath, err := storage.ResolveManagedResourcePath(s.root, filepath.Join(s.root, filepath.FromSlash(archived)))
+	if err != nil {
+		return "", fmt.Errorf("read archived resource %q: %w", archived, err)
+	}
 	_, content, err := storage.ReadResourceFile(archivedPath)
 	if err != nil {
 		return "", fmt.Errorf("read archived resource %q: %w", archived, err)

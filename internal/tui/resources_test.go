@@ -323,3 +323,32 @@ func TestDiffLinesMarksChangedRegions(t *testing.T) {
 		t.Fatalf("diff = %q", diff)
 	}
 }
+
+func TestResourceEditorSecretWarningsDoNotBlockSave(t *testing.T) {
+	app, _ := newTestApp(t)
+	path := ".agents/skills/ux-researcher/notes.md"
+	seedPersona(t, app, path, "# notes\n")
+
+	editor, err := app.ShowResourceEditor(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	drawResourceScreen(t, app)
+
+	editor.Editor.SetText("# notes\napi_key = 0123456789abcdef\n", true)
+	editor.save()
+	data, err := os.ReadFile(filepath.Join(app.Service.Root(), filepath.FromSlash(path)))
+	if err != nil || string(data) != "# notes\napi_key = 0123456789abcdef\n" {
+		t.Fatalf("saved resource = %q, %v", data, err)
+	}
+	if editor.dirty {
+		t.Fatal("save did not clear dirty state")
+	}
+	content := drawResourceScreen(t, app)
+	if !strings.Contains(content, "possible secret") {
+		t.Fatalf("warnings are not shown:\n%s", content)
+	}
+	if !strings.Contains(content, l10n.Tr("tui.resource_saved_warnings")) {
+		t.Fatalf("status does not report warnings:\n%s", content)
+	}
+}

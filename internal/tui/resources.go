@@ -183,7 +183,8 @@ func (s *ResourceEditorScreen) save() {
 		s.app.setError(validateErr)
 		return
 	}
-	if len(issues) > 0 {
+	warnings := filterWarningIssues(issues)
+	if len(warnings) < len(issues) {
 		s.showIssues(issues)
 		return
 	}
@@ -208,6 +209,19 @@ func (s *ResourceEditorScreen) save() {
 		return
 	}
 	s.markSaved(l10n.Tr("tui.resource_saved"))
+	if len(warnings) > 0 {
+		s.showWarnings(warnings)
+	}
+}
+
+func filterWarningIssues(issues []ux.ResourceIssue) []ux.ResourceIssue {
+	var warnings []ux.ResourceIssue
+	for _, issue := range issues {
+		if !issue.Blocking() {
+			warnings = append(warnings, issue)
+		}
+	}
+	return warnings
 }
 
 func (s *ResourceEditorScreen) markSaved(message string) {
@@ -223,6 +237,14 @@ func (s *ResourceEditorScreen) markSaved(message string) {
 }
 
 func (s *ResourceEditorScreen) showIssues(issues []ux.ResourceIssue) {
+	s.presentIssues(issues, l10n.Tr("tui.resource_issues_rejected"), true)
+}
+
+func (s *ResourceEditorScreen) showWarnings(issues []ux.ResourceIssue) {
+	s.presentIssues(issues, l10n.Tr("tui.resource_saved_warnings"), false)
+}
+
+func (s *ResourceEditorScreen) presentIssues(issues []ux.ResourceIssue, status string, focus bool) {
 	s.currentIssues = issues
 	s.Issues.Clear()
 	for _, issue := range issues {
@@ -238,8 +260,10 @@ func (s *ResourceEditorScreen) showIssues(issues []ux.ResourceIssue) {
 		s.Layout.AddItem(s.Footer, 1, 0, false)
 		s.issuesShown = true
 	}
-	s.app.Status.SetText(l10n.Tr("tui.resource_issues_rejected"))
-	s.app.Application.SetFocus(s.Issues)
+	s.app.Status.SetText(status)
+	if focus {
+		s.app.Application.SetFocus(s.Issues)
+	}
 }
 
 func (s *ResourceEditorScreen) hideIssues() {

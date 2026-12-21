@@ -176,7 +176,7 @@ func newAppWithDependencies(service *service.Service, options config.LoadOptions
 	right := tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(app.Details, 0, 1, false).
 		AddItem(app.Dependencies, 10, 0, false)
-	body := tview.NewFlex().
+	body := tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(app.Tree, 0, session.TreeProportion, true).
 		AddItem(right, 0, session.DetailProportion, false)
 	app.body = body

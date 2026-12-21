@@ -94,13 +94,13 @@ func TestMarkdownDetailsSimulationAndWidth(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer screen.Fini()
-	screen.SetSize(100, 55)
-	app.Layout().SetRect(0, 0, 100, 55)
+	screen.SetSize(100, 90)
+	app.Layout().SetRect(0, 0, 100, 90)
 	app.Layout().Draw(screen)
 	app.Select(task.ID)
 	app.Layout().Draw(screen)
 	screen.Show()
-	content := simulationText(screen, 100, 55)
+	content := simulationText(screen, 100, 90)
 	compact := strings.ReplaceAll(content, " ", "")
 	for _, wanted := range []string{"Heading", "nested item", "quoted paragraph", "package main", "println", "世界"} {
 		wanted = strings.ReplaceAll(wanted, " ", "")
@@ -112,7 +112,7 @@ func TestMarkdownDetailsSimulationAndWidth(t *testing.T) {
 		t.Fatalf("raw Markdown remains on details screen:\n%s", content)
 	}
 	colors := map[tcell.Color]bool{}
-	for y := 0; y < 55; y++ {
+	for y := 0; y < 90; y++ {
 		for x := 0; x < 100; x++ {
 			_, _, style, _ := screen.GetContent(x, y)
 			foreground, _, _ := style.Decompose()

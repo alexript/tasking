@@ -30,7 +30,7 @@ func TestMouseWheelScrollsTreeAndDetails(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer screen.Fini()
-	app.Layout().SetRect(0, 0, 70, 10)
+	app.Layout().SetRect(0, 0, 70, 24)
 	app.Layout().Draw(screen)
 	screen.Show()
 

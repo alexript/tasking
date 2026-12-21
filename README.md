@@ -162,7 +162,7 @@ Default actions on the main tree:
 | `n` | Select first child |
 | `+` | Expand the selected branch |
 | `-` | Collapse the selected branch |
-| `[` / `]` | Narrow / widen the tree panel and save the proportions |
+| `[` / `]` | Shorten / grow the tree panel vertically and save the proportions |
 | `d` | Select first dependency |
 | `b` | Select first entity blocked by the current entity |
 | `Insert` | Create an entity |

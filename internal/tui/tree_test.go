@@ -91,7 +91,7 @@ func TestTreeBranchKeyboardMouseAndSession(t *testing.T) {
 	}
 	defer screen.Fini()
 	screen.SetSize(120, 20)
-	app.Layout().SetRect(0, 0, 120, 7)
+	app.Layout().SetRect(0, 0, 120, 17)
 	app.Layout().Draw(screen)
 	if _, _, visible := app.Tree.verticalScrollbar(); !visible {
 		t.Fatal("expanded tree should have a vertical scrollbar")

@@ -6,8 +6,8 @@ title: Исправить клавиатурную навигацию и вза�
 priority: 70
 parent: STO-01MAC8ZM7Q2WY1S7EC3V37NZ1K
 created_at: 2026-12-21T18:51:12.0800644Z
-updated_at: 2026-12-21T18:51:12.0800644Z
-completed_at: null
+updated_at: 2026-12-21T23:29:55.0778788Z
+completed_at: 2026-12-21T23:29:55.0778788Z
 reopened_at: null
 deleted_at: null
 ---

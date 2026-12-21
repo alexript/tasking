@@ -5,9 +5,10 @@ kind: bug
 title: 'TUI: на панели поиска недоступна навигация по результатам и взаимодействие с фильтрами'
 priority: 70
 parent: TSK-01MACZ31AGT0GYF607Z5H51NFV
+result: 'Search получил явный цикл фокуса: Query по Tab/Down/Enter → Controls, последний includeDeleted по Tab/Down → Results; Backtab связывает Query/Results, первый kind → Query, Results → последний фильтр; Tab из Results возвращает Query. Внутренние обработчики Form/DropDown/Table и Esc сохранены, wrapper DropDown нормализуется через baseFormPrimitive. Сквозной тест реального event loop использует InjectKey: открывает /, переходит к Kind, выбирает task через Enter/стрелки, проверяет сокращение результатов, проходит каждый фильтр, открывает Task title по Enter из Results, проверяет обратные переходы и Esc. README описывает навигацию; demo.tape добавляет поиск Record и переход к фильтрам, GIF перезаписан и проверен по кадру Search. UX-прогоны прошли без изменения criteria/baselines. Пройдены gofmt, go test ./..., go vet ./..., go build . и coverage 82.9% при минимуме 60%. go test -race недоступен на windows/arm64.'
 created_at: 2026-12-21T18:51:19.5402551Z
-updated_at: 2026-12-21T18:51:19.5402551Z
-completed_at: null
+updated_at: 2026-12-21T23:29:55.0778788Z
+completed_at: 2026-12-21T23:29:55.0778788Z
 reopened_at: null
 deleted_at: null
 ---

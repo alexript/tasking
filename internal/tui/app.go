@@ -44,6 +44,7 @@ type App struct {
 	activeTrash        *TrashView
 	activeDiagnostics  *DiagnosticsScreen
 	activeDocuments    *DocumentsScreen
+	activeResource     *ResourceEditorScreen
 	activeReady        *ReadyScreen
 	activeDocument     *tview.TextView
 	activeDocumentID   domain.DocumentID

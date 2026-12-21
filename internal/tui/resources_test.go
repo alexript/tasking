@@ -1,0 +1,285 @@
+package tui
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/alexript/tasking/internal/l10n"
+	"github.com/alexript/tasking/internal/service"
+	"github.com/alexript/tasking/internal/ux"
+	"github.com/gdamore/tcell/v2"
+)
+
+func seedPersona(t *testing.T, app *App, path, content string) {
+	t.Helper()
+	if err := app.Service.WriteUXResources(t.Context(), []service.UXResourceInput{{Path: path, Content: []byte(content)}}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func drawResourceScreen(t *testing.T, app *App) string {
+	t.Helper()
+	simulation := tcell.NewSimulationScreen("UTF-8")
+	if err := simulation.Init(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { simulation.Fini() })
+	simulation.SetSize(120, 40)
+	app.Layout().SetRect(0, 0, 120, 40)
+	app.Layout().Draw(simulation)
+	simulation.Show()
+	return simulationText(simulation, 120, 40)
+}
+
+func TestResourceEditorSaveAndConflictActions(t *testing.T) {
+	app, _ := newTestApp(t)
+	path := ".tasking/ux/personas/newcomer.yaml"
+	seedPersona(t, app, path, "id: newcomer\nversion: 1\nname: Newcomer\n")
+
+	editor, err := app.ShowResourceEditor(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	content := drawResourceScreen(t, app)
+	if !strings.Contains(content, path) {
+		t.Fatalf("editor screen does not show resource path:\n%s", content)
+	}
+
+	editor.Editor.SetText("id: newcomer\nversion: 1\nname: Updated\n", true)
+	if !editor.dirty {
+		t.Fatal("editing did not mark the editor dirty")
+	}
+	editor.save()
+	data, err := os.ReadFile(filepath.Join(app.Service.Root(), filepath.FromSlash(path)))
+	if err != nil || string(data) != "id: newcomer\nversion: 1\nname: Updated\n" {
+		t.Fatalf("saved resource = %q, %v", data, err)
+	}
+	if editor.dirty || editor.creating {
+		t.Fatal("save did not clear dirty state")
+	}
+
+	if err := os.WriteFile(filepath.Join(app.Service.Root(), filepath.FromSlash(path)), []byte("id: newcomer\nversion: 1\nname: External\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	editor.Editor.SetText("id: newcomer\nversion: 1\nname: Local\n", true)
+	editor.save()
+	if editor.conflict == nil {
+		t.Fatal("stale save did not surface a version conflict")
+	}
+	content = drawResourceScreen(t, app)
+	if !strings.Contains(content, "name: External") || !strings.Contains(content, "name: Local") {
+		t.Fatalf("conflict view does not show both versions:\n%s", content)
+	}
+
+	editor.reloadExternal()
+	if editor.conflict != nil || editor.dirty {
+		t.Fatal("reload did not return to the editor")
+	}
+	if got := editor.text(); got != "id: newcomer\nversion: 1\nname: External\n" {
+		t.Fatalf("reloaded buffer = %q", got)
+	}
+
+	if err := os.WriteFile(filepath.Join(app.Service.Root(), filepath.FromSlash(path)), []byte("id: newcomer\nversion: 1\nname: External again\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	editor.Editor.SetText("id: newcomer\nversion: 1\nname: Local\n", true)
+	editor.save()
+	if editor.conflict == nil {
+		t.Fatal("second stale save did not surface a version conflict")
+	}
+	editor.overwriteExternal()
+	data, err = os.ReadFile(filepath.Join(app.Service.Root(), filepath.FromSlash(path)))
+	if err != nil || string(data) != "id: newcomer\nversion: 1\nname: Local\n" {
+		t.Fatalf("overwritten resource = %q, %v", data, err)
+	}
+	if editor.conflict != nil || editor.dirty {
+		t.Fatal("overwrite did not return to a clean editor")
+	}
+}
+
+func TestResourceEditorCloseConfirmation(t *testing.T) {
+	app, _ := newTestApp(t)
+	path := ".tasking/ux/personas/newcomer.yaml"
+	seedPersona(t, app, path, "id: newcomer\nversion: 1\nname: Newcomer\n")
+	editor, err := app.ShowResourceEditor(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	editor.Editor.SetText("id: newcomer\nversion: 1\nname: Draft\n", true)
+
+	editor.requestClose()
+	if !app.Pages.HasPage("resource-confirm") {
+		t.Fatal("closing a dirty editor did not ask for confirmation")
+	}
+	editor.finishClose(false)
+	if app.Pages.HasPage("resource-confirm") || app.activeResource != editor {
+		t.Fatal("cancelling close did not return to the editor")
+	}
+
+	editor.requestClose()
+	editor.finishClose(true)
+	if app.activeResource != nil || app.Pages.HasPage("resource") {
+		t.Fatal("confirmed close did not close the editor")
+	}
+	data, err := os.ReadFile(filepath.Join(app.Service.Root(), filepath.FromSlash(path)))
+	if err != nil || string(data) != "id: newcomer\nversion: 1\nname: Newcomer\n" {
+		t.Fatalf("resource changed without saving: %q, %v", data, err)
+	}
+}
+
+func TestResourceEditorEscClosesCleanEditor(t *testing.T) {
+	app, _ := newTestApp(t)
+	path := ".tasking/ux/personas/newcomer.yaml"
+	seedPersona(t, app, path, "id: newcomer\nversion: 1\nname: Newcomer\n")
+	editor, err := app.ShowResourceEditor(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	editor.Editor.SetText("id: newcomer\nversion: 1\nname: Newcomer\n", true)
+	if editor.dirty {
+		t.Fatal("rewriting identical content marked the editor dirty")
+	}
+	editor.requestClose()
+	if app.activeResource != nil || app.Pages.HasPage("resource-confirm") {
+		t.Fatal("clean editor close asked for confirmation")
+	}
+}
+
+func TestResourceCreatePersonaSavesTemplate(t *testing.T) {
+	app, _ := newTestApp(t)
+	editor, err := app.ShowResourceCreate(ux.ResourcePersona)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !editor.creating || !editor.dirty {
+		t.Fatalf("create editor state = creating %v, dirty %v", editor.creating, editor.dirty)
+	}
+	if _, ok := ux.ResourceKindForPath(editor.path); !ok {
+		t.Fatalf("created resource path %q is not managed", editor.path)
+	}
+	editor.save()
+	personas, err := ux.LoadPersonas(app.Service.Root())
+	if err != nil || len(personas) != 1 || personas[0].Version != 1 {
+		t.Fatalf("created personas = %#v, %v", personas, err)
+	}
+	if personas[0].ID != strings.TrimSuffix(filepath.Base(editor.path), ".yaml") {
+		t.Fatalf("persona id %q does not match path %q", personas[0].ID, editor.path)
+	}
+	if editor.creating || editor.dirty {
+		t.Fatal("creation did not finalize after save")
+	}
+	if _, err := app.ShowResourceCreate(ux.ResourceBaseline); err == nil {
+		t.Fatal("baseline creation was accepted")
+	}
+}
+
+func TestResourceDuplicateThroughEditor(t *testing.T) {
+	app, _ := newTestApp(t)
+	path := ".tasking/ux/personas/newcomer.yaml"
+	seedPersona(t, app, path, "id: newcomer\nversion: 1\nname: Newcomer\n")
+	editor, err := app.ShowResourceEditor(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	editor.Editor.SetText("id: newcomer\nversion: 1\nname: Draft\n", true)
+	editor.duplicate()
+	if editor.path != path || !editor.dirty {
+		t.Fatal("duplicate with unsaved changes did not stay on the original editor")
+	}
+
+	editor.save()
+	editor.duplicate()
+	if app.activeResource == editor {
+		t.Fatal("duplicate did not open the copy in the editor")
+	}
+	if app.activeResource.path != ".tasking/ux/personas/newcomer-copy.yaml" {
+		t.Fatalf("duplicate path = %q", app.activeResource.path)
+	}
+	app.activeResource.save()
+	personas, err := ux.LoadPersonas(app.Service.Root())
+	if err != nil || len(personas) != 2 {
+		t.Fatalf("personas after duplicate = %#v, %v", personas, err)
+	}
+	if personas[1].ID != "newcomer-copy" || personas[1].Version != 1 || personas[1].Name != "Draft (copy)" {
+		t.Fatalf("duplicated persona = %#v", personas[1])
+	}
+}
+
+func TestResourceArchiveRequiresConfirmationAndSessionWarning(t *testing.T) {
+	app, _ := newTestApp(t)
+	path := ".tasking/ux/personas/newcomer.yaml"
+	seedPersona(t, app, path, "id: newcomer\nversion: 1\nname: Newcomer\n")
+	editor, err := app.ShowResourceEditor(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	uxSessionState.Lock()
+	uxSessionState.active = true
+	uxSessionState.Unlock()
+	t.Cleanup(func() {
+		uxSessionState.Lock()
+		uxSessionState.active = false
+		uxSessionState.Unlock()
+	})
+
+	editor.requestArchive()
+	if !app.Pages.HasPage("resource-confirm") {
+		t.Fatal("archive did not ask for confirmation")
+	}
+	if editor.confirmText == l10n.Tr("tui.resource_archive_confirm", editor.path) {
+		t.Fatalf("active UX session did not switch to the session-safe confirmation: %q", editor.confirmText)
+	}
+	editor.finishArchive(false)
+	if _, err := os.Stat(filepath.Join(app.Service.Root(), filepath.FromSlash(path))); err != nil {
+		t.Fatalf("cancelled archive removed the resource: %v", err)
+	}
+
+	editor.finishArchive(true)
+	if app.activeResource != nil {
+		t.Fatal("archive did not close the editor")
+	}
+	if _, err := os.Stat(filepath.Join(app.Service.Root(), ".tasking", "ux", "archive", "personas", "newcomer.yaml")); err != nil {
+		t.Fatalf("archived resource missing: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(app.Service.Root(), filepath.FromSlash(path))); !os.IsNotExist(err) {
+		t.Fatalf("original still present after archive: %v", err)
+	}
+}
+
+func TestResourceEditorInvalidYAMLBlocksSave(t *testing.T) {
+	app, _ := newTestApp(t)
+	path := ".tasking/ux/personas/newcomer.yaml"
+	seedPersona(t, app, path, "id: newcomer\nversion: 1\nname: Newcomer\n")
+	editor, err := app.ShowResourceEditor(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	editor.Editor.SetText("id: newcomer\nversion: 5\nname: Broken\n", true)
+	editor.save()
+	data, err := os.ReadFile(filepath.Join(app.Service.Root(), filepath.FromSlash(path)))
+	if err != nil || string(data) != "id: newcomer\nversion: 1\nname: Newcomer\n" {
+		t.Fatalf("invalid save changed the resource: %q, %v", data, err)
+	}
+	if !editor.dirty {
+		t.Fatal("failed save cleared the dirty state")
+	}
+}
+
+func TestResourceEditorMissingResourceFails(t *testing.T) {
+	app, _ := newTestApp(t)
+	if _, err := app.ShowResourceEditor(".tasking/ux/personas/missing.yaml"); err == nil {
+		t.Fatal("missing resource editor was opened")
+	}
+}
+
+func TestDiffLinesMarksChangedRegions(t *testing.T) {
+	local := "a\nb\nc\n"
+	external := "a\nx\nc\n"
+	diff := diffLines(strings.SplitAfter(local, "\n"), strings.SplitAfter(external, "\n"))
+	if !strings.Contains(diff, "- b") || !strings.Contains(diff, "+ x") || !strings.Contains(diff, "  c") {
+		t.Fatalf("diff = %q", diff)
+	}
+}

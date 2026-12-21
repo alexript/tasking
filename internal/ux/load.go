@@ -3,7 +3,6 @@ package ux
 import (
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -126,40 +125,13 @@ func loadDefinitions[T any](directory string, id func(T) string, validate func(T
 }
 
 func loadDefinition[T any](path string) (T, error) {
-	var zero T
 	file, err := os.Open(path)
 	if err != nil {
+		var zero T
 		return zero, &LoadError{Path: path, Err: err}
 	}
 	defer file.Close()
-
-	decoder := yaml.NewDecoder(file)
-	var document yaml.Node
-	if err := decoder.Decode(&document); err != nil {
-		if errors.Is(err, io.EOF) {
-			return zero, &LoadError{Path: path, Field: "document", Err: fmt.Errorf("empty YAML document")}
-		}
-		return zero, &LoadError{Path: path, Field: "document", Err: fmt.Errorf("decode YAML: %w", err)}
-	}
-	var extra yaml.Node
-	if err := decoder.Decode(&extra); err == nil {
-		return zero, &LoadError{Path: path, Field: "document", Err: fmt.Errorf("multiple YAML documents are not supported")}
-	} else if !errors.Is(err, io.EOF) {
-		return zero, &LoadError{Path: path, Field: "document", Err: fmt.Errorf("decode YAML: %w", err)}
-	}
-	if len(document.Content) != 1 {
-		return zero, &LoadError{Path: path, Field: "document", Err: fmt.Errorf("empty YAML document")}
-	}
-
-	typeOfT := reflect.TypeOf((*T)(nil)).Elem()
-	if err := validateYAMLNode(path, "", document.Content[0], typeOfT); err != nil {
-		return zero, err
-	}
-	var definition T
-	if err := document.Content[0].Decode(&definition); err != nil {
-		return zero, &LoadError{Path: path, Field: "document", Err: fmt.Errorf("decode YAML: %w", err)}
-	}
-	return definition, nil
+	return ParseResource[T](path, file)
 }
 
 func validateYAMLNode(path, field string, node *yaml.Node, target reflect.Type) error {

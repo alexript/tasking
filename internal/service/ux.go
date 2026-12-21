@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"path"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/alexript/tasking/internal/storage"
@@ -16,6 +19,7 @@ var managedUXResourceRoots = []string{
 	".tasking/ux/personas",
 	".tasking/ux/scenarios",
 	".tasking/ux/baselines",
+	".tasking/ux/archive",
 	".agents/skills/ux-researcher",
 }
 
@@ -29,6 +33,13 @@ type UXResourceSnapshot struct {
 	Path    string
 	Content []byte
 	Version storage.Version
+}
+
+type UXResourceSummary struct {
+	Path     string
+	Kind     ux.ResourceKind
+	ID       string
+	Archived bool
 }
 
 func ManagedUXResourceRoots() []string {
@@ -128,6 +139,256 @@ func mapResourceConflictPaths(err error, paths []string, resources []UXResourceI
 		}
 	}
 	return err
+}
+
+func (s *Service) ListUXResources(includeArchived bool) []UXResourceSummary {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	summaries := []UXResourceSummary{}
+	for _, root := range managedUXResourceRoots {
+		directory := filepath.Join(s.root, filepath.FromSlash(root))
+		_ = filepath.WalkDir(directory, func(path string, entry fs.DirEntry, err error) error {
+			if err != nil || entry.IsDir() {
+				return nil
+			}
+			relative, err := filepath.Rel(s.root, path)
+			if err != nil {
+				return nil
+			}
+			name := filepath.ToSlash(relative)
+			kind, ok := ux.ResourceKindForPath(name)
+			if !ok {
+				return nil
+			}
+			summary := UXResourceSummary{Path: name, Kind: kind, Archived: strings.HasPrefix(name, ux.ArchiveRoot+"/")}
+			if kind == ux.ResourcePersona || kind == ux.ResourceScenario {
+				content, err := os.ReadFile(path)
+				if err == nil {
+					if id, err := ux.ResourceID(name, content); err == nil {
+						summary.ID = id
+					}
+				}
+			}
+			summaries = append(summaries, summary)
+			return nil
+		})
+	}
+	sort.Slice(summaries, func(i, j int) bool {
+		if summaries[i].Kind != summaries[j].Kind {
+			return summaries[i].Kind < summaries[j].Kind
+		}
+		return summaries[i].Path < summaries[j].Path
+	})
+	if includeArchived {
+		return summaries
+	}
+	active := make([]UXResourceSummary, 0, len(summaries))
+	for _, summary := range summaries {
+		if !summary.Archived {
+			active = append(active, summary)
+		}
+	}
+	return active
+}
+
+func (s *Service) CreateUXResource(ctx context.Context, name string, content []byte) error {
+	missing := storage.Version{}
+	return s.writeUXResources(ctx, "ux.create", []UXResourceInput{{Path: name, Content: content, ExpectedVersion: &missing}}, false)
+}
+
+func (s *Service) DuplicateUXResource(ctx context.Context, name string) (UXResourceSnapshot, error) {
+	original, err := s.ReadUXResource(name)
+	if err != nil {
+		return UXResourceSnapshot{}, err
+	}
+	if err := ux.ValidateResourceYAML(name, original.Content); err != nil {
+		return UXResourceSnapshot{}, err
+	}
+	newName, newContent, err := s.duplicateResource(name, original.Content)
+	if err != nil {
+		return UXResourceSnapshot{}, err
+	}
+	if err := s.CreateUXResource(ctx, newName, newContent); err != nil {
+		return UXResourceSnapshot{}, err
+	}
+	version, err := storage.FileVersion(filepath.Join(s.root, filepath.FromSlash(newName)))
+	if err != nil {
+		return UXResourceSnapshot{}, err
+	}
+	return UXResourceSnapshot{Path: newName, Content: newContent, Version: version}, nil
+}
+
+func (s *Service) duplicateResource(name string, content []byte) (string, []byte, error) {
+	kind, _ := ux.ResourceKindForPath(name)
+	switch kind {
+	case ux.ResourcePersona:
+		newContent, newID, err := ux.DuplicatePersonaYAML(content, s.takenResourceIDs(ux.ResourcePersona))
+		if err != nil {
+			return "", nil, err
+		}
+		return ".tasking/ux/personas/" + newID + ".yaml", newContent, nil
+	case ux.ResourceScenario:
+		newContent, newID, err := ux.DuplicateScenarioYAML(content, s.takenResourceIDs(ux.ResourceScenario))
+		if err != nil {
+			return "", nil, err
+		}
+		return ".tasking/ux/scenarios/" + newID + ".yaml", newContent, nil
+	default:
+		newName, err := duplicateResourceFileName(name, s.takenResourcePaths())
+		if err != nil {
+			return "", nil, err
+		}
+		return newName, append([]byte(nil), content...), nil
+	}
+}
+
+func (s *Service) takenResourceIDs(kind ux.ResourceKind) func(string) bool {
+	taken := map[string]bool{}
+	for _, summary := range s.ListUXResources(true) {
+		if summary.Kind == kind {
+			taken[summary.ID] = true
+		}
+	}
+	return func(id string) bool { return taken[id] }
+}
+
+func (s *Service) takenResourcePaths() func(string) bool {
+	taken := map[string]bool{}
+	for _, summary := range s.ListUXResources(true) {
+		taken[summary.Path] = true
+	}
+	return func(candidate string) bool { return taken[candidate] }
+}
+
+func duplicateResourceFileName(name string, taken func(string) bool) (string, error) {
+	directory := path.Dir(name)
+	extension := path.Ext(name)
+	stem := strings.TrimSuffix(path.Base(name), extension)
+	for _, candidate := range []string{stem + "-copy", stem + "-copy-2", stem + "-copy-3"} {
+		candidateName := directory + "/" + candidate + extension
+		if !taken(candidateName) {
+			return candidateName, nil
+		}
+	}
+	generated, err := ux.NewResourceID(stem)
+	if err != nil {
+		return "", err
+	}
+	return directory + "/" + generated + extension, nil
+}
+
+func (s *Service) ArchiveUXResource(ctx context.Context, name string) error {
+	if _, ok := ux.ResourceKindForPath(name); !ok {
+		return fmt.Errorf("UX resource path %q is outside managed project roots", name)
+	}
+	if strings.HasPrefix(name, ux.ArchiveRoot+"/") {
+		return fmt.Errorf("resource %q is already archived", name)
+	}
+	if kind, _ := ux.ResourceKindForPath(name); kind == ux.ResourceBaseline {
+		return fmt.Errorf("baseline %q is a generated artifact and cannot be archived", name)
+	}
+	archived, err := ux.ArchiveResourcePath(name)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	lock, err := s.lockProject(ctx)
+	if err != nil {
+		return err
+	}
+	defer lock.Unlock()
+	if err := s.reloadForWrite(); err != nil {
+		return err
+	}
+	originalPath := filepath.Join(s.root, filepath.FromSlash(name))
+	_, content, err := storage.ReadResourceFile(originalPath)
+	if err != nil {
+		return fmt.Errorf("read UX resource %q: %w", name, err)
+	}
+	if content == nil {
+		return fmt.Errorf("UX resource %q does not exist", name)
+	}
+	archivedPath := filepath.Join(s.root, filepath.FromSlash(archived))
+	if existing, err := storage.FileVersion(archivedPath); err != nil {
+		return err
+	} else if existing.Exists {
+		return fmt.Errorf("%w: %s", storage.ErrVersionConflict, archived)
+	}
+	added, _, err := storage.WriteResourceAtomic(s.root, archivedPath, content, nil)
+	if err != nil {
+		return err
+	}
+	if err := os.Remove(originalPath); err != nil {
+		return fmt.Errorf("remove UX resource %q: %w", name, err)
+	}
+	removed, err := storage.RemovedResourceChange(s.root, originalPath)
+	if err != nil {
+		return err
+	}
+	changes := storage.ChangeSet{Operation: "ux.archive"}
+	if err := changes.Add(added); err != nil {
+		return err
+	}
+	if err := changes.Add(removed); err != nil {
+		return err
+	}
+	_, err = s.writes.Commit(ctx, changes)
+	return err
+}
+
+func (s *Service) RestoreUXResource(ctx context.Context, archived string) (string, error) {
+	restored, err := ux.RestoreResourcePath(archived)
+	if err != nil {
+		return "", err
+	}
+	if kind, _ := ux.ResourceKindForPath(restored); kind == ux.ResourceBaseline {
+		return "", fmt.Errorf("baseline %q is a generated artifact and cannot be restored", restored)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	lock, err := s.lockProject(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer lock.Unlock()
+	if err := s.reloadForWrite(); err != nil {
+		return "", err
+	}
+	archivedPath := filepath.Join(s.root, filepath.FromSlash(archived))
+	_, content, err := storage.ReadResourceFile(archivedPath)
+	if err != nil {
+		return "", fmt.Errorf("read archived resource %q: %w", archived, err)
+	}
+	if content == nil {
+		return "", fmt.Errorf("archived resource %q does not exist", archived)
+	}
+	restoredPath := filepath.Join(s.root, filepath.FromSlash(restored))
+	if existing, err := storage.FileVersion(restoredPath); err != nil {
+		return "", err
+	} else if existing.Exists {
+		return "", fmt.Errorf("%w: %s", storage.ErrVersionConflict, restored)
+	}
+	added, _, err := storage.WriteResourceAtomic(s.root, restoredPath, content, nil)
+	if err != nil {
+		return "", err
+	}
+	if err := os.Remove(archivedPath); err != nil {
+		return "", fmt.Errorf("remove archived resource %q: %w", archived, err)
+	}
+	removed, err := storage.RemovedResourceChange(s.root, archivedPath)
+	if err != nil {
+		return "", err
+	}
+	changes := storage.ChangeSet{Operation: "ux.restore"}
+	if err := changes.Add(added); err != nil {
+		return "", err
+	}
+	if err := changes.Add(removed); err != nil {
+		return "", err
+	}
+	_, err = s.writes.Commit(ctx, changes)
+	return restored, err
 }
 
 func (s *Service) SaveUXBaseline(ctx context.Context, name, reportID string, copySnapshots bool) (ux.BaselinePaths, error) {

@@ -6,6 +6,9 @@ import (
 )
 
 func (s *Service) ApplyExternal(event storage.WatchEvent) {
+	if storage.IsResourceWatchEvent(event) {
+		return
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if storage.IsDocumentWatchEvent(event) {

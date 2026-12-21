@@ -125,3 +125,42 @@ func TestWriteManagedResourceBatchAllowsSymlinkedProjectRoot(t *testing.T) {
 		t.Fatalf("resource through project root alias = %q, %v", content, err)
 	}
 }
+
+func TestWriteManagedResourceBatchCollectsAllVersionConflicts(t *testing.T) {
+	root := t.TempDir()
+	first := filepath.Join(root, "managed", "first.txt")
+	second := filepath.Join(root, "managed", "second.txt")
+	if _, err := WriteManagedResourceBatch(root, []ManagedResourceWrite{
+		{Path: first, Content: []byte("first")}, {Path: second, Content: []byte("second")},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	firstVersion, _ := FileVersion(first)
+	secondVersion, _ := FileVersion(second)
+	if err := os.WriteFile(first, []byte("external first"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(second, []byte("external second"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err := WriteManagedResourceBatch(root, []ManagedResourceWrite{
+		{Path: first, Content: []byte("local first"), ExpectedVersion: &firstVersion},
+		{Path: second, Content: []byte("local second"), ExpectedVersion: &secondVersion},
+	})
+	if !errors.Is(err, ErrVersionConflict) {
+		t.Fatalf("batch conflict = %v", err)
+	}
+	var conflicts *ResourceConflicts
+	if !errors.As(err, &conflicts) || len(conflicts.Conflicts) != 2 {
+		t.Fatalf("conflicts error = %T (%v)", err, err)
+	}
+	external := []string{"external first", "external second"}
+	for index, conflict := range conflicts.Conflicts {
+		if conflict.External.Digest == "" || !conflict.External.Exists {
+			t.Fatalf("conflict %d external version = %#v", index, conflict.External)
+		}
+		if string(conflict.Content) != external[index] {
+			t.Fatalf("conflict %d content = %q, want %q", index, conflict.Content, external[index])
+		}
+	}
+}

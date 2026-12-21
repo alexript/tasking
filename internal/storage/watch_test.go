@@ -117,6 +117,64 @@ func TestWatchProjectResubscribesToRecreatedDirectory(t *testing.T) {
 	}
 }
 
+func TestWatchProjectEmitsResourceEvents(t *testing.T) {
+	root := t.TempDir()
+	if _, err := Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	persona := filepath.Join(root, ".tasking", "ux", "personas", "newcomer.yaml")
+	nested := filepath.Join(root, ".agents", "skills", "ux-researcher", "references", "guide.md")
+	if err := os.MkdirAll(filepath.Dir(persona), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(nested), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	watcher, err := WatchProjectOptions(t.Context(), root, WatchOptions{
+		Debounce:     20 * time.Millisecond,
+		ResourceDirs: []string{".tasking/ux/personas", ".agents/skills/ux-researcher"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = watcher.Close() })
+
+	if err := os.WriteFile(persona, []byte("id: newcomer\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	event := awaitWatchEvent(t, watcher)
+	if event.Err != nil || event.Resource != ".tasking/ux/personas/newcomer.yaml" || event.Entity != nil || event.Document != nil || !IsResourceWatchEvent(event) || IsDocumentWatchEvent(event) {
+		t.Fatalf("resource create event = %#v", event)
+	}
+	if !event.Version.Exists || event.Version.Digest == "" {
+		t.Fatalf("resource event version = %#v", event.Version)
+	}
+
+	if err := os.WriteFile(persona, []byte("id: newcomer\nversion: 2\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	event = awaitWatchEvent(t, watcher)
+	if event.Err != nil || event.Resource != ".tasking/ux/personas/newcomer.yaml" || event.Removed {
+		t.Fatalf("resource update event = %#v", event)
+	}
+
+	if err := os.Remove(persona); err != nil {
+		t.Fatal(err)
+	}
+	event = awaitWatchEvent(t, watcher)
+	if event.Err != nil || !event.Removed || event.Resource != ".tasking/ux/personas/newcomer.yaml" {
+		t.Fatalf("resource remove event = %#v", event)
+	}
+
+	if err := os.WriteFile(nested, []byte("# Guide\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	event = awaitWatchEvent(t, watcher)
+	if event.Err != nil || event.Resource != ".agents/skills/ux-researcher/references/guide.md" {
+		t.Fatalf("nested resource event = %#v", event)
+	}
+}
+
 func TestWatchEventIDFromPath(t *testing.T) {
 	id := domain.ID("TSK-01JEXAMPLE0000000000000")
 	event := WatchEvent{Path: EntityPath("/project", id)}

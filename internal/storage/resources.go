@@ -19,6 +19,7 @@ func WriteManagedResourceBatch(projectRoot string, writes []ManagedResourceWrite
 	paths := make([]string, len(writes))
 	versions := make([]Version, len(writes))
 	seen := make(map[string]struct{}, len(writes))
+	var conflicts []*ResourceConflict
 	for index, write := range writes {
 		path, err := managedResourcePath(projectRoot, write.Path)
 		if err != nil {
@@ -33,19 +34,26 @@ func WriteManagedResourceBatch(projectRoot string, writes []ManagedResourceWrite
 			return nil, err
 		}
 		if write.ExpectedVersion != nil && version != *write.ExpectedVersion {
-			return nil, fmt.Errorf("%w: %s", ErrVersionConflict, path)
+			conflicts = append(conflicts, newResourceConflict(path, *write.ExpectedVersion))
+			continue
 		}
 		paths[index] = path
 		versions[index] = version
 	}
+	if len(conflicts) == 1 {
+		return nil, conflicts[0]
+	}
+	if len(conflicts) > 1 {
+		return nil, &ResourceConflicts{Conflicts: conflicts}
+	}
 
 	written := false
 	for index, write := range writes {
-		_, changed, err := WriteResourceAtomic(projectRoot, paths[index], write.Content, write.ExpectedVersion)
+		_, change, err := WriteResourceAtomic(projectRoot, paths[index], write.Content, write.ExpectedVersion)
 		if err != nil {
 			return nil, err
 		}
-		written = written || changed
+		written = written || change
 	}
 	if !written {
 		return nil, nil
@@ -73,6 +81,26 @@ func WriteManagedResourceBatch(projectRoot string, writes []ManagedResourceWrite
 		})
 	}
 	return changes, nil
+}
+
+type ResourceConflicts struct {
+	Conflicts []*ResourceConflict
+}
+
+func (e *ResourceConflicts) Error() string {
+	paths := make([]string, len(e.Conflicts))
+	for index, conflict := range e.Conflicts {
+		paths[index] = conflict.Path
+	}
+	return fmt.Sprintf("file version conflict for %d resources: %s", len(e.Conflicts), strings.Join(paths, ", "))
+}
+
+func (e *ResourceConflicts) Unwrap() []error {
+	list := make([]error, len(e.Conflicts))
+	for index, conflict := range e.Conflicts {
+		list[index] = conflict
+	}
+	return list
 }
 
 func managedResourcePath(projectRoot, name string) (string, error) {

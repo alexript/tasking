@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path"
 	"path/filepath"
@@ -24,7 +25,39 @@ type UXResourceInput struct {
 	ExpectedVersion *storage.Version
 }
 
+type UXResourceSnapshot struct {
+	Path    string
+	Content []byte
+	Version storage.Version
+}
+
+func ManagedUXResourceRoots() []string {
+	return append([]string(nil), managedUXResourceRoots...)
+}
+
 func (s *Service) WriteUXResources(ctx context.Context, resources []UXResourceInput) error {
+	return s.writeUXResources(ctx, "ux.update", resources, false)
+}
+
+func (s *Service) ForceWriteUXResources(ctx context.Context, resources []UXResourceInput) error {
+	return s.writeUXResources(ctx, "ux.update", resources, true)
+}
+
+func (s *Service) ReadUXResource(name string) (UXResourceSnapshot, error) {
+	resolved, err := managedUXResourcePath(s.root, name)
+	if err != nil {
+		return UXResourceSnapshot{}, err
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	version, content, err := storage.ReadResourceFile(resolved)
+	if err != nil {
+		return UXResourceSnapshot{}, fmt.Errorf("read UX resource %q: %w", name, err)
+	}
+	return UXResourceSnapshot{Path: name, Content: content, Version: version}, nil
+}
+
+func (s *Service) writeUXResources(ctx context.Context, operation string, resources []UXResourceInput, force bool) error {
 	if len(resources) == 0 {
 		return nil
 	}
@@ -54,19 +87,46 @@ func (s *Service) WriteUXResources(ctx context.Context, resources []UXResourceIn
 	}
 	writes := make([]storage.ManagedResourceWrite, len(resources))
 	for index, input := range resources {
-		writes[index] = storage.ManagedResourceWrite{Path: paths[index], Content: input.Content, ExpectedVersion: input.ExpectedVersion}
+		expected := input.ExpectedVersion
+		if force {
+			expected = nil
+		}
+		writes[index] = storage.ManagedResourceWrite{Path: paths[index], Content: input.Content, ExpectedVersion: expected}
 	}
 	written, err := storage.WriteManagedResourceBatch(s.root, writes)
 	if err != nil {
-		return err
+		return mapResourceConflictPaths(err, paths, resources)
 	}
-	changes := storage.ChangeSet{Operation: "ux.update"}
+	changes := storage.ChangeSet{Operation: operation}
 	for _, resource := range written {
 		if err := changes.Add(resource); err != nil {
 			return err
 		}
 	}
 	_, err = s.writes.Commit(ctx, changes)
+	return err
+}
+
+func mapResourceConflictPaths(err error, paths []string, resources []UXResourceInput) error {
+	relative := make(map[string]string, len(paths))
+	for index, path := range paths {
+		relative[path] = resources[index].Path
+	}
+	var conflicts *storage.ResourceConflicts
+	if errors.As(err, &conflicts) {
+		for _, conflict := range conflicts.Conflicts {
+			if name, ok := relative[conflict.Path]; ok {
+				conflict.Path = name
+			}
+		}
+		return err
+	}
+	var conflict *storage.ResourceConflict
+	if errors.As(err, &conflict) {
+		if name, ok := relative[conflict.Path]; ok {
+			conflict.Path = name
+		}
+	}
 	return err
 }
 

@@ -41,13 +41,54 @@ func FileVersion(path string) (Version, error) {
 	return Version{Digest: hex.EncodeToString(hash.Sum(nil)), Exists: true}, nil
 }
 
+func ReadResourceFile(path string) (Version, []byte, error) {
+	content, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return Version{}, nil, nil
+	}
+	if err != nil {
+		return Version{}, nil, fmt.Errorf("read %s: %w", path, err)
+	}
+	hash := sha256.Sum256(content)
+	return Version{Digest: hex.EncodeToString(hash[:]), Exists: true}, content, nil
+}
+
+type ResourceConflict struct {
+	Path     string
+	Expected Version
+	External Version
+	Content  []byte
+}
+
+func (e *ResourceConflict) Error() string {
+	return fmt.Sprintf("file version conflict: %s (expected %s, external %s)", e.Path, versionDigest(e.Expected), versionDigest(e.External))
+}
+
+func (e *ResourceConflict) Unwrap() error { return ErrVersionConflict }
+
+func versionDigest(version Version) string {
+	if !version.Exists {
+		return "missing"
+	}
+	return version.Digest
+}
+
+func newResourceConflict(path string, expected Version) *ResourceConflict {
+	conflict := &ResourceConflict{Path: path, Expected: expected}
+	if external, content, err := ReadResourceFile(path); err == nil && external.Exists {
+		conflict.External = external
+		conflict.Content = content
+	}
+	return conflict
+}
+
 func WriteFileAtomic(path string, data []byte, expected *Version) (bool, error) {
 	current, err := FileVersion(path)
 	if err != nil {
 		return false, err
 	}
 	if expected != nil && current != *expected {
-		return false, fmt.Errorf("%w: %s", ErrVersionConflict, path)
+		return false, newResourceConflict(path, *expected)
 	}
 	if current.Exists {
 		existing, err := os.ReadFile(path)

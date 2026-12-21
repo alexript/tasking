@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/alexript/tasking/internal/l10n"
+	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/rivo/tview"
 )
@@ -17,6 +18,10 @@ func (a *App) consumeWatcher(watcher *storage.Watcher) {
 
 func (a *App) handleExternal(event storage.WatchEvent) {
 	a.queueUpdate(func() {
+		if storage.IsResourceWatchEvent(event) {
+			a.handleExternalResource(event)
+			return
+		}
 		if event.Err != nil {
 			a.setError(event.Err)
 			if a.activeDiagnostics != nil {
@@ -58,8 +63,18 @@ func (a *App) handleExternal(event storage.WatchEvent) {
 	})
 }
 
+func (a *App) handleExternalResource(event storage.WatchEvent) {
+	if event.Err != nil {
+		a.setError(event.Err)
+		return
+	}
+}
+
 func (a *App) runWatcher() (*storage.Watcher, error) {
-	watcher, err := storage.WatchProject(context.Background(), a.Service.Root(), 100*time.Millisecond)
+	watcher, err := storage.WatchProjectOptions(context.Background(), a.Service.Root(), storage.WatchOptions{
+		Debounce:     100 * time.Millisecond,
+		ResourceDirs: service.ManagedUXResourceRoots(),
+	})
 	if err != nil {
 		return nil, err
 	}

@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -55,4 +56,28 @@ func TestExternalWatcherReloadsAndPreservesForm(t *testing.T) {
 		t.Fatal("unsaved form was lost")
 	}
 	form.cancel()
+}
+
+func TestHandleExternalResourceEventDoesNotTouchEntityState(t *testing.T) {
+	app, _ := newTestApp(t)
+	app.flushSession()
+	app.queueUpdate = func(update func()) { update() }
+	before := len(app.Service.Entities())
+	status := app.Status.GetText(false)
+
+	app.handleExternal(storage.WatchEvent{
+		Resource: ".tasking/ux/personas/newcomer.yaml",
+		Version:  storage.Version{Digest: "abc", Exists: true},
+	})
+	if len(app.Service.Entities()) != before || app.Status.GetText(false) != status {
+		t.Fatalf("resource event changed entity state: count %d -> %d, status %q -> %q", before, len(app.Service.Entities()), status, app.Status.GetText(false))
+	}
+	app.handleExternal(storage.WatchEvent{Resource: ".tasking/ux/personas/newcomer.yaml", Removed: true})
+	if len(app.Service.Entities()) != before || app.Status.GetText(false) != status {
+		t.Fatalf("removed resource event changed entity state")
+	}
+	app.handleExternal(storage.WatchEvent{Resource: ".tasking/ux/personas/newcomer.yaml", Err: errors.New("read failed")})
+	if app.Status.GetText(false) == status {
+		t.Fatalf("resource read failure was not reported: %q", app.Status.GetText(false))
+	}
 }

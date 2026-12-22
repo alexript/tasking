@@ -62,7 +62,8 @@ func (a *App) captureUXSnapshot(screen tcell.SimulationScreen) ux.UXSnapshot {
 		controls[i].Style = ux.StyleSnapshot{Role: controls[i].Role, Reverse: controls[i].Focused}
 	}
 	bindings := make([]ux.BindingSnapshot, 0, len(a.Actions.actions))
-	for id, action := range a.Actions.actions {
+	for _, action := range a.Actions.Sorted() {
+		id := action.ID
 		keys := make([]string, 0, len(action.Keys))
 		for _, binding := range action.Keys {
 			keys = append(keys, keyBindingName(binding))
@@ -71,9 +72,9 @@ func (a *App) captureUXSnapshot(screen tcell.SimulationScreen) ux.UXSnapshot {
 	}
 	if a.activeForm != nil {
 		bindings = append(bindings,
-			ux.BindingSnapshot{ID: "form.next", Key: "Tab", Description: a.Actions.actions[ActionEdit].Label, Enabled: true},
-			ux.BindingSnapshot{ID: "form.previous", Key: "Backtab", Description: a.Actions.actions[ActionParent].Label, Enabled: true},
-			ux.BindingSnapshot{ID: "editing.backspace", Key: "Backspace", Description: a.Actions.actions[ActionEdit].Label, Enabled: true},
+			ux.BindingSnapshot{ID: "form.next", Key: "Tab", Description: a.Actions.Label(ActionEdit), Enabled: true},
+			ux.BindingSnapshot{ID: "form.previous", Key: "Backtab", Description: a.Actions.Label(ActionParent), Enabled: true},
+			ux.BindingSnapshot{ID: "editing.backspace", Key: "Backspace", Description: a.Actions.Label(ActionEdit), Enabled: true},
 		)
 	}
 	cursorX, cursorY, cursorVisible := screen.GetCursor()

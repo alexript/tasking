@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/gdamore/tcell/v2"
@@ -39,6 +40,7 @@ type Action struct {
 }
 
 type ActionRegistry struct {
+	mu        sync.RWMutex
 	actions   map[ActionID]Action
 	byKey     map[KeyBinding]ActionID
 	showIcons bool
@@ -55,6 +57,8 @@ func (r *ActionRegistry) Register(action Action) error {
 	if action.ID == "" || action.Run == nil || len(action.Keys) == 0 {
 		return fmt.Errorf("%s", l10n.Tr("error.action_incomplete", action.ID))
 	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	if _, exists := r.actions[action.ID]; exists {
 		return fmt.Errorf("%s", l10n.Tr("error.action_registered", action.ID))
 	}
@@ -72,11 +76,14 @@ func (r *ActionRegistry) Register(action Action) error {
 
 func (r *ActionRegistry) Handle(event *tcell.EventKey) bool {
 	key := KeyBinding{Key: event.Key(), Rune: event.Rune(), Mod: event.Modifiers()}
+	r.mu.RLock()
 	id, exists := r.byKey[key]
+	action := r.actions[id]
+	r.mu.RUnlock()
 	if !exists {
 		return false
 	}
-	if action := r.actions[id]; action.Available == nil || action.Available() {
+	if action.Available == nil || action.Available() {
 		action.Run()
 		return true
 	}
@@ -84,23 +91,64 @@ func (r *ActionRegistry) Handle(event *tcell.EventKey) bool {
 }
 
 func (r *ActionRegistry) Available(id ActionID) bool {
+	r.mu.RLock()
 	action, exists := r.actions[id]
+	r.mu.RUnlock()
 	return exists && (action.Available == nil || action.Available())
 }
 
 func (r *ActionRegistry) SetShowIcons(enabled bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	r.showIcons = enabled
 }
 
-func (r *ActionRegistry) Hints() string {
+func (r *ActionRegistry) Label(id ActionID) string {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.actions[id].Label
+}
+
+func (r *ActionRegistry) SetLabel(id ActionID, label string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	action, exists := r.actions[id]
+	if !exists {
+		return
+	}
+	action.Label = label
+	r.actions[id] = action
+}
+
+func (r *ActionRegistry) Sorted() []Action {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	ids := make([]string, 0, len(r.actions))
 	for id := range r.actions {
 		ids = append(ids, string(id))
 	}
 	sort.Strings(ids)
+	result := make([]Action, 0, len(ids))
+	for _, id := range ids {
+		result = append(result, r.actions[ActionID(id)])
+	}
+	return result
+}
+
+func (r *ActionRegistry) Hints() string {
+	r.mu.RLock()
+	ids := make([]string, 0, len(r.actions))
+	snapshot := make(map[ActionID]Action, len(r.actions))
+	for id, action := range r.actions {
+		ids = append(ids, string(id))
+		snapshot[id] = action
+	}
+	showIcons := r.showIcons
+	r.mu.RUnlock()
+	sort.Strings(ids)
 	parts := make([]string, 0, len(ids))
 	for _, id := range ids {
-		action := r.actions[ActionID(id)]
+		action := snapshot[ActionID(id)]
 		if action.Available != nil && !action.Available() {
 			continue
 		}
@@ -109,7 +157,7 @@ func (r *ActionRegistry) Hints() string {
 			keys[index] = keyBindingName(key)
 		}
 		label := action.Label
-		if r.showIcons && action.Icon != "" {
+		if showIcons && action.Icon != "" {
 			label = action.Icon + " " + label
 		}
 		parts = append(parts, strings.Join(keys, "/")+" "+label)

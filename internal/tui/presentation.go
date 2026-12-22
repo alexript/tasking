@@ -3,7 +3,6 @@ package tui
 import (
 	"fmt"
 	"os"
-	"sort"
 	"strings"
 	"time"
 
@@ -184,17 +183,11 @@ func (a *App) ShowHelp() *tview.TextView {
 	text.WriteString(l10n.Tr("tui.help_controls") + "\n\n")
 	text.WriteString(l10n.Tr("tui.help_navigation") + "\n\n")
 	text.WriteString(l10n.Tr("tui.help_actions") + "\n")
-	ids := make([]string, 0, len(a.Actions.actions))
-	for id := range a.Actions.actions {
-		ids = append(ids, string(id))
-	}
-	sort.Strings(ids)
-	for _, id := range ids {
-		action := a.Actions.actions[ActionID(id)]
+	for _, action := range a.Actions.Sorted() {
 		if action.Available != nil && !action.Available() {
 			continue
 		}
-		fmt.Fprintf(&text, "%-28s %s\n", id, action.Label)
+		fmt.Fprintf(&text, "%-28s %s\n", action.ID, action.Label)
 	}
 	text.WriteString("\n" + l10n.Tr("tui.help_bindings") + "\n")
 	text.WriteString(a.Actions.Hints())

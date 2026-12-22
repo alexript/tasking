@@ -150,6 +150,12 @@ func cleanupTestApp(t *testing.T, app *App) {
 	t.Cleanup(app.flushSession)
 }
 
+func uiValue[V any](app *App, read func() V) V {
+	result := make(chan V, 1)
+	app.Application.QueueUpdateDraw(func() { result <- read() })
+	return <-result
+}
+
 func simulationText(screen tcell.SimulationScreen, width, height int) string {
 	var output strings.Builder
 	for y := 0; y < height; y++ {

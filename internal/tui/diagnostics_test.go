@@ -138,22 +138,22 @@ func TestDiagnosticsRefreshEscapeAndCtrlCRealEventLoop(t *testing.T) {
 		t.Fatal(message)
 	}
 	screen.InjectKey(tcell.KeyRune, 'v', tcell.ModNone)
-	within(func() bool { return app.activeDiagnostics != nil }, "v did not open diagnostics")
-	diagnostics := app.activeDiagnostics
+	within(func() bool { return uiValue(app, func() bool { return app.activeDiagnostics != nil }) }, "v did not open diagnostics")
+	diagnostics := uiValue(app, func() *DiagnosticsScreen { return app.activeDiagnostics })
 	if err := os.WriteFile(storage.EntityPath(app.Service.Root(), task.ID), []byte("broken"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	screen.InjectKey(tcell.KeyRune, 'r', tcell.ModNone)
-	within(func() bool { return len(diagnostics.issues) > 0 }, "r did not revalidate storage")
+	within(func() bool { return uiValue(app, func() int { return len(diagnostics.issues) }) > 0 }, "r did not revalidate storage")
 	if _, err := storage.WriteEntityAtomic(app.Service.Root(), task, nil); err != nil {
 		t.Fatal(err)
 	}
 	screen.InjectKey(tcell.KeyRune, 'r', tcell.ModNone)
-	within(func() bool { return len(diagnostics.issues) == 0 }, "second r did not revalidate repaired storage")
+	within(func() bool { return uiValue(app, func() int { return len(diagnostics.issues) }) == 0 }, "second r did not revalidate repaired storage")
 	screen.InjectKey(tcell.KeyEscape, 0, tcell.ModNone)
-	within(func() bool { return app.activeDiagnostics == nil }, "Esc did not close diagnostics")
+	within(func() bool { return uiValue(app, func() bool { return app.activeDiagnostics == nil }) }, "Esc did not close diagnostics")
 	screen.InjectKey(tcell.KeyRune, 'v', tcell.ModNone)
-	within(func() bool { return app.activeDiagnostics != nil }, "diagnostics did not reopen")
+	within(func() bool { return uiValue(app, func() bool { return app.activeDiagnostics != nil }) }, "diagnostics did not reopen")
 	screen.InjectKey(tcell.KeyCtrlC, 0, tcell.ModCtrl)
 	select {
 	case err := <-runDone:
@@ -177,11 +177,11 @@ func TestDiagnosticsQuitRealEventLoop(t *testing.T) {
 	go func() { runDone <- app.Run() }()
 	defer screen.Fini()
 	deadline := time.Now().Add(3 * time.Second)
-	for app.activeDiagnostics == nil && time.Now().Before(deadline) {
+	for !uiValue(app, func() bool { return app.activeDiagnostics != nil }) && time.Now().Before(deadline) {
 		screen.InjectKey(tcell.KeyRune, 'v', tcell.ModNone)
 		time.Sleep(20 * time.Millisecond)
 	}
-	if app.activeDiagnostics == nil {
+	if !uiValue(app, func() bool { return app.activeDiagnostics != nil }) {
 		app.Application.Stop()
 		t.Fatal("diagnostics did not open")
 	}

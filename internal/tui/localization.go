@@ -45,9 +45,7 @@ var actionLabelKeys = map[ActionID]string{
 
 func (a *App) applyLocalizedText() {
 	for id, key := range actionLabelKeys {
-		action := a.Actions.actions[id]
-		action.Label = l10n.Tr(key)
-		a.Actions.actions[id] = action
+		a.Actions.SetLabel(id, l10n.Tr(key))
 	}
 	a.Status.SetHints(a.Actions.Hints())
 	a.Tree.SetTitle(a.symbolTitle(kindIcons[domain.KindEpic], l10n.Tr("tui.entities")))

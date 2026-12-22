@@ -235,8 +235,8 @@ func TestSearchKeyboardNavigationRealEventLoop(t *testing.T) {
 		within(func() bool { return baseFormPrimitive(focused()) == wanted }, fmt.Sprintf("focus did not reach %T", wanted))
 	}
 	screen.InjectKey(tcell.KeyRune, '/', tcell.ModNone)
-	within(func() bool { return app.activeSearch != nil }, "search did not open")
-	search := app.activeSearch
+	within(func() bool { return uiValue(app, func() bool { return app.activeSearch != nil }) }, "search did not open")
+	search := uiValue(app, func() *SearchScreen { return app.activeSearch })
 	waitFocus(search.Query)
 	screen.InjectKey(tcell.KeyTab, 0, tcell.ModNone)
 	waitFocus(search.kind)
@@ -264,13 +264,14 @@ func TestSearchKeyboardNavigationRealEventLoop(t *testing.T) {
 	screen.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
 	within(func() bool {
 		selected := ""
-		app.Application.QueueUpdateDraw(func() { selected = string(app.selected) })
-		return app.activeSearch == nil && selected == string(task.ID)
+		closed := false
+		app.Application.QueueUpdateDraw(func() { selected = string(app.selected); closed = app.activeSearch == nil })
+		return closed && selected == string(task.ID)
 	}, "Enter did not open the filtered result")
 
 	screen.InjectKey(tcell.KeyRune, '/', tcell.ModNone)
-	within(func() bool { return app.activeSearch != nil }, "search did not reopen")
-	search = app.activeSearch
+	within(func() bool { return uiValue(app, func() bool { return app.activeSearch != nil }) }, "search did not reopen")
+	search = uiValue(app, func() *SearchScreen { return app.activeSearch })
 	waitFocus(search.Query)
 	screen.InjectKey(tcell.KeyBacktab, 0, tcell.ModNone)
 	waitFocus(search.Results)
@@ -281,5 +282,5 @@ func TestSearchKeyboardNavigationRealEventLoop(t *testing.T) {
 	screen.InjectKey(tcell.KeyBacktab, 0, tcell.ModNone)
 	waitFocus(search.Query)
 	screen.InjectKey(tcell.KeyEscape, 0, tcell.ModNone)
-	within(func() bool { return app.activeSearch == nil }, "Esc did not close search")
+	within(func() bool { return uiValue(app, func() bool { return app.activeSearch == nil }) }, "Esc did not close search")
 }

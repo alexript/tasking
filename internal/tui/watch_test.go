@@ -62,7 +62,8 @@ func TestExternalWatcherReloadsAndPreservesForm(t *testing.T) {
 
 func TestExternalConfigReloadUpdatesAgentActions(t *testing.T) {
 	app, _ := newTestApp(t)
-	app.queueUpdate = func(update func()) { update() }
+	updates := make(chan func(), 64)
+	app.queueUpdate = func(update func()) { updates <- update }
 	watcher, err := storage.WatchProject(t.Context(), app.Service.Root(), 20*time.Millisecond)
 	if err != nil {
 		t.Fatal(err)
@@ -76,29 +77,47 @@ func TestExternalConfigReloadUpdatesAgentActions(t *testing.T) {
 		if err := watcher.Close(); err != nil {
 			t.Fatal(err)
 		}
-		<-done
-	}()
-	configPath := filepath.Join(app.Service.Root(), ".tasking", "config.yaml")
-	writeConfig := func(content string, available bool) {
-		t.Helper()
-		if err := os.WriteFile(configPath, []byte(content), 0o644); err != nil {
-			t.Fatal(err)
+		for {
+			select {
+			case update := <-updates:
+				update()
+			case <-done:
+				return
+			}
 		}
+	}()
+	pumpUntil := func(check func() bool, message string) {
+		t.Helper()
 		deadline := time.Now().Add(3 * time.Second)
 		for time.Now().Before(deadline) {
-			if app.agentsAvailable() == available {
+			select {
+			case update := <-updates:
+				update()
+				continue
+			default:
+			}
+			if check() {
 				return
 			}
 			time.Sleep(10 * time.Millisecond)
 		}
-		t.Fatalf("external config availability = %t, want %t", app.agentsAvailable(), available)
+		t.Fatal(message)
 	}
-	writeConfig("schema_version: 1\nagents:\n  external:\n    command: agent\n", true)
-	if hints := app.Actions.Hints(); !strings.Contains(hints, app.Actions.actions[ActionAgent].Label) {
+	configPath := filepath.Join(app.Service.Root(), ".tasking", "config.yaml")
+	writeConfig := func(content string) {
+		t.Helper()
+		if err := os.WriteFile(configPath, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeConfig("schema_version: 1\nagents:\n  external:\n    command: agent\n")
+	pumpUntil(func() bool { return app.agentsAvailable() }, "external agent did not become available")
+	if hints := app.Actions.Hints(); !strings.Contains(hints, app.Actions.Label(ActionAgent)) {
 		t.Fatalf("external agent is not hinted: %q", hints)
 	}
-	writeConfig("schema_version: 1\n", false)
-	if hints := app.Actions.Hints(); strings.Contains(hints, app.Actions.actions[ActionAgent].Label) {
+	writeConfig("schema_version: 1\n")
+	pumpUntil(func() bool { return !app.agentsAvailable() }, "external agent did not become unavailable")
+	if hints := app.Actions.Hints(); strings.Contains(hints, app.Actions.Label(ActionAgent)) {
 		t.Fatalf("removed external agent remains hinted: %q", hints)
 	}
 }

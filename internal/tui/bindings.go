@@ -9,6 +9,8 @@ import (
 )
 
 func (r *ActionRegistry) Bindings() map[ActionID][]KeyBinding {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	bindings := map[ActionID][]KeyBinding{}
 	for id, action := range r.actions {
 		bindings[id] = append([]KeyBinding(nil), action.Keys...)
@@ -17,6 +19,8 @@ func (r *ActionRegistry) Bindings() map[ActionID][]KeyBinding {
 }
 
 func (r *ActionRegistry) ApplyBindings(bindings map[ActionID][]KeyBinding) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	byKey := map[KeyBinding]ActionID{}
 	updated := make(map[ActionID]Action, len(r.actions))
 	for id, action := range r.actions {

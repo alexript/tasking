@@ -310,3 +310,122 @@ func TestRegressionPlanCreateToolErrors(t *testing.T) {
 		t.Fatalf("failed creates wrote plans: %d", len(plans))
 	}
 }
+
+func TestRegressionPlanUpdateTool(t *testing.T) {
+	fixture := regressionProject(t)
+	session := connectTestServer(t, fixture.entityService.Root())
+	defer session.Close()
+
+	cases := []any{
+		map[string]any{"id": string(fixture.firstCases[1]), "title": "Wrong password", "steps": []any{"Open form", "Submit"}, "expected": "Error", "priority": 20},
+		map[string]any{"id": string(fixture.firstCases[0]), "title": "Valid login", "preconditions": "User exists", "steps": []any{"Open form", "Submit"}, "expected": "Dashboard", "priority": 10},
+	}
+	var updated mcpserver.UpdateRegressionPlanOutput
+	callTestTool(t, session, "tasking_regression_plan_update", map[string]any{
+		"id": string(fixture.first), "title": "Login regression v2", "cases": cases,
+	}, &updated)
+	if !updated.Changed || updated.Plan.Title != "Login regression v2" {
+		t.Fatalf("update output = %#v", updated)
+	}
+	if len(updated.Plan.Cases) != 2 || updated.Plan.Cases[0].ID != fixture.firstCases[1] || updated.Plan.Cases[1].ID != fixture.firstCases[0] {
+		t.Fatalf("case order or IDs = %#v", updated.Plan.Cases)
+	}
+	if updated.Plan.LatestRun == nil || updated.Plan.LatestRun.Counts.Pass != 1 || updated.Plan.LatestRun.Counts.Fail != 1 {
+		t.Fatalf("run history changed: %#v", updated.Plan.LatestRun)
+	}
+	if updated.CaseSummary.Total != 2 || updated.CaseSummary.Enabled != 2 {
+		t.Fatalf("case summary = %#v", updated.CaseSummary)
+	}
+	if !strings.HasPrefix(updated.Markdown, "---") || !strings.Contains(updated.Markdown, "Login regression v2") {
+		t.Fatalf("markdown = %q", updated.Markdown)
+	}
+	if updated.Plan.Version.Digest != updated.Version.Digest || !updated.Version.Exists {
+		t.Fatalf("version = %#v", updated.Version)
+	}
+
+	repeat := mcpserver.UpdateRegressionPlanOutput{}
+	callTestTool(t, session, "tasking_regression_plan_update", map[string]any{
+		"id": string(fixture.first), "title": "Login regression v2", "cases": cases,
+	}, &repeat)
+	if repeat.Changed || repeat.Plan.Version.Digest != updated.Version.Digest {
+		t.Fatalf("repeat update = %#v", repeat)
+	}
+
+	// a case without an ID gets a fresh case ID
+	var appended mcpserver.UpdateRegressionPlanOutput
+	callTestTool(t, session, "tasking_regression_plan_update", map[string]any{
+		"id": string(fixture.first), "cases": append(cases, map[string]any{"title": "Locked out", "steps": []any{"Submit"}, "expected": "Lockout", "enabled": false}),
+	}, &appended)
+	if !appended.Changed || len(appended.Plan.Cases) != 3 || appended.Plan.Cases[2].ID == "" || strings.HasPrefix(string(appended.Plan.Cases[2].ID), "RLC-") == false || appended.Plan.Cases[2].Enabled {
+		t.Fatalf("appended case = %#v", appended.Plan.Cases)
+	}
+	if appended.CaseSummary.Total != 3 || appended.CaseSummary.Disabled != 1 {
+		t.Fatalf("case summary = %#v", appended.CaseSummary)
+	}
+
+	stale := appended.Version
+	stale.Digest = "0000000000000000000000000000000000000000000000000000000000000000"
+	raw := callRawTool(t, session, "tasking_regression_plan_update", map[string]any{
+		"id": string(fixture.first), "expected_version": map[string]any{"digest": stale.Digest, "exists": stale.Exists}, "title": "Stale",
+	})
+	assertToolError(t, raw, "version_conflict", string(fixture.first))
+
+	raw = callRawTool(t, session, "tasking_regression_plan_update", map[string]any{
+		"id": string(fixture.deleted), "title": "Revive deleted",
+	})
+	assertToolError(t, raw, "invalid_argument", string(fixture.deleted))
+
+	raw = callRawTool(t, session, "tasking_regression_plan_update", map[string]any{
+		"id": "RPL-unknown", "title": "Any",
+	})
+	assertToolError(t, raw, "not_found", "RPL-unknown")
+}
+
+func TestRegressionPlanDeleteRestoreTool(t *testing.T) {
+	fixture := regressionProject(t)
+	session := connectTestServer(t, fixture.entityService.Root())
+	defer session.Close()
+
+	var restored mcpserver.RegressionPlanChangedOutput
+	callTestTool(t, session, "tasking_regression_plan_restore", map[string]any{"id": string(fixture.deleted)}, &restored)
+	if !restored.Changed || restored.Plan.DeletedAt != nil || restored.Version.Digest == "" {
+		t.Fatalf("restore output = %#v", restored)
+	}
+	var restoreAgain mcpserver.RegressionPlanChangedOutput
+	callTestTool(t, session, "tasking_regression_plan_restore", map[string]any{"id": string(fixture.deleted)}, &restoreAgain)
+	if restoreAgain.Changed {
+		t.Fatalf("repeated restore = %#v", restoreAgain)
+	}
+
+	var deleted mcpserver.RegressionPlanChangedOutput
+	callTestTool(t, session, "tasking_regression_plan_delete", map[string]any{"id": string(fixture.second)}, &deleted)
+	if !deleted.Changed || deleted.Plan.DeletedAt == nil {
+		t.Fatalf("delete output = %#v", deleted)
+	}
+	var deleteAgain mcpserver.RegressionPlanChangedOutput
+	callTestTool(t, session, "tasking_regression_plan_delete", map[string]any{"id": string(fixture.second)}, &deleteAgain)
+	if deleteAgain.Changed || deleteAgain.Plan.DeletedAt == nil {
+		t.Fatalf("repeated delete = %#v", deleteAgain)
+	}
+
+	var history mcpserver.RegressionPlanChangedOutput
+	callTestTool(t, session, "tasking_regression_plan_delete", map[string]any{"id": string(fixture.first)}, &history)
+	if !history.Changed {
+		t.Fatalf("delete first = %#v", history)
+	}
+	var runs mcpserver.GetRegressionPlanOutput
+	callTestTool(t, session, "tasking_regression_plan_get", map[string]any{"id": string(fixture.first), "include_runs": true}, &runs)
+	if len(runs.Runs) != 2 || runs.LatestRun == nil || runs.LatestRun.Counts.Fail != 1 {
+		t.Fatalf("run history changed after delete: %#v", runs.Runs)
+	}
+
+	stale := restored.Version
+	stale.Digest = "0000000000000000000000000000000000000000000000000000000000000000"
+	raw := callRawTool(t, session, "tasking_regression_plan_delete", map[string]any{
+		"id": string(fixture.deleted), "expected_version": map[string]any{"digest": stale.Digest, "exists": stale.Exists},
+	})
+	assertToolError(t, raw, "version_conflict", string(fixture.deleted))
+
+	raw = callRawTool(t, session, "tasking_regression_plan_restore", map[string]any{"id": "RPL-unknown"})
+	assertToolError(t, raw, "not_found", "RPL-unknown")
+}

@@ -111,6 +111,141 @@ func (s *Server) registerRegressionWriteTools() {
 		Name:        "tasking_regression_plan_create",
 		Description: "Create a regression plan with initial cases for an active task, subtask, or bug; invalid cases or an unknown or deleted target create no file",
 	}, s.createRegressionPlanTool)
+	addTool(s.MCP, s.version, &mcp.Tool{
+		Name:        "tasking_regression_plan_update",
+		Description: "Update regression plan metadata and replace the full ordered case list, preserving passed case IDs; run history stays untouched",
+	}, s.updateRegressionPlanTool)
+	addTool(s.MCP, s.version, &mcp.Tool{
+		Name:        "tasking_regression_plan_delete",
+		Description: "Soft-delete a regression plan; repeated deletes return changed=false",
+	}, s.deleteRegressionPlanTool)
+	addTool(s.MCP, s.version, &mcp.Tool{
+		Name:        "tasking_regression_plan_restore",
+		Description: "Restore a soft-deleted regression plan; repeated restores return changed=false",
+	}, s.restoreRegressionPlanTool)
+}
+
+type UpdateRegressionCaseInput struct {
+	ID            domain.RegressionCaseID `json:"id,omitempty" jsonschema:"existing case ID to preserve across the update; empty generates a new case ID"`
+	Title         string                  `json:"title"`
+	Preconditions string                  `json:"preconditions,omitempty"`
+	Steps         []string                `json:"steps,omitempty"`
+	Expected      string                  `json:"expected,omitempty"`
+	Priority      *int64                  `json:"priority,omitempty"`
+	Enabled       *bool                   `json:"enabled,omitempty"`
+}
+
+type UpdateRegressionPlanInput struct {
+	ID              domain.RegressionPlanID      `json:"id" jsonschema:"regression plan ID"`
+	ExpectedVersion *storage.Version             `json:"expected_version,omitempty" jsonschema:"expected version of the plan file"`
+	Title           *string                      `json:"title,omitempty"`
+	Description     *string                      `json:"description,omitempty"`
+	Cases           *[]UpdateRegressionCaseInput `json:"cases,omitempty" jsonschema:"full ordered case list replacing the current cases; omitted keeps the existing cases"`
+}
+
+type UpdateRegressionPlanOutput struct {
+	Changed     bool                  `json:"changed"`
+	Plan        RegressionPlanView    `json:"plan"`
+	Markdown    string                `json:"markdown"`
+	Version     storage.Version       `json:"version"`
+	CaseSummary RegressionCaseSummary `json:"case_summary"`
+}
+
+type RegressionPlanMutationInput struct {
+	ID              domain.RegressionPlanID `json:"id" jsonschema:"regression plan ID"`
+	ExpectedVersion *storage.Version        `json:"expected_version,omitempty" jsonschema:"expected version of the plan file"`
+}
+
+type RegressionPlanChangedOutput struct {
+	Changed bool               `json:"changed"`
+	Plan    RegressionPlanView `json:"plan"`
+	Version storage.Version    `json:"version"`
+}
+
+func (s *Server) updateRegressionCaseInputs(cases []UpdateRegressionCaseInput) []domain.RegressionCase {
+	result := make([]domain.RegressionCase, 0, len(cases))
+	for _, item := range cases {
+		priority := int64(0)
+		if item.Priority != nil {
+			priority = *item.Priority
+		}
+		enabled := true
+		if item.Enabled != nil {
+			enabled = *item.Enabled
+		}
+		result = append(result, domain.RegressionCase{
+			ID: item.ID, Title: item.Title, Preconditions: item.Preconditions,
+			Steps: append([]string(nil), item.Steps...), Expected: item.Expected,
+			Priority: priority, Enabled: enabled,
+		})
+	}
+	return result
+}
+
+func (s *Server) updateRegressionPlanTool(ctx context.Context, _ *mcp.CallToolRequest, input UpdateRegressionPlanInput) (*mcp.CallToolResult, UpdateRegressionPlanOutput, error) {
+	serviceInput := service.UpdateRegressionPlanInput{ExpectedVersion: input.ExpectedVersion}
+	if input.Title != nil {
+		title := *input.Title
+		serviceInput.Title = &title
+	}
+	if input.Description != nil {
+		description := *input.Description
+		serviceInput.Description = &description
+	}
+	if input.Cases != nil {
+		cases := s.updateRegressionCaseInputs(*input.Cases)
+		serviceInput.Cases = &cases
+	}
+	changed, err := s.Service.UpdateRegressionPlan(ctx, input.ID, serviceInput)
+	if err != nil {
+		return nil, UpdateRegressionPlanOutput{}, domain.WithEntityID(domain.ID(input.ID), err)
+	}
+	plan, err := s.Service.GetRegressionPlan(input.ID)
+	if err != nil {
+		return nil, UpdateRegressionPlanOutput{}, domain.WithEntityID(domain.ID(input.ID), err)
+	}
+	view, err := s.regressionPlanView(plan)
+	if err != nil {
+		return nil, UpdateRegressionPlanOutput{}, err
+	}
+	markdown, err := storage.MarshalRegressionPlan(plan)
+	if err != nil {
+		return nil, UpdateRegressionPlanOutput{}, fmt.Errorf("marshal regression plan: %w", err)
+	}
+	return nil, UpdateRegressionPlanOutput{
+		Changed:     changed,
+		Plan:        view,
+		Markdown:    string(markdown),
+		Version:     view.Version,
+		CaseSummary: regressionCaseSummary(plan.Cases),
+	}, nil
+}
+
+func (s *Server) deleteRegressionPlanTool(ctx context.Context, _ *mcp.CallToolRequest, input RegressionPlanMutationInput) (*mcp.CallToolResult, RegressionPlanChangedOutput, error) {
+	changed, err := s.Service.DeleteRegressionPlan(ctx, input.ID, input.ExpectedVersion)
+	if err != nil {
+		return nil, RegressionPlanChangedOutput{}, domain.WithEntityID(domain.ID(input.ID), err)
+	}
+	return nil, s.regressionPlanMutationOutput(input.ID, changed), nil
+}
+
+func (s *Server) restoreRegressionPlanTool(ctx context.Context, _ *mcp.CallToolRequest, input RegressionPlanMutationInput) (*mcp.CallToolResult, RegressionPlanChangedOutput, error) {
+	changed, err := s.Service.RestoreRegressionPlan(ctx, input.ID, input.ExpectedVersion)
+	if err != nil {
+		return nil, RegressionPlanChangedOutput{}, domain.WithEntityID(domain.ID(input.ID), err)
+	}
+	return nil, s.regressionPlanMutationOutput(input.ID, changed), nil
+}
+
+func (s *Server) regressionPlanMutationOutput(id domain.RegressionPlanID, changed bool) RegressionPlanChangedOutput {
+	output := RegressionPlanChangedOutput{Changed: changed}
+	if plan, err := s.Service.GetRegressionPlan(id); err == nil {
+		if view, viewErr := s.regressionPlanView(plan); viewErr == nil {
+			output.Plan = view
+			output.Version = view.Version
+		}
+	}
+	return output
 }
 
 func (s *Server) createRegressionPlanTool(ctx context.Context, _ *mcp.CallToolRequest, input CreateRegressionPlanInput) (*mcp.CallToolResult, CreateRegressionPlanOutput, error) {

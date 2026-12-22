@@ -5,9 +5,27 @@ kind: bug
 title: MCP-создание игнорирует default_priority конфигурации
 priority: 9223372036854775807
 parent: TSK-01MAC8ZTTG46TEWE0BD5W3SWMH
+result: |-
+    Исправлено (коммит c727eea): единый источник дефолтного приоритета.
+
+    ## Что сделано
+    - internal/service/service.go: service.Create при input.Priority == nil применяет s.config.Int("default_priority." + string(kind)) вместо оставления domain.DefaultPriority (MaxInt64). Явный приоритет используется как есть; некорректное конфигурационное значение (не число) отклоняет создание с ошибкой Config.Int, MaxInt64 остаётся только внутри домена как «не задано».
+    - Поведение TUI и MCP совпадает: TUI-форма передаёт явное значение из default_priority.<kind>, MCP/CLI передают nil — сервис разрешает тот же конфиг.
+
+    ## Тесты
+    - service/service_test.go TestCreateAppliesConfiguredDefaultPriority: конфиг default_priority.task=33 → 33; дефолт epic → встроенные 20; явный приоритет не тронут (покрыто существующими тестами).
+    - TestCreateRejectsInvalidConfiguredDefaultPriority: default_priority.task="banana" → ошибка, сущность не создана.
+    - mcpserver/write_tools_test.go TestCreateToolAppliesConfiguredDefaultPriority: tasking_create без priority через реальный stdio client → 20 (встроенный дефолт), с явным priority 7 → 7.
+    - internal/tui/tree_test.go: два layout-теста неявно полагались на ширину колонки MaxInt64 (при дефолте 20 полный layout помещался на 40 колонках и не сжимался) — приоритеты фикстуры явно зафиксированы domain.DefaultPriority через service.Update + Refresh, тесты снова детерминированы.
+
+    ## Проверки
+    - gofmt, go test ./... (флейки TestUXDriverStartWithCanceledContextReleasesSession/TestUXClickPriorityFocusesInput подтверждены нагрузочными — последовательно зелёные), go test -race (service/cli/storage/mcpserver), go vet, go build, coverage 84.0% (check-coverage OK).
+
+    ## Документация
+    README правки не требовал (описание default_priority уже соответствуют единому источнику дефолта).
 created_at: 2026-12-21T12:25:03.16815229Z
-updated_at: 2026-12-21T12:25:03.16815229Z
-completed_at: null
+updated_at: 2026-12-22T11:41:52.719542054Z
+completed_at: 2026-12-22T11:41:52.719542054Z
 reopened_at: null
 deleted_at: null
 ---

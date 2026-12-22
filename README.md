@@ -435,7 +435,7 @@ Resources:
 
 Tools:
 
-- Read: `tasking_search`, `tasking_get`, `tasking_tree`, `tasking_ready`, `tasking_find_similar`, `tasking_related`, `tasking_validate`.
+- Read: `tasking_search`, `tasking_get`, `tasking_tree`, `tasking_ready`, `tasking_find_similar`, `tasking_related`, `tasking_analyze_priorities`, `tasking_validate`.
 - Write: `tasking_create`, `tasking_update`, `tasking_move`, `tasking_set_dependencies`, `tasking_complete`, `tasking_reopen`, `tasking_delete`, `tasking_restore`.
 - Documents: `tasking_document_create`, `tasking_document_list`, `tasking_document_get`, `tasking_document_update`, `tasking_document_delete`.
 - UX research: `tasking_ux_start`, `tasking_ux_action`, `tasking_ux_observe`, `tasking_ux_finish`, `tasking_ux_create_tasks`, `tasking_ux_replay`, `tasking_ux_compare`, `tasking_ux_save_baseline`.
@@ -444,6 +444,8 @@ Tools:
 Document tools use typed inputs and outputs with `id`, `title`, `entity_id`, `content`, timestamps, and `deleted_at`; reads and mutations also include canonical Markdown. `tasking_document_list` requires `entity_id` and returns only active documents linked to that entity, sorted by creation time and ID. Update accepts optional `title` and `content`; delete preserves the file and sets `deleted_at`.
 
 `tasking_related` lists the task, subtask, or bug entities related to the given ID regardless of which side stores the relation, each with the canonical pair IDs (`holder` is the lexicographically smaller ID, `other` the counterpart). Related entities keep their real state: a deleted counterpart is still listed as `deleted` instead of being hidden, and an entity without relations returns an empty list. Epics and stories cannot hold relations and return a structured error.
+
+`tasking_analyze_priorities` performs a read-only, deterministic priority analysis of a single entity (`id`), a branch (`ancestor_id` restricts the scope to descendants), or the whole project. Observations report hierarchy and dependency anomalies (missing parent, parent cycle, non-epic ancestor, missing or invalid dependency) with stable IDs and `critical`, `warning`, or `info` severity. Recommendations reuse the priority heuristics and carry stable IDs, current and suggested values, score, reasons, and numeric factors, sorted by score with deterministic tie-breakers. The response echoes the applied defaults for `kinds`, `min_score`, and `limit`; unknown IDs and invalid filters return structured errors.
 
 Every entity returned by MCP reads, resources, work selection, and mutations includes a `version` object with the SHA-256 `digest` and `exists` flag of its canonical Markdown file. To prevent a lost update, pass the version obtained from an earlier response back to `tasking_update`:
 

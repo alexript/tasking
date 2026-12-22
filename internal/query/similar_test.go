@@ -1,6 +1,7 @@
 package query
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -182,4 +183,67 @@ func TestSimilarCandidatesMarksExistingRelations(t *testing.T) {
 	if candidates[1].Score <= 0 {
 		t.Fatalf("related candidate score = %f", candidates[1].Score)
 	}
+}
+
+func TestSimilarCandidatesIDFDemotesTemplatesAndPrefersSameBranch(t *testing.T) {
+	source := similarEntity("TSK-1", domain.KindTask, "MCP tasking locale search", "", "", "STO-1", 10)
+	sameBranch := similarEntity("TSK-2", domain.KindTask, "MCP tasking locale editor", "", "", "STO-2", 10)
+	crossBranch := similarEntity("TSK-3", domain.KindTask, "MCP tasking locale regression", "", "", "STO-3", 10)
+	entities := map[domain.ID]*domain.Entity{
+		"TSK-1": source, "TSK-2": sameBranch, "TSK-3": crossBranch,
+		"STO-1": similarEntity("STO-1", domain.KindStory, "Source story", "", "", "EPI-1", 10),
+		"STO-2": similarEntity("STO-2", domain.KindStory, "Related story", "", "", "EPI-1", 10),
+		"STO-3": similarEntity("STO-3", domain.KindStory, "Other story", "", "", "EPI-2", 10),
+		"EPI-1": similarEntity("EPI-1", domain.KindEpic, "Search", "", "", "", 10),
+		"EPI-2": similarEntity("EPI-2", domain.KindEpic, "Regression", "", "", "", 10),
+	}
+	index := NewIndex(entities)
+	before := SimilarCandidates(index, source, SimilarOptions{})
+	beforeSame := similarCandidateByID(t, before, "TSK-2")
+	beforeCross := similarCandidateByID(t, before, "TSK-3")
+	if beforeSame.Score <= beforeCross.Score {
+		t.Fatalf("same branch score %f <= cross-branch %f", beforeSame.Score, beforeCross.Score)
+	}
+	for _, factor := range beforeSame.Factors {
+		if factor.Name == "title" {
+			if len(factor.DistinctiveTerms) != 3 || factor.DistinctiveTerms[0] != "locale" {
+				t.Fatalf("distinctive terms = %#v", factor.DistinctiveTerms)
+			}
+		}
+	}
+	fillerIDs := []domain.ID{}
+	for fillerIndex := range 6 {
+		id := domain.ID(fmt.Sprintf("TSK-filler-%d", fillerIndex))
+		fillerIDs = append(fillerIDs, id)
+		entity := similarEntity(id, domain.KindTask, fmt.Sprintf("MCP tasking template %d", fillerIndex), "", "", "STO-1", 10)
+		entities[id] = entity
+		index.Apply(entity)
+	}
+	after := SimilarCandidates(index, source, SimilarOptions{})
+	afterSame := similarCandidateByID(t, after, "TSK-2")
+	if afterSame.Score >= beforeSame.Score {
+		t.Fatalf("template terms were not demoted: before %f, after %f", beforeSame.Score, afterSame.Score)
+	}
+	if afterSame.Score <= similarCandidateByID(t, after, "TSK-3").Score {
+		t.Fatal("same-branch candidate lost its rank after incremental IDF update")
+	}
+	for _, id := range fillerIDs {
+		delete(entities, id)
+		index.Remove(id)
+	}
+	restored := SimilarCandidates(index, source, SimilarOptions{})
+	if restoredScore := similarCandidateByID(t, restored, "TSK-2").Score; restoredScore != beforeSame.Score {
+		t.Fatalf("restored score = %f, want %f", restoredScore, beforeSame.Score)
+	}
+}
+
+func similarCandidateByID(t *testing.T, candidates []SimilarCandidate, id domain.ID) SimilarCandidate {
+	t.Helper()
+	for _, candidate := range candidates {
+		if candidate.Entity.ID == id {
+			return candidate
+		}
+	}
+	t.Fatalf("candidate %s not found in %#v", id, candidates)
+	return SimilarCandidate{}
 }

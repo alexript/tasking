@@ -1,6 +1,7 @@
 package query
 
 import (
+	"math"
 	"sort"
 	"strings"
 	"unicode"
@@ -25,14 +26,25 @@ type SimilarityDocument struct {
 	Description string
 	Result      string
 	Parent      domain.ID
+	Branch      domain.ID
 	RelatedTo   []domain.ID
 }
 
 type SimilarityFactor struct {
-	Name   string
-	Weight float64
-	Score  float64
-	Terms  []string
+	Name             string
+	Weight           float64
+	Score            float64
+	Terms            []string
+	DistinctiveTerms []string
+}
+
+type similarityCorpus struct {
+	documents   map[string]int
+	frequencies map[string]map[string]int
+}
+
+func newSimilarityCorpus() similarityCorpus {
+	return similarityCorpus{documents: map[string]int{}, frequencies: map[string]map[string]int{}}
 }
 
 type SimilarityResult struct {
@@ -59,12 +71,16 @@ var similarityStopWords = map[string]bool{
 }
 
 func ScoreSimilarity(query, candidate SimilarityDocument) SimilarityResult {
+	return scoreSimilarity(query, candidate, similarityCorpus{})
+}
+
+func scoreSimilarity(query, candidate SimilarityDocument, corpus similarityCorpus) SimilarityResult {
 	factors := []SimilarityFactor{
-		similarityFactor("title", SimilarityWeightTitle, query.Title, candidate.Title),
-		similarityFactor("description", SimilarityWeightDescription, query.Description, candidate.Description),
+		similarityFactorWithCorpus("title", SimilarityWeightTitle, query.Title, candidate.Title, corpus),
+		similarityFactorWithCorpus("description", SimilarityWeightDescription, query.Description, candidate.Description, corpus),
 		similarityFactor("result", SimilarityWeightResult, query.Result, candidate.Result),
 		similarityKindFactor(query.Kind, candidate.Kind),
-		similarityParentFactor(query.Parent, candidate.Parent),
+		similarityParentFactor(query, candidate),
 		similarityRelatedFactor(query.RelatedTo, candidate.RelatedTo),
 	}
 	score := 0.0
@@ -81,10 +97,14 @@ func ScoreSimilarity(query, candidate SimilarityDocument) SimilarityResult {
 }
 
 func similarityFactor(name string, weight float64, query, candidate string) SimilarityFactor {
+	return similarityFactorWithCorpus(name, weight, query, candidate, similarityCorpus{})
+}
+
+func similarityFactorWithCorpus(name string, weight float64, query, candidate string, corpus similarityCorpus) SimilarityFactor {
 	queryTokens := similarityTokens(query)
 	candidateTokens := similarityTokens(candidate)
-	score, terms := similarityDice(queryTokens, candidateTokens)
-	return SimilarityFactor{Name: name, Weight: weight, Score: score, Terms: terms}
+	score, terms, distinctive := similarityDiceWeighted(name, queryTokens, candidateTokens, corpus)
+	return SimilarityFactor{Name: name, Weight: weight, Score: score, Terms: terms, DistinctiveTerms: distinctive}
 }
 
 func similarityKindFactor(query, candidate domain.Kind) SimilarityFactor {
@@ -94,11 +114,14 @@ func similarityKindFactor(query, candidate domain.Kind) SimilarityFactor {
 	return SimilarityFactor{Name: "kind", Weight: SimilarityWeightKind, Score: 1, Terms: []string{string(query)}}
 }
 
-func similarityParentFactor(query, candidate domain.ID) SimilarityFactor {
-	if query == "" || candidate == "" || query != candidate {
-		return SimilarityFactor{Name: "parent", Weight: SimilarityWeightParent, Score: 0}
+func similarityParentFactor(query, candidate SimilarityDocument) SimilarityFactor {
+	if query.Parent != "" && query.Parent == candidate.Parent {
+		return SimilarityFactor{Name: "parent", Weight: SimilarityWeightParent, Score: 1, Terms: []string{string(query.Parent)}}
 	}
-	return SimilarityFactor{Name: "parent", Weight: SimilarityWeightParent, Score: 1, Terms: []string{string(query)}}
+	if query.Branch != "" && query.Branch == candidate.Branch {
+		return SimilarityFactor{Name: "parent", Weight: SimilarityWeightParent, Score: 1, Terms: []string{string(query.Branch)}}
+	}
+	return SimilarityFactor{Name: "parent", Weight: SimilarityWeightParent, Score: 0}
 }
 
 func similarityRelatedFactor(query, candidate []domain.ID) SimilarityFactor {
@@ -128,8 +151,13 @@ func similarityIDSet(ids []domain.ID) map[domain.ID]bool {
 }
 
 func similarityDice(query, candidate []string) (float64, []string) {
+	score, matched, _ := similarityDiceWeighted("", query, candidate, similarityCorpus{})
+	return score, matched
+}
+
+func similarityDiceWeighted(field string, query, candidate []string, corpus similarityCorpus) (float64, []string, []string) {
 	if len(query) == 0 || len(candidate) == 0 {
-		return 0, nil
+		return 0, nil, nil
 	}
 	querySet := make(map[string]bool, len(query))
 	for _, token := range query {
@@ -146,8 +174,96 @@ func similarityDice(query, candidate []string) (float64, []string) {
 		}
 	}
 	sort.Strings(matched)
-	score := float64(2*len(matched)) / float64(len(querySet)+len(candidateSet))
-	return score, matched
+	queryWeight := similarityTokenSetWeight(field, querySet, corpus)
+	candidateWeight := similarityTokenSetWeight(field, candidateSet, corpus)
+	matchedWeight := 0.0
+	for _, token := range matched {
+		matchedWeight += corpus.tokenWeight(field, token)
+	}
+	distinctive := append([]string(nil), matched...)
+	sort.Slice(distinctive, func(i, j int) bool {
+		left, right := corpus.tokenWeight(field, distinctive[i]), corpus.tokenWeight(field, distinctive[j])
+		if left != right {
+			return left > right
+		}
+		return distinctive[i] < distinctive[j]
+	})
+	return 2 * matchedWeight / (queryWeight + candidateWeight), matched, distinctive
+}
+
+func similarityTokenSetWeight(field string, tokens map[string]bool, corpus similarityCorpus) float64 {
+	ordered := make([]string, 0, len(tokens))
+	for token := range tokens {
+		ordered = append(ordered, token)
+	}
+	sort.Strings(ordered)
+	total := 0.0
+	for _, token := range ordered {
+		total += corpus.tokenWeight(field, token)
+	}
+	return total
+}
+
+func (c similarityCorpus) tokenWeight(field, token string) float64 {
+	documents := c.documents[field]
+	if documents == 0 {
+		return 1
+	}
+	frequency := c.frequencies[field][token]
+	return math.Log((1+float64(documents))/(1+float64(frequency))) + 1
+}
+
+func (i *Index) addToCorpus(entity *domain.Entity) {
+	i.corpus.add("title", entity.Title)
+	i.corpus.add("description", entity.Description)
+}
+
+func (i *Index) removeFromCorpus(entity *domain.Entity) {
+	i.corpus.remove("title", entity.Title)
+	i.corpus.remove("description", entity.Description)
+}
+
+func (c similarityCorpus) add(field, text string) {
+	tokens := similarityTokens(text)
+	if len(tokens) == 0 {
+		return
+	}
+	c.documents[field]++
+	for token := range tokenSet(tokens) {
+		if c.frequencies[field] == nil {
+			c.frequencies[field] = map[string]int{}
+		}
+		c.frequencies[field][token]++
+	}
+}
+
+func (c similarityCorpus) remove(field, text string) {
+	tokens := similarityTokens(text)
+	if len(tokens) == 0 || c.documents[field] == 0 {
+		return
+	}
+	c.documents[field]--
+	if c.documents[field] == 0 {
+		delete(c.documents, field)
+	}
+	for token := range tokenSet(tokens) {
+		frequencies := c.frequencies[field]
+		frequencies[token]--
+		if frequencies[token] <= 0 {
+			delete(frequencies, token)
+		}
+	}
+	if len(c.frequencies[field]) == 0 {
+		delete(c.frequencies, field)
+	}
+}
+
+func tokenSet(tokens []string) map[string]bool {
+	set := make(map[string]bool, len(tokens))
+	for _, token := range tokens {
+		set[token] = true
+	}
+	return set
 }
 
 func similarityTokens(text string) []string {

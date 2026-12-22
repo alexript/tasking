@@ -21,6 +21,7 @@ type Index struct {
 	Relations      map[domain.ID]idSet
 	ByState        map[domain.State]idSet
 	NormalizedText map[domain.ID]string
+	corpus         similarityCorpus
 }
 
 func NewIndex(entities map[domain.ID]*domain.Entity) *Index {
@@ -41,8 +42,10 @@ func (i *Index) Rebuild(entities map[domain.ID]*domain.Entity) {
 	i.Relations = map[domain.ID]idSet{}
 	i.ByState = map[domain.State]idSet{}
 	i.NormalizedText = map[domain.ID]string{}
+	i.corpus = newSimilarityCorpus()
 	for _, entity := range i.entities {
 		i.addRelations(entity)
+		i.addToCorpus(entity)
 	}
 	i.rebuildStates()
 }
@@ -54,10 +57,12 @@ func (i *Index) Apply(entity *domain.Entity) {
 	if previous := i.entities[entity.ID]; previous != nil {
 		previousParent = previous.ParentID
 		i.removeRelations(previous)
+		i.removeFromCorpus(previous)
 	}
 	i.entities[entity.ID] = entity.Clone()
 	i.ByID = i.entities
 	i.addRelations(entity)
+	i.addToCorpus(entity)
 	i.refreshStates(entity.ID, previousParent)
 }
 
@@ -66,6 +71,7 @@ func (i *Index) Remove(id domain.ID) {
 	defer i.mu.Unlock()
 	if entity := i.entities[id]; entity != nil {
 		i.removeRelations(entity)
+		i.removeFromCorpus(entity)
 		delete(i.entities, id)
 		delete(i.NormalizedText, id)
 		i.refreshStates(id, entity.ParentID)

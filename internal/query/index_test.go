@@ -123,7 +123,8 @@ func assertMatchesRebuild(t *testing.T, index *Index) {
 		!reflect.DeepEqual(index.ByDependency, rebuilt.ByDependency) ||
 		!reflect.DeepEqual(index.Blocks, rebuilt.Blocks) ||
 		!reflect.DeepEqual(index.ByState, rebuilt.ByState) ||
-		!reflect.DeepEqual(index.NormalizedText, rebuilt.NormalizedText) {
+		!reflect.DeepEqual(index.NormalizedText, rebuilt.NormalizedText) ||
+		!reflect.DeepEqual(index.corpus, rebuilt.corpus) {
 		t.Fatalf("incremental index differs from rebuild\nincremental: %#v\nrebuilt: %#v", index, rebuilt)
 	}
 }

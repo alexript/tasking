@@ -55,7 +55,7 @@ func SimilarCandidates(index *Index, source *domain.Entity, options SimilarOptio
 		}
 	}
 	related := index.Relations[source.ID]
-	sourceDocument := similarityDocument(source, setIDs(related))
+	sourceDocument := similarityDocument(index, source, setIDs(related))
 
 	ids := make([]domain.ID, 0, len(index.ByID))
 	for id := range index.ByID {
@@ -82,7 +82,7 @@ func SimilarCandidates(index *Index, source *domain.Entity, options SimilarOptio
 		if options.AncestorID != "" && !indexIsDescendantOf(index, entity, options.AncestorID) {
 			continue
 		}
-		result := ScoreSimilarity(sourceDocument, similarityDocument(entity, setIDs(index.Relations[id])))
+		result := scoreSimilarity(sourceDocument, similarityDocument(index, entity, setIDs(index.Relations[id])), index.corpus)
 		if result.Score < minScore {
 			continue
 		}
@@ -112,13 +112,15 @@ func SimilarCandidates(index *Index, source *domain.Entity, options SimilarOptio
 	return candidates
 }
 
-func similarityDocument(entity *domain.Entity, related []domain.ID) SimilarityDocument {
+func similarityDocument(index *Index, entity *domain.Entity, related []domain.ID) SimilarityDocument {
+	_, branch, _ := entityAncestry(index.ByID, entity)
 	return SimilarityDocument{
 		Kind:        entity.Kind,
 		Title:       entity.Title,
 		Description: entity.Description,
 		Result:      entity.Result,
 		Parent:      entity.ParentID,
+		Branch:      branch,
 		RelatedTo:   related,
 	}
 }

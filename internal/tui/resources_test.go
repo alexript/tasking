@@ -425,3 +425,74 @@ func TestResourceEditorPreviewAndSaveConfirm(t *testing.T) {
 	}
 	editor.Close()
 }
+
+const skillDocument = "---\nname: ux-researcher\ndescription: Research the TUI\n---\n\n# Skill\n\nSee [guide](guide.md).\n"
+
+func TestResourceEditorSkillValidationAndSmoke(t *testing.T) {
+	app, _ := newTestApp(t)
+	skillPath := ".agents/skills/ux-researcher/SKILL.md"
+	seedPersona(t, app, skillPath, skillDocument)
+
+	editor, err := app.ShowResourceEditor(skillPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	editor.save()
+	if editor.dirty {
+		t.Fatal("clean save left the editor dirty")
+	}
+	if len(editor.currentIssues) != 1 || editor.currentIssues[0].Field != "link" || editor.currentIssues[0].Blocking() {
+		t.Fatalf("issues = %#v", editor.currentIssues)
+	}
+	if drawn := drawResourceScreen(t, app); !strings.Contains(drawn, "guide.md") {
+		t.Fatalf("issues panel does not show the broken link:\n%s", drawn)
+	}
+	if !strings.Contains(app.Status.GetText(false), "warnings") {
+		t.Fatalf("status = %q", app.Status.GetText(false))
+	}
+
+	editor.Editor.SetText("", true)
+	editor.save()
+	if len(editor.currentIssues) != 1 || editor.currentIssues[0].Message != "skill instructions are empty" || !editor.currentIssues[0].Blocking() {
+		t.Fatalf("issues = %#v", editor.currentIssues)
+	}
+	if !editor.dirty {
+		t.Fatal("rejected save cleared the dirty state")
+	}
+
+	seedPersona(t, app, ".agents/skills/ux-researcher/guide.md", "# guide\n")
+	editor.Editor.SetText(skillDocument, true)
+	editor.save()
+	if editor.dirty || len(editor.currentIssues) != 0 {
+		t.Fatalf("fixed save: dirty=%v issues=%#v", editor.dirty, editor.currentIssues)
+	}
+	status := app.Status.GetText(false)
+	if strings.Contains(status, "Error") || !strings.Contains(status, "ux-researcher") {
+		t.Fatalf("skill smoke status = %q", status)
+	}
+	if data, err := os.ReadFile(filepath.Join(app.Service.Root(), filepath.FromSlash(skillPath))); err != nil || string(data) != skillDocument {
+		t.Fatalf("saved skill = %q, %v", data, err)
+	}
+	editor.Close()
+}
+
+func TestResourceEditorSkillFileWithoutSkillDocument(t *testing.T) {
+	app, _ := newTestApp(t)
+	editor, err := app.ShowResourceCreate(ux.ResourceSkill)
+	if err != nil {
+		t.Fatal(err)
+	}
+	editor.save()
+	if editor.dirty {
+		t.Fatal("save left the editor dirty")
+	}
+	if len(editor.currentIssues) != 1 || !strings.Contains(editor.currentIssues[0].Message, "has no SKILL.md") || editor.currentIssues[0].Blocking() {
+		t.Fatalf("issues = %#v", editor.currentIssues)
+	}
+	data, err := os.ReadFile(filepath.Join(app.Service.Root(), filepath.FromSlash(editor.path)))
+	if err != nil || len(data) == 0 {
+		t.Fatalf("skill file was not saved: %q, %v", data, err)
+	}
+	editor.Close()
+}

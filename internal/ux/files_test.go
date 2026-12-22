@@ -73,10 +73,15 @@ func TestDetectSecretsIgnoresCleanInstructions(t *testing.T) {
 }
 
 func TestValidateResourceIssuesSkillFiles(t *testing.T) {
-	if issues := validateSkillIssues(".agents/skills/x/SKILL.md", []byte("# Skill\n")); len(issues) != 0 {
+	issues := validateSkillIssues(".agents/skills/x/SKILL.md", []byte("# Skill\n"))
+	if len(issues) != 1 || issues[0].Field != "front_matter" || issues[0].Blocking() {
+		t.Fatalf("plain skill issues = %#v", issues)
+	}
+	issues = validateSkillIssues(".agents/skills/x/SKILL.md", []byte("---\nname: x\ndescription: d\n---\nbody\n"))
+	if len(issues) != 0 {
 		t.Fatalf("clean skill issues = %#v", issues)
 	}
-	issues := validateSkillIssues(".agents/skills/x/SKILL.md", nil)
+	issues = validateSkillIssues(".agents/skills/x/SKILL.md", nil)
 	if len(issues) != 1 || !issues[0].Blocking() || issues[0].Message != "skill instructions are empty" {
 		t.Fatalf("empty skill issues = %#v", issues)
 	}
@@ -90,14 +95,14 @@ func TestValidateResourceIssuesSkillFiles(t *testing.T) {
 }
 
 func TestValidateResourceIssuesSecretsAreWarnings(t *testing.T) {
-	issues, err := ValidateResourceIssues(".agents/skills/ux-researcher/SKILL.md", []byte("# Skill\ntoken: ghp_0123456789abcdefghij\n"))
+	issues, err := ValidateResourceIssues(".agents/skills/ux-researcher/SKILL.md", []byte("---\nname: ux-researcher\ndescription: Research\n---\n# Skill\ntoken: ghp_0123456789abcdefghij\n"))
 	if err != nil {
 		t.Fatalf("ValidateResourceIssues: %v", err)
 	}
 	if len(issues) != 1 {
 		t.Fatalf("issues = %#v", issues)
 	}
-	if issues[0].Blocking() || issues[0].Line != 2 || issues[0].Severity != SeverityWarning {
+	if issues[0].Blocking() || issues[0].Line != 6 || issues[0].Severity != SeverityWarning {
 		t.Fatalf("secret issue = %#v", issues[0])
 	}
 	if !strings.Contains(issues[0].Message, "GitHub token") {

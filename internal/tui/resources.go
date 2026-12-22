@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path"
 	"strings"
 	"unicode/utf8"
 
@@ -192,6 +193,14 @@ func (s *ResourceEditorScreen) save() {
 		s.app.setError(validateErr)
 		return
 	}
+	if s.kind == ux.ResourceSkill && !strings.HasPrefix(s.path, ux.ArchiveRoot+"/") {
+		structure, err := s.app.Service.SkillWriteIssues(s.path, s.content())
+		if err != nil {
+			s.app.setError(err)
+			return
+		}
+		issues = appendIssues(issues, structure)
+	}
 	warnings := filterWarningIssues(issues)
 	if len(warnings) < len(issues) {
 		s.showIssues(issues)
@@ -221,6 +230,40 @@ func (s *ResourceEditorScreen) save() {
 	if len(warnings) > 0 {
 		s.showWarnings(warnings)
 	}
+	if s.kind == ux.ResourceSkill && !strings.HasPrefix(s.path, ux.ArchiveRoot+"/") && len(warnings) == 0 {
+		s.smokeCheckSkill()
+	}
+}
+
+func appendIssues(issues, extra []ux.ResourceIssue) []ux.ResourceIssue {
+	seen := make(map[ux.ResourceIssue]struct{}, len(issues)+len(extra))
+	for _, issue := range issues {
+		seen[issue] = struct{}{}
+	}
+	for _, issue := range extra {
+		if _, duplicate := seen[issue]; duplicate {
+			continue
+		}
+		seen[issue] = struct{}{}
+		issues = append(issues, issue)
+	}
+	return issues
+}
+
+// smokeCheckSkill loads the saved skill through the project skill loader
+// contract; a failure after the save is surfaced as an error. It runs only
+// for clean saves: warned states are already surfaced by the issues panel.
+func (s *ResourceEditorScreen) smokeCheckSkill() {
+	skill, err := s.app.Service.LoadSkill(s.path)
+	if err != nil {
+		s.app.setError(err)
+		return
+	}
+	label := strings.TrimSpace(skill.Name)
+	if label == "" {
+		label = path.Base(path.Dir(s.path))
+	}
+	s.app.Status.SetText(l10n.Tr("tui.resource_skill_loaded", label))
 }
 
 func filterWarningIssues(issues []ux.ResourceIssue) []ux.ResourceIssue {

@@ -402,3 +402,4 @@ tui.resource_save_hint: ' Ctrl+S сохранить · Esc отменить из
 tui.resource_reverted: ' Изменения отменены '
 tui.resource_saved_version: ' Сохранённая версия '
 tui.resource_current_version: ' Текущие изменения '
+tui.resource_skill_loaded: ' Сохранено; проектный skill загружается: %s '

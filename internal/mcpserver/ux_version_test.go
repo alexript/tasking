@@ -182,6 +182,13 @@ func TestUXSessionDefinitionsPinnedWhileEditorsWrite(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("editors must not be blocked by an active session: %v", err)
 	}
+	updatedSkill, err := entityService.ReadUXResource(".agents/skills/ux-researcher/SKILL.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !updatedSkill.Version.Exists || string(updatedSkill.Content) != "Updated skill instructions\n" {
+		t.Fatalf("new research runs must read the updated skill: %q, %v", updatedSkill.Content, err)
+	}
 	if factory.count() != 1 {
 		t.Fatal("editing definitions touched the active session driver")
 	}

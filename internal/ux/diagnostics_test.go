@@ -74,10 +74,36 @@ func TestValidateResourceIssuesMalformedYAML(t *testing.T) {
 	}
 }
 
-func TestValidateResourceIssuesSkipsTextResources(t *testing.T) {
+func TestValidateResourceIssuesSkillFrontMatter(t *testing.T) {
 	issues, err := ValidateResourceIssues(".agents/skills/ux-researcher/SKILL.md", []byte("# Skill\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(issues) != 1 || issues[0].Field != "front_matter" || issues[0].Blocking() {
+		t.Fatalf("issues = %#v, %v", issues, err)
+	}
+
+	issues, err = ValidateResourceIssues(".agents/skills/ux-researcher/SKILL.md",
+		[]byte("---\nname: ux-researcher\ndescription: Research\n---\nbody\n"))
 	if err != nil || len(issues) != 0 {
 		t.Fatalf("issues = %#v, %v", issues, err)
+	}
+
+	issues, err = ValidateResourceIssues(".agents/skills/ux-researcher/SKILL.md",
+		[]byte("---\nname: \"\"\ndescription: Research\n---\nbody\n"))
+	if err != nil || len(issues) != 1 || issues[0].Field != "front_matter.name" || issues[0].Blocking() {
+		t.Fatalf("issues = %#v, %v", issues, err)
+	}
+
+	issues, err = ValidateResourceIssues(".agents/skills/ux-researcher/SKILL.md",
+		[]byte("---\nname: [unclosed\n---\nbody\n"))
+	if err != nil || len(issues) != 1 || issues[0].Field != "front_matter" || !issues[0].Blocking() {
+		t.Fatalf("issues = %#v, %v", issues, err)
+	}
+
+	issues, err = ValidateResourceIssues(".agents/skills/ux-researcher/notes.md", []byte("# notes\n"))
+	if err != nil || len(issues) != 0 {
+		t.Fatalf("non-SKILL.md file issues = %#v, %v", issues, err)
 	}
 	if _, err := ValidateResourceIssues("outside/file.yaml", []byte("x: 1")); err == nil {
 		t.Fatal("unmanaged resource was accepted")

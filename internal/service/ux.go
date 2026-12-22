@@ -109,6 +109,9 @@ func (s *Service) writeUXResources(ctx context.Context, operation string, resour
 	if err := s.validateScenarioWrites(paths, resources); err != nil {
 		return err
 	}
+	if err := s.validateSkillWrites(resources); err != nil {
+		return err
+	}
 	writes := make([]storage.ManagedResourceWrite, len(resources))
 	for index, input := range resources {
 		expected := input.ExpectedVersion

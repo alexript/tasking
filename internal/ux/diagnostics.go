@@ -67,13 +67,35 @@ func ValidateResourceIssues(name string, content []byte) ([]ResourceIssue, error
 
 func validateSkillIssues(name string, content []byte) []ResourceIssue {
 	var issues []ResourceIssue
-	if strings.HasSuffix(name, "SKILL.md") && len(content) == 0 {
+	isSkillDocument := strings.HasSuffix(name, "SKILL.md")
+	if isSkillDocument && len(content) == 0 {
 		issues = append(issues, ResourceIssue{Path: name, Field: "document", Message: "skill instructions are empty", Severity: SeverityError})
 	}
 	if ResourceFileType(content) == FileTypeBinary {
-		issues = append(issues, ResourceIssue{Path: name, Field: "document", Message: "binary content cannot be edited as text"})
+		issues = append(issues, ResourceIssue{Path: name, Field: "document", Message: "binary content cannot be edited as text", Severity: SeverityError})
+	}
+	if isSkillDocument && len(content) > 0 {
+		issues = append(issues, skillFrontMatterIssues(name, content)...)
 	}
 	appendSecretIssues(name, content, &issues)
+	return issues
+}
+
+func skillFrontMatterIssues(name string, content []byte) []ResourceIssue {
+	skill, err := ParseSkill(content)
+	if err != nil {
+		return []ResourceIssue{{Path: name, Field: "front_matter", Message: err.Error(), Severity: SeverityError}}
+	}
+	if !skill.HasFrontMatter {
+		return []ResourceIssue{{Path: name, Field: "front_matter", Message: "front matter is missing; add name and description so the skill loader can identify the skill", Severity: SeverityWarning}}
+	}
+	var issues []ResourceIssue
+	if strings.TrimSpace(skill.Name) == "" {
+		issues = append(issues, ResourceIssue{Path: name, Field: "front_matter.name", Message: "front matter name is empty", Severity: SeverityWarning})
+	}
+	if strings.TrimSpace(skill.Description) == "" {
+		issues = append(issues, ResourceIssue{Path: name, Field: "front_matter.description", Message: "front matter description is empty", Severity: SeverityWarning})
+	}
 	return issues
 }
 

@@ -501,6 +501,7 @@ Resource сущности возвращает метаданные, Markdown-о
 - `tasking_get` — получение сущности;
 - `tasking_tree` — иерархия с настраиваемой глубиной;
 - `tasking_ready` — доступные для работы задачи;
+- `tasking_find_parent_candidates` — read-only подбор существующих родителей для черновика новой task (активные story) или bug (активные task): локальный детерминированный similarity по title/description, совместимости kind и близости ветки через titles предков, ранжированные кандидаты с полным ancestor chain и причинами; done/deleted исключаются, epic и story выдаются только как ancestor context, данные не меняются;
 - `tasking_create` — создание;
 - `tasking_update` — обновление полей;
 - `tasking_move` — смена родителя;

@@ -435,7 +435,7 @@ Resources:
 
 Tools:
 
-- Read: `tasking_search`, `tasking_get`, `tasking_tree`, `tasking_ready`, `tasking_find_similar`, `tasking_related`, `tasking_analyze_priorities`, `tasking_validate`.
+- Read: `tasking_search`, `tasking_get`, `tasking_tree`, `tasking_ready`, `tasking_find_similar`, `tasking_find_parent_candidates`, `tasking_related`, `tasking_analyze_priorities`, `tasking_validate`.
 - Write: `tasking_create`, `tasking_update`, `tasking_move`, `tasking_set_dependencies`, `tasking_complete`, `tasking_reopen`, `tasking_delete`, `tasking_restore`.
 - Documents: `tasking_document_create`, `tasking_document_list`, `tasking_document_get`, `tasking_document_update`, `tasking_document_delete`.
 - UX research: `tasking_ux_start`, `tasking_ux_action`, `tasking_ux_observe`, `tasking_ux_finish`, `tasking_ux_create_tasks`, `tasking_ux_replay`, `tasking_ux_compare`, `tasking_ux_save_baseline`.
@@ -446,6 +446,8 @@ Document tools use typed inputs and outputs with `id`, `title`, `entity_id`, `co
 `tasking_related` lists the task, subtask, or bug entities related to the given ID regardless of which side stores the relation, each with the canonical pair IDs (`holder` is the lexicographically smaller ID, `other` the counterpart). Related entities keep their real state: a deleted counterpart is still listed as `deleted` instead of being hidden, and an entity without relations returns an empty list. Epics and stories cannot hold relations and return a structured error.
 
 `tasking_analyze_priorities` performs a read-only, deterministic priority analysis of a single entity (`id`), a branch (`ancestor_id` restricts the scope to descendants), or the whole project. Observations report hierarchy and dependency anomalies (missing parent, parent cycle, non-epic ancestor, missing or invalid dependency) with stable IDs and `critical`, `warning`, or `info` severity. Recommendations reuse the priority heuristics and carry stable IDs, current and suggested values, score, reasons, and numeric factors, sorted by score with deterministic tie-breakers. The response echoes the applied defaults for `kinds`, `min_score`, and `limit`; unknown IDs and invalid filters return structured errors.
+
+`tasking_find_parent_candidates` ranks existing entities as parents for a new `task` or `bug` draft (`kind` and `title` required, optional `description`, `ancestor_id`, `min_score`, `limit`). Task drafts are matched against active stories and bug drafts against active tasks; done and deleted entities are excluded, and epics or stories appear only as ancestor context in the full ancestor chain, never as a direct parent contrary to the hierarchy rules. Scoring reuses the local deterministic similarity service (Unicode/case/whitespace normalization, title and description with IDF weighting, kind compatibility, and branch closeness through ancestor titles) without LLM or network calls. Each candidate carries the proposed `parent_id`, a full entity view, the ancestor chain, the score, and explainable reasons; results are sorted by score with deterministic tie-breakers, the response echoes the applied defaults, and the tool never creates entities or changes parents. Unsupported kinds and empty titles return structured errors.
 
 Every entity returned by MCP reads, resources, work selection, and mutations includes a `version` object with the SHA-256 `digest` and `exists` flag of its canonical Markdown file. To prevent a lost update, pass the version obtained from an earlier response back to `tasking_update`:
 

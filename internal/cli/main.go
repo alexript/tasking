@@ -56,7 +56,17 @@ func run(args []string, stdout io.Writer) error {
 	}
 	projectRoot, err := resolveRoot(root)
 	if err != nil {
-		return fmt.Errorf("%w; %s", err, l10n.Tr("error.run_init_project"))
+		if command != "init" {
+			return fmt.Errorf("%w; %s", err, l10n.Tr("error.run_init_project"))
+		}
+		// init bootstraps a project: an explicit --root may not exist yet and
+		// a missing project falls back to the working directory instead of
+		// advising to run init again.
+		if root != "" {
+			projectRoot = root
+		} else if projectRoot, err = os.Getwd(); err != nil {
+			return err
+		}
 	}
 	loadOptions := config.LoadOptions{ProjectRoot: projectRoot, CLI: cli}
 	effectiveConfig, err := config.Load(loadOptions)

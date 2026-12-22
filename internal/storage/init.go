@@ -8,7 +8,14 @@ import (
 )
 
 func Initialize(projectRoot string) (bool, error) {
-	root, err := cleanDirectory(projectRoot)
+	absolute, err := filepath.Abs(projectRoot)
+	if err != nil {
+		return false, fmt.Errorf("resolve path %q: %w", projectRoot, err)
+	}
+	if err := os.MkdirAll(absolute, 0o755); err != nil {
+		return false, fmt.Errorf("create project directory %q: %w", projectRoot, err)
+	}
+	root, err := cleanDirectory(absolute)
 	if err != nil {
 		return false, err
 	}

@@ -58,7 +58,7 @@ Run Tasking inside an existing project. Root discovery walks upward and prefers 
 ./bin/tasking
 ```
 
-`tasking init` creates `.tasking/entities` and an initial `.tasking/config.yaml`. Running it again preserves the existing configuration. `tasking doctor` prints a JSON validation report and exits with status 1 when storage is missing or invalid.
+`tasking init` creates `.tasking/entities` and an initial `.tasking/config.yaml`; a `--root` path that does not exist yet is created first, and without `--root` an unresolvable project falls back to the current working directory. Running it again preserves the existing configuration. `tasking doctor` prints a JSON validation report and exits with status 1 when storage is missing or invalid.
 
 Use an explicit project root by placing `--root` before or after the command:
 

@@ -284,3 +284,53 @@ func mustMainInt(t *testing.T, cfg *config.Config, key string) int {
 	}
 	return value
 }
+
+func TestInitCreatesMissingRootDirectory(t *testing.T) {
+	isolateCLIConfig(t)
+	missing := filepath.Join(t.TempDir(), "new", "project")
+	var output, stderr bytes.Buffer
+	if code := execute([]string{"init", "--root", missing}, &output, &stderr); code != 0 {
+		t.Fatalf("init code = %d, stderr = %s", code, stderr.String())
+	}
+	if _, err := os.Stat(filepath.Join(missing, ".tasking", "config.yaml")); err != nil {
+		t.Fatalf("initialized storage: %v", err)
+	}
+	if !strings.Contains(output.String(), "Initialized") {
+		t.Fatalf("output = %q", output.String())
+	}
+}
+
+func TestInitWithoutRootFallsBackToWorkingDirectory(t *testing.T) {
+	isolateCLIConfig(t)
+	fresh := t.TempDir()
+	previous, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(previous) })
+	if err := os.Chdir(fresh); err != nil {
+		t.Fatal(err)
+	}
+	var output, stderr bytes.Buffer
+	if code := execute([]string{"init"}, &output, &stderr); code != 0 {
+		t.Fatalf("init code = %d, stderr = %s", code, stderr.String())
+	}
+	if _, err := os.Stat(filepath.Join(fresh, ".tasking", "config.yaml")); err != nil {
+		t.Fatalf("initialized storage: %v", err)
+	}
+}
+
+func TestInitRootPointingAtFileFailsWithoutLoop(t *testing.T) {
+	isolateCLIConfig(t)
+	file := filepath.Join(t.TempDir(), "plain.txt")
+	if err := os.WriteFile(file, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var output, stderr bytes.Buffer
+	if code := execute([]string{"init", "--root", file}, &output, &stderr); code == 0 {
+		t.Fatal("init into a file path succeeded")
+	}
+	if strings.Contains(stderr.String(), "tasking init") {
+		t.Fatalf("error advises to run init again: %s", stderr.String())
+	}
+}

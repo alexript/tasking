@@ -275,6 +275,8 @@ type RegressionRun struct {
 	PlanDigest string
 	Results    []RegressionCaseResult
 	Summary    string
+	StartedAt  time.Time
+	FinishedAt time.Time
 	CreatedAt  time.Time
 }
 
@@ -295,7 +297,7 @@ func NewRegressionRun(planID RegressionPlanID, entityID ID, planDigest string, r
 		ID: id, PlanID: planID, EntityID: entityID, PlanDigest: planDigest,
 		Results:   append([]RegressionCaseResult(nil), results...),
 		Summary:   summary,
-		CreatedAt: now.UTC(),
+		StartedAt: now.UTC(), FinishedAt: now.UTC(), CreatedAt: now.UTC(),
 	}
 	if err := run.Validate(); err != nil {
 		return nil, err
@@ -319,6 +321,12 @@ func (r *RegressionRun) Validate() error {
 	}
 	if strings.TrimSpace(r.PlanDigest) == "" {
 		return fmt.Errorf("%w: %s", ErrInvalidRegressionPlan, l10n.Message("domain.regression_run_digest"))
+	}
+	if r.StartedAt.IsZero() || r.FinishedAt.IsZero() {
+		return fmt.Errorf("%w: regression run started_at and finished_at are required", ErrInvalidRegressionPlan)
+	}
+	if r.FinishedAt.Before(r.StartedAt) {
+		return fmt.Errorf("%w: regression run finished_at precedes started_at", ErrInvalidRegressionPlan)
 	}
 	seen := map[RegressionCaseID]struct{}{}
 	for _, result := range r.Results {

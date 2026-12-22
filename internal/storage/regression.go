@@ -51,6 +51,8 @@ type regressionRunFrontMatter struct {
 	EntityID   domain.ID                     `yaml:"entity_id"`
 	PlanDigest string                        `yaml:"plan_digest"`
 	Results    []regressionResultFrontMatter `yaml:"results"`
+	StartedAt  time.Time                     `yaml:"started_at"`
+	FinishedAt time.Time                     `yaml:"finished_at"`
 	CreatedAt  time.Time                     `yaml:"created_at"`
 }
 
@@ -132,7 +134,8 @@ func MarshalRegressionRun(run *domain.RegressionRun) ([]byte, error) {
 	}
 	metadata := regressionRunFrontMatter{
 		Schema: RegressionSchemaVersion, ID: run.ID, PlanID: run.PlanID, EntityID: run.EntityID,
-		PlanDigest: run.PlanDigest, Results: results, CreatedAt: run.CreatedAt.UTC(),
+		PlanDigest: run.PlanDigest, Results: results,
+		StartedAt: run.StartedAt.UTC(), FinishedAt: run.FinishedAt.UTC(), CreatedAt: run.CreatedAt.UTC(),
 	}
 	return marshalRegressionDocument(metadata, run.Summary)
 }
@@ -160,7 +163,14 @@ func ParseRegressionRun(data []byte) (*domain.RegressionRun, error) {
 	}
 	run := &domain.RegressionRun{
 		ID: metadata.ID, PlanID: metadata.PlanID, EntityID: metadata.EntityID,
-		PlanDigest: metadata.PlanDigest, Summary: body, CreatedAt: metadata.CreatedAt.UTC(),
+		PlanDigest: metadata.PlanDigest, Summary: body,
+		StartedAt: metadata.StartedAt.UTC(), FinishedAt: metadata.FinishedAt.UTC(), CreatedAt: metadata.CreatedAt.UTC(),
+	}
+	if run.StartedAt.IsZero() {
+		run.StartedAt = run.CreatedAt
+	}
+	if run.FinishedAt.IsZero() {
+		run.FinishedAt = run.StartedAt
 	}
 	run.Results = make([]domain.RegressionCaseResult, len(metadata.Results))
 	for index, result := range metadata.Results {

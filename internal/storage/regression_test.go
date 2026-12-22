@@ -124,7 +124,7 @@ func TestRegressionRunRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if decoded.ID != run.ID || decoded.PlanID != plan.ID || decoded.PlanDigest != "digest-1" {
+	if decoded.ID != run.ID || decoded.PlanID != plan.ID || decoded.PlanDigest != "digest-1" || !decoded.StartedAt.Equal(run.StartedAt) || !decoded.FinishedAt.Equal(run.FinishedAt) {
 		t.Fatalf("decoded run = %#v", decoded)
 	}
 	if decoded.Summary != "## Summary\n\nOne failure.\n" {

@@ -91,6 +91,7 @@ func (s *Server) registerReadTools() {
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ready", Description: "List entities ready for work"}, s.readyTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_find_similar", Description: "Find entities similar to the given one"}, s.findSimilarTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_find_parent_candidates", Description: "Find existing entities suitable as a parent for a new task or bug draft"}, s.findParentCandidatesTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_find_complex_tasks", Description: "Find open tasks ranked by complexity for decomposition recommendations"}, s.findComplexTasksTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_related", Description: "List entities related to the given one"}, s.relatedTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_analyze_priorities", Description: "Analyze entity priorities with observations and recommendations"}, s.analyzePrioritiesTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_validate", Description: "Validate project storage"}, s.validateTool)

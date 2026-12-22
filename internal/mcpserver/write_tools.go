@@ -59,6 +59,7 @@ func (s *Server) registerWriteTools() {
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_reopen", Description: "Reopen an entity"}, s.reopenTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_delete", Description: "Soft-delete an entity"}, s.deleteTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_restore", Description: "Restore a soft-deleted entity"}, s.restoreTool)
+	s.registerLinkRelatedTool()
 }
 
 func (s *Server) createTool(ctx context.Context, _ *mcp.CallToolRequest, input CreateEntityInput) (*mcp.CallToolResult, MutationOutput, error) {

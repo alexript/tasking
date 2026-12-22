@@ -41,6 +41,10 @@ type PriorityChangePlan struct {
 func (s *Service) PlanPriorityChanges(input PriorityChangePlanInput) (PriorityChangePlan, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
+	return s.priorityChangePlanLocked(input)
+}
+
+func (s *Service) priorityChangePlanLocked(input PriorityChangePlanInput) (PriorityChangePlan, error) {
 	if len(input.Changes) > 0 && len(input.RecommendationIDs) > 0 {
 		return PriorityChangePlan{}, fmt.Errorf("%w: explicit changes and recommendation IDs are mutually exclusive", ErrInvalidPriorityChange)
 	}

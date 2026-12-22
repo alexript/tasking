@@ -5,9 +5,10 @@ kind: task
 title: Демотировать шаблонные заголовки в ранжировании похожести
 priority: 200
 parent: STO-01MA4RJTZ9EQ1N22NKQHZVTF7V
+result: 'Добавлены IDF log((1+N)/(1+df))+1 для title/description в indexed SimilarCandidates, инкрементальные corpus updates Rebuild/Apply/Remove и детерминированное суммирование. SimilarityFactor содержит DistinctiveTerms по IDF; parent-фактор учитывает direct parent или общий root epic. Регрессионный fixture подтверждает демотирование MCP/tasking шаблонов, приоритет same-branch, distinctive locale и восстановление score после Remove; существующие similarity/similar/index тесты проходят. PLAN/README фиксируют порог 0.45 + ручной отбор + повторный поиск после связывания. Коммит: ea02058. go test ./..., go vet ./..., go build . и coverage 83.2% проходят; race недоступен на windows/arm64.'
 created_at: 2026-12-21T14:50:24.058933548Z
-updated_at: 2026-12-21T14:50:24.058933548Z
-completed_at: null
+updated_at: 2026-12-22T02:43:23.7606266Z
+completed_at: 2026-12-22T02:43:23.7606266Z
 reopened_at: null
 deleted_at: null
 ---

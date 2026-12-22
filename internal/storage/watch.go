@@ -15,14 +15,16 @@ import (
 )
 
 type WatchEvent struct {
-	Path     string
-	Entity   *domain.Entity
-	Document *domain.Document
-	Resource string
-	Version  Version
-	Config   bool
-	Removed  bool
-	Err      error
+	Path           string
+	Entity         *domain.Entity
+	Document       *domain.Document
+	RegressionPlan *domain.RegressionPlan
+	RegressionRun  *domain.RegressionRun
+	Resource       string
+	Version        Version
+	Config         bool
+	Removed        bool
+	Err            error
 }
 
 type WatchOptions struct {
@@ -67,7 +69,7 @@ func WatchProjectOptions(parent context.Context, projectRoot string, options Wat
 		filesystem.Close()
 		return nil, err
 	}
-	resourceDirs := watchResourceDirs(projectRoot, options.ResourceDirs)
+	resourceDirs := watchResourceDirs(projectRoot, append(append([]string{}, options.ResourceDirs...), ".tasking/regressions/plans", ".tasking/regressions/runs"))
 	ctx, cancel := context.WithCancel(parent)
 	watcher := &Watcher{events: make(chan WatchEvent, 16), projectRoot: projectRoot, resourceDirs: resourceDirs, cancel: cancel, close: filesystem.Close, done: make(chan struct{})}
 	for _, dir := range resourceDirs {
@@ -273,6 +275,13 @@ func (w *Watcher) emit(ctx context.Context, path string) {
 			}
 		}
 	}
+	if event.Err == nil && event.Version.Exists {
+		if IsRegressionPlanWatchEvent(event) {
+			event.RegressionPlan, event.Err = ReadRegressionPlanFile(path)
+		} else if IsRegressionRunWatchEvent(event) {
+			event.RegressionRun, event.Err = ReadRegressionRunFile(path)
+		}
+	}
 	if errors.Is(event.Err, os.ErrNotExist) {
 		event.Removed = true
 		event.Err = nil
@@ -304,6 +313,28 @@ func IsDocumentWatchEvent(event WatchEvent) bool {
 
 func IsResourceWatchEvent(event WatchEvent) bool {
 	return event.Resource != ""
+}
+
+func IsRegressionPlanWatchEvent(event WatchEvent) bool {
+	return event.Resource != "" && (event.RegressionPlan != nil || filepath.Base(filepath.Dir(event.Path)) == "plans")
+}
+
+func IsRegressionRunWatchEvent(event WatchEvent) bool {
+	return event.Resource != "" && (event.RegressionRun != nil || filepath.Base(filepath.Dir(event.Path)) == "runs")
+}
+
+func WatchEventRegressionPlanID(event WatchEvent) domain.RegressionPlanID {
+	if event.RegressionPlan != nil {
+		return event.RegressionPlan.ID
+	}
+	return domain.RegressionPlanID(strings.TrimSuffix(filepath.Base(event.Path), ".md"))
+}
+
+func WatchEventRegressionRunID(event WatchEvent) domain.RegressionRunID {
+	if event.RegressionRun != nil {
+		return event.RegressionRun.ID
+	}
+	return domain.RegressionRunID(strings.TrimSuffix(filepath.Base(event.Path), ".md"))
 }
 
 func IsConfigWatchEvent(event WatchEvent) bool {

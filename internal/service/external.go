@@ -6,6 +6,18 @@ import (
 )
 
 func (s *Service) ApplyExternal(event storage.WatchEvent) {
+	if storage.IsRegressionPlanWatchEvent(event) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.applyExternalRegressionPlan(event)
+		return
+	}
+	if storage.IsRegressionRunWatchEvent(event) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.applyExternalRegressionRun(event)
+		return
+	}
 	if storage.IsResourceWatchEvent(event) {
 		return
 	}
@@ -55,7 +67,7 @@ func (s *Service) applyExternalEntity(event storage.WatchEvent) {
 	if event.Path != "" {
 		fresh, err := storage.FileVersion(event.Path)
 		if err == nil && fresh != event.Version {
-			if fresh == stored {
+			if tracked && fresh == stored {
 				return
 			}
 			if entity, readErr := storage.ReadEntityFile(event.Path); readErr == nil {
@@ -107,7 +119,7 @@ func (s *Service) applyExternalDocument(event storage.WatchEvent) {
 	if event.Path != "" {
 		fresh, err := storage.FileVersion(event.Path)
 		if err == nil && fresh != event.Version {
-			if fresh == stored {
+			if tracked && fresh == stored {
 				return
 			}
 			if document, readErr := storage.ReadDocumentFile(event.Path); readErr == nil {
@@ -125,4 +137,74 @@ func (s *Service) applyExternalDocument(event storage.WatchEvent) {
 func (s *Service) storeExternalDocument(document *domain.Document, version storage.Version) {
 	s.project.Documents[document.ID] = document.Clone()
 	s.project.DocumentVersions[document.ID] = version
+}
+
+func (s *Service) applyExternalRegressionPlan(event storage.WatchEvent) {
+	id := storage.WatchEventRegressionPlanID(event)
+	stored, tracked := s.project.PlanVersions[id]
+	if event.Removed {
+		if tracked {
+			delete(s.project.Plans, id)
+			delete(s.project.PlanVersions, id)
+			s.project.RebuildRegressionIndexes()
+		}
+		return
+	}
+	if event.RegressionPlan == nil || tracked && event.Version == stored {
+		return
+	}
+	if event.Path != "" {
+		fresh, err := storage.FileVersion(event.Path)
+		if err == nil && fresh != event.Version {
+			if tracked && fresh == stored {
+				return
+			}
+			if plan, readErr := storage.ReadRegressionPlanFile(event.Path); readErr == nil {
+				s.storeExternalRegressionPlan(plan, fresh)
+				return
+			}
+		}
+	}
+	s.storeExternalRegressionPlan(event.RegressionPlan, event.Version)
+}
+
+func (s *Service) storeExternalRegressionPlan(plan *domain.RegressionPlan, version storage.Version) {
+	s.project.Plans[plan.ID] = plan.Clone()
+	s.project.PlanVersions[plan.ID] = version
+	s.project.RebuildRegressionIndexes()
+}
+
+func (s *Service) applyExternalRegressionRun(event storage.WatchEvent) {
+	id := storage.WatchEventRegressionRunID(event)
+	stored, tracked := s.project.RunVersions[id]
+	if event.Removed {
+		if tracked {
+			delete(s.project.Runs, id)
+			delete(s.project.RunVersions, id)
+			s.project.RebuildRegressionIndexes()
+		}
+		return
+	}
+	if event.RegressionRun == nil || tracked && event.Version == stored {
+		return
+	}
+	if event.Path != "" {
+		fresh, err := storage.FileVersion(event.Path)
+		if err == nil && fresh != event.Version {
+			if tracked && fresh == stored {
+				return
+			}
+			if run, readErr := storage.ReadRegressionRunFile(event.Path); readErr == nil {
+				s.storeExternalRegressionRun(run, fresh)
+				return
+			}
+		}
+	}
+	s.storeExternalRegressionRun(event.RegressionRun, event.Version)
+}
+
+func (s *Service) storeExternalRegressionRun(run *domain.RegressionRun, version storage.Version) {
+	s.project.Runs[run.ID] = run.Clone()
+	s.project.RunVersions[run.ID] = version
+	s.project.RebuildRegressionIndexes()
 }

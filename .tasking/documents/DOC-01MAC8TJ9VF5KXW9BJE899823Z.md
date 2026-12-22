@@ -217,6 +217,8 @@ deleted_at: null
 
 Связь использует стабильный ID сущности и сохраняется при её переименовании или перемещении. Документы не имеют kind, state, priority, parent, dependencies или completed_at; они не входят в entity index, дерево, обычный поиск, PickWork, readiness и вычисление завершения. Общий сервис предоставляет `CreateDocument`, `ListDocuments`, `GetDocument`, `UpdateDocument` и `DeleteDocument`; watcher передаёт отдельные document-события.
 
+Регрессионные планы хранятся в `.tasking/regressions/plans/<RPL-ID>.md`, а запуски — в `.tasking/regressions/runs/<RRN-ID>.md`. Общий service предоставляет `CreateRegressionPlan`, `ListRegressionPlans`, `GetRegressionPlan`, `UpdateRegressionPlan`, `DeleteRegressionPlan`, `RestoreRegressionPlan` и `RegressionPlanVersion`. Допустимые target — существующие неудалённые task/subtask/bug. При создании пустые case IDs получают стабильные RLC-ID; полный Update сохраняет переданные IDs и порядок, а metadata и cases применяются атомарно с expected_version. No-op не меняет Markdown, `updated_at` или версию. Delete только устанавливает `deleted_at`, Restore сохраняет cases и run history; повторные Delete/Restore возвращают `changed=false`. List фильтрует `entity_id`/`include_deleted` и сортирует created_at/ID. Watcher наблюдает plans/runs и публикует отдельные типизированные `RegressionPlan`/`RegressionRun` события; Service синхронизирует regression maps и derived indexes без изменения entity readiness/completion.
+
 ### 3.3. Определение корня проекта
 
 Поиск идёт от текущего каталога вверх:

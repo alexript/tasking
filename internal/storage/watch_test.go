@@ -196,3 +196,32 @@ func awaitWatchEvent(t *testing.T, watcher *Watcher) WatchEvent {
 		return WatchEvent{}
 	}
 }
+
+func TestWatchProjectEmitsTypedRegressionEvents(t *testing.T) {
+	root := t.TempDir()
+	if _, err := Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	watcher, err := WatchProject(t.Context(), root, 20*time.Millisecond)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = watcher.Close() })
+	plan := regressionPlanFixture(t)
+	if _, err := WriteRegressionPlanAtomic(root, plan, nil); err != nil {
+		t.Fatal(err)
+	}
+	for {
+		event := awaitWatchEvent(t, watcher)
+		if event.RegressionPlan == nil {
+			continue
+		}
+		if event.Err != nil || event.RegressionPlan.ID != plan.ID || event.Entity != nil || event.Document != nil || !IsRegressionPlanWatchEvent(event) || IsRegressionRunWatchEvent(event) {
+			t.Fatalf("regression plan event = %#v", event)
+		}
+		if WatchEventRegressionPlanID(event) != plan.ID || event.Resource != ".tasking/regressions/plans/"+string(plan.ID)+".md" {
+			t.Fatalf("regression plan identity = %#v", event)
+		}
+		break
+	}
+}

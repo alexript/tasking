@@ -330,6 +330,10 @@ func (p *Project) loadRegressionRuns() ([]Issue, error) {
 	return issues, nil
 }
 
+func (p *Project) RebuildRegressionIndexes() {
+	p.buildRegressionIndexes()
+}
+
 func (p *Project) buildRegressionIndexes() {
 	p.PlansByEntity = map[domain.ID][]domain.RegressionPlanID{}
 	for id, plan := range p.Plans {

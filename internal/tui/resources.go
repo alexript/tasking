@@ -399,6 +399,12 @@ func (s *ResourceEditorScreen) Close() {
 	s.conflict = nil
 	s.app.Pages.RemovePage("resource-conflict")
 	s.app.Pages.RemovePage("resource")
+	if browser := s.app.activeUXResources; browser != nil {
+		browser.Refresh()
+		s.app.Pages.SwitchToPage("ux-resources")
+		s.app.Application.SetFocus(browser.Filter)
+		return
+	}
 	s.app.Pages.SwitchToPage("main")
 	s.app.Application.SetFocus(s.app.Tree)
 }

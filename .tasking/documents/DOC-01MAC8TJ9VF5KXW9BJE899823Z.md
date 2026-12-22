@@ -480,6 +480,10 @@ Markdown описаний и связанных документов ренде�
 - параметры поиска;
 - настройки ACP-агентов.
 
+### 6.5. Браузер UX-ресурсов
+
+Клавиша `U` открывает единый экран списка управляемых UX-ресурсов: personas и scenarios из `.tasking/ux`, research skills из `.agents/skills/ux-researcher` и сохранённые baselines из `.tasking/ux/baselines`. Список группируется по типу в фиксированном порядке (personas, scenarios, skills, baselines), внутри группы сохраняется детерминированный порядок по пути, архивные ресурсы помечаются состоянием `archived`. Fuzzy-фильтр (sahilm/fuzzy) ищет по типу, имени и пути и сохраняет групповой порядок; предпросмотр показывает ID, digest версии файла, путь, краткий фрагмент содержимого и вычислимые связи: baselines, в которых использовались persona/scenario, и persona/scenario за baseline. Enter открывает выбранный ресурс в редакторе ресурсов, Esc возвращает из редактора в браузер и из браузера в дерево; Up/Down и клик работают одинаково для всех типов.
+
 ## 7. MCP-сервер
 
 MCP реализуется на официальном [`modelcontextprotocol/go-sdk`](https://github.com/modelcontextprotocol/go-sdk), с `StdioTransport`. stdout зарезервирован исключительно для JSON-RPC, журналирование направляется в stderr или файл.

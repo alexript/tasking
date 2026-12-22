@@ -183,6 +183,7 @@ Default actions on the main tree:
 | `s` | Open settings |
 | `v` | Open storage diagnostics; `r` revalidates |
 | `o` | List and open documents linked to the selected entity |
+| `U` | Browse UX research resources (personas, scenarios, skills, baselines) with a fuzzy filter and previews |
 | `A` | Open an ACP session for the selected entity |
 | `P` | Open an ACP session for the whole project without entity context |
 | `W` | Pick recommended work and open its ACP session with the selection reason, or show blocked candidates and their dependencies |
@@ -196,6 +197,8 @@ In the dependency editor, type to filter candidates, Enter or `a` adds the selec
 The search screen provides kind, state, parent, priority, creation/update/completion date-range, and deleted-entity filters; grouping by parent, kind, state, or priority; and sorting by relevance, priority, title, ID, creation date, update date, or dependency count. Date boundaries are inclusive RFC3339 timestamps, such as `2026-12-16T12:00:00Z`. Fuzzy matching covers IDs, titles, and Markdown descriptions, with exact ID matches ranked first.
 
 The ready list contains only ready `task` and `bug` leaf entities. Parents, subtasks, completed, deleted, and blocked entities are omitted. It uses the complete PickWork ranking, including priority and transitive/direct unblock impact. Up/Down and mouse selection update details; Enter opens the entity in the main tree. Local and watched external changes refresh the list and its ordering, and an empty state is shown when no work is ready.
+
+`U` opens a single browser for the UX research resources managed by Tasking: personas and scenarios under `.tasking/ux`, research skills under `.agents/skills/ux-researcher`, and saved baselines under `.tasking/ux/baselines`. The list groups resources by type in a fixed order, keeps a deterministic path order inside every group, marks archived resources, and filters entries with a fuzzy query over kind, name, and path. The preview shows the resource ID, file version digest, path, a short content excerpt, and the derivable relations: the baseline a persona or scenario was used by, and the persona and scenario behind a baseline. Enter opens the selected resource in the resource editor, and Esc returns from the editor to the browser and from the browser to the tree.
 
 On the ACP screen, Enter sends a prompt, Ctrl-X cancels the current prompt, Ctrl-R reconnects after a failure with the same entity context, and Esc closes the session. The persistent footer spinner indicates agent startup and pending prompts.
 

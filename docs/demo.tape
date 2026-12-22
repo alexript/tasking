@@ -45,6 +45,30 @@ Sleep 1000ms
 Escape
 Sleep 1000ms
 
+Hide
+Type "mkdir -p /tmp/tasking-demo/.tasking/ux/personas /tmp/tasking-demo/.tasking/ux/scenarios /tmp/tasking-demo/.agents/skills/ux-researcher" Enter
+Type "printf 'id: researcher\nversion: 1\nname: Researcher\ngoals: []\n' > /tmp/tasking-demo/.tasking/ux/personas/researcher.yaml" Enter
+Type "printf '%s\n' 'id: checkout' 'version: 1' 'goal: Finish the checkout flow' 'fixture:' '  version: 1' '  entities: []' 'success_criteria:' '  - id: c1' '    description: The order is confirmed' 'max_steps: 12' > /tmp/tasking-demo/.tasking/ux/scenarios/checkout.yaml" Enter
+Type "printf '# Session loop\n\nStart, act, observe, finish.\n' > /tmp/tasking-demo/.agents/skills/ux-researcher/loop.md" Enter
+Type "clear" Enter
+Show
+
+Type "U"
+Sleep 2000ms
+Type "checkout"
+Sleep 1200ms
+Backspace
+Backspace
+Backspace
+Backspace
+Backspace
+Backspace
+Backspace
+Backspace
+Sleep 1200ms
+Escape
+Sleep 1000ms
+
 Type "s"
 Sleep 2500ms
 Tab

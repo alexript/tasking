@@ -45,6 +45,7 @@ type App struct {
 	activeDiagnostics  *DiagnosticsScreen
 	activeDocuments    *DocumentsScreen
 	activeResource     *ResourceEditorScreen
+	activeUXResources  *UXResourcesScreen
 	activeReady        *ReadyScreen
 	activeDocument     *tview.TextView
 	activeDocumentID   domain.DocumentID
@@ -233,6 +234,7 @@ func newAppWithDependencies(service *service.Service, options config.LoadOptions
 	app.registerAgentAction()
 	app.registerDiagnosticsAction()
 	app.registerDocumentsAction()
+	app.registerUXResourcesAction()
 	app.registerReadyAction()
 	app.registerHelpAction()
 	app.defaultBindings = app.Actions.Bindings()

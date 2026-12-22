@@ -215,8 +215,14 @@ func (s *UXResourcesScreen) OpenSelected() {
 	if !ok {
 		return
 	}
-	if summary.Kind == ux.ResourcePersona {
+	switch summary.Kind {
+	case ux.ResourcePersona:
 		if _, err := s.app.ShowPersonaForm(summary.Path); err != nil {
+			s.app.setError(err)
+		}
+		return
+	case ux.ResourceScenario:
+		if _, err := s.app.ShowScenarioForm(summary.Path); err != nil {
 			s.app.setError(err)
 		}
 		return
@@ -233,8 +239,14 @@ func (s *UXResourcesScreen) createSelected() {
 	if summary, ok := s.selected(); ok {
 		kind = summary.Kind
 	}
-	if kind == ux.ResourcePersona {
+	switch kind {
+	case ux.ResourcePersona:
 		if _, err := s.app.ShowPersonaCreate(); err != nil {
+			s.app.setError(err)
+		}
+		return
+	case ux.ResourceScenario:
+		if _, err := s.app.ShowScenarioCreate(); err != nil {
 			s.app.setError(err)
 		}
 		return

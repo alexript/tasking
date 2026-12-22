@@ -185,6 +185,16 @@ func MarshalPersona(persona Persona) ([]byte, error) {
 	return data, nil
 }
 
+// MarshalScenario serializes the scenario following the deterministic struct
+// field order, omitting the empty title.
+func MarshalScenario(scenario Scenario) ([]byte, error) {
+	data, err := yaml.Marshal(scenario)
+	if err != nil {
+		return nil, fmt.Errorf("encode scenario: %w", err)
+	}
+	return data, nil
+}
+
 func PersonaTemplate(id, name string) ([]byte, error) {
 	persona := Persona{ID: id, Version: CurrentPersonaVersion, Name: name, Goals: []string{}}
 	data, err := yaml.Marshal(persona)

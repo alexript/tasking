@@ -137,6 +137,9 @@ func similarityRelatedFactor(query, candidate []domain.ID) SimilarityFactor {
 		}
 	}
 	sort.Strings(matched)
+	if len(querySet) < 2 || len(candidateSet) < 2 {
+		return SimilarityFactor{Name: "related", Weight: SimilarityWeightRelated, Score: 0, Terms: matched}
+	}
 	total := len(querySet) + len(candidateSet)
 	score := float64(2*len(matched)) / float64(total)
 	return SimilarityFactor{Name: "related", Weight: SimilarityWeightRelated, Score: score, Terms: matched}

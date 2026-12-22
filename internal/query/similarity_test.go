@@ -193,3 +193,21 @@ func TestScoreSimilarityDeterministic(t *testing.T) {
 		}
 	}
 }
+
+func TestScoreSimilaritySingleSharedNeighborDoesNotAddRelatedScore(t *testing.T) {
+	left := SimilarityDocument{Title: "Same title", RelatedTo: []domain.ID{"TSK-shared"}}
+	right := SimilarityDocument{Title: "Same title", RelatedTo: []domain.ID{"TSK-shared"}}
+	result := ScoreSimilarity(left, right)
+	if result.Factors[5].Score != 0 || result.Score != SimilarityWeightTitle {
+		t.Fatalf("single-neighbor score = %#v", result)
+	}
+	if len(result.Factors[5].Terms) != 1 || result.Factors[5].Terms[0] != "TSK-shared" {
+		t.Fatalf("shared neighbor evidence = %#v", result.Factors[5])
+	}
+	left.RelatedTo = append(left.RelatedTo, "TSK-left")
+	right.RelatedTo = append(right.RelatedTo, "TSK-right")
+	result = ScoreSimilarity(left, right)
+	if result.Factors[5].Score != 0.5 || math.Abs(result.Score-(SimilarityWeightTitle+SimilarityWeightRelated/2)) > 1e-9 {
+		t.Fatalf("sufficiently large related sets = %#v", result)
+	}
+}

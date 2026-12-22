@@ -10,18 +10,25 @@ import (
 )
 
 // ScenarioFields carries the editable top-level fields of a scenario form.
+// A non-nil Fixture replaces the whole fixture block with freshly marshaled
+// YAML; nil preserves the existing block byte-for-byte.
 type ScenarioFields struct {
 	Version  int
 	Title    string
 	Goal     string
 	MaxSteps int
+	Fixture  *Fixture
 }
 
 var scenarioFieldPattern = regexp.MustCompile(`^(version|title|goal|max_steps):(?:\s*(.*))?$`)
 
+var scenarioBlockPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_-]*:`)
+
 // UpdateScenarioFields rewrites only the top-level version, title, goal, and
 // max_steps values of scenario YAML content; every other line, including the
-// fixture and success criteria blocks, is preserved byte-for-byte.
+// success criteria block, is preserved byte-for-byte. When fields.Fixture is
+// non-nil the fixture block is replaced with the marshaled fixture, and when
+// it is nil the fixture block is preserved byte-for-byte.
 func UpdateScenarioFields(content []byte, fields ScenarioFields) ([]byte, error) {
 	lines := strings.Split(strings.TrimSuffix(string(content), "\n"), "\n")
 	versionIndex, titleIndex, goalIndex, stepsIndex := -1, -1, -1, -1
@@ -43,6 +50,26 @@ func UpdateScenarioFields(content []byte, fields ScenarioFields) ([]byte, error)
 		return nil, fmt.Errorf("scenario YAML is missing a top-level version, goal, or max_steps field")
 	}
 
+	fixtureIndex, fixtureEnd := -1, -1
+	if fields.Fixture != nil {
+		for index, line := range lines {
+			if strings.HasPrefix(line, "fixture:") {
+				fixtureIndex = index
+				break
+			}
+		}
+		if fixtureIndex < 0 {
+			return nil, fmt.Errorf("scenario YAML is missing a top-level fixture block")
+		}
+		fixtureEnd = len(lines)
+		for index := fixtureIndex + 1; index < len(lines); index++ {
+			if scenarioBlockPattern.MatchString(lines[index]) {
+				fixtureEnd = index
+				break
+			}
+		}
+	}
+
 	replacements := map[int][]string{
 		versionIndex: {"version: " + strconv.Itoa(fields.Version)},
 		stepsIndex:   {"max_steps: " + strconv.Itoa(fields.MaxSteps)},
@@ -57,7 +84,17 @@ func UpdateScenarioFields(content []byte, fields ScenarioFields) ([]byte, error)
 	replacements[goalIndex] = scenarioScalarLines("goal", fields.Goal)
 
 	updated := make([]string, 0, len(lines)+4)
-	for index, line := range lines {
+	for index := 0; index < len(lines); index++ {
+		if fixtureIndex >= 0 && index == fixtureIndex {
+			replacement, err := fixtureBlockLines(*fields.Fixture)
+			if err != nil {
+				return nil, err
+			}
+			updated = append(updated, replacement...)
+			index = fixtureEnd - 1
+			continue
+		}
+		line := lines[index]
 		if replacement, ok := replacements[index]; ok {
 			updated = append(updated, replacement...)
 			if index == versionIndex && fields.Title != "" && titleIndex < 0 {
@@ -68,6 +105,20 @@ func UpdateScenarioFields(content []byte, fields ScenarioFields) ([]byte, error)
 		updated = append(updated, line)
 	}
 	return []byte(strings.Join(updated, "\n") + "\n"), nil
+}
+
+// fixtureBlockLines renders the deterministic YAML lines of a fixture block,
+// starting with the top-level fixture key.
+func fixtureBlockLines(fixture Fixture) ([]string, error) {
+	data, err := yaml.Marshal(map[string]Fixture{"fixture": fixture})
+	if err != nil {
+		return nil, fmt.Errorf("encode fixture: %w", err)
+	}
+	text := strings.TrimRight(string(data), "\n")
+	if text == "" {
+		return nil, fmt.Errorf("encode fixture: empty output")
+	}
+	return strings.Split(text, "\n"), nil
 }
 
 // scenarioScalarLines renders one top-level key with a quoted or plain single

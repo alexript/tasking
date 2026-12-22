@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"reflect"
 	"strconv"
 	"strings"
 
@@ -18,9 +19,10 @@ import (
 // ScenarioForm is the structured editor for the scenario main parameters:
 // id, version, title, goal, and max_steps. The id is stable after creation
 // and matches the file name. Saving an existing scenario rewrites only the
-// edited top-level fields and preserves the fixture and success criteria
-// blocks byte-for-byte; Ctrl+P previews the goal, fixture summary, and the
-// criteria count and Ctrl+D opens a duplicate with a fresh id.
+// edited top-level fields and preserves the success criteria block
+// byte-for-byte; a modified fixture is rewritten as a whole. Ctrl+P previews
+// the goal, the fixture entities, and the criteria count, Ctrl+F opens the
+// structured fixture editor, and Ctrl+D opens a duplicate with a fresh id.
 type ScenarioForm struct {
 	app      *App
 	Form     *tview.Form
@@ -30,12 +32,14 @@ type ScenarioForm struct {
 	goal     *tview.TextArea
 	maxSteps *tview.InputField
 
-	creatingNow bool
-	path        string
-	fileVersion storage.Version
-	original    []byte
-	fixture     ux.Fixture
-	criteria    []ux.SuccessCriteria
+	creatingNow     bool
+	path            string
+	fileVersion     storage.Version
+	original        []byte
+	originalFixture ux.Fixture
+	originalVersion int
+	fixture         ux.Fixture
+	criteria        []ux.SuccessCriteria
 }
 
 func (a *App) ShowScenarioForm(name string) (*ScenarioForm, error) {
@@ -54,7 +58,9 @@ func (a *App) ShowScenarioForm(name string) (*ScenarioForm, error) {
 	form.path = name
 	form.fileVersion = snapshot.Version
 	form.original = append([]byte(nil), snapshot.Content...)
-	form.fixture = scenario.Fixture
+	form.originalFixture = ux.CopyFixture(scenario.Fixture)
+	form.originalVersion = scenario.Version
+	form.fixture = ux.CopyFixture(scenario.Fixture)
 	form.criteria = append([]ux.SuccessCriteria(nil), scenario.SuccessCriteria...)
 	form.id.SetText(scenario.ID)
 	form.version.SetText(strconv.Itoa(scenario.Version))
@@ -79,7 +85,8 @@ func (a *App) ShowScenarioCreate() (*ScenarioForm, error) {
 		return nil, err
 	}
 	form := a.newScenarioForm(true)
-	form.fixture = template.Fixture
+	form.originalFixture = ux.CopyFixture(template.Fixture)
+	form.fixture = ux.CopyFixture(template.Fixture)
 	form.criteria = append([]ux.SuccessCriteria(nil), template.SuccessCriteria...)
 	form.id.SetText(id)
 	form.version.SetText(strconv.Itoa(ux.CurrentScenarioVersion))
@@ -131,6 +138,9 @@ func (a *App) newScenarioForm(creating bool) *ScenarioForm {
 		case tcell.KeyCtrlP:
 			form.showPreview()
 			return nil
+		case tcell.KeyCtrlF:
+			form.showFixtureEditor()
+			return nil
 		case tcell.KeyCtrlD:
 			form.duplicate()
 			return nil
@@ -172,14 +182,18 @@ func (f *ScenarioForm) save() error {
 		return err
 	}
 	var content []byte
+	fields := ux.ScenarioFields{
+		Version: scenario.Version, Title: scenario.Title, Goal: scenario.Goal, MaxSteps: scenario.MaxSteps,
+	}
+	if !reflect.DeepEqual(f.fixture, f.originalFixture) {
+		fields.Fixture = &f.fixture
+	}
 	if f.creatingNow {
 		if content, err = ux.MarshalScenario(scenario); err != nil {
 			return err
 		}
 	} else {
-		if content, err = ux.UpdateScenarioFields(f.original, ux.ScenarioFields{
-			Version: scenario.Version, Title: scenario.Title, Goal: scenario.Goal, MaxSteps: scenario.MaxSteps,
-		}); err != nil {
+		if content, err = ux.UpdateScenarioFields(f.original, fields); err != nil {
 			return err
 		}
 	}
@@ -266,7 +280,8 @@ func (f *ScenarioForm) duplicate() {
 		return
 	}
 	form := f.app.newScenarioForm(true)
-	form.fixture = f.fixture
+	form.originalFixture = ux.CopyFixture(f.fixture)
+	form.fixture = ux.CopyFixture(f.fixture)
 	form.criteria = append([]ux.SuccessCriteria(nil), f.criteria...)
 	form.id.SetText(id)
 	form.version.SetText(f.version.GetText())
@@ -277,7 +292,22 @@ func (f *ScenarioForm) duplicate() {
 	form.show(l10n.Tr("tui.scenario_create"))
 }
 
-// previewText renders the goal, the fixture summary, and the criteria count
+// showFixtureEditor opens the structured fixture editor for the in-memory
+// fixture of this scenario form.
+func (f *ScenarioForm) showFixtureEditor() {
+	editor := f.app.newFixtureForm(f)
+	editor.show(l10n.Tr("tui.fixture", f.fixtureTitle()))
+}
+
+// fixtureTitle returns the scenario title or id for the fixture editor title.
+func (f *ScenarioForm) fixtureTitle() string {
+	if title := strings.TrimSpace(f.title.GetText()); title != "" {
+		return title
+	}
+	return strings.TrimSpace(f.id.GetText())
+}
+
+// previewText renders the goal, the fixture entities, and the criteria count
 // without YAML noise, warning when the step limit may be too small.
 func (f *ScenarioForm) previewText() string {
 	var b strings.Builder
@@ -285,6 +315,12 @@ func (f *ScenarioForm) previewText() string {
 	b.WriteString("## " + strings.TrimSpace(l10n.Tr("tui.scenario_goal_heading")) + "\n\n")
 	b.WriteString(f.goal.GetText() + "\n\n")
 	b.WriteString(l10n.Tr("tui.scenario_preview_fixture", len(f.fixture.Entities), f.fixture.Version) + "\n\n")
+	for _, entity := range f.fixture.Entities {
+		b.WriteString("- " + ux.FormatFixtureEntityLabel(entity) + "\n")
+	}
+	if len(f.fixture.Entities) > 0 {
+		b.WriteString("\n")
+	}
 	b.WriteString(l10n.Tr("tui.scenario_preview_criteria", len(f.criteria)) + "\n")
 	if maxSteps, err := strconv.Atoi(strings.TrimSpace(f.maxSteps.GetText())); err == nil &&
 		len(f.fixture.Entities)+len(f.criteria) > 0 && maxSteps < len(f.fixture.Entities)+len(f.criteria) {

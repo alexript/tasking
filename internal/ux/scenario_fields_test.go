@@ -93,3 +93,57 @@ func TestUpdateScenarioFieldsMissingField(t *testing.T) {
 		t.Fatal("missing top-level fields were accepted")
 	}
 }
+
+func TestUpdateScenarioFieldsPreservesFixtureByDefault(t *testing.T) {
+	updated, err := UpdateScenarioFields([]byte(updateScenarioSource), ScenarioFields{
+		Version: 2, Title: "New title", Goal: "New goal", MaxSteps: 20,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(updated), "  entities:\n    - id: cart\n      kind: epic\n      title: Cart\n") {
+		t.Fatalf("nil fixture rewrote the fixture block:\n%s", updated)
+	}
+}
+
+func TestUpdateScenarioFieldsReplacesFixtureBlock(t *testing.T) {
+	updated, err := UpdateScenarioFields([]byte(updateScenarioSource), ScenarioFields{
+		Version: 2, Title: "New title", Goal: "New goal", MaxSteps: 20,
+		Fixture: &Fixture{
+			Version: 1,
+			Entities: []FixtureEntity{
+				{ID: "cart", Kind: "epic", Title: "Cart"},
+				{ID: "pay", Kind: "task", Title: "Pay", ParentID: "cart", Priority: 5, DependsOn: []string{"cart"}},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(updated)
+	scenario, err := ParseResource[Scenario]("checkout", strings.NewReader(text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(scenario.Fixture.Entities) != 2 || scenario.Fixture.Entities[1].ID != "pay" ||
+		scenario.Fixture.Entities[1].ParentID != "cart" || scenario.Fixture.Entities[1].Priority != 5 {
+		t.Fatalf("fixture block was not replaced: %#v", scenario.Fixture)
+	}
+	if !strings.Contains(text, "goal: New goal\n") || !strings.Contains(text, "max_steps: 20") {
+		t.Fatalf("top-level fields were lost:\n%s", text)
+	}
+	if !strings.Contains(text, "success_criteria:\n") || !strings.Contains(text, "The order is confirmed") {
+		t.Fatalf("criteria block was damaged:\n%s", text)
+	}
+}
+
+func TestUpdateScenarioFieldsMissingFixtureBlock(t *testing.T) {
+	start := strings.Index(updateScenarioSource, "fixture:")
+	end := strings.Index(updateScenarioSource, "success_criteria:")
+	missing := updateScenarioSource[:start] + updateScenarioSource[end:]
+	if _, err := UpdateScenarioFields([]byte(missing), ScenarioFields{
+		Version: 1, Goal: "g", MaxSteps: 1, Fixture: &Fixture{Version: 1},
+	}); err == nil || !strings.Contains(err.Error(), "fixture block") {
+		t.Fatalf("missing fixture block error = %v", err)
+	}
+}

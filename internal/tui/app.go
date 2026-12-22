@@ -47,6 +47,7 @@ type App struct {
 	activeResource     *ResourceEditorScreen
 	activePersonaForm  *PersonaForm
 	activeScenarioForm *ScenarioForm
+	activeFixtureForm  *FixtureForm
 	activeUXResources  *UXResourcesScreen
 	activeReady        *ReadyScreen
 	activeDocument     *tview.TextView

@@ -5,9 +5,11 @@ kind: task
 title: Preview влияния корректировки
 priority: 200
 parent: STO-01MA4S6K9AXRB8D1BVTDZP1EWK
+result: 'Добавлены query.PreviewPriorityChanges и service.PreviewPriorityChanges на изолированной копии snapshot. Реализованы per-ID before/after PriorityMetrics, no_op, затронутые sibling/branch/ReadyWork/PickWork candidates, причины сдвигов и новые tie-breakers. Preview детерминирован и не меняет readiness, dependencies, completion, timestamps, index или Markdown. Обновлён PLAN, добавлены query/service тесты. Коммит: 6938643. go test ./..., go vet ./..., go build . и coverage 83.1% проходят; race недоступен на windows/arm64.'
 created_at: 2026-12-18T14:35:31.911191089Z
-updated_at: 2026-12-18T15:20:00.992034946Z
-completed_at: null
+updated_at: 2026-12-22T01:25:11.2416817Z
+completed_at: 2026-12-22T01:25:11.2416817Z
+reopened_at: null
 deleted_at: null
 ---
 

@@ -82,7 +82,7 @@ func (s *Server) uxReplayTool(ctx context.Context, _ *mcp.CallToolRequest, input
 	if len(active.Steps) > 0 {
 		final = active.Steps[len(active.Steps)-1].After
 	}
-	criteria := evaluateSuccessCriteria(scenario.SuccessCriteria, final, active.Steps)
+	criteria := ux.EvaluateCriteria(scenario.SuccessCriteria, final, active.Steps)
 	goalAchieved := len(criteria) > 0
 	for _, criterion := range criteria {
 		goalAchieved = goalAchieved && criterion.Achieved

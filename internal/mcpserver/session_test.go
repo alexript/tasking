@@ -54,7 +54,7 @@ func TestBuildUXReportKeepsEveryCriterion(t *testing.T) {
 			Action: ux.Action{Key: &ux.KeyAction{Key: "Enter"}}, After: errorSnapshot,
 		}},
 	}
-	report := buildUXReport(session, "summary", false)
+	report := ux.BuildReport(session, "summary", false)
 	if len(report.Criteria) != 3 {
 		t.Fatalf("criteria before save = %#v", report.Criteria)
 	}
@@ -94,11 +94,11 @@ func TestHierarchyCriterionRequiresCreatedTask(t *testing.T) {
 		t.Fatalf("hierarchy criterion = %#v", criterion)
 	}
 	initial := ux.UXSnapshot{Page: "main", Controls: []ux.ControlSnapshot{{ControlID: "main.details", Visible: true, Value: "No entities"}}}
-	if achieved, _ := evaluateCriterionAt(criterion, initial); achieved {
+	if achieved, _ := ux.EvaluateCriterionAt(criterion, initial); achieved {
 		t.Fatal("empty tree satisfied hierarchy_created")
 	}
 	created := ux.UXSnapshot{Page: "main", Controls: []ux.ControlSnapshot{{ControlID: "main.details", Visible: true, Value: "Created task"}}}
-	if achieved, _ := evaluateCriterionAt(criterion, created); !achieved {
+	if achieved, _ := ux.EvaluateCriterionAt(criterion, created); !achieved {
 		t.Fatal("created task did not satisfy hierarchy_created")
 	}
 }

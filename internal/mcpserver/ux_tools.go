@@ -2,9 +2,6 @@ package mcpserver
 
 import (
 	"context"
-	"fmt"
-	"strings"
-	"unicode"
 
 	"github.com/alexript/tasking/internal/ux"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -136,7 +133,7 @@ func (s *Server) uxFinishTool(ctx context.Context, _ *mcp.CallToolRequest, input
 	if err != nil {
 		return nil, UXFinishOutput{}, err
 	}
-	report := buildUXReport(session, input.Summary, input.GoalAchieved)
+	report := ux.BuildReport(session, input.Summary, input.GoalAchieved)
 	report.ReplayOfReportID = input.ReplayOfReportID
 	paths, err := ux.NewStore(s.Service.Root()).Save(report)
 	if err != nil {
@@ -153,97 +150,4 @@ func (s *Server) uxFinishTool(ctx context.Context, _ *mcp.CallToolRequest, input
 		Counters:     UXFinishCounters{Steps: len(report.Steps), Findings: len(report.Findings), Criteria: len(report.Criteria), FailedCriteria: failed},
 		GoalAchieved: report.GoalAchieved, EndReason: report.EndReason,
 	}, nil
-}
-
-func buildUXReport(session ux.Session, summary string, goalAchieved bool) ux.Report {
-	report := ux.Report{
-		ID: "RPT-" + strings.TrimPrefix(session.ID, "UXS-"), ReportVersion: ux.CurrentReportVersion,
-		PersonaID: session.PersonaID, ScenarioID: session.Scenario.ID, ScenarioVersion: session.Scenario.Version,
-		FixtureVersion: session.Scenario.Fixture.Version, RulesVersion: ux.CurrentRulesVersion,
-		StartedAt: session.StartedAt, FinishedAt: session.FinishedAt, Summary: summary,
-		GoalAchieved: goalAchieved, EndReason: session.EndReason, InitialSnapshot: &session.Initial,
-		FinalSnapshot: session.Final, Steps: session.Steps, Findings: append([]ux.Finding{}, session.Findings...),
-		Events: []ux.ServiceEvent{},
-	}
-	report.Evidence = uxReportEvidence(report)
-	report.Criteria = evaluateSuccessCriteria(session.Scenario.SuccessCriteria, session.Final, session.Steps)
-	report.Findings = append(report.Findings, ux.NewRuleEngine().Evaluate(report)...)
-	return report
-}
-
-func uxReportEvidence(report ux.Report) []ux.Evidence {
-	evidence := []ux.Evidence{{ID: "screen-initial", Kind: "snapshot"}, {ID: "action-log", Kind: "steps"}}
-	if report.FinalSnapshot != nil {
-		evidence = append(evidence, ux.Evidence{ID: "screen-final", Kind: "snapshot"})
-	}
-	for _, step := range report.Steps {
-		evidence = append(evidence,
-			ux.Evidence{ID: fmt.Sprintf("screen-step-%06d-before", step.Number), Kind: "snapshot", StepNumber: step.Number},
-			ux.Evidence{ID: fmt.Sprintf("screen-step-%06d-after", step.Number), Kind: "snapshot", StepNumber: step.Number},
-		)
-	}
-	return evidence
-}
-
-func compactUXText(text string) string {
-	return strings.Map(func(char rune) rune {
-		if unicode.IsSpace(char) {
-			return -1
-		}
-		return char
-	}, text)
-}
-
-func evaluateSuccessCriteria(criteria []ux.SuccessCriteria, final *ux.UXSnapshot, steps []ux.Step) []ux.CriterionResult {
-	results := make([]ux.CriterionResult, 0, len(criteria))
-	for _, criterion := range criteria {
-		result := ux.CriterionResult{CriterionID: criterion.ID}
-		if final != nil {
-			result.Achieved, result.Actual = evaluateCriterionAt(criterion, *final)
-			result.EvidenceIDs = []string{"screen-final"}
-		}
-		if !result.Achieved {
-			for _, step := range steps {
-				for _, item := range []struct {
-					snapshot *ux.UXSnapshot
-					suffix   string
-				}{{step.Before, "before"}, {step.After, "after"}} {
-					if item.snapshot == nil {
-						continue
-					}
-					achieved, actual := evaluateCriterionAt(criterion, *item.snapshot)
-					if achieved {
-						result.Achieved = true
-						result.Actual = actual
-						result.EvidenceIDs = []string{fmt.Sprintf("screen-step-%06d-%s", step.Number, item.suffix)}
-						break
-					}
-				}
-				if result.Achieved {
-					break
-				}
-			}
-		}
-		results = append(results, result)
-	}
-	return results
-}
-
-func evaluateCriterionAt(criterion ux.SuccessCriteria, snapshot ux.UXSnapshot) (bool, string) {
-	if criterion.ControlID == "" {
-		actual := snapshot.Page
-		achieved := criterion.Expected != "" && strings.Contains(compactUXText(snapshot.Text), compactUXText(criterion.Expected))
-		return achieved, actual
-	}
-	for _, control := range snapshot.Controls {
-		if control.ControlID != criterion.ControlID {
-			continue
-		}
-		actual := control.Value
-		if actual == "" {
-			actual = control.Label
-		}
-		return control.Visible && (criterion.Expected == "" || strings.Contains(compactUXText(actual), compactUXText(criterion.Expected))), actual
-	}
-	return false, ""
 }

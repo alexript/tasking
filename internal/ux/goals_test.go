@@ -36,3 +36,35 @@ func TestFormatGoalLabel(t *testing.T) {
 		t.Fatalf("trailing newline label = %q", label)
 	}
 }
+
+func TestPersonaSmokeIssues(t *testing.T) {
+	ready := Persona{ID: "researcher", Version: 1, Name: "Researcher", Description: "Studies", Experience: "Expert", Goals: []string{"Explore the tree"}}
+	if issues := PersonaSmokeIssues(ready, false); len(issues) != 0 {
+		t.Fatalf("ready persona issues = %#v", issues)
+	}
+	if issues := PersonaSmokeIssues(ready, true); len(issues) != 1 || issues[0].Field != "id" {
+		t.Fatalf("taken id issues = %#v", issues)
+	}
+
+	minimal := Persona{ID: "Bad ID!", Version: 0, Name: "  "}
+	issues := PersonaSmokeIssues(minimal, false)
+	fields := make([]string, 0, len(issues))
+	for _, issue := range issues {
+		fields = append(fields, issue.Field)
+	}
+	want := []string{"id", "version", "name", "description", "experience", "goals"}
+	if len(fields) != len(want) {
+		t.Fatalf("issues = %#v", issues)
+	}
+	for index, field := range want {
+		if fields[index] != field {
+			t.Fatalf("issue %d = %q, want %q", index, fields[index], field)
+		}
+	}
+
+	blankGoals := ready
+	blankGoals.Goals = []string{"  ", "\n"}
+	if issues := PersonaSmokeIssues(blankGoals, false); len(issues) != 1 || issues[0].Field != "goals" {
+		t.Fatalf("blank goals issues = %#v", issues)
+	}
+}

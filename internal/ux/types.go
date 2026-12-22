@@ -52,6 +52,47 @@ func (p Persona) Validate() error {
 	return nil
 }
 
+// PersonaSmokeIssues returns the blocking issues that prevent an isolated
+// smoke run of the persona: an invalid or duplicate id, a non-positive or
+// unsupported version, blank name, description, or experience, and no
+// meaningful goal.
+func PersonaSmokeIssues(persona Persona, idTaken bool) []ResourceIssue {
+	var issues []ResourceIssue
+	if strings.TrimSpace(persona.ID) == "" {
+		issues = append(issues, ResourceIssue{Field: "id", Message: "id is required"})
+	} else if !ValidResourceID(persona.ID) {
+		issues = append(issues, ResourceIssue{Field: "id", Message: "id may contain lowercase letters, digits, dot, dash and underscore"})
+	}
+	if idTaken {
+		issues = append(issues, ResourceIssue{Field: "id", Message: fmt.Sprintf("id %q is already used by another persona", persona.ID)})
+	}
+	if persona.Version <= 0 {
+		issues = append(issues, ResourceIssue{Field: "version", Message: "version must be positive"})
+	} else if persona.Version != CurrentPersonaVersion {
+		issues = append(issues, ResourceIssue{Field: "version", Message: fmt.Sprintf("unsupported version %d", persona.Version)})
+	}
+	if strings.TrimSpace(persona.Name) == "" {
+		issues = append(issues, ResourceIssue{Field: "name", Message: "name is required"})
+	}
+	if strings.TrimSpace(persona.Description) == "" {
+		issues = append(issues, ResourceIssue{Field: "description", Message: "description is required for a research persona"})
+	}
+	if strings.TrimSpace(persona.Experience) == "" {
+		issues = append(issues, ResourceIssue{Field: "experience", Message: "experience is required for a research persona"})
+	}
+	meaningful := false
+	for _, goal := range persona.Goals {
+		if strings.TrimSpace(goal) != "" {
+			meaningful = true
+			break
+		}
+	}
+	if !meaningful {
+		issues = append(issues, ResourceIssue{Field: "goals", Message: "at least one meaningful goal is required"})
+	}
+	return issues
+}
+
 type Scenario struct {
 	ID              string            `json:"id" yaml:"id"`
 	Version         int               `json:"version" yaml:"version"`

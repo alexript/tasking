@@ -55,11 +55,14 @@ func SimilarCandidates(index *Index, source *domain.Entity, options SimilarOptio
 		}
 	}
 	related := index.Relations[source.ID]
-	sourceDocument := similarityDocument(index, source, setIDs(related))
+	branches := map[domain.ID]domain.ID{}
+	sourceDocument := similarityDocument(index, source, setIDs(related), branches)
 
-	ids := make([]domain.ID, 0, len(index.ByID))
-	for id := range index.ByID {
-		ids = append(ids, id)
+	ids := []domain.ID{}
+	for kind := range allowed {
+		for id := range index.ByKind[kind] {
+			ids = append(ids, id)
+		}
 	}
 	slices.Sort(ids)
 
@@ -82,7 +85,7 @@ func SimilarCandidates(index *Index, source *domain.Entity, options SimilarOptio
 		if options.AncestorID != "" && !indexIsDescendantOf(index, entity, options.AncestorID) {
 			continue
 		}
-		result := scoreSimilarity(sourceDocument, similarityDocument(index, entity, setIDs(index.Relations[id])), index.corpus)
+		result := scoreSimilarity(sourceDocument, similarityDocument(index, entity, setIDs(index.Relations[id]), branches), index.corpus)
 		if result.Score < minScore {
 			continue
 		}
@@ -112,8 +115,16 @@ func SimilarCandidates(index *Index, source *domain.Entity, options SimilarOptio
 	return candidates
 }
 
-func similarityDocument(index *Index, entity *domain.Entity, related []domain.ID) SimilarityDocument {
-	_, branch, _ := entityAncestry(index.ByID, entity)
+func similarityDocument(index *Index, entity *domain.Entity, related []domain.ID, branches map[domain.ID]domain.ID) SimilarityDocument {
+	var branch domain.ID
+	if entity.Kind == domain.KindEpic || entity.ParentID == "" {
+		_, branch, _ = entityAncestry(index.ByID, entity)
+	} else if cached, ok := branches[entity.ParentID]; ok {
+		branch = cached
+	} else {
+		_, branch, _ = entityAncestry(index.ByID, entity)
+		branches[entity.ParentID] = branch
+	}
 	return SimilarityDocument{
 		Kind:        entity.Kind,
 		Title:       entity.Title,

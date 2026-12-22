@@ -2,8 +2,11 @@ package query
 
 import (
 	"fmt"
+	"math"
 	"testing"
 	"time"
+
+	"golang.org/x/text/unicode/norm"
 
 	"github.com/alexript/tasking/internal/domain"
 )
@@ -246,4 +249,64 @@ func similarCandidateByID(t *testing.T, candidates []SimilarCandidate, id domain
 	}
 	t.Fatalf("candidate %s not found in %#v", id, candidates)
 	return SimilarCandidate{}
+}
+
+func TestSimilarCandidatesUnicodeAndEmptyDescriptions(t *testing.T) {
+	source := similarEntity("TSK-1", domain.KindTask, "Fix café menu rendering", "", "", "", 10)
+	decomposed := similarEntity("TSK-2", domain.KindTask, norm.NFD.String("Fix café menu rendering"), "", "", "", 10)
+	cyrillic := similarEntity("TSK-3", domain.KindTask, "Починить экранирование локали", "", "", "", 10)
+	other := similarEntity("TSK-4", domain.KindTask, "Совсем другая работа", "", "", "", 10)
+	entities := map[domain.ID]*domain.Entity{
+		"TSK-1": source, "TSK-2": decomposed, "TSK-3": cyrillic, "TSK-4": other,
+	}
+	index := NewIndex(entities)
+	candidates := SimilarCandidates(index, source, SimilarOptions{})
+	if len(candidates) != 3 {
+		t.Fatalf("candidates = %#v", candidates)
+	}
+	if candidates[0].Entity.ID != "TSK-2" {
+		t.Fatalf("NFD title must match NFC source, got %s", candidates[0].Entity.ID)
+	}
+	if candidates[0].Score < 0.49 {
+		t.Fatalf("normalized identical title score = %f", candidates[0].Score)
+	}
+	if candidates[1].Entity.ID != "TSK-3" || candidates[2].Entity.ID != "TSK-4" {
+		t.Fatalf("unrelated Unicode titles must tie on the kind factor and break by ID: %#v", candidates)
+	}
+	for _, candidate := range candidates {
+		if math.IsNaN(candidate.Score) {
+			t.Fatalf("score is NaN for %s", candidate.Entity.ID)
+		}
+		if math.Abs(candidate.Score-SimilarityWeightKind) < 1e-9 {
+			for _, factor := range candidate.Factors {
+				if factor.Name == "description" && factor.Score != 0 {
+					t.Fatalf("empty description factor = %#v", factor)
+				}
+			}
+		}
+	}
+	if math.Abs(candidates[1].Score-SimilarityWeightKind) > 1e-9 {
+		t.Fatalf("kind-only score = %f, want %f", candidates[1].Score, SimilarityWeightKind)
+	}
+}
+
+func TestSimilarCandidatesEqualScoresBreakByID(t *testing.T) {
+	source := similarEntity("TSK-4", domain.KindTask, "Fix locale escaping", "", "", "", 10)
+	entities := map[domain.ID]*domain.Entity{"TSK-4": source}
+	for _, id := range []domain.ID{"TSK-1", "TSK-2", "TSK-3"} {
+		entities[id] = similarEntity(id, domain.KindTask, "Fix locale escaping", "", "", "", 10)
+	}
+	index := NewIndex(entities)
+	candidates := SimilarCandidates(index, source, SimilarOptions{})
+	if len(candidates) != 3 {
+		t.Fatalf("candidates = %#v", candidates)
+	}
+	for i, want := range []domain.ID{"TSK-1", "TSK-2", "TSK-3"} {
+		if candidates[i].Entity.ID != want {
+			t.Fatalf("equal scores must break by ascending ID: %#v", candidates)
+		}
+		if i > 0 && candidates[i].Score != candidates[i-1].Score {
+			t.Fatalf("scores must stay equal: %f != %f", candidates[i].Score, candidates[i-1].Score)
+		}
+	}
 }

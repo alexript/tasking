@@ -5,9 +5,10 @@ kind: bug
 title: 'TUI: даты-рейсы ActionRegistry и DiagnosticsScreen при внешних обновлениях'
 priority: 60
 parent: TSK-01MAE8WD48G12GXKR7TAMXAZWV
+result: 'Исправлено в коммитах 2e73732 + 3791e0a. ActionRegistry переведён на sync.RWMutex: Register/ApplyBindings/SetShowIcons/SetLabel под Lock, Handle/Available/Hints/Bindings/Label/Sorted под RLock со снапшотами (Available()/Run() вызываются вне лока — вложенные мутации из обработчиков действий не дедлочат). Новые методы Label/SetLabel/Sorted заменяют прямые чтения a.Actions.actions в localization.go, presentation.go (Help), ux_snapshot.go (заодно детерминированный порядок bindings по ID) и тестах. Тесты с реальным event loop читают состояние только через QueueUpdateDraw: новый helper uiValue в app_test.go; TestDiagnosticsRefreshEscapeAndCtrlCRealEventLoop (activeDiagnostics/issues), TestDiagnosticsQuitRealEventLoop, TestSearchKeyboardNavigationRealEventLoop (activeSearch, включая объединённое чтение selected+closed). TestExternalConfigReloadUpdatesAgentActions перестроен: queueUpdate отправляет замыкания в buffered-канал, тест-горутина исполняет их (pumpUntil) — все мутации и чтения на одной горутине, teardown сливает канал до и после watcher.Close. Полный go test -race ./... проходит без DATA RACE (ранее 32 блоков рейсов), go test ./..., go vet, go build, coverage 83.4% зелёные; точечный прогон затронутых тестов -count=2/-count=3 чистый.'
 created_at: 2026-12-22T07:01:47.244533265Z
-updated_at: 2026-12-22T07:01:47.244533265Z
-completed_at: null
+updated_at: 2026-12-22T07:17:36.776818967Z
+completed_at: 2026-12-22T07:17:36.776818967Z
 reopened_at: null
 deleted_at: null
 ---

@@ -6,8 +6,8 @@ title: Устранить даты-рейсы TUI при внешних обно
 priority: 60
 parent: STO-01MAC8ZM7Q2WY1S7EC3V37NZ1K
 created_at: 2026-12-22T07:01:34.984047519Z
-updated_at: 2026-12-22T07:01:34.984047519Z
-completed_at: null
+updated_at: 2026-12-22T07:17:36.776829268Z
+completed_at: 2026-12-22T07:17:36.776829268Z
 reopened_at: null
 deleted_at: null
 ---

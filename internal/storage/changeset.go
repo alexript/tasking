@@ -24,14 +24,14 @@ type ResourceChange struct {
 }
 
 type ChangeSet struct {
-	Operation        string
-	Subject          *ChangeSubject
-	Entities         []domain.ID
-	Documents        []domain.DocumentID
-	RegressionPlans  []domain.RegressionPlanID
-	RegressionRuns   []domain.RegressionRunID
-	Resources        []string
-	Changes          []ResourceChange
+	Operation       string
+	Subject         *ChangeSubject
+	Entities        []domain.ID
+	Documents       []domain.DocumentID
+	RegressionPlans []domain.RegressionPlanID
+	RegressionRuns  []domain.RegressionRunID
+	Resources       []string
+	Changes         []ResourceChange
 }
 
 type ChangeSubject struct {

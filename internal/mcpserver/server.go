@@ -48,6 +48,7 @@ func NewWithConfig(entityService *service.Service, version string, effectiveConf
 	server.registerWriteTools()
 	server.registerDocumentTools()
 	server.registerRegressionReadTools()
+	server.registerRegressionWriteTools()
 	server.registerUXTools()
 	server.registerUXCreateTasksTool()
 	server.registerUXReplayTool()

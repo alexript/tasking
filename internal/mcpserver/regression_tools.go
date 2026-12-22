@@ -77,6 +77,93 @@ func (s *Server) registerRegressionReadTools() {
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_regression_plan_get", Description: "Get a regression plan with cases, runs, and canonical Markdown"}, s.getRegressionPlanTool)
 }
 
+type CreateRegressionCaseInput struct {
+	Title         string   `json:"title"`
+	Preconditions string   `json:"preconditions,omitempty"`
+	Steps         []string `json:"steps,omitempty"`
+	Expected      string   `json:"expected,omitempty"`
+	Priority      *int64   `json:"priority,omitempty"`
+	Enabled       *bool    `json:"enabled,omitempty"`
+}
+
+type CreateRegressionPlanInput struct {
+	EntityID    domain.ID                   `json:"entity_id" jsonschema:"task, subtask, or bug the plan belongs to"`
+	Title       string                      `json:"title"`
+	Description string                      `json:"description,omitempty"`
+	Cases       []CreateRegressionCaseInput `json:"cases,omitempty"`
+}
+
+type RegressionCaseSummary struct {
+	Total    int `json:"total"`
+	Enabled  int `json:"enabled"`
+	Disabled int `json:"disabled"`
+}
+
+type CreateRegressionPlanOutput struct {
+	Plan        RegressionPlanView    `json:"plan"`
+	Markdown    string                `json:"markdown"`
+	Version     storage.Version       `json:"version"`
+	CaseSummary RegressionCaseSummary `json:"case_summary"`
+}
+
+func (s *Server) registerRegressionWriteTools() {
+	addTool(s.MCP, s.version, &mcp.Tool{
+		Name:        "tasking_regression_plan_create",
+		Description: "Create a regression plan with initial cases for an active task, subtask, or bug; invalid cases or an unknown or deleted target create no file",
+	}, s.createRegressionPlanTool)
+}
+
+func (s *Server) createRegressionPlanTool(ctx context.Context, _ *mcp.CallToolRequest, input CreateRegressionPlanInput) (*mcp.CallToolResult, CreateRegressionPlanOutput, error) {
+	cases := make([]domain.RegressionCase, 0, len(input.Cases))
+	for _, item := range input.Cases {
+		priority := int64(0)
+		if item.Priority != nil {
+			priority = *item.Priority
+		}
+		enabled := true
+		if item.Enabled != nil {
+			enabled = *item.Enabled
+		}
+		cases = append(cases, domain.RegressionCase{
+			Title: item.Title, Preconditions: item.Preconditions,
+			Steps: append([]string(nil), item.Steps...), Expected: item.Expected,
+			Priority: priority, Enabled: enabled,
+		})
+	}
+	plan, err := s.Service.CreateRegressionPlan(ctx, service.CreateRegressionPlanInput{
+		EntityID: input.EntityID, Title: input.Title, Description: input.Description, Cases: cases,
+	})
+	if err != nil {
+		return nil, CreateRegressionPlanOutput{}, domain.WithEntityID(input.EntityID, err)
+	}
+	view, err := s.regressionPlanView(plan)
+	if err != nil {
+		return nil, CreateRegressionPlanOutput{}, err
+	}
+	markdown, err := storage.MarshalRegressionPlan(plan)
+	if err != nil {
+		return nil, CreateRegressionPlanOutput{}, fmt.Errorf("marshal regression plan: %w", err)
+	}
+	return nil, CreateRegressionPlanOutput{
+		Plan:        view,
+		Markdown:    string(markdown),
+		Version:     view.Version,
+		CaseSummary: regressionCaseSummary(plan.Cases),
+	}, nil
+}
+
+func regressionCaseSummary(cases []domain.RegressionCase) RegressionCaseSummary {
+	summary := RegressionCaseSummary{Total: len(cases)}
+	for _, item := range cases {
+		if item.Enabled {
+			summary.Enabled++
+		} else {
+			summary.Disabled++
+		}
+	}
+	return summary
+}
+
 func (s *Server) regressionCaseViews(plan *domain.RegressionPlan) []RegressionCaseView {
 	cases := make([]RegressionCaseView, 0, len(plan.Cases))
 	for _, item := range plan.Cases {

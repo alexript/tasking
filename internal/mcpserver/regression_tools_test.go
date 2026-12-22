@@ -214,3 +214,99 @@ func TestRegressionPlanGetTool(t *testing.T) {
 	raw := callRawTool(t, session, "tasking_regression_plan_get", map[string]any{"id": "RPL-unknown"})
 	assertToolError(t, raw, "not_found", "RPL-unknown")
 }
+
+func TestRegressionPlanCreateTool(t *testing.T) {
+	fixture := regressionProject(t)
+	session := connectTestServer(t, fixture.entityService.Root())
+	defer session.Close()
+
+	var output mcpserver.CreateRegressionPlanOutput
+	callTestTool(t, session, "tasking_regression_plan_create", map[string]any{
+		"entity_id":   string(fixture.otherTask),
+		"title":       "Checkout regression",
+		"description": "Cart to order",
+		"cases": []any{
+			map[string]any{"title": "Add to cart", "preconditions": "Catalog shown", "steps": []any{"Open product", "Add"}, "expected": "Cart updated", "priority": 5},
+			map[string]any{"title": "Disabled draft", "enabled": false},
+		},
+	}, &output)
+	if output.Plan.ID == "" || !strings.HasPrefix(string(output.Plan.ID), "RPL-") || output.Plan.EntityID != fixture.otherTask {
+		t.Fatalf("plan = %#v", output.Plan)
+	}
+	if output.Plan.Title != "Checkout regression" || strings.TrimRight(output.Plan.Description, "\n") != "Cart to order" || output.Plan.DeletedAt != nil {
+		t.Fatalf("plan header = %#v", output.Plan)
+	}
+	if len(output.Plan.Cases) != 2 {
+		t.Fatalf("cases = %#v", output.Plan.Cases)
+	}
+	first := output.Plan.Cases[0]
+	if !first.Enabled || first.Priority != 5 || len(first.Steps) != 2 || first.Preconditions != "Catalog shown" || first.Expected != "Cart updated" {
+		t.Fatalf("first case = %#v", first)
+	}
+	second := output.Plan.Cases[1]
+	if second.Enabled || second.Title != "Disabled draft" || second.Priority != 0 {
+		t.Fatalf("second case = %#v", second)
+	}
+	if output.CaseSummary.Total != 2 || output.CaseSummary.Enabled != 1 || output.CaseSummary.Disabled != 1 {
+		t.Fatalf("case summary = %#v", output.CaseSummary)
+	}
+	if !strings.HasPrefix(output.Markdown, "---") || !strings.Contains(output.Markdown, "Checkout regression") {
+		t.Fatalf("markdown = %q", output.Markdown)
+	}
+	if !output.Version.Exists || output.Version.Digest == "" || output.Version.Digest != output.Plan.Version.Digest {
+		t.Fatalf("version = %#v", output.Version)
+	}
+	if output.Plan.LatestRun != nil {
+		t.Fatalf("fresh plan has runs: %#v", output.Plan.LatestRun)
+	}
+
+	var fetched mcpserver.GetRegressionPlanOutput
+	callTestTool(t, session, "tasking_regression_plan_get", map[string]any{"id": string(output.Plan.ID)}, &fetched)
+	if fetched.Plan.ID != output.Plan.ID || len(fetched.Plan.Cases) != 2 {
+		t.Fatalf("fetched plan = %#v", fetched.Plan)
+	}
+	if fetched.Markdown != output.Markdown || fetched.Version.Digest != output.Version.Digest {
+		t.Fatalf("canonical markdown mismatch: %q vs %q", fetched.Markdown, output.Markdown)
+	}
+}
+
+func TestRegressionPlanCreateToolErrors(t *testing.T) {
+	fixture := regressionProject(t)
+	session := connectTestServer(t, fixture.entityService.Root())
+	defer session.Close()
+
+	raw := callRawTool(t, session, "tasking_regression_plan_create", map[string]any{
+		"entity_id": "TSK-unknown", "title": "Any",
+	})
+	assertToolError(t, raw, "not_found", "TSK-unknown")
+
+	epic, err := fixture.entityService.Create(t.Context(), service.CreateInput{Kind: domain.KindEpic, Title: "Not a target"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw = callRawTool(t, session, "tasking_regression_plan_create", map[string]any{
+		"entity_id": string(epic.ID), "title": "Wrong kind",
+	})
+	assertToolError(t, raw, "invalid_argument", string(epic.ID))
+
+	raw = callRawTool(t, session, "tasking_regression_plan_create", map[string]any{
+		"entity_id": string(fixture.task), "title": "Bad cases",
+		"cases": []any{
+			map[string]any{"title": "No real steps", "expected": "Something", "steps": []any{"   "}},
+		},
+	})
+	assertToolError(t, raw, "invalid_argument", string(fixture.task))
+
+	raw = callRawTool(t, session, "tasking_regression_plan_create", map[string]any{
+		"entity_id": string(fixture.task), "title": "   ",
+	})
+	assertToolError(t, raw, "invalid_argument", string(fixture.task))
+
+	loaded, err := service.Open(fixture.entityService.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plans := loaded.ListRegressionPlans(fixture.task, true); len(plans) != 2 {
+		t.Fatalf("failed creates wrote plans: %d", len(plans))
+	}
+}

@@ -200,6 +200,8 @@ The ready list contains only ready `task` and `bug` leaf entities. Parents, subt
 
 `U` opens a single browser for the UX research resources managed by Tasking: personas and scenarios under `.tasking/ux`, research skills under `.agents/skills/ux-researcher`, and saved baselines under `.tasking/ux/baselines`. The list groups resources by type in a fixed order, keeps a deterministic path order inside every group, marks archived resources, and filters entries with a fuzzy query over kind, name, and path. The preview shows the resource ID, file version digest, path, a short content excerpt, and the derivable relations: the baseline a persona or scenario was used by, and the persona and scenario behind a baseline. Enter opens the selected resource in the resource editor, and Esc returns from the editor to the browser and from the browser to the tree.
 
+The resource editor keeps skill instructions and YAML content exactly as written. Ctrl+P toggles a Markdown preview of the current content, Ctrl+S shows a two-pane diff of the saved version against the current changes before writing (confirming saves through the versioned service write, cancelling reverts the editor to the saved text), Ctrl+D duplicates the resource, and Ctrl+X archives it after confirmation.
+
 On the ACP screen, Enter sends a prompt, Ctrl-X cancels the current prompt, Ctrl-R reconnects after a failure with the same entity context, and Esc closes the session. The persistent footer spinner indicates agent startup and pending prompts.
 
 ## Configuration

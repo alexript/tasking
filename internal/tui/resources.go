@@ -33,6 +33,8 @@ type ResourceEditorScreen struct {
 	currentIssues []ux.ResourceIssue
 	conflict      *storage.ResourceConflict
 	diffPanes     *tview.Flex
+	preview       *tview.TextView
+	confirmPanes  *tview.Flex
 	confirmText   string
 }
 
@@ -139,7 +141,14 @@ func (a *App) openResourceEditor(snapshot service.UXResourceSnapshot, creating b
 func (s *ResourceEditorScreen) inputCapture(event *tcell.EventKey) *tcell.EventKey {
 	switch event.Key() {
 	case tcell.KeyCtrlS:
+		if s.dirty {
+			s.showSaveConfirm()
+			return nil
+		}
 		s.save()
+		return nil
+	case tcell.KeyCtrlP:
+		s.showPreview()
 		return nil
 	case tcell.KeyEsc:
 		s.requestClose()
@@ -364,6 +373,79 @@ func (s *ResourceEditorScreen) overwriteExternal() {
 	s.markSaved(l10n.Tr("tui.resource_overwritten"))
 }
 
+func (s *ResourceEditorScreen) showPreview() {
+	view := tview.NewTextView().SetWrap(true).SetDynamicColors(true)
+	view.SetBorder(true).SetTitle(s.app.symbolTitle(iconForAction(ActionDocuments), l10n.Tr("tui.resource_preview")))
+	view.SetText(renderMarkdown(s.text(), textViewWidth(view), s.app.ColorTheme))
+	view.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEsc || event.Key() == tcell.KeyCtrlP {
+			s.closePreview()
+			return nil
+		}
+		return event
+	})
+	s.preview = view
+	s.app.Pages.AddAndSwitchToPage("resource-preview", view, true)
+	s.app.Application.SetFocus(view)
+}
+
+func (s *ResourceEditorScreen) closePreview() {
+	s.preview = nil
+	s.app.Pages.RemovePage("resource-preview")
+	s.app.Pages.SwitchToPage("resource")
+	s.app.Application.SetFocus(s.Editor)
+}
+
+func (s *ResourceEditorScreen) showSaveConfirm() {
+	savedView, currentView := tview.NewTextView(), tview.NewTextView()
+	savedView.SetDynamicColors(true).SetWrap(true).SetText(tview.Escape(s.saved))
+	diff := diffLines(strings.SplitAfter(s.saved, "\n"), strings.SplitAfter(s.text(), "\n"))
+	currentView.SetDynamicColors(true).SetWrap(true).SetText(tview.Escape(diff))
+	savedTitle := tview.NewTextView().SetText(l10n.Tr("tui.resource_saved_version")).SetTextAlign(tview.AlignCenter)
+	currentTitle := tview.NewTextView().SetText(l10n.Tr("tui.resource_current_version")).SetTextAlign(tview.AlignCenter)
+	footer := tview.NewTextView().SetText(l10n.Tr("tui.resource_save_hint")).SetTextAlign(tview.AlignCenter)
+	panes := tview.NewFlex().
+		AddItem(tview.NewFlex().SetDirection(tview.FlexRow).
+			AddItem(savedTitle, 1, 0, false).AddItem(savedView, 0, 1, false), 0, 1, false).
+		AddItem(tview.NewFlex().SetDirection(tview.FlexRow).
+			AddItem(currentTitle, 1, 0, false).AddItem(currentView, 0, 1, false), 0, 1, false)
+	s.confirmPanes = tview.NewFlex().SetDirection(tview.FlexRow).
+		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.resource_save_confirm")).SetTextAlign(tview.AlignCenter), 1, 0, false).
+		AddItem(panes, 0, 1, false).
+		AddItem(footer, 1, 0, false)
+	s.confirmPanes.SetBorder(true)
+	s.confirmPanes.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		switch event.Key() {
+		case tcell.KeyCtrlS, tcell.KeyEnter:
+			s.hideSaveConfirm()
+			s.save()
+			return nil
+		case tcell.KeyEsc:
+			s.hideSaveConfirm()
+			s.revertChanges()
+			return nil
+		}
+		return event
+	})
+	s.app.Pages.AddAndSwitchToPage("resource-save", s.confirmPanes, true)
+	s.app.Application.SetFocus(s.confirmPanes)
+}
+
+func (s *ResourceEditorScreen) hideSaveConfirm() {
+	s.confirmPanes = nil
+	s.app.Pages.RemovePage("resource-save")
+	s.app.Pages.SwitchToPage("resource")
+	s.app.Application.SetFocus(s.Editor)
+}
+
+func (s *ResourceEditorScreen) revertChanges() {
+	s.Editor.SetText(s.saved, true)
+	s.dirty = false
+	s.hideIssues()
+	s.updateTitle()
+	s.app.Status.SetText(l10n.Tr("tui.resource_reverted"))
+}
+
 func (s *ResourceEditorScreen) requestClose() {
 	if !s.dirty {
 		s.Close()
@@ -397,7 +479,11 @@ func (s *ResourceEditorScreen) finishClose(confirmed bool) {
 func (s *ResourceEditorScreen) Close() {
 	s.app.activeResource = nil
 	s.conflict = nil
+	s.preview = nil
+	s.confirmPanes = nil
 	s.app.Pages.RemovePage("resource-conflict")
+	s.app.Pages.RemovePage("resource-preview")
+	s.app.Pages.RemovePage("resource-save")
 	s.app.Pages.RemovePage("resource")
 	if browser := s.app.activeUXResources; browser != nil {
 		browser.Refresh()

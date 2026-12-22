@@ -352,3 +352,76 @@ func TestResourceEditorSecretWarningsDoNotBlockSave(t *testing.T) {
 		t.Fatalf("status does not report warnings:\n%s", content)
 	}
 }
+
+func TestResourceEditorPreviewAndSaveConfirm(t *testing.T) {
+	app, _ := newTestApp(t)
+	path := ".agents/skills/ux-researcher/loop.md"
+	content := "# Session loop\n\nStart, act, observe, finish.\n"
+	seedPersona(t, app, path, content)
+	editor, err := app.ShowResourceEditor(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	editor.showPreview()
+	if editor.preview == nil {
+		t.Fatal("preview did not open")
+	}
+	if page, _ := app.Pages.GetFrontPage(); page != "resource-preview" {
+		t.Fatalf("front page = %s", page)
+	}
+	if !strings.Contains(editor.preview.GetText(true), "Session loop") {
+		t.Fatalf("preview = %q", editor.preview.GetText(true))
+	}
+	drawn := drawResourceScreen(t, app)
+	if !strings.Contains(drawn, "Markdown preview") {
+		t.Fatalf("preview screen is not rendered:\n%s", drawn)
+	}
+	editor.closePreview()
+	if editor.preview != nil {
+		t.Fatal("preview did not close")
+	}
+	if page, _ := app.Pages.GetFrontPage(); page != "resource" {
+		t.Fatalf("front page after preview = %s", page)
+	}
+
+	editor.Editor.SetText("# Session loop\n\nStart, act, observe, finish. 世界 🚀\n", true)
+	if !editor.dirty {
+		t.Fatal("unicode multiline edit did not mark dirty")
+	}
+	editor.showSaveConfirm()
+	if editor.confirmPanes == nil {
+		t.Fatal("save confirm did not open")
+	}
+	if page, _ := app.Pages.GetFrontPage(); page != "resource-save" {
+		t.Fatalf("front page = %s", page)
+	}
+	drawn = drawResourceScreen(t, app)
+	for _, wanted := range []string{"Confirm changes before saving", "Saved version", "Current changes", "世"} {
+		if !strings.Contains(drawn, wanted) {
+			t.Fatalf("confirm screen misses %q:\n%s", wanted, drawn)
+		}
+	}
+	editor.hideSaveConfirm()
+	editor.revertChanges()
+	if editor.text() != content || editor.dirty {
+		t.Fatalf("revert failed: %q, dirty=%v", editor.text(), editor.dirty)
+	}
+	if page, _ := app.Pages.GetFrontPage(); page != "resource" {
+		t.Fatalf("front page after revert = %s", page)
+	}
+
+	updated := "# Session loop\n\nStart, act, observe, finish. Updated 世界.\n"
+	editor.Editor.SetText(updated, true)
+	editor.showSaveConfirm()
+	editor.hideSaveConfirm()
+	editor.save()
+	data, err := os.ReadFile(filepath.Join(app.Service.Root(), filepath.FromSlash(path)))
+	if err != nil || string(data) != updated {
+		t.Fatalf("saved content = %q, %v", data, err)
+	}
+	if editor.dirty {
+		t.Fatal("save left the editor dirty")
+	}
+	editor.Close()
+}

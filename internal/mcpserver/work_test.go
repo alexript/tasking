@@ -2,9 +2,12 @@ package mcpserver_test
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 
+	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/mcpserver"
 	"github.com/alexript/tasking/internal/service"
@@ -56,5 +59,42 @@ func TestPickWorkTool(t *testing.T) {
 		if tool.Name == "tasking_pick_work" && (tool.InputSchema == nil || tool.OutputSchema == nil) {
 			t.Fatal("pick work schemas are missing")
 		}
+	}
+}
+
+func TestPickWorkToolUsesConfiguredBugsFirstMode(t *testing.T) {
+	root := t.TempDir()
+	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	entityService, _ := service.Open(root)
+	epic, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindEpic, Title: "Epic"})
+	story, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID})
+	parent, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: "Parent", ParentID: story.ID})
+	bug, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindBug, Title: "Bug", ParentID: parent.ID, Priority: int64Ptr(100)})
+	task, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: "Task", ParentID: story.ID, Priority: int64Ptr(0)})
+	if err := os.WriteFile(filepath.Join(root, ".tasking", "config.yaml"), []byte("schema_version: 1\nwork:\n  selection_mode: bugs-first\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	effectiveConfig, err := config.Load(config.LoadOptions{ProjectRoot: root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := entityService.ApplyConfig(effectiveConfig); err != nil {
+		t.Fatal(err)
+	}
+	session := connectTestServerWithService(t, entityService, effectiveConfig)
+	defer session.Close()
+	var output mcpserver.PickWorkOutput
+	callTestTool(t, session, "tasking_pick_work", nil, &output)
+	if output.Selected == nil || output.Selected.ID != bug.ID || output.Reason.SelectionMode != domain.WorkSelectionBugsFirst || output.Reason.SelectionGroup != "bug" {
+		t.Fatalf("bugs-first output = %#v", output)
+	}
+	if len(output.Alternatives) != 1 || output.Alternatives[0].ID != task.ID {
+		t.Fatalf("bugs-first alternatives = %#v", output.Alternatives)
+	}
+	result := callRawTool(t, session, "tasking_pick_work", map[string]any{"selection_mode": "unknown"})
+	if !result.IsError {
+		t.Fatal("unknown mode returned success")
 	}
 }

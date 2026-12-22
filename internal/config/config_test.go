@@ -304,3 +304,32 @@ func writeConfig(t *testing.T, path string, values map[string]any) {
 		t.Fatal(err)
 	}
 }
+
+func TestWorkSelectionModeLayersAndValidation(t *testing.T) {
+	root := t.TempDir()
+	setConfigEnvironment(t, root)
+	writeConfig(t, filepath.Join(root, "system", "tasking", "config.yaml"), map[string]any{"work": map[string]any{"selection_mode": "default"}})
+	writeConfig(t, filepath.Join(root, "user", "tasking", "config.yaml"), map[string]any{"work": map[string]any{"selection_mode": "bugs-first"}})
+	projectRoot := filepath.Join(root, "project")
+	writeConfig(t, filepath.Join(projectRoot, ".tasking", "config.yaml"), map[string]any{"work": map[string]any{"selection_mode": "default"}})
+	loaded, err := Load(LoadOptions{ProjectRoot: projectRoot})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mode, err := loaded.WorkSelectionMode(); err != nil || mode != "default" || loaded.Source("work.selection_mode") != "project" {
+		t.Fatalf("project mode = %q, source = %q, error = %v", mode, loaded.Source("work.selection_mode"), err)
+	}
+	loaded, err = Load(LoadOptions{ProjectRoot: projectRoot, CLI: map[string]any{"work": map[string]any{"selection_mode": "bugs-first"}}, Session: map[string]any{"work": map[string]any{"selection_mode": "default"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mode, _ := loaded.WorkSelectionMode(); mode != "default" || loaded.Source("work.selection_mode") != "session" {
+		t.Fatalf("session mode = %q, source = %q", mode, loaded.Source("work.selection_mode"))
+	}
+	if _, err := Load(LoadOptions{CLI: map[string]any{"work": map[string]any{"selection_mode": "unknown"}}}); err == nil {
+		t.Fatal("invalid mode accepted")
+	}
+	if _, err := Save(ScopeUser, "", map[string]any{"work": map[string]any{"selection_mode": "unknown"}}); err == nil {
+		t.Fatal("invalid mode saved")
+	}
+}

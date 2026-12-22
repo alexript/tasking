@@ -89,6 +89,9 @@ func openWithCapabilities(root string, committer domain.Committer, cfg *config.C
 	if _, err := cfg.ProjectLockWait(); err != nil {
 		return nil, err
 	}
+	if _, err := cfg.WorkSelectionMode(); err != nil {
+		return nil, err
+	}
 	service := &Service{root: root, now: time.Now, project: project, index: query.NewIndex(project.Entities), committer: committer, config: cfg, capabilities: append([]string(nil), capabilities...)}
 	service.writes = NewWriteDecorator(configuredCommitter{service: service}, func(changes storage.ChangeSet) (domain.CommitRequest, error) {
 		settings, err := service.config.GitAutoCommit()
@@ -137,6 +140,9 @@ func (s *Service) ApplyConfig(cfg *config.Config) error {
 		return err
 	}
 	if _, err := cfg.ProjectLockWait(); err != nil {
+		return err
+	}
+	if _, err := cfg.WorkSelectionMode(); err != nil {
 		return err
 	}
 	s.mu.Lock()

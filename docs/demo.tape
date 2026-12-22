@@ -91,6 +91,8 @@ Tab
 Sleep 100ms
 Tab
 Sleep 100ms
+Tab
+Sleep 100ms
 Sleep 1500ms
 Shift+Tab
 Sleep 200ms

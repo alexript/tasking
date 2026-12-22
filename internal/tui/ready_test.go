@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -108,4 +110,48 @@ func TestReadyScreenRankingNavigationAndExternalRefresh(t *testing.T) {
 		t.Fatalf("empty ready state = %#v, %q", screen.entities, screen.Details.GetText(true))
 	}
 	screen.Close()
+}
+
+func TestReadyScreenAppliesBugsFirstSessionSetting(t *testing.T) {
+	app, parent := newTestApp(t)
+	bugPriority := int64(100)
+	bug, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindBug, Title: "Bug first", ParentID: parent.ID, Priority: &bugPriority})
+	if err != nil {
+		t.Fatal(err)
+	}
+	taskPriority := int64(0)
+	task, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "Priority task", ParentID: parent.ParentID, Priority: &taskPriority})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ready := app.ShowReady()
+	if len(ready.entities) != 2 || ready.entities[0].ID != task.ID || ready.entities[1].ID != bug.ID {
+		t.Fatalf("default ready = %#v", ready.entities)
+	}
+	settings := app.ShowSettings()
+	settings.WorkSelectionMode.SetCurrentOption(1)
+	if err := settings.ApplySession(); err != nil {
+		t.Fatal(err)
+	}
+	if app.Config.String("work.selection_mode") != "bugs-first" || app.Config.Source("work.selection_mode") != "session" {
+		t.Fatalf("effective mode = %q, source = %q", app.Config.String("work.selection_mode"), app.Config.Source("work.selection_mode"))
+	}
+	if len(ready.entities) != 2 || ready.entities[0].ID != bug.ID || ready.entities[1].ID != task.ID {
+		t.Fatalf("bugs-first ready = %#v", ready.entities)
+	}
+	ready.preview(1)
+	details := ready.Details.GetText(true)
+	if !strings.Contains(details, "bugs-first") || !strings.Contains(details, "bug") {
+		t.Fatalf("mode details = %q", details)
+	}
+	app.configOptions.Session = nil
+	path := filepath.Join(app.Service.Root(), ".tasking", "config.yaml")
+	if err := os.WriteFile(path, []byte("schema_version: 1\nwork:\n  selection_mode: default\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	app.queueUpdate = func(update func()) { update() }
+	app.handleExternal(storage.WatchEvent{Path: path, Config: true})
+	if len(ready.entities) != 2 || ready.entities[0].ID != task.ID || ready.entities[1].ID != bug.ID {
+		t.Fatalf("external default ready = %#v", ready.entities)
+	}
 }

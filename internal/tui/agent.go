@@ -152,6 +152,7 @@ func (a *App) showRecommendedAgent(config acpclient.AgentConfig) *AgentScreen {
 	screen.append(l10n.Tr("tui.recommendation",
 		selected.ID, selected.Title, recommendation.Reason.Priority,
 		recommendation.Reason.TransitivelyUnblockedCount, recommendation.Reason.DirectlyUnblockedCount) + "\n")
+	screen.append(l10n.Tr("tui.recommendation_mode", recommendation.Reason.SelectionMode, recommendation.Reason.SelectionGroup) + "\n")
 	return screen
 }
 

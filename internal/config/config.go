@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/storage"
 	"gopkg.in/yaml.v3"
@@ -49,6 +50,7 @@ func DefaultValues() map[string]any {
 			"sort":  "relevance",
 			"limit": 100,
 		},
+		"work":   map[string]any{"selection_mode": "default"},
 		"keys":   map[string]any{},
 		"agents": map[string]any{},
 		"lock": map[string]any{
@@ -101,6 +103,9 @@ func Load(options LoadOptions) (*Config, error) {
 	if _, err := config.ProjectLockWait(); err != nil {
 		return nil, err
 	}
+	if _, err := config.WorkSelectionMode(); err != nil {
+		return nil, err
+	}
 	return config, nil
 }
 
@@ -124,6 +129,9 @@ func LoadIsolated(base *Config, projectRoot string, session map[string]any) (*Co
 		return nil, err
 	}
 	if _, err := config.ProjectLockWait(); err != nil {
+		return nil, err
+	}
+	if _, err := config.WorkSelectionMode(); err != nil {
 		return nil, err
 	}
 	return config, nil
@@ -175,6 +183,11 @@ func SaveResource(scope Scope, projectRoot string, patch map[string]any) (string
 		return "", storage.ChangeSet{}, err
 	}
 	if err := validateLockValues(values); err != nil {
+		return "", storage.ChangeSet{}, err
+	}
+	candidate := Default()
+	candidate.apply(values, "")
+	if _, err := candidate.WorkSelectionMode(); err != nil {
 		return "", storage.ChangeSet{}, err
 	}
 	data, err := yaml.Marshal(values)
@@ -259,6 +272,14 @@ func (c *Config) Bool(key string) bool {
 	value, _ := c.Value(key)
 	result, _ := value.(bool)
 	return result
+}
+
+func (c *Config) WorkSelectionMode() (domain.WorkSelectionMode, error) {
+	mode := domain.WorkSelectionMode(c.String("work.selection_mode"))
+	if !mode.Valid() {
+		return "", fmt.Errorf("unknown work.selection_mode %q", mode)
+	}
+	return mode, nil
 }
 
 func (c *Config) Int(key string) (int, error) {

@@ -9,17 +9,20 @@ import (
 )
 
 type PickWorkInput struct {
-	AncestorID domain.ID     `json:"ancestor_id,omitempty"`
-	Kinds      []domain.Kind `json:"kinds,omitempty"`
-	Limit      int           `json:"limit,omitempty"`
-	ExcludeIDs []domain.ID   `json:"exclude_ids,omitempty"`
+	AncestorID    domain.ID                `json:"ancestor_id,omitempty"`
+	Kinds         []domain.Kind            `json:"kinds,omitempty"`
+	Limit         int                      `json:"limit,omitempty"`
+	ExcludeIDs    []domain.ID              `json:"exclude_ids,omitempty"`
+	SelectionMode domain.WorkSelectionMode `json:"selection_mode,omitempty"`
 }
 
 type WorkReason struct {
-	Priority                   int64         `json:"priority"`
-	TransitivelyUnblockedCount int           `json:"transitively_unblocked_count"`
-	DirectlyUnblockedCount     int           `json:"directly_unblocked_count"`
-	AppliedFilters             PickWorkInput `json:"applied_filters"`
+	Priority                   int64                    `json:"priority"`
+	TransitivelyUnblockedCount int                      `json:"transitively_unblocked_count"`
+	DirectlyUnblockedCount     int                      `json:"directly_unblocked_count"`
+	SelectionMode              domain.WorkSelectionMode `json:"selection_mode"`
+	SelectionGroup             string                   `json:"selection_group"`
+	AppliedFilters             PickWorkInput            `json:"applied_filters"`
 }
 
 type BlockedCandidate struct {
@@ -41,7 +44,11 @@ type rankedWork struct {
 }
 
 func ReadyWork(entities map[domain.ID]*domain.Entity) ([]*domain.Entity, error) {
-	result, err := PickWork(entities, PickWorkInput{Kinds: []domain.Kind{domain.KindTask, domain.KindBug}, Limit: math.MaxInt})
+	return ReadyWorkWithMode(entities, domain.WorkSelectionDefault)
+}
+
+func ReadyWorkWithMode(entities map[domain.ID]*domain.Entity, mode domain.WorkSelectionMode) ([]*domain.Entity, error) {
+	result, err := PickWork(entities, PickWorkInput{Kinds: []domain.Kind{domain.KindTask, domain.KindBug}, Limit: math.MaxInt, SelectionMode: mode})
 	if err != nil {
 		return nil, err
 	}
@@ -57,12 +64,18 @@ func PickWork(entities map[domain.ID]*domain.Entity, input PickWorkInput) (PickW
 	if input.Limit < 0 {
 		return PickWorkResult{}, fmt.Errorf("limit must not be negative")
 	}
+	if input.SelectionMode == "" {
+		input.SelectionMode = domain.WorkSelectionDefault
+	}
+	if !input.SelectionMode.Valid() {
+		return PickWorkResult{}, fmt.Errorf("unknown work selection mode %q", input.SelectionMode)
+	}
 	input.Kinds = append([]domain.Kind(nil), input.Kinds...)
 	input.ExcludeIDs = append([]domain.ID(nil), input.ExcludeIDs...)
 	result := PickWorkResult{
 		Alternatives:      []*domain.Entity{},
 		BlockedCandidates: []BlockedCandidate{},
-		Reason:            WorkReason{AppliedFilters: input},
+		Reason:            WorkReason{SelectionMode: input.SelectionMode, AppliedFilters: input},
 	}
 	for _, kind := range input.Kinds {
 		if kind != domain.KindTask && kind != domain.KindSubtask && kind != domain.KindBug {
@@ -95,6 +108,9 @@ func PickWork(entities map[domain.ID]*domain.Entity, input PickWorkInput) (PickW
 	}
 	sort.Slice(ranked, func(i, j int) bool {
 		left, right := ranked[i], ranked[j]
+		if input.SelectionMode == domain.WorkSelectionBugsFirst && left.entity.Kind == domain.KindBug != (right.entity.Kind == domain.KindBug) {
+			return left.entity.Kind == domain.KindBug
+		}
 		if left.entity.Priority != right.entity.Priority {
 			return left.entity.Priority < right.entity.Priority
 		}
@@ -126,6 +142,13 @@ func PickWork(entities map[domain.ID]*domain.Entity, input PickWorkInput) (PickW
 	result.Reason.Priority = ranked[0].entity.Priority
 	result.Reason.TransitivelyUnblockedCount = ranked[0].transitive
 	result.Reason.DirectlyUnblockedCount = ranked[0].direct
+	result.Reason.SelectionGroup = "all"
+	if input.SelectionMode == domain.WorkSelectionBugsFirst {
+		result.Reason.SelectionGroup = "task_subtask"
+		if ranked[0].entity.Kind == domain.KindBug {
+			result.Reason.SelectionGroup = "bug"
+		}
+	}
 	limit := input.Limit
 	if limit == 0 {
 		limit = 5

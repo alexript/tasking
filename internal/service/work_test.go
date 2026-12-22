@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/query"
 	"github.com/alexript/tasking/internal/storage"
 )
 
@@ -186,4 +187,71 @@ func newWorkTask(t *testing.T, entities map[domain.ID]*domain.Entity, parent dom
 	entity.Priority = priority
 	entities[entity.ID] = entity
 	return entity
+}
+
+func TestBugsFirstSelectionMode(t *testing.T) {
+	entities, story := pickWorkFixture(t)
+	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	task := newWorkTask(t, entities, story, "Highest priority task", 0, now)
+	container := newWorkTask(t, entities, story, "Bug parent", 10, now)
+	lowBug, err := domain.NewEntity(domain.KindBug, "Lower priority bug", container.ID, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lowBug.Priority = 100
+	entities[lowBug.ID] = lowBug
+	highBug, err := domain.NewEntity(domain.KindBug, "Higher priority bug", container.ID, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	highBug.Priority = 50
+	entities[highBug.ID] = highBug
+	subtask, err := domain.NewEntity(domain.KindSubtask, "Subtask", container.ID, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	subtask.Priority = 10
+	entities[subtask.ID] = subtask
+
+	defaultResult, err := PickWork(entities, PickWorkInput{Limit: math.MaxInt})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if defaultResult.Selected.ID != task.ID || defaultResult.Reason.SelectionMode != domain.WorkSelectionDefault || defaultResult.Reason.SelectionGroup != "all" {
+		t.Fatalf("default result = %#v", defaultResult)
+	}
+	bugsFirst, err := PickWork(entities, PickWorkInput{Limit: math.MaxInt, SelectionMode: domain.WorkSelectionBugsFirst})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ordered := []*domain.Entity{bugsFirst.Selected}
+	ordered = append(ordered, bugsFirst.Alternatives...)
+	want := []domain.ID{highBug.ID, lowBug.ID, task.ID, subtask.ID}
+	if len(ordered) != len(want) {
+		t.Fatalf("bugs-first order = %#v", ordered)
+	}
+	for index := range want {
+		if ordered[index].ID != want[index] {
+			t.Fatalf("bugs-first order = %#v", ordered)
+		}
+	}
+	if bugsFirst.Reason.SelectionMode != domain.WorkSelectionBugsFirst || bugsFirst.Reason.SelectionGroup != "bug" {
+		t.Fatalf("bugs-first reason = %#v", bugsFirst.Reason)
+	}
+	ready, err := query.ReadyWorkWithMode(entities, domain.WorkSelectionBugsFirst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ready) != 3 || ready[0].ID != highBug.ID || ready[1].ID != lowBug.ID || ready[2].ID != task.ID {
+		t.Fatalf("ready bugs-first = %#v", ready)
+	}
+	for range 20 {
+		repeated, err := PickWork(entities, PickWorkInput{Limit: math.MaxInt, SelectionMode: domain.WorkSelectionBugsFirst})
+		if err != nil || !reflect.DeepEqual(bugsFirst, repeated) {
+			t.Fatalf("repeated bugs-first = %#v, error = %v", repeated, err)
+		}
+	}
+	if _, err := PickWork(entities, PickWorkInput{SelectionMode: "unknown"}); err == nil {
+		t.Fatal("unknown selection mode accepted")
+	}
 }

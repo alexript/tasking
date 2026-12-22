@@ -94,10 +94,19 @@ func (s *ReadyScreen) preview(row int) {
 	}
 	entity := s.entities[index]
 	state := domain.EntityState(s.app.Service.Entities(), entity.ID)
-	s.Details.SetText(fmt.Sprintf("%s\n\n%s %s\n%s %s\n%s %d\n%s %s\n\n%s",
+	mode := s.app.Config.String("work.selection_mode")
+	group := "all"
+	if mode == string(domain.WorkSelectionBugsFirst) {
+		group = "task_subtask"
+		if entity.Kind == domain.KindBug {
+			group = "bug"
+		}
+	}
+	s.Details.SetText(fmt.Sprintf("%s\n\n%s %s\n%s %s\n%s %d\n%s %s\n%s %s\n%s %s\n\n%s",
 		tview.Escape(entity.Title), l10n.Tr("tui.id"), entity.ID,
 		l10n.Tr("tui.kind"), kindLabel(entity.Kind), l10n.Tr("tui.priority"), entity.Priority,
-		l10n.Tr("tui.state"), stateLabel(state), renderMarkdown(entity.Description, textViewWidth(s.Details), s.app.ColorTheme)))
+		l10n.Tr("tui.state"), stateLabel(state), l10n.Tr("tui.work_selection_mode"), mode,
+		l10n.Tr("tui.work_selection_group"), group, renderMarkdown(entity.Description, textViewWidth(s.Details), s.app.ColorTheme)))
 }
 
 func (s *ReadyScreen) OpenRow(row int) {

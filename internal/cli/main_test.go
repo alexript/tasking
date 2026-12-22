@@ -63,7 +63,7 @@ func TestHelpPrintsUsageAndSucceeds(t *testing.T) {
 		if code := execute([]string{argument}, &output, &stderr); code != 0 {
 			t.Fatalf("%s code = %d, stderr = %s", argument, code, &stderr)
 		}
-		for _, wanted := range []string{"Usage:", "tui", "init", "mcp", "doctor", "version", "--root", "--theme", "--nerdfont", "--scrollbars", "--search-limit", "--default-priority-subtask"} {
+		for _, wanted := range []string{"Usage:", "tui", "init", "mcp", "doctor", "version", "--root", "--theme", "--nerdfont", "--scrollbars", "--search-limit", "--work-selection-mode", "--default-priority-subtask"} {
 			if !strings.Contains(output.String(), wanted) {
 				t.Fatalf("%s usage does not contain %q:\n%s", argument, wanted, &output)
 			}
@@ -88,6 +88,7 @@ func TestParseFlagsBuildsCLIConfigLayer(t *testing.T) {
 		"--search-group", "state",
 		"--search-sort", "priority",
 		"--search-limit", "25",
+		"--work-selection-mode", "bugs-first",
 		"--default-priority-task", "5",
 		"doctor",
 	})
@@ -104,6 +105,7 @@ func TestParseFlagsBuildsCLIConfigLayer(t *testing.T) {
 	if effective.String("theme") != "cli" || effective.Source("theme") != "cli" ||
 		effective.String("nerdfont") != "never" || effective.Bool("scrollbars") ||
 		effective.String("search.group") != "state" || effective.String("search.sort") != "priority" ||
+		effective.String("work.selection_mode") != "bugs-first" || effective.Source("work.selection_mode") != "cli" ||
 		mustMainInt(t, effective, "search.limit") != 25 || mustMainInt(t, effective, "default_priority.task") != 5 {
 		t.Fatalf("effective config = %#v", effective.Values)
 	}

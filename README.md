@@ -78,7 +78,7 @@ tasking --locale ru-RU --theme light --nerdfont never --scrollbars=false
 tasking --search-sort priority --search-limit 50 --default-priority-task 10 doctor
 ```
 
-Available configuration flags are `--locale`, `--theme`, `--nerdfont`, `--scrollbars`, `--git-auto-commit`, `--git-author-name`, `--git-author-email`, `--git-committer-name`, `--git-committer-email`, `--git-template`, `--search-group`, `--search-sort`, `--search-limit`, `--project-lock-wait`, and `--default-priority-{epic,story,task,subtask,bug}`. Boolean values use forms such as `--scrollbars` or `--scrollbars=false`. Repeat `--git-template operation=template` to override multiple message templates.
+Available configuration flags are `--locale`, `--theme`, `--nerdfont`, `--scrollbars`, `--git-auto-commit`, `--git-author-name`, `--git-author-email`, `--git-committer-name`, `--git-committer-email`, `--git-template`, `--search-group`, `--search-sort`, `--search-limit`, `--work-selection-mode`, `--project-lock-wait`, and `--default-priority-{epic,story,task,subtask,bug}`. Boolean values use forms such as `--scrollbars` or `--scrollbars=false`. Repeat `--git-template operation=template` to override multiple message templates.
 
 ## Data model
 
@@ -95,6 +95,8 @@ IDs use `EPI-`, `STO-`, `TSK-`, `SUB-`, and `BUG-` prefixes followed by a ULID. 
 Tasks, subtasks, and bugs have a `result` Markdown field for what changed, how the cause was addressed, and how the work was verified. It can be supplied through `tasking_create`, changed through `tasking_update`, or passed directly to `tasking_complete`. Existing entities without a result remain valid.
 
 A task, subtask, or bug is `ready` when it is open, not deleted, and all of its active dependencies are complete. Manual completion is rejected with `entity_blocked` while active dependencies are unfinished. It is `blocked` while an active dependency is incomplete. Completing all active children completes their ancestors and synchronizes their `completed_at` markers. Empty epics and stories remain incomplete, while a task without active children can be completed directly.
+
+Work selection supports `work.selection_mode: default` and `bugs-first`. Default keeps the standard priority, transitive/direct unblock impact, creation time, and ID ordering. Bugs-first ranks every eligible bug before tasks and subtasks while retaining that ordering within each group. The mode changes ranking only; candidate filters and readiness remain identical. `tasking_pick_work` reports `selection_mode` and `selection_group` in its reason, Ready Work shows them in details, and ACP `W` uses the same configured selection. Change the mode in Settings with **Apply session** or **Save**, or for one invocation with `--work-selection-mode bugs-first`.
 
 Reopen is an independent operation for every entity kind, including a task, story, or epic whose children are all complete. It clears `completed_at` and sets nullable `reopened_at` to the current UTC timestamp; reopening a descendant applies the same audit timestamp to every automatically reopened ancestor. Repeating reopen on an open entity is an idempotent no-op. An explicitly reopened container stays open when its existing children were completed before `reopened_at`, so new bugs and other child work can be added. Later child completion or related structural lifecycle synchronization can complete it again, with `completed_at` later than the preserved `reopened_at`. The TUI details panel shows the last reopen timestamp, and MCP entity views/resources include `reopened_at`.
 
@@ -237,6 +239,8 @@ search:
     group: state
     sort: priority
     limit: 100
+work:
+    selection_mode: default
 lock:
     project_wait_seconds: 5
 keys:

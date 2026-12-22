@@ -119,6 +119,7 @@ type SettingsScreen struct {
 	SearchSort           *tview.InputField
 	SearchGroup          *tview.InputField
 	SearchLimit          *tview.InputField
+	WorkSelectionMode    *tview.DropDown
 	DefaultPriorities    map[domain.Kind]*tview.InputField
 	Agents               *tview.TextArea
 	AgentsList           *tview.DropDown
@@ -177,7 +178,8 @@ func (a *App) ShowSettings() *SettingsScreen {
 		GitCommitterName: tview.NewInputField(), GitCommitterEmail: tview.NewInputField(), GitTemplates: tview.NewTextArea(),
 		GitTemplateOperation: tview.NewDropDown(), GitTemplatePreview: tview.NewTextView(),
 		SearchSort: tview.NewInputField(), SearchGroup: tview.NewInputField(), SearchLimit: tview.NewInputField(),
-		Agents: tview.NewTextArea(), AgentsList: tview.NewDropDown(), Keys: tview.NewTextArea(), ResetKey: tview.NewDropDown(), Sources: tview.NewTextView(),
+		WorkSelectionMode: tview.NewDropDown(),
+		Agents:            tview.NewTextArea(), AgentsList: tview.NewDropDown(), Keys: tview.NewTextArea(), ResetKey: tview.NewDropDown(), Sources: tview.NewTextView(),
 		DefaultPriorities: priorityFields,
 		themes:            availableThemes,
 	}
@@ -200,6 +202,8 @@ func (a *App) ShowSettings() *SettingsScreen {
 	screen.SearchSort.SetLabel(l10n.Tr("tui.search_sort")).SetText(a.Config.String("search.sort"))
 	screen.SearchGroup.SetLabel(l10n.Tr("tui.search_group")).SetText(a.Config.String("search.group"))
 	screen.SearchLimit.SetLabel(l10n.Tr("tui.search_limit")).SetText(strconv.Itoa(a.configInt("search.limit")))
+	screen.WorkSelectionMode.SetLabel(l10n.Tr("tui.work_selection_mode")).SetOptions([]string{l10n.Tr("tui.work_selection_mode_default"), l10n.Tr("tui.work_selection_mode_bugs_first")}, nil)
+	screen.WorkSelectionMode.SetCurrentOption(max(indexOf([]string{"default", "bugs-first"}, a.Config.String("work.selection_mode")), 0))
 	for _, kind := range defaultPriorityKinds {
 		key := "default_priority." + string(kind)
 		screen.DefaultPriorities[kind].SetLabel(l10n.Tr("tui.default_priority", kindLabel(kind))).SetText(strconv.Itoa(a.configInt(key)))
@@ -211,11 +215,11 @@ func (a *App) ShowSettings() *SettingsScreen {
 	keys, _ := a.Config.Value("keys")
 	keyData, _ := yaml.Marshal(keys)
 	screen.Keys.SetText(string(keyData), true)
-	screen.ResetKey.SetLabel(l10n.Tr("tui.project_reset_key")).SetOptions([]string{"theme", "nerdfont", "scrollbars", "git.auto_commit", "default_priority", "search.sort", "search.group", "search.limit", "agents", "keys", "locale"}, nil)
+	screen.ResetKey.SetLabel(l10n.Tr("tui.project_reset_key")).SetOptions([]string{"theme", "nerdfont", "scrollbars", "git.auto_commit", "default_priority", "search.sort", "search.group", "search.limit", "work.selection_mode", "agents", "keys", "locale"}, nil)
 	screen.Form.SetItemPadding(0)
 	screen.Form.SetBorderPadding(1, 1, 1, 2)
 	screen.formPanel = &settingsFormPanel{Form: screen.Form, scrollbars: a.Config.Bool("scrollbars")}
-	for _, item := range []tview.FormItem{screen.Scope, screen.Locale, screen.Theme, screen.NerdFont, screen.Scrollbars, screen.GitAutoCommit, screen.GitAuthorName, screen.GitAuthorEmail, screen.GitCommitterName, screen.GitCommitterEmail, screen.SearchSort, screen.SearchGroup, screen.SearchLimit} {
+	for _, item := range []tview.FormItem{screen.Scope, screen.Locale, screen.Theme, screen.NerdFont, screen.Scrollbars, screen.GitAutoCommit, screen.GitAuthorName, screen.GitAuthorEmail, screen.GitCommitterName, screen.GitCommitterEmail, screen.SearchSort, screen.SearchGroup, screen.SearchLimit, screen.WorkSelectionMode} {
 		screen.Form.AddFormItem(a.formItem(item))
 	}
 	for _, kind := range defaultPriorityKinds {
@@ -428,6 +432,11 @@ func (s *SettingsScreen) values() (map[string]any, error) {
 	if err != nil || limit < 0 {
 		return nil, fmt.Errorf("%s", l10n.Tr("error.search_limit"))
 	}
+	selectionIndex, _ := s.WorkSelectionMode.GetCurrentOption()
+	if selectionIndex < 0 || selectionIndex > 1 {
+		return nil, fmt.Errorf("unknown work.selection_mode")
+	}
+	selectionMode := []string{"default", "bugs-first"}[selectionIndex]
 	return map[string]any{
 		"locale":     languages[languageIndex].Code,
 		"theme":      s.themes[themeIndex].Name,
@@ -447,6 +456,7 @@ func (s *SettingsScreen) values() (map[string]any, error) {
 		},
 		"default_priority": priorities,
 		"search":           map[string]any{"sort": sortField, "group": groupField, "limit": limit},
+		"work":             map[string]any{"selection_mode": selectionMode},
 		"agents":           agents,
 		"keys":             keys,
 	}, nil
@@ -507,7 +517,7 @@ func changedValues(current, initial map[string]any) map[string]any {
 
 func (s *SettingsScreen) Reset() error {
 	index, _ := s.ResetKey.GetCurrentOption()
-	keys := []string{"theme", "nerdfont", "scrollbars", "git.auto_commit", "default_priority", "search.sort", "search.group", "search.limit", "agents", "keys", "locale"}
+	keys := []string{"theme", "nerdfont", "scrollbars", "git.auto_commit", "default_priority", "search.sort", "search.group", "search.limit", "work.selection_mode", "agents", "keys", "locale"}
 	if index < 0 || index >= len(keys) {
 		return nil
 	}
@@ -553,6 +563,7 @@ func (s *SettingsScreen) reloadWithMessage(messageKey string) error {
 	s.selectLocale(s.app.Config.String("locale"))
 	s.selectTheme(s.app.Config.String("theme"))
 	s.SearchLimit.SetText(strconv.Itoa(s.app.configInt("search.limit")))
+	s.WorkSelectionMode.SetCurrentOption(max(indexOf([]string{"default", "bugs-first"}, s.app.Config.String("work.selection_mode")), 0))
 	for _, kind := range defaultPriorityKinds {
 		key := "default_priority." + string(kind)
 		s.DefaultPriorities[kind].SetText(strconv.Itoa(s.app.configInt(key)))
@@ -562,12 +573,15 @@ func (s *SettingsScreen) reloadWithMessage(messageKey string) error {
 	if err != nil {
 		return err
 	}
+	if s.app.activeReady != nil {
+		s.app.activeReady.Refresh()
+	}
 	s.app.Status.SetText(l10n.Tr(messageKey))
 	return nil
 }
 
 func (s *SettingsScreen) refreshSources() {
-	keys := []string{"locale", "theme", "nerdfont", "scrollbars", "git.auto_commit.enabled", "git.auto_commit.author.name", "git.auto_commit.author.email", "git.auto_commit.committer.name", "git.auto_commit.committer.email", "git.auto_commit.templates", "search.sort", "search.group", "search.limit"}
+	keys := []string{"locale", "theme", "nerdfont", "scrollbars", "git.auto_commit.enabled", "git.auto_commit.author.name", "git.auto_commit.author.email", "git.auto_commit.committer.name", "git.auto_commit.committer.email", "git.auto_commit.templates", "search.sort", "search.group", "search.limit", "work.selection_mode"}
 	for _, kind := range defaultPriorityKinds {
 		keys = append(keys, "default_priority."+string(kind))
 	}
@@ -600,6 +614,8 @@ func (s *SettingsScreen) localize() {
 	s.SearchSort.SetLabel(l10n.Tr("tui.search_sort"))
 	s.SearchGroup.SetLabel(l10n.Tr("tui.search_group"))
 	s.SearchLimit.SetLabel(l10n.Tr("tui.search_limit"))
+	s.WorkSelectionMode.SetLabel(l10n.Tr("tui.work_selection_mode"))
+	s.WorkSelectionMode.SetOptions([]string{l10n.Tr("tui.work_selection_mode_default"), l10n.Tr("tui.work_selection_mode_bugs_first")}, nil)
 	for _, kind := range defaultPriorityKinds {
 		s.DefaultPriorities[kind].SetLabel(l10n.Tr("tui.default_priority", kindLabel(kind)))
 	}

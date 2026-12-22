@@ -84,6 +84,9 @@ func (a *App) reloadExternalConfig() {
 		a.setError(err)
 	}
 	a.ApplyPreferences()
+	if a.activeReady != nil {
+		a.activeReady.Refresh()
+	}
 }
 
 func (a *App) handleExternalResource(event storage.WatchEvent) {

@@ -202,12 +202,15 @@ func TestWatchProjectEmitsTypedRegressionEvents(t *testing.T) {
 	if _, err := Initialize(root); err != nil {
 		t.Fatal(err)
 	}
+	plan := regressionPlanFixture(t)
+	if err := os.MkdirAll(filepath.Dir(RegressionPlanPath(root, plan.ID)), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	watcher, err := WatchProject(t.Context(), root, 20*time.Millisecond)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = watcher.Close() })
-	plan := regressionPlanFixture(t)
 	if _, err := WriteRegressionPlanAtomic(root, plan, nil); err != nil {
 		t.Fatal(err)
 	}

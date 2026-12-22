@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/mcpserver"
@@ -428,4 +429,95 @@ func TestRegressionPlanDeleteRestoreTool(t *testing.T) {
 
 	raw = callRawTool(t, session, "tasking_regression_plan_restore", map[string]any{"id": "RPL-unknown"})
 	assertToolError(t, raw, "not_found", "RPL-unknown")
+}
+
+func TestRegressionRunRecordTool(t *testing.T) {
+	fixture := regressionProject(t)
+	session := connectTestServer(t, fixture.entityService.Root())
+	defer session.Close()
+
+	var plan mcpserver.GetRegressionPlanOutput
+	callTestTool(t, session, "tasking_regression_plan_get", map[string]any{"id": string(fixture.second)}, &plan)
+	caseID := string(plan.Plan.Cases[0].ID)
+
+	var output mcpserver.RecordRegressionRunOutput
+	callTestTool(t, session, "tasking_regression_run_record", map[string]any{
+		"plan_id":     string(fixture.second),
+		"started_at":  "2026-12-22T10:00:00Z",
+		"finished_at": "2026-12-22T10:05:00Z",
+		"results":     []any{map[string]any{"case_id": caseID, "status": "pass", "note": "cart works"}},
+		"summary":     "all good",
+	}, &output)
+	if output.Run.ID == "" || !strings.HasPrefix(string(output.Run.ID), "RRN-") {
+		t.Fatalf("run ID = %#v", output.Run)
+	}
+	if output.Run.PlanID != fixture.second || output.Run.EntityID != fixture.otherTask || output.Run.PlanDigest != plan.Version.Digest {
+		t.Fatalf("run header = %#v", output.Run)
+	}
+	if output.Run.Counts.Pass != 1 || output.Run.OverallStatus != domain.RunStatusPass || strings.TrimRight(output.Run.Summary, "\n") != "all good" {
+		t.Fatalf("run summary = %#v", output.Run)
+	}
+	if len(output.Run.Results) != 1 || output.Run.Results[0].CaseID != domain.RegressionCaseID(caseID) || output.Run.Results[0].Note != "cart works" {
+		t.Fatalf("run results = %#v", output.Run.Results)
+	}
+	if !output.Run.StartedAt.Equal(time.Date(2026, 12, 22, 10, 0, 0, 0, time.UTC)) || !output.Run.FinishedAt.Equal(time.Date(2026, 12, 22, 10, 5, 0, 0, time.UTC)) {
+		t.Fatalf("run timestamps = %s, %s", output.Run.StartedAt, output.Run.FinishedAt)
+	}
+
+	var fetched mcpserver.GetRegressionPlanOutput
+	callTestTool(t, session, "tasking_regression_plan_get", map[string]any{"id": string(fixture.second)}, &fetched)
+	if fetched.LatestRun == nil || fetched.LatestRun.ID != output.Run.ID {
+		t.Fatalf("latest run = %#v", fetched.LatestRun)
+	}
+
+	raw := callRawTool(t, session, "tasking_regression_run_record", map[string]any{
+		"plan_id": "RPL-unknown", "results": []any{map[string]any{"case_id": caseID, "status": "pass"}},
+	})
+	assertToolError(t, raw, "not_found", "RPL-unknown")
+
+	raw = callRawTool(t, session, "tasking_regression_run_record", map[string]any{
+		"plan_id": string(fixture.second),
+		"results": []any{
+			map[string]any{"case_id": caseID, "status": "pass"},
+			map[string]any{"case_id": caseID, "status": "fail"},
+		},
+	})
+	assertToolError(t, raw, "invalid_argument", string(fixture.second))
+
+	raw = callRawTool(t, session, "tasking_regression_run_record", map[string]any{
+		"plan_id": string(fixture.second), "results": []any{},
+	})
+	assertToolError(t, raw, "invalid_argument", string(fixture.second))
+
+	raw = callRawTool(t, session, "tasking_regression_run_record", map[string]any{
+		"plan_id": string(fixture.second), "results": []any{map[string]any{"case_id": "RLC-unknown", "status": "pass"}},
+	})
+	assertToolError(t, raw, "invalid_argument", string(fixture.second))
+
+	raw = callRawTool(t, session, "tasking_regression_run_record", map[string]any{
+		"plan_id": string(fixture.second), "results": []any{map[string]any{"case_id": caseID, "status": "maybe"}},
+	})
+	assertToolError(t, raw, "invalid_argument", string(fixture.second))
+
+	stale := plan.Version
+	stale.Digest = "0000000000000000000000000000000000000000000000000000000000000000"
+	raw = callRawTool(t, session, "tasking_regression_run_record", map[string]any{
+		"plan_id":          string(fixture.second),
+		"expected_version": map[string]any{"digest": stale.Digest, "exists": stale.Exists},
+		"results":          []any{map[string]any{"case_id": caseID, "status": "pass"}},
+	})
+	assertToolError(t, raw, "version_conflict", string(fixture.second))
+
+	raw = callRawTool(t, session, "tasking_regression_run_record", map[string]any{
+		"plan_id": string(fixture.deleted), "results": []any{},
+	})
+	assertToolError(t, raw, "invalid_argument", string(fixture.deleted))
+
+	loaded, err := service.Open(fixture.entityService.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if runs := loaded.ListRegressionRuns(fixture.second); len(runs) != 1 {
+		t.Fatalf("failed calls wrote runs: %d", len(runs))
+	}
 }

@@ -123,6 +123,10 @@ func (s *Server) registerRegressionWriteTools() {
 		Name:        "tasking_regression_plan_restore",
 		Description: "Restore a soft-deleted regression plan; repeated restores return changed=false",
 	}, s.restoreRegressionPlanTool)
+	addTool(s.MCP, s.version, &mcp.Tool{
+		Name:        "tasking_regression_run_record",
+		Description: "Record an append-only regression run for a plan with per-case outcomes; unknown, duplicate, or missing cases and a stale plan version reject the whole run",
+	}, s.recordRegressionRunTool)
 }
 
 type UpdateRegressionCaseInput struct {
@@ -246,6 +250,48 @@ func (s *Server) regressionPlanMutationOutput(id domain.RegressionPlanID, change
 		}
 	}
 	return output
+}
+
+type RecordRegressionRunResultInput struct {
+	CaseID domain.RegressionCaseID    `json:"case_id"`
+	Status domain.RegressionRunStatus `json:"status" jsonschema:"pass, fail, blocked, skipped, or not_run"`
+	Note   string                     `json:"note,omitempty"`
+}
+
+type RecordRegressionRunInput struct {
+	PlanID          domain.RegressionPlanID          `json:"plan_id" jsonschema:"regression plan ID"`
+	ExpectedVersion *storage.Version                 `json:"expected_version,omitempty" jsonschema:"expected version of the plan file"`
+	StartedAt       *time.Time                       `json:"started_at,omitempty"`
+	FinishedAt      *time.Time                       `json:"finished_at,omitempty"`
+	Results         []RecordRegressionRunResultInput `json:"results"`
+	Summary         string                           `json:"summary,omitempty"`
+}
+
+type RecordRegressionRunOutput struct {
+	Run RegressionRunView `json:"run"`
+}
+
+func (s *Server) recordRegressionRunTool(ctx context.Context, _ *mcp.CallToolRequest, input RecordRegressionRunInput) (*mcp.CallToolResult, RecordRegressionRunOutput, error) {
+	results := make([]domain.RegressionCaseResult, 0, len(input.Results))
+	for _, item := range input.Results {
+		results = append(results, domain.RegressionCaseResult{CaseID: item.CaseID, Status: item.Status, Note: item.Note})
+	}
+	recordInput := service.RecordRegressionRunInput{
+		ExpectedVersion: input.ExpectedVersion,
+		Results:         results,
+		Summary:         input.Summary,
+	}
+	if input.StartedAt != nil {
+		recordInput.StartedAt = *input.StartedAt
+	}
+	if input.FinishedAt != nil {
+		recordInput.FinishedAt = *input.FinishedAt
+	}
+	recorded, err := s.Service.RecordRegressionRun(ctx, input.PlanID, recordInput)
+	if err != nil {
+		return nil, RecordRegressionRunOutput{}, domain.WithEntityID(domain.ID(input.PlanID), err)
+	}
+	return nil, RecordRegressionRunOutput{Run: s.regressionRunView(recorded.Run)}, nil
 }
 
 func (s *Server) createRegressionPlanTool(ctx context.Context, _ *mcp.CallToolRequest, input CreateRegressionPlanInput) (*mcp.CallToolResult, CreateRegressionPlanOutput, error) {

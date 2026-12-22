@@ -16,17 +16,27 @@ import (
 )
 
 // PersonaForm is the structured editor for persona resources: the id, version,
-// name, description, and experience fields of the persona schema. The id is
-// stable after creation and matches the file name; Ctrl+P previews the persona
-// without YAML noise and Ctrl+D opens a duplicate with a fresh id.
+// name, description, and experience fields of the persona schema plus the
+// ordered goals editor. The id is stable after creation and matches the file
+// name; Ctrl+P previews the persona without YAML noise and Ctrl+D opens a
+// duplicate with a fresh id.
 type PersonaForm struct {
-	app         *App
-	Form        *tview.Form
+	app   *App
+	Form  *tview.Form
+	Layout *tview.Flex
+
 	id          *tview.InputField
 	version     *tview.InputField
 	name        *tview.InputField
 	description *tview.TextArea
 	experience  *tview.TextArea
+
+	goalsList *tview.List
+	goalInput *tview.TextArea
+	goalsHint *tview.TextView
+
+	saveButton   *tview.Button
+	cancelButton *tview.Button
 
 	creatingNow bool
 	path        string
@@ -55,6 +65,7 @@ func (a *App) ShowPersonaForm(name string) (*PersonaForm, error) {
 	form.name.SetText(persona.Name)
 	form.description.SetText(persona.Description, true)
 	form.experience.SetText(persona.Experience, true)
+	form.refreshGoals()
 	form.show(l10n.Tr("tui.persona", form.path))
 	return form, nil
 }
@@ -85,9 +96,10 @@ func readonlyInput(field *tview.InputField) {
 
 func (a *App) newPersonaForm(creating bool) *PersonaForm {
 	form := &PersonaForm{
-		app: a, Form: tview.NewForm(),
+		app: a, Form: tview.NewForm(), Layout: tview.NewFlex().SetDirection(tview.FlexRow),
 		id: tview.NewInputField(), version: tview.NewInputField(), name: tview.NewInputField(),
 		description: tview.NewTextArea(), experience: tview.NewTextArea(),
+		goalsList: tview.NewList(), goalInput: tview.NewTextArea(), goalsHint: tview.NewTextView(),
 	}
 	form.id.SetLabel(l10n.Tr("tui.persona_id")).SetFieldWidth(40)
 	form.version.SetLabel(l10n.Tr("tui.persona_version")).SetFieldWidth(8)
@@ -113,22 +125,243 @@ func (a *App) newPersonaForm(creating bool) *PersonaForm {
 		AddButton(a.iconText(iconCancel, l10n.Tr("tui.cancel")), form.cancel)
 	form.Form.SetButtonsAlign(tview.AlignCenter)
 	form.Form.SetBorder(true)
-	form.Form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
-		switch event.Key() {
-		case tcell.KeyEscape:
-			form.cancel()
-			return nil
-		case tcell.KeyCtrlP:
-			form.showPreview()
-			return nil
-		case tcell.KeyCtrlD:
-			form.duplicate()
+	form.saveButton = form.Form.GetButton(0)
+	form.cancelButton = form.Form.GetButton(1)
+	a.styleForm(form.Form)
+
+	form.buildGoalsPanel()
+	form.Layout.SetInputCapture(form.inputCapture)
+	return form
+}
+
+func (f *PersonaForm) buildGoalsPanel() {
+	f.goalsList.SetBorder(false)
+	f.goalsList.SetSelectedFunc(func(int, string, string, rune) {
+		f.loadSelectedGoal()
+	})
+	f.goalInput.SetLabel("")
+	f.goalInput.SetPlaceholder(l10n.Tr("tui.persona_goals_empty"))
+	f.goalInput.SetChangedFunc(func() { f.refreshGoalsHint() })
+	f.goalsHint.SetDynamicColors(true).SetWrap(false)
+
+	buttons := tview.NewFlex()
+	for _, spec := range []struct {
+		label string
+		run   func()
+	}{
+		{l10n.Tr("tui.goal_add"), f.addGoal},
+		{l10n.Tr("tui.goal_update"), f.updateGoal},
+		{l10n.Tr("tui.duplicate"), func() { f.duplicateGoal(f.selectedGoalIndex()) }},
+		{l10n.Tr("tui.delete"), func() { f.deleteGoal(f.selectedGoalIndex()) }},
+		{l10n.Tr("tui.goal_up"), func() { f.moveGoal(-1) }},
+		{l10n.Tr("tui.goal_down"), func() { f.moveGoal(1) }},
+	} {
+		button := tview.NewButton(spec.label).SetSelectedFunc(spec.run)
+		buttons.AddItem(button, len([]rune(spec.label))+4, 0, false)
+	}
+
+	inner := tview.NewFlex().SetDirection(tview.FlexRow).
+		AddItem(f.goalsList, 0, 1, true).
+		AddItem(f.goalInput, 3, 0, false).
+		AddItem(f.goalsHint, 1, 0, false).
+		AddItem(buttons, 1, 0, false)
+	f.goalsHint.SetText(l10n.Tr("tui.persona_goals_hint"))
+	inner.SetBorder(true).SetTitle(f.app.symbolTitle(iconForAction(ActionDocuments), l10n.Tr("tui.persona_goals_heading")))
+	f.Layout.AddItem(f.Form, 0, 1, true).
+		AddItem(inner, 10, 0, false)
+	f.refreshGoalsHint()
+}
+
+// inputCapture owns focus traversal between the form fields, the goals
+// editor, and the preview/duplicate/cancel shortcuts.
+func (f *PersonaForm) inputCapture(event *tcell.EventKey) *tcell.EventKey {
+	focus := f.app.Application.GetFocus()
+	switch event.Key() {
+	case tcell.KeyEscape:
+		if focus == f.goalInput {
+			f.app.Application.SetFocus(f.goalsList)
 			return nil
 		}
-		return event
-	})
-	a.styleForm(form.Form)
-	return form
+		f.cancel()
+		return nil
+	case tcell.KeyCtrlP:
+		f.showPreview()
+		return nil
+	case tcell.KeyCtrlD:
+		if focus == f.goalsList {
+			f.duplicateGoal(f.selectedGoalIndex())
+			return nil
+		}
+		f.duplicate()
+		return nil
+	case tcell.KeyTab:
+		switch focus {
+		case f.cancelButton:
+			f.app.Application.SetFocus(f.goalsList)
+			return nil
+		case f.goalsList:
+			f.app.Application.SetFocus(f.goalInput)
+			return nil
+		case f.goalInput:
+			f.app.Application.SetFocus(f.saveButton)
+			return nil
+		}
+	case tcell.KeyBacktab:
+		switch focus {
+		case f.goalsList:
+			f.app.Application.SetFocus(f.cancelButton)
+			return nil
+		case f.goalInput:
+			f.app.Application.SetFocus(f.goalsList)
+			return nil
+		}
+	}
+	if focus == f.goalsList {
+		switch {
+		case event.Key() == tcell.KeyUp && event.Modifiers()&tcell.ModCtrl != 0:
+			f.moveGoal(-1)
+			return nil
+		case event.Key() == tcell.KeyDown && event.Modifiers()&tcell.ModCtrl != 0:
+			f.moveGoal(1)
+			return nil
+		case event.Key() == tcell.KeyDelete:
+			f.deleteGoal(f.selectedGoalIndex())
+			return nil
+		case event.Key() == tcell.KeyRune && event.Rune() == 'n':
+			f.goalInput.SetText("", true)
+			f.app.Application.SetFocus(f.goalInput)
+			return nil
+		}
+	}
+	return event
+}
+
+func (f *PersonaForm) selectedGoalIndex() int {
+	index := f.goalsList.GetCurrentItem()
+	if index < 0 || index >= len(f.goals) {
+		return -1
+	}
+	return index
+}
+
+func (f *PersonaForm) refreshGoals() {
+	selected := f.selectedGoalIndex()
+	f.goalsList.Clear()
+	for _, goal := range f.goals {
+		f.goalsList.AddItem(tview.Escape(ux.FormatGoalLabel(goal)), "", 0, nil)
+	}
+	if len(f.goals) == 0 {
+		f.refreshGoalsHint()
+		return
+	}
+	if selected < 0 || selected >= len(f.goals) {
+		selected = 0
+	}
+	f.goalsList.SetCurrentItem(selected)
+	f.refreshGoalsHint()
+}
+
+func (f *PersonaForm) loadSelectedGoal() {
+	index := f.selectedGoalIndex()
+	if index < 0 {
+		return
+	}
+	f.goalInput.SetText(f.goals[index], true)
+	f.refreshGoalsHint()
+}
+
+func (f *PersonaForm) goalText() string {
+	return strings.TrimRight(f.goalInput.GetText(), "\n")
+}
+
+func (f *PersonaForm) addGoal() {
+	text := f.goalText()
+	if strings.TrimSpace(text) == "" {
+		f.app.Status.SetText(l10n.Tr("tui.goal_empty"))
+		return
+	}
+	f.goals = append(f.goals, text)
+	f.refreshGoals()
+	f.goalsList.SetCurrentItem(len(f.goals) - 1)
+	f.refreshGoalsHint()
+}
+
+func (f *PersonaForm) updateGoal() {
+	index := f.selectedGoalIndex()
+	text := f.goalText()
+	if strings.TrimSpace(text) == "" {
+		f.app.Status.SetText(l10n.Tr("tui.goal_empty"))
+		return
+	}
+	if index < 0 {
+		f.addGoal()
+		return
+	}
+	f.goals[index] = text
+	f.refreshGoals()
+}
+
+func (f *PersonaForm) duplicateGoal(index int) {
+	if index < 0 || index >= len(f.goals) {
+		return
+	}
+	copied := append([]string(nil), f.goals[:index+1]...)
+	copied = append(copied, f.goals[index])
+	f.goals = append(copied, f.goals[index+1:]...)
+	f.refreshGoals()
+	f.goalsList.SetCurrentItem(index + 1)
+}
+
+func (f *PersonaForm) deleteGoal(index int) {
+	if index < 0 || index >= len(f.goals) {
+		return
+	}
+	f.goals = append(f.goals[:index:index], f.goals[index+1:]...)
+	f.refreshGoals()
+	if len(f.goals) > 0 {
+		f.goalsList.SetCurrentItem(min(index, len(f.goals)-1))
+	}
+	f.refreshGoalsHint()
+}
+
+func (f *PersonaForm) moveGoal(delta int) {
+	index := f.selectedGoalIndex()
+	if index < 0 {
+		return
+	}
+	target := index + delta
+	if target < 0 || target >= len(f.goals) {
+		return
+	}
+	f.goals[index], f.goals[target] = f.goals[target], f.goals[index]
+	f.refreshGoals()
+	f.goalsList.SetCurrentItem(target)
+}
+
+func (f *PersonaForm) refreshGoalsHint() {
+	if len(f.goals) == 0 && strings.TrimSpace(f.goalInput.GetText()) == "" {
+		f.setGoalsHint(l10n.Tr("tui.persona_goals_empty"), f.app.ColorTheme.Muted)
+		return
+	}
+	var messages []string
+	for _, kind := range ux.GoalWarnings(f.goalText()) {
+		switch kind {
+		case ux.GoalWarningHotkey:
+			messages = append(messages, l10n.Tr("tui.persona_goal_hotkey"))
+		case ux.GoalWarningResult:
+			messages = append(messages, l10n.Tr("tui.persona_goal_result"))
+		}
+	}
+	if len(messages) > 0 {
+		f.setGoalsHint(strings.Join(messages, " · "), f.app.ColorTheme.Error)
+		return
+	}
+	f.setGoalsHint(l10n.Tr("tui.persona_goals_hint"), f.app.ColorTheme.Muted)
+}
+
+func (f *PersonaForm) setGoalsHint(message string, color tcell.Color) {
+	f.goalsHint.SetTextColor(color)
+	f.goalsHint.SetText(message)
 }
 
 func (f *PersonaForm) save() error {
@@ -137,7 +370,7 @@ func (f *PersonaForm) save() error {
 		Name:        f.name.GetText(),
 		Description: f.description.GetText(),
 		Experience:  f.experience.GetText(),
-		Goals:       f.goals,
+		Goals:       append([]string(nil), f.goals...),
 	}
 	if strings.TrimSpace(persona.Name) == "" {
 		return fmt.Errorf("%s", l10n.Tr("error.persona_name_required"))
@@ -198,7 +431,7 @@ func (f *PersonaForm) close() {
 func (f *PersonaForm) show(title string) {
 	f.Form.SetTitle(f.app.symbolTitle(iconForAction(ActionDocuments), title))
 	f.app.activePersonaForm = f
-	f.app.Pages.AddAndSwitchToPage("persona-form", f.Form, true)
+	f.app.Pages.AddAndSwitchToPage("persona-form", f.Layout, true)
 	f.app.Application.SetFocus(f.Form)
 }
 
@@ -239,6 +472,7 @@ func (f *PersonaForm) duplicate() {
 	form.experience.SetText(f.experience.GetText(), true)
 	form.goals = append([]string(nil), f.goals...)
 	f.close()
+	form.refreshGoals()
 	form.show(l10n.Tr("tui.persona_create"))
 }
 
@@ -249,7 +483,7 @@ func (f *PersonaForm) persona() ux.Persona {
 		Name:        f.name.GetText(),
 		Description: f.description.GetText(),
 		Experience:  f.experience.GetText(),
-		Goals:       f.goals,
+		Goals:       append([]string(nil), f.goals...),
 	}
 }
 

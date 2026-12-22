@@ -1,12 +1,14 @@
 package tui
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/alexript/tasking/internal/ux"
+	"github.com/gdamore/tcell/v2"
 )
 
 const personaFixture = "id: newcomer\nversion: 1\nname: Newcomer\ndescription: First-time user\nexperience: No prior experience\ngoals:\n  - Open the app\n  - Create a task\n"
@@ -196,5 +198,167 @@ func TestUXResourcesBrowserOpensPersonaForm(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(app.Service.Root(), filepath.FromSlash(path)))
 	if err != nil || !strings.Contains(string(data), "name: Newcomer") {
 		t.Fatalf("persona changed without saving: %q, %v", data, err)
+	}
+}
+
+func TestPersonaGoalEditorOperations(t *testing.T) {
+	app, _ := newTestApp(t)
+	path := ".tasking/ux/personas/newcomer.yaml"
+	seedPersona(t, app, path, personaFixture)
+
+	form, err := app.ShowPersonaForm(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if form.goalsList.GetItemCount() != 2 {
+		t.Fatalf("list items = %d", form.goalsList.GetItemCount())
+	}
+
+	form.goalInput.SetText("Interview the researcher", true)
+	form.addGoal()
+	if len(form.goals) != 3 || form.goals[2] != "Interview the researcher" {
+		t.Fatalf("goals after add = %#v", form.goals)
+	}
+
+	form.goalsList.SetCurrentItem(0)
+	form.loadSelectedGoal()
+	if form.goalInput.GetText() != "Open the app" {
+		t.Fatalf("loaded input = %q", form.goalInput.GetText())
+	}
+	form.goalInput.SetText("Open the app quickly", true)
+	form.updateGoal()
+	if form.goals[0] != "Open the app quickly" {
+		t.Fatalf("goals after update = %#v", form.goals)
+	}
+
+	form.duplicateGoal(0)
+	if len(form.goals) != 4 || form.goals[1] != "Open the app quickly" || form.goalsList.GetCurrentItem() != 1 {
+		t.Fatalf("goals after duplicate = %#v item %d", form.goals, form.goalsList.GetCurrentItem())
+	}
+
+	form.deleteGoal(1)
+	if len(form.goals) != 3 {
+		t.Fatalf("goals after delete = %#v", form.goals)
+	}
+
+	form.moveGoal(1)
+	if form.goals[1] != "Interview the researcher" || form.goals[2] != "Create a task" || form.goalsList.GetCurrentItem() != 2 {
+		t.Fatalf("goals after move = %#v item %d", form.goals, form.goalsList.GetCurrentItem())
+	}
+
+	if err := form.save(); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(app.Service.Root(), filepath.FromSlash(path)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, wanted := range []string{"- Open the app quickly", "- Create a task", "- Interview the researcher"} {
+		if !strings.Contains(string(data), wanted) {
+			t.Fatalf("saved goals miss %q: %q", wanted, data)
+		}
+	}
+}
+
+func TestPersonaGoalMultilineUnicode(t *testing.T) {
+	app, _ := newTestApp(t)
+	path := ".tasking/ux/personas/multilingual.yaml"
+	seedPersona(t, app, path, "id: multilingual\nversion: 1\nname: Многоязычная\n")
+
+	form, err := app.ShowPersonaForm(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	form.goalInput.SetText("Изучить меню 世界\n🚀 и подсказки", true)
+	form.addGoal()
+	label, _ := form.goalsList.GetItemText(0)
+	if !strings.HasPrefix(label, "Изучить меню 世界") || !strings.Contains(label, "…") {
+		t.Fatalf("multiline label = %q", label)
+	}
+	if err := form.save(); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(app.Service.Root(), filepath.FromSlash(path)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := ux.ParseResource[ux.Persona](path, bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(saved.Goals) != 1 || saved.Goals[0] != "Изучить меню 世界\n🚀 и подсказки" {
+		t.Fatalf("saved multiline goal = %#v, %v", saved.Goals, err)
+	}
+	reopened, err := app.ShowPersonaForm(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(reopened.goals) != 1 || reopened.goals[0] != saved.Goals[0] {
+		t.Fatalf("reopened goals = %#v", reopened.goals)
+	}
+}
+
+func TestPersonaGoalWarningsHint(t *testing.T) {
+	app, _ := newTestApp(t)
+	path := ".tasking/ux/personas/newcomer.yaml"
+	seedPersona(t, app, path, personaFixture)
+
+	form, err := app.ShowPersonaForm(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	form.goalInput.SetText("Press Ctrl+S to apply the theme", true)
+	if !strings.Contains(form.goalsHint.GetText(true), "hotkeys") {
+		t.Fatalf("hotkey warning hint = %q", form.goalsHint.GetText(true))
+	}
+	form.goalInput.SetText("The theme changes to dark", true)
+	if !strings.Contains(form.goalsHint.GetText(true), "presumes a result") {
+		t.Fatalf("result warning hint = %q", form.goalsHint.GetText(true))
+	}
+	form.goalInput.SetText("Explore the settings screen", true)
+	if !strings.Contains(form.goalsHint.GetText(true), "reorder") {
+		t.Fatalf("default hint = %q", form.goalsHint.GetText(true))
+	}
+
+	form2, err := app.ShowPersonaCreate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(form2.goalsHint.GetText(true), "No goals yet") {
+		t.Fatalf("empty goals hint = %q", form2.goalsHint.GetText(true))
+	}
+}
+
+func TestPersonaGoalKeyboardCapture(t *testing.T) {
+	app, _ := newTestApp(t)
+	path := ".tasking/ux/personas/newcomer.yaml"
+	seedPersona(t, app, path, personaFixture)
+
+	form, err := app.ShowPersonaForm(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.Application.SetFocus(form.goalsList)
+	form.inputCapture(tcell.NewEventKey(tcell.KeyCtrlD, 'd', tcell.ModNone))
+	if len(form.goals) != 3 || form.goalsList.GetCurrentItem() != 1 {
+		t.Fatalf("Ctrl+D duplicate = %#v item %d", form.goals, form.goalsList.GetCurrentItem())
+	}
+	form.inputCapture(tcell.NewEventKey(tcell.KeyDelete, 0, tcell.ModNone))
+	if len(form.goals) != 2 {
+		t.Fatalf("Delete goal = %#v", form.goals)
+	}
+	form.inputCapture(tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModNone))
+	if app.Application.GetFocus() != form.goalInput || form.goalInput.GetText() != "" {
+		t.Fatal("n did not focus the empty goal input")
+	}
+	form.goalInput.SetText("New goal", true)
+	form.inputCapture(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	if app.Application.GetFocus() != form.saveButton {
+		t.Fatal("Tab from goal input did not reach the save button")
+	}
+	app.Application.SetFocus(form.cancelButton)
+	form.inputCapture(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	if app.Application.GetFocus() != form.goalsList {
+		t.Fatal("Tab from cancel did not reach the goals list")
 	}
 }

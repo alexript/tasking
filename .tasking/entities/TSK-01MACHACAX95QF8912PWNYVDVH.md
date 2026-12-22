@@ -5,9 +5,10 @@ kind: task
 title: Пересмотреть related-фактор похожести для малых наборов связей
 priority: 200
 parent: STO-01MA4RJTZ9EQ1N22NKQHZVTF7V
+result: 'Related-фактор теперь вычисляет Dice только при минимуме двух distinct related_to с каждой стороны. Для одноэлементных наборов общий сосед сохраняется в terms как evidence, но score=0 и вклад +0.05 не создаётся; для больших наборов прежняя формула сохраняется. Добавлен регрессионный тест с числами одного общего соседа и sufficiently large sets; PLAN/README обновлены. Коммит: 2857fc7. go test ./..., go vet ./..., go build . и coverage 83.2% проходят; race недоступен на windows/arm64.'
 created_at: 2026-12-21T14:50:32.669409897Z
-updated_at: 2026-12-21T14:50:32.669409897Z
-completed_at: null
+updated_at: 2026-12-22T02:50:33.9516003Z
+completed_at: 2026-12-22T02:50:33.9516003Z
 reopened_at: null
 deleted_at: null
 ---

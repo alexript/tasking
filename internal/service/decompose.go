@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/alexript/tasking/internal/domain"
@@ -24,12 +25,13 @@ type SubtaskBatchResult struct {
 
 // CreateSubtaskBatch creates every subtask of a decomposition plan as one
 // transaction under the project lock: drafts are validated and staged first
-// (including batch-internal dependency cycles), existing children carrying the
-// same dedup marker become no-ops instead of duplicates, all new entity files
-// are written in entity-ID order with a single commit, and the parent task
-// keeps its title, description, priority, and computed state. Any invalid
-// draft or stale parent version rejects the whole batch before the first
-// write.
+// (non-empty unique titles, explicit or configured default priorities, and
+// batch-internal dependency cycles), existing children carrying the same dedup
+// marker become no-ops instead of duplicates while an ambiguous marker match
+// rejects the whole batch, all new entity files are written in entity-ID order
+// with a single commit, and the parent task keeps its title, description,
+// priority, and computed state. Any invalid draft or stale parent version
+// rejects the whole batch before the first write.
 func (s *Service) CreateSubtaskBatch(ctx context.Context, parentID domain.ID, expected *storage.Version, drafts []SubtaskBatchDraft) (SubtaskBatchResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -56,20 +58,30 @@ func (s *Service) CreateSubtaskBatch(ctx context.Context, parentID domain.ID, ex
 		return result, nil
 	}
 	children := domain.ActiveChildren(s.project.Entities, parentID)
+	sort.Slice(children, func(i, j int) bool { return children[i].ID < children[j].ID })
 	skip := make([]bool, len(drafts))
 	for index, draft := range drafts {
 		if draft.Marker == "" {
 			continue
 		}
+		var matches []*domain.Entity
 		for _, child := range children {
-			if child == nil {
-				continue
+			if child != nil && strings.Contains(child.Description, draft.Marker) {
+				matches = append(matches, child)
 			}
-			if strings.Contains(child.Description, draft.Marker) {
-				result.NoOps = append(result.NoOps, child.Clone())
-				skip[index] = true
-				break
+		}
+		if len(matches) > 1 {
+			ids := make([]string, 0, len(matches))
+			for _, match := range matches {
+				ids = append(ids, string(match.ID))
 			}
+			return SubtaskBatchResult{}, domain.WithEntityID(parentID, fmt.Errorf(
+				"%w: dedup marker of subtask %d matches multiple existing subtasks %s",
+				domain.ErrInvalidDependency, index, strings.Join(ids, ", ")))
+		}
+		if len(matches) == 1 {
+			result.NoOps = append(result.NoOps, matches[0].Clone())
+			skip[index] = true
 		}
 	}
 	if err := validateSubtaskBatch(drafts, skip); err != nil {
@@ -93,7 +105,11 @@ func (s *Service) CreateSubtaskBatch(ctx context.Context, parentID domain.ID, ex
 		if draft.Priority != nil {
 			entity.Priority = *draft.Priority
 		} else {
-			entity.Priority = parent.Priority
+			configured, err := s.config.Int("default_priority.subtask")
+			if err != nil {
+				return SubtaskBatchResult{}, err
+			}
+			entity.Priority = int64(configured)
 		}
 		byIndex[index] = entity
 		created = append(created, entity)
@@ -156,6 +172,17 @@ func (s *Service) CreateSubtaskBatch(ctx context.Context, parentID domain.ID, ex
 }
 
 func validateSubtaskBatch(drafts []SubtaskBatchDraft, skip []bool) error {
+	titles := make(map[string]int, len(drafts))
+	for index, draft := range drafts {
+		title := strings.TrimSpace(draft.Title)
+		if title == "" {
+			return fmt.Errorf("%w: subtask %d title must not be empty", domain.ErrInvalidDependency, index)
+		}
+		if previous, exists := titles[title]; exists {
+			return fmt.Errorf("%w: subtask %d title duplicates subtask %d", domain.ErrInvalidDependency, index, previous)
+		}
+		titles[title] = index
+	}
 	for index, draft := range drafts {
 		if skip[index] {
 			continue

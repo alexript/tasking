@@ -1,6 +1,7 @@
 package mcpserver_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -146,6 +147,54 @@ func TestDecomposeTaskToolAppliesAndRepeats(t *testing.T) {
 		if preview.Action != "no_op" || preview.ExistingID == "" || preview.ExistingState == "" {
 			t.Fatalf("repeat preview %d = %#v", index, preview)
 		}
+	}
+}
+
+func TestDecomposeTaskToolReportsMarkerConflicts(t *testing.T) {
+	fixture, taskID, fingerprint := decomposableTask(t)
+	session := connectTestServer(t, fixture.entityService.Root())
+	defer session.Close()
+
+	marker := fmt.Sprintf("<!-- tasking-decompose:fingerprint=%s:index=0 -->", fingerprint)
+	if _, err := fixture.entityService.CreateSubtaskBatch(t.Context(), domain.ID(taskID), nil, []service.SubtaskBatchDraft{
+		{Title: "First", Description: "first", Marker: marker},
+		{Title: "Second", Description: "second"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fixture.entityService.Create(t.Context(), service.CreateInput{
+		Kind: domain.KindSubtask, Title: "Second marker carrier", ParentID: domain.ID(taskID),
+		Description: "duplicate dedup marker\n\n" + marker + "\n",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	subtasks := []any{
+		map[string]any{"title": "First", "description": "first"},
+		map[string]any{"title": "Second", "description": "second"},
+	}
+	var output mcpserver.DecomposeTaskOutput
+	callTestTool(t, session, "tasking_decompose_task", map[string]any{
+		"id": taskID, "fingerprint": fingerprint, "subtasks": subtasks,
+	}, &output)
+	if output.Planned[0].Action != "conflict" || output.Planned[0].ExistingID == "" || output.Planned[0].ExistingState == "" {
+		t.Fatalf("conflict preview = %#v", output.Planned[0])
+	}
+	if output.Planned[1].Action != "create" {
+		t.Fatalf("second preview = %#v", output.Planned[1])
+	}
+
+	raw := callRawTool(t, session, "tasking_decompose_task", map[string]any{
+		"id": taskID, "fingerprint": fingerprint, "dry_run": false, "subtasks": subtasks,
+	})
+	assertToolError(t, raw, "invalid_dependency", taskID)
+
+	loaded, err := service.Open(fixture.entityService.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(loaded.Entities()) != 14 {
+		t.Fatalf("conflicting apply wrote entities: %d", len(loaded.Entities()))
 	}
 }
 

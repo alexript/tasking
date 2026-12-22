@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/storage"
 )
@@ -60,8 +61,8 @@ func TestCreateSubtaskBatchCreatesAtomically(t *testing.T) {
 		t.Fatalf("explicit priority = %d", second.Priority)
 	}
 	first := result.Created[0]
-	if first.Priority != 15 {
-		t.Fatalf("inherited priority = %d, want parent priority 15", first.Priority)
+	if first.Priority != 20 {
+		t.Fatalf("default priority = %d, want default_priority.subtask 20", first.Priority)
 	}
 	third := result.Created[2]
 	if len(third.DependsOn) != 2 {
@@ -172,5 +173,79 @@ func TestCreateSubtaskBatchRejectsCompletedParent(t *testing.T) {
 	}
 	if _, err := base.CreateSubtaskBatch(t.Context(), taskID, nil, decomposeDrafts()); err == nil {
 		t.Fatal("completed parent accepted a batch")
+	}
+}
+
+func TestCreateSubtaskBatchUsesConfiguredDefaultPriority(t *testing.T) {
+	base, taskID := decomposeFixture(t)
+	cfg, err := config.LoadIsolated(config.Default(), "", map[string]any{
+		"default_priority": map[string]any{"subtask": 33},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := OpenWithCommitter(base.Root(), nil, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := service.CreateSubtaskBatch(t.Context(), taskID, nil, decomposeDrafts())
+	if err != nil {
+		t.Fatalf("CreateSubtaskBatch: %v", err)
+	}
+	if result.Created[0].Priority != 33 || result.Created[2].Priority != 33 {
+		t.Fatalf("configured default priority = %d, %d", result.Created[0].Priority, result.Created[2].Priority)
+	}
+}
+
+func TestCreateSubtaskBatchRejectsDuplicateAndEmptyTitles(t *testing.T) {
+	base, taskID := decomposeFixture(t)
+	_, err := base.CreateSubtaskBatch(t.Context(), taskID, nil, []SubtaskBatchDraft{
+		{Title: "Same title", Marker: "m0"},
+		{Title: "  Same title  ", Marker: "m1"},
+	})
+	if err == nil || !errors.Is(err, domain.ErrInvalidDependency) || !strings.Contains(err.Error(), "duplicates subtask 0") {
+		t.Fatalf("duplicate title error = %v", err)
+	}
+	_, err = base.CreateSubtaskBatch(t.Context(), taskID, nil, []SubtaskBatchDraft{
+		{Title: "   ", Marker: "m0"},
+	})
+	if err == nil || !errors.Is(err, domain.ErrInvalidDependency) || !strings.Contains(err.Error(), "title must not be empty") {
+		t.Fatalf("empty title error = %v", err)
+	}
+	loaded, err := Open(base.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(loaded.Entities()) != 3 {
+		t.Fatalf("invalid titles wrote entities: %d", len(loaded.Entities()))
+	}
+}
+
+func TestCreateSubtaskBatchRejectsAmbiguousMarker(t *testing.T) {
+	base, taskID := decomposeFixture(t)
+	if _, err := base.CreateSubtaskBatch(t.Context(), taskID, nil, decomposeDrafts()); err != nil {
+		t.Fatal(err)
+	}
+	before, err := Open(base.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	countBefore := len(before.Entities())
+	if _, err := base.Create(t.Context(), CreateInput{
+		Kind: domain.KindSubtask, Title: "Second marker carrier", ParentID: taskID,
+		Description: "Duplicated dedup marker\n\n<!-- tasking-decompose:fingerprint=fp:index=0 -->\n",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_, err = base.CreateSubtaskBatch(t.Context(), taskID, nil, decomposeDrafts())
+	if err == nil || !errors.Is(err, domain.ErrInvalidDependency) || !strings.Contains(err.Error(), "matches multiple existing subtasks") {
+		t.Fatalf("ambiguous marker error = %v", err)
+	}
+	loaded, err := Open(base.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(loaded.Entities()) != countBefore+1 {
+		t.Fatalf("ambiguous batch wrote entities: %d -> %d", countBefore, len(loaded.Entities()))
 	}
 }

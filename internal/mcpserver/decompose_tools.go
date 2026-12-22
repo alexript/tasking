@@ -3,6 +3,7 @@ package mcpserver
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/alexript/tasking/internal/domain"
@@ -57,7 +58,7 @@ type DecomposeTaskOutput struct {
 func (s *Server) registerDecomposeTaskTool() {
 	addTool(s.MCP, s.version, &mcp.Tool{
 		Name:        "tasking_decompose_task",
-		Description: "Preview or atomically create subtasks from a decomposition plan; dry_run defaults to true and a repeated apply of the same plan creates no duplicates",
+		Description: "Preview or atomically create subtasks from a decomposition plan; dry_run defaults to true, a repeated apply of the same plan creates no duplicates, and dedup markers matching several existing subtasks are reported as conflicts",
 	}, s.decomposeTaskTool)
 }
 
@@ -123,13 +124,15 @@ func (s *Server) decomposeTaskTool(ctx context.Context, _ *mcp.CallToolRequest, 
 
 	entities := s.Service.Entities()
 	children := domain.ActiveChildren(entities, input.ID)
-	matchExisting := func(marker string) (*domain.Entity, domain.State) {
+	sort.Slice(children, func(i, j int) bool { return children[i].ID < children[j].ID })
+	matchExisting := func(marker string) []*domain.Entity {
+		var matches []*domain.Entity
 		for _, child := range children {
 			if child != nil && strings.Contains(child.Description, marker) {
-				return child, domain.EntityState(entities, child.ID)
+				matches = append(matches, child)
 			}
 		}
-		return nil, ""
+		return matches
 	}
 	output := DecomposeTaskOutput{
 		DryRun:        dryRun,
@@ -147,10 +150,14 @@ func (s *Server) decomposeTaskTool(ctx context.Context, _ *mcp.CallToolRequest, 
 			Priority: sources[index].priority, DependsOn: append([]int(nil), sources[index].dependsOn...),
 			Action: "create",
 		}
-		if existing, state := matchExisting(draft.Marker); existing != nil {
-			preview.Action = "no_op"
-			preview.ExistingID = existing.ID
-			preview.ExistingState = state
+		if existing := matchExisting(draft.Marker); len(existing) > 0 {
+			preview.ExistingID = existing[0].ID
+			preview.ExistingState = domain.EntityState(entities, existing[0].ID)
+			if len(existing) > 1 {
+				preview.Action = "conflict"
+			} else {
+				preview.Action = "no_op"
+			}
 		} else {
 			pending++
 		}

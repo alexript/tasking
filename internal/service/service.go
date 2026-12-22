@@ -188,6 +188,12 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*domain.Entity
 	}
 	if input.Priority != nil {
 		entity.Priority = *input.Priority
+	} else {
+		configured, err := s.config.Int("default_priority." + string(input.Kind))
+		if err != nil {
+			return nil, err
+		}
+		entity.Priority = int64(configured)
 	}
 	if err := entity.Validate(); err != nil {
 		return nil, err

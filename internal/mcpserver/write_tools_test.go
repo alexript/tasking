@@ -243,3 +243,40 @@ func TestMCPReopensComputedDoneContainerWithoutMarker(t *testing.T) {
 		t.Fatalf("MCP stored computed-done reopen = %#v, %v", stored, err)
 	}
 }
+
+func TestCreateToolAppliesConfiguredDefaultPriority(t *testing.T) {
+	root := t.TempDir()
+	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	entityService, err := service.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	epic, err := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindEpic, Title: "Epic", Priority: int64Ptr(15)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	story, err := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID, Priority: int64Ptr(15)})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	session := connectTestServer(t, root)
+	defer session.Close()
+	var created mcpserver.MutationOutput
+	callTestTool(t, session, "tasking_create", map[string]any{
+		"kind": "task", "title": "Default priority", "parent_id": story.ID,
+	}, &created)
+	if created.Entity.Priority != 20 {
+		t.Fatalf("MCP default priority = %d, want builtin default 20", created.Entity.Priority)
+	}
+
+	var explicit mcpserver.MutationOutput
+	callTestTool(t, session, "tasking_create", map[string]any{
+		"kind": "task", "title": "Explicit priority", "parent_id": story.ID, "priority": 7,
+	}, &explicit)
+	if explicit.Entity.Priority != 7 {
+		t.Fatalf("explicit priority = %d, want 7", explicit.Entity.Priority)
+	}
+}

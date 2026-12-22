@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/query"
 	"github.com/alexript/tasking/internal/storage"
@@ -520,4 +521,64 @@ func newTestService(t *testing.T) *Service {
 		return time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC)
 	}
 	return service
+}
+
+func TestCreateAppliesConfiguredDefaultPriority(t *testing.T) {
+	base := newTestService(t)
+	cfg, err := config.LoadIsolated(config.Default(), "", map[string]any{
+		"default_priority": map[string]any{"task": 33},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := OpenWithCommitter(base.Root(), nil, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	epicParent, err := service.Create(t.Context(), CreateInput{Kind: domain.KindEpic, Title: "Holder"})
+	if err != nil {
+		t.Fatalf("create epic parent: %v", err)
+	}
+	storyParent, err := service.Create(t.Context(), CreateInput{Kind: domain.KindStory, Title: "Holder story", ParentID: epicParent.ID})
+	if err != nil {
+		t.Fatalf("create story parent: %v", err)
+	}
+	task, err := service.Create(t.Context(), CreateInput{Kind: domain.KindTask, Title: "Configured", ParentID: storyParent.ID})
+	if err != nil {
+		t.Fatalf("create with configured default: %v", err)
+	}
+	if task.Priority != 33 {
+		t.Fatalf("configured default priority = %d, want 33", task.Priority)
+	}
+	epic, err := service.Create(t.Context(), CreateInput{Kind: domain.KindEpic, Title: "Builtin default"})
+	if err != nil {
+		t.Fatalf("create with builtin default: %v", err)
+	}
+	if epic.Priority != 20 {
+		t.Fatalf("builtin default priority = %d, want 20", epic.Priority)
+	}
+}
+
+func TestCreateRejectsInvalidConfiguredDefaultPriority(t *testing.T) {
+	base := newTestService(t)
+	cfg, err := config.LoadIsolated(config.Default(), "", map[string]any{
+		"default_priority": map[string]any{"task": "banana"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := OpenWithCommitter(base.Root(), nil, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.Create(t.Context(), CreateInput{Kind: domain.KindTask, Title: "Broken"}); err == nil {
+		t.Fatal("invalid configured default priority was accepted")
+	}
+	loaded, err := Open(base.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(loaded.Entities()) != 0 {
+		t.Fatalf("failed create wrote entities: %d", len(loaded.Entities()))
+	}
 }

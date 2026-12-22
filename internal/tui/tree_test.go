@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/state"
 	"github.com/gdamore/tcell/v2"
@@ -271,6 +272,18 @@ func TestTreeEntityColumnsAtSupportedSizes(t *testing.T) {
 
 func TestTreeEntityColumnsPreserveTitlesOnNarrowScreens(t *testing.T) {
 	app, task := newTestApp(t)
+	priority := domain.DefaultPriority
+	for _, entity := range app.Service.Entities() {
+		if err := app.Service.Update(t.Context(), entity.ID, service.UpdateInput{Priority: &priority}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if updated, err := app.Service.Get(task.ID); err != nil {
+		t.Fatal(err)
+	} else {
+		task = updated
+	}
+	app.Refresh()
 	priorityText := fmt.Sprintf("p%d", task.Priority)
 	app.Config.Values["nerdfont"] = "never"
 	app.ApplyPreferences()
@@ -298,6 +311,18 @@ func TestTreeEntityColumnsPreserveTitlesOnNarrowScreens(t *testing.T) {
 
 func TestTreeHorizontalScrollKeepsEntityColumnsFixed(t *testing.T) {
 	app, task := newTestApp(t)
+	priority := domain.DefaultPriority
+	for _, entity := range app.Service.Entities() {
+		if err := app.Service.Update(t.Context(), entity.ID, service.UpdateInput{Priority: &priority}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if updated, err := app.Service.Get(task.ID); err != nil {
+		t.Fatal(err)
+	} else {
+		task = updated
+	}
+	app.Refresh()
 	priorityText := fmt.Sprintf("p%d", task.Priority)
 	app.Config.Values["nerdfont"] = "never"
 	app.ApplyPreferences()

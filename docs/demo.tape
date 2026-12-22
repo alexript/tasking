@@ -45,13 +45,19 @@ Sleep 1000ms
 Escape
 Sleep 1000ms
 
+Type "q"
+Sleep 1500ms
+
 Hide
 Type "mkdir -p /tmp/tasking-demo/.tasking/ux/personas /tmp/tasking-demo/.tasking/ux/scenarios /tmp/tasking-demo/.agents/skills/ux-researcher" Enter
-Type "printf 'id: researcher\nversion: 1\nname: Researcher\ngoals: []\n' > /tmp/tasking-demo/.tasking/ux/personas/researcher.yaml" Enter
+Type "printf '%s\n' 'id: researcher' 'version: 1' 'name: Researcher' 'description: Studies the interface through observable behavior' 'experience: Expert usability researcher' 'goals:' '  - Verify the checkout flow' > /tmp/tasking-demo/.tasking/ux/personas/researcher.yaml" Enter
 Type "printf '%s\n' 'id: checkout' 'version: 1' 'goal: Finish the checkout flow' 'fixture:' '  version: 1' '  entities: []' 'success_criteria:' '  - id: c1' '    description: The order is confirmed' 'max_steps: 12' > /tmp/tasking-demo/.tasking/ux/scenarios/checkout.yaml" Enter
 Type "printf '# Session loop\n\nStart, act, observe, finish.\n' > /tmp/tasking-demo/.agents/skills/ux-researcher/loop.md" Enter
 Type "clear" Enter
 Show
+
+Type "tasking --root /tmp/tasking-demo --locale en-US" Enter
+Sleep 3s
 
 Type "U"
 Sleep 2000ms
@@ -65,6 +71,14 @@ Backspace
 Backspace
 Backspace
 Backspace
+Sleep 1200ms
+Enter
+Sleep 2000ms
+Ctrl+P
+Sleep 2000ms
+Escape
+Sleep 1200ms
+Escape
 Sleep 1200ms
 Escape
 Sleep 1000ms

@@ -136,10 +136,12 @@ func TestUXResourcesBrowserGroupsPreviewAndFilter(t *testing.T) {
 		}
 	}
 
-	editor := screen.OpenSelected()
-	if editor == nil || !strings.Contains(editor.path, "archive/personas/researcher.yaml") {
-		t.Fatalf("editor = %#v", editor)
+	screen.OpenSelected()
+	form := app.activePersonaForm
+	if form == nil || !strings.Contains(form.path, "archive/personas/researcher.yaml") {
+		t.Fatalf("persona form = %#v", form)
 	}
+	app.activePersonaForm.cancel()
 	screen.Close()
 	if app.activeUXResources != nil {
 		t.Fatal("close did not reset the active screen")
@@ -152,7 +154,8 @@ func TestUXResourcesBrowserEmptyProject(t *testing.T) {
 	if screen.List.GetItemCount() != 0 || !strings.Contains(screen.Preview.GetText(true), "No UX resources") {
 		t.Fatalf("empty browser = %d, %s", screen.List.GetItemCount(), screen.Preview.GetText(true))
 	}
-	if editor := screen.OpenSelected(); editor != nil {
+	screen.OpenSelected()
+	if editor := app.activeResource; editor != nil {
 		t.Fatalf("empty browser opened an editor: %#v", editor)
 	}
 }

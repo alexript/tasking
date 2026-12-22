@@ -45,6 +45,7 @@ type App struct {
 	activeDiagnostics  *DiagnosticsScreen
 	activeDocuments    *DocumentsScreen
 	activeResource     *ResourceEditorScreen
+	activePersonaForm  *PersonaForm
 	activeUXResources  *UXResourcesScreen
 	activeReady        *ReadyScreen
 	activeDocument     *tview.TextView

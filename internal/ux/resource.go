@@ -170,6 +170,21 @@ func ResourceID(name string, content []byte) (string, error) {
 	}
 }
 
+// ValidResourceID reports whether the resource id is filename safe.
+func ValidResourceID(id string) bool {
+	return resourceIDPattern.MatchString(id)
+}
+
+// MarshalPersona serializes the persona following the deterministic struct
+// field order, omitting empty description, experience, and goals.
+func MarshalPersona(persona Persona) ([]byte, error) {
+	data, err := yaml.Marshal(persona)
+	if err != nil {
+		return nil, fmt.Errorf("encode persona: %w", err)
+	}
+	return data, nil
+}
+
 func PersonaTemplate(id, name string) ([]byte, error) {
 	persona := Persona{ID: id, Version: CurrentPersonaVersion, Name: name, Goals: []string{}}
 	data, err := yaml.Marshal(persona)

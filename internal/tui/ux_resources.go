@@ -62,6 +62,9 @@ func (a *App) ShowUXResources() *UXResourcesScreen {
 	screen.Layout.AddItem(screen.Filter, 1, 0, true).AddItem(body, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		switch {
+		case event.Key() == tcell.KeyInsert:
+			screen.createSelected()
+			return nil
 		case event.Key() == tcell.KeyEscape:
 			screen.Close()
 			return nil
@@ -207,17 +210,38 @@ func uxResourceNames(index map[string][]string, id string) []string {
 	return index[id]
 }
 
-func (s *UXResourcesScreen) OpenSelected() *ResourceEditorScreen {
+func (s *UXResourcesScreen) OpenSelected() {
 	summary, ok := s.selected()
 	if !ok {
-		return nil
+		return
 	}
-	screen, err := s.app.ShowResourceEditor(summary.Path)
-	if err != nil {
+	if summary.Kind == ux.ResourcePersona {
+		if _, err := s.app.ShowPersonaForm(summary.Path); err != nil {
+			s.app.setError(err)
+		}
+		return
+	}
+	if _, err := s.app.ShowResourceEditor(summary.Path); err != nil {
 		s.app.setError(err)
-		return nil
 	}
-	return screen
+}
+
+// createSelected opens the creation editor for the kind of the selected
+// resource group; personas use the structured persona form.
+func (s *UXResourcesScreen) createSelected() {
+	kind := ux.ResourcePersona
+	if summary, ok := s.selected(); ok {
+		kind = summary.Kind
+	}
+	if kind == ux.ResourcePersona {
+		if _, err := s.app.ShowPersonaCreate(); err != nil {
+			s.app.setError(err)
+		}
+		return
+	}
+	if _, err := s.app.ShowResourceCreate(kind); err != nil {
+		s.app.setError(err)
+	}
 }
 
 func uxResourceLabel(summary service.UXResourceSummary) string {

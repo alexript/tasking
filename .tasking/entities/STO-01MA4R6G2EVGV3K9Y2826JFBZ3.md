@@ -6,8 +6,9 @@ title: Рабочее место UX-ресурсов
 priority: 10
 parent: EPI-01MA4R5P1FDD2DN0MF3VAFXDBE
 created_at: 2026-12-18T14:16:49.99810993Z
-updated_at: 2026-12-18T14:16:49.99810993Z
-completed_at: null
+updated_at: 2026-12-22T11:14:54.672306959Z
+completed_at: 2026-12-22T11:14:54.672306959Z
+reopened_at: null
 deleted_at: null
 ---
 

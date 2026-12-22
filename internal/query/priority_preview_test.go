@@ -58,12 +58,32 @@ func TestPreviewPriorityChangesExplainsNewTieBreakers(t *testing.T) {
 	epic := priorityTestEntity(t, entities, domain.KindEpic, "Epic", "", 100, now)
 	story := priorityTestEntity(t, entities, domain.KindStory, "Story", epic.ID, 90, now)
 	target := priorityTestEntity(t, entities, domain.KindTask, "Target", story.ID, 30, now)
-	priorityTestEntity(t, entities, domain.KindTask, "Sibling", story.ID, 20, now)
+	sibling := priorityTestEntity(t, entities, domain.KindTask, "Sibling", story.ID, 20, now)
+	if target.ID > sibling.ID {
+		delete(entities, target.ID)
+		delete(entities, sibling.ID)
+		target.ID, sibling.ID = sibling.ID, target.ID
+		entities[target.ID] = target
+		entities[sibling.ID] = sibling
+	}
 	first := priorityTestEntity(t, entities, domain.KindTask, "First blocked", story.ID, 40, now)
 	first.DependsOn = []domain.ID{target.ID}
 	second := priorityTestEntity(t, entities, domain.KindTask, "Second blocked", story.ID, 50, now)
 	second.DependsOn = []domain.ID{target.ID}
 
+	beforeReady, err := ReadyWork(entities)
+	if err != nil {
+		t.Fatal(err)
+	}
+	afterEntities := cloneEntities(entities)
+	afterEntities[target.ID].Priority = 20
+	afterReady, err := ReadyWork(afterEntities)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(beforeReady) != 2 || len(afterReady) != 2 || beforeReady[1].ID != target.ID || afterReady[0].ID != target.ID {
+		t.Fatalf("unexpected fixture ranking: before=%#v after=%#v", beforeReady, afterReady)
+	}
 	preview, err := PreviewPriorityChanges(NewIndex(entities), map[domain.ID]int64{target.ID: 20})
 	if err != nil {
 		t.Fatal(err)
@@ -72,9 +92,9 @@ func TestPreviewPriorityChangesExplainsNewTieBreakers(t *testing.T) {
 	if len(ready.TieBreakers) != 4 || !strings.Contains(ready.TieBreakers[0], "transitive_unblock_impact=2") {
 		t.Fatalf("ready tie-breakers = %#v", ready.TieBreakers)
 	}
-	sibling := findRankingChange(t, preview.Sibling, target.ID)
-	if len(sibling.TieBreakers) != 1 || !strings.Contains(sibling.TieBreakers[0], "id=") {
-		t.Fatalf("sibling tie-breakers = %#v", sibling.TieBreakers)
+	siblingChange := findRankingChange(t, preview.Sibling, target.ID)
+	if len(siblingChange.TieBreakers) != 1 || !strings.Contains(siblingChange.TieBreakers[0], "id=") {
+		t.Fatalf("sibling tie-breakers = %#v", siblingChange.TieBreakers)
 	}
 	if len(ready.Reasons) == 0 || !strings.Contains(ready.Reasons[0], "Priority changed from 30 to 20") {
 		t.Fatalf("reasons = %#v", ready.Reasons)

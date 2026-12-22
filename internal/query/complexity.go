@@ -57,25 +57,28 @@ func TaskComplexity(index *Index, id domain.ID) (ComplexityAssessment, error) {
 	if !ok {
 		return ComplexityAssessment{}, domain.WithEntityID(id, domain.ErrEntityNotFound)
 	}
+	return assessTaskComplexity(index.Snapshot(), entity), nil
+}
+
+func assessTaskComplexity(entities map[domain.ID]*domain.Entity, entity *domain.Entity) ComplexityAssessment {
 	assessment := ComplexityAssessment{
 		AlgorithmVersion: ComplexityAlgorithmVersion,
-		EntityID:         id,
+		EntityID:         entity.ID,
 		Signals:          []ComplexitySignal{},
 	}
 	if entity.Kind != domain.KindTask {
 		assessment.Reason = "complexity assessment applies only to tasks"
-		return assessment, nil
+		return assessment
 	}
-	entities := index.Snapshot()
-	state := domain.EntityState(entities, id)
+	state := domain.EntityState(entities, entity.ID)
 	if state == domain.StateDone || state == domain.StateDeleted {
 		assessment.Reason = fmt.Sprintf("task state is %s", state)
-		return assessment, nil
+		return assessment
 	}
 	assessment.Applicable = true
 	fields := []ComplexityEvidence{{Field: "title", Text: entity.Title}, {Field: "description", Text: entity.Description}, {Field: "result", Text: entity.Result}}
 	text := strings.Join([]string{entity.Title, entity.Description, entity.Result}, "\n")
-	children := domain.ActiveChildren(entities, id)
+	children := domain.ActiveChildren(entities, entity.ID)
 	assessment.Context = ComplexityContext{
 		TextRunes:    utf8.RuneCountInString(text),
 		Words:        len(similarityTokens(text)),
@@ -107,7 +110,113 @@ func TaskComplexity(index *Index, id domain.ID) (ComplexityAssessment, error) {
 		evidence := []ComplexityEvidence{{Field: "context", Text: fmt.Sprintf("%d runes, %d words, %d dependencies, %d related, %d children", assessment.Context.TextRunes, assessment.Context.Words, assessment.Context.Dependencies, assessment.Context.Related, assessment.Context.Children)}}
 		assessment.addSignal("context_volume", contextValue, 0.20, evidence)
 	}
-	return assessment, nil
+	return assessment
+}
+
+const DefaultComplexTasksLimit = 10
+
+type ComplexTasksOptions struct {
+	Limit       int
+	MinScore    float64
+	AncestorID  domain.ID
+	IncludeDone bool
+}
+
+type ComplexTaskCandidate struct {
+	Entity     *domain.Entity
+	State      domain.State
+	Assessment ComplexityAssessment
+	Children   []domain.ID
+	BlockedBy  []domain.ID
+}
+
+// EffectiveComplexTasksOptions returns the options FindComplexTasks applies
+// after filling unset fields and clamping values, so callers can report the
+// applied defaults.
+func EffectiveComplexTasksOptions(options ComplexTasksOptions) ComplexTasksOptions {
+	limit := options.Limit
+	if limit <= 0 {
+		limit = DefaultComplexTasksLimit
+	}
+	minScore := options.MinScore
+	if minScore < 0 {
+		minScore = 0
+	}
+	if minScore > 1 {
+		minScore = 1
+	}
+	return ComplexTasksOptions{Limit: limit, MinScore: minScore, AncestorID: options.AncestorID, IncludeDone: options.IncludeDone}
+}
+
+// FindComplexTasks ranks open tasks by their explainable complexity score for
+// decomposition recommendations. Deleted tasks are always excluded; done
+// tasks only when IncludeDone is false. Each candidate reports the computed
+// state, the assessment with signals and context, the active subtask and bug
+// children, and the unfinished dependencies.
+func FindComplexTasks(index *Index, options ComplexTasksOptions) ([]ComplexTaskCandidate, error) {
+	if index == nil {
+		return nil, fmt.Errorf("entity index is required")
+	}
+	effective := EffectiveComplexTasksOptions(options)
+	if effective.AncestorID != "" {
+		if _, ok := index.Entity(effective.AncestorID); !ok {
+			return []ComplexTaskCandidate{}, nil
+		}
+	}
+	entities := index.Snapshot()
+	candidates := []ComplexTaskCandidate{}
+	for _, id := range index.KindIDs(domain.KindTask) {
+		entity := entities[id]
+		if entity == nil {
+			continue
+		}
+		if entity.DeletedAt != nil {
+			continue
+		}
+		state := domain.EntityState(entities, id)
+		if state == domain.StateDeleted {
+			continue
+		}
+		if state == domain.StateDone && !effective.IncludeDone {
+			continue
+		}
+		if effective.AncestorID != "" && !indexIsDescendantOf(index, entity, effective.AncestorID) {
+			continue
+		}
+		assessment := assessTaskComplexity(entities, entity)
+		if assessment.Score < effective.MinScore {
+			continue
+		}
+		children := domain.ActiveChildren(entities, id)
+		childIDs := make([]domain.ID, 0, len(children))
+		for _, child := range children {
+			childIDs = append(childIDs, child.ID)
+		}
+		sort.Slice(childIDs, func(left, right int) bool { return childIDs[left] < childIDs[right] })
+		candidates = append(candidates, ComplexTaskCandidate{
+			Entity:     entity,
+			State:      state,
+			Assessment: assessment,
+			Children:   childIDs,
+			BlockedBy:  domain.BlockedDependencies(entities, id),
+		})
+	}
+	sort.Slice(candidates, func(left, right int) bool {
+		if candidates[left].Assessment.Score != candidates[right].Assessment.Score {
+			return candidates[left].Assessment.Score > candidates[right].Assessment.Score
+		}
+		if candidates[left].Entity.Priority != candidates[right].Entity.Priority {
+			return candidates[left].Entity.Priority < candidates[right].Entity.Priority
+		}
+		if !candidates[left].Entity.CreatedAt.Equal(candidates[right].Entity.CreatedAt) {
+			return candidates[left].Entity.CreatedAt.Before(candidates[right].Entity.CreatedAt)
+		}
+		return candidates[left].Entity.ID < candidates[right].Entity.ID
+	})
+	if len(candidates) > effective.Limit {
+		candidates = candidates[:effective.Limit]
+	}
+	return candidates, nil
 }
 
 func (a *ComplexityAssessment) addSignal(name string, value, weight float64, evidence []ComplexityEvidence) {

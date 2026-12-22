@@ -10,3 +10,9 @@ func (s *Service) TaskComplexity(id domain.ID) (query.ComplexityAssessment, erro
 	defer s.mu.RUnlock()
 	return query.TaskComplexity(s.index, id)
 }
+
+func (s *Service) FindComplexTasks(options query.ComplexTasksOptions) ([]query.ComplexTaskCandidate, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return query.FindComplexTasks(s.index, options)
+}

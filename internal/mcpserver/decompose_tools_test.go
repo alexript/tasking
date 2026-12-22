@@ -1,0 +1,194 @@
+package mcpserver_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/mcpserver"
+	"github.com/alexript/tasking/internal/service"
+)
+
+func decomposableTask(t *testing.T) (complexityFixture, string, string) {
+	t.Helper()
+	fixture := complexityProject(t)
+	plannable, err := fixture.entityService.Create(t.Context(), service.CreateInput{
+		Kind: domain.KindTask, Title: "Implement queue layer", ParentID: fixture.story,
+		Description: "- Update internal/service/queue.go\n- Add internal/service/worker.go\n- Update CLI documentation in README.md",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var plan mcpserver.DecompositionPlanOutput
+	session := connectTestServer(t, fixture.entityService.Root())
+	defer session.Close()
+	callTestTool(t, session, "tasking_plan_decomposition", map[string]any{"id": string(plannable.ID)}, &plan)
+	return fixture, string(plannable.ID), plan.Fingerprint
+}
+
+func TestDecomposeTaskToolDryRunFromPlan(t *testing.T) {
+	fixture, taskID, fingerprint := decomposableTask(t)
+	session := connectTestServer(t, fixture.entityService.Root())
+	defer session.Close()
+
+	var output mcpserver.DecomposeTaskOutput
+	callTestTool(t, session, "tasking_decompose_task", map[string]any{
+		"id": taskID, "fingerprint": fingerprint,
+	}, &output)
+	if !output.DryRun || output.Fingerprint != fingerprint {
+		t.Fatalf("output header = %#v", output)
+	}
+	if output.Parent.ID != domain.ID(taskID) || output.Parent.Kind != domain.KindTask {
+		t.Fatalf("parent = %#v", output.Parent)
+	}
+	if len(output.Planned) != 3 {
+		t.Fatalf("planned = %#v", output.Planned)
+	}
+	for index, preview := range output.Planned {
+		if preview.Index != index || preview.Action != "create" || preview.Title == "" {
+			t.Fatalf("preview %d = %#v", index, preview)
+		}
+	}
+	if output.Impact.ParentLeavesPickWork != true || output.Impact.ProjectedChildren != 3 || output.Impact.ProjectedParentState != domain.StateOpen {
+		t.Fatalf("impact = %#v", output.Impact)
+	}
+	if len(output.Created) != 0 {
+		t.Fatalf("dry run created entities: %#v", output.Created)
+	}
+	if output.ParentMetrics.Entity == nil || output.ParentMetrics.Entity.ID != domain.ID(taskID) {
+		t.Fatalf("parent metrics = %#v", output.ParentMetrics)
+	}
+
+	loaded, err := service.Open(fixture.entityService.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(loaded.Entities()) != 11 {
+		t.Fatalf("dry run wrote entities: %d", len(loaded.Entities()))
+	}
+}
+
+func TestDecomposeTaskToolAppliesAndRepeats(t *testing.T) {
+	fixture, taskID, fingerprint := decomposableTask(t)
+	session := connectTestServer(t, fixture.entityService.Root())
+	defer session.Close()
+
+	var output mcpserver.DecomposeTaskOutput
+	callTestTool(t, session, "tasking_decompose_task", map[string]any{
+		"id": taskID, "fingerprint": fingerprint, "dry_run": false,
+		"subtasks": []any{
+			map[string]any{"title": "Migrate the queue", "description": "Update internal/service/queue.go"},
+			map[string]any{"title": "Rewrite the worker", "priority": 7},
+			map[string]any{"title": "Update documentation", "depends_on": []any{0, 1}},
+		},
+	}, &output)
+	if output.DryRun || len(output.Created) != 3 || len(output.Planned) != 3 {
+		t.Fatalf("apply output = %#v", output)
+	}
+	for index, preview := range output.Planned {
+		if preview.Index != index || preview.Action != "create" {
+			t.Fatalf("planned %d = %#v", index, preview)
+		}
+	}
+	third := output.Created[2]
+	if len(third.DependsOn) != 2 || third.Priority != output.Parent.Priority {
+		t.Fatalf("third created = %#v (parent priority %d)", third, output.Parent.Priority)
+	}
+	second := output.Created[1]
+	if second.Priority != 7 {
+		t.Fatalf("explicit priority = %d", second.Priority)
+	}
+	if output.Impact.ProjectedChildren != 3 || output.Impact.ProjectedParentState != domain.StateOpen {
+		t.Fatalf("impact = %#v", output.Impact)
+	}
+	if output.Parent.State != domain.StateOpen {
+		t.Fatalf("parent state = %s", output.Parent.State)
+	}
+
+	loaded, err := service.Open(fixture.entityService.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	parent, err := loaded.Get(domain.ID(taskID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if parent.Title != "Implement queue layer" || len(parent.Description) == 0 {
+		t.Fatalf("parent changed: %#v", parent)
+	}
+	children := 0
+	for _, entity := range loaded.Entities() {
+		if entity.ParentID == parent.ID && entity.Kind == domain.KindSubtask {
+			children++
+		}
+	}
+	if children != 3 {
+		t.Fatalf("created subtasks = %d", children)
+	}
+	issues, err := loaded.Validate()
+	if err != nil || len(issues) != 0 {
+		t.Fatalf("validation after decompose: %#v, %v", issues, err)
+	}
+
+	repeat := mcpserver.DecomposeTaskOutput{}
+	callTestTool(t, session, "tasking_decompose_task", map[string]any{
+		"id": taskID, "fingerprint": fingerprint, "dry_run": false,
+		"subtasks": []any{
+			map[string]any{"title": "Migrate the queue", "description": "Update internal/service/queue.go"},
+			map[string]any{"title": "Rewrite the worker", "priority": 7},
+			map[string]any{"title": "Update documentation", "depends_on": []any{0, 1}},
+		},
+	}, &repeat)
+	if len(repeat.Created) != 0 || len(repeat.Planned) != 3 {
+		t.Fatalf("repeat output = %#v", repeat)
+	}
+	for index, preview := range repeat.Planned {
+		if preview.Action != "no_op" || preview.ExistingID == "" || preview.ExistingState == "" {
+			t.Fatalf("repeat preview %d = %#v", index, preview)
+		}
+	}
+}
+
+func TestDecomposeTaskToolErrors(t *testing.T) {
+	fixture, taskID, fingerprint := decomposableTask(t)
+	session := connectTestServer(t, fixture.entityService.Root())
+	defer session.Close()
+
+	raw := callRawTool(t, session, "tasking_decompose_task", map[string]any{"id": "TSK-unknown", "fingerprint": fingerprint})
+	assertToolError(t, raw, "not_found", "TSK-unknown")
+
+	raw = callRawTool(t, session, "tasking_decompose_task", map[string]any{"id": string(fixture.story)})
+	assertToolError(t, raw, "invalid_argument", "")
+
+	raw = callRawTool(t, session, "tasking_decompose_task", map[string]any{"id": string(fixture.doneTask)})
+	assertToolError(t, raw, "invalid_argument", "")
+
+	raw = callRawTool(t, session, "tasking_decompose_task", map[string]any{"id": taskID})
+	assertToolError(t, raw, "invalid_argument", "")
+
+	raw = callRawTool(t, session, "tasking_decompose_task", map[string]any{
+		"id": taskID, "fingerprint": strings.Repeat("a", 64),
+		"subtasks": []any{map[string]any{"title": "Anything"}},
+	})
+	assertToolError(t, raw, "invalid_argument", "")
+
+	staleVersion, err := fixture.entityService.Version(domain.ID(taskID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	stale := staleVersion
+	stale.Digest = "0000000000000000000000000000000000000000000000000000000000000000"
+	raw = callRawTool(t, session, "tasking_decompose_task", map[string]any{
+		"id": taskID, "fingerprint": fingerprint, "expected_version": map[string]any{"digest": stale.Digest, "exists": stale.Exists},
+		"dry_run": false, "subtasks": []any{map[string]any{"title": "Stale apply"}},
+	})
+	assertToolError(t, raw, "version_conflict", taskID)
+
+	loaded, err := service.Open(fixture.entityService.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(loaded.Entities()) != 11 {
+		t.Fatalf("failed apply wrote entities: %d", len(loaded.Entities()))
+	}
+}

@@ -187,9 +187,15 @@ func availableAncestors(entity *domain.Entity, entities map[domain.ID]*domain.En
 }
 
 func unblockedCounts(entities map[domain.ID]*domain.Entity, id domain.ID) (int, int) {
+	unblocked, direct := unblockedEntities(entities, id)
+	return len(unblocked), direct
+}
+
+func unblockedEntities(entities map[domain.ID]*domain.Entity, id domain.ID) ([]*domain.Entity, int) {
 	visited := map[domain.ID]bool{id: true}
 	queue := []domain.ID{id}
-	transitive, direct := 0, 0
+	unblocked := []*domain.Entity{}
+	direct := 0
 	for len(queue) > 0 {
 		current := queue[0]
 		queue = queue[1:]
@@ -198,12 +204,13 @@ func unblockedCounts(entities map[domain.ID]*domain.Entity, id domain.ID) (int, 
 				continue
 			}
 			visited[blockedID] = true
-			transitive++
+			blocked := entities[blockedID]
+			unblocked = append(unblocked, blocked)
 			if current == id {
 				direct++
 			}
 			queue = append(queue, blockedID)
 		}
 	}
-	return transitive, direct
+	return unblocked, direct
 }

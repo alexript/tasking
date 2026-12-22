@@ -89,6 +89,7 @@ func (s *Server) registerReadTools() {
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_get", Description: "Get an entity by ID"}, s.getTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_tree", Description: "Get the entity hierarchy", OutputSchema: treeOutputSchema()}, s.treeTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ready", Description: "List entities ready for work"}, s.readyTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_find_similar", Description: "Find entities similar to the given one"}, s.findSimilarTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_validate", Description: "Validate project storage"}, s.validateTool)
 }
 

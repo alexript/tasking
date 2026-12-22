@@ -25,7 +25,10 @@ type SimilarCandidate struct {
 	AlreadyRelated bool
 }
 
-func SimilarCandidates(index *Index, source *domain.Entity, options SimilarOptions) []SimilarCandidate {
+// EffectiveSimilarOptions returns the options SimilarCandidates applies after
+// filling unset fields and clamping values, so callers can report the applied
+// defaults.
+func EffectiveSimilarOptions(options SimilarOptions) SimilarOptions {
 	limit := options.Limit
 	if limit <= 0 {
 		limit = DefaultSimilarLimit
@@ -37,17 +40,29 @@ func SimilarCandidates(index *Index, source *domain.Entity, options SimilarOptio
 	if minScore > 1 {
 		minScore = 1
 	}
-	allowed := map[domain.Kind]bool{}
+	kinds := make([]domain.Kind, 0, len(options.Kinds))
 	if len(options.Kinds) == 0 {
-		for _, kind := range []domain.Kind{domain.KindTask, domain.KindSubtask, domain.KindBug} {
-			allowed[kind] = true
-		}
+		kinds = append(kinds, domain.KindTask, domain.KindSubtask, domain.KindBug)
 	} else {
 		for _, kind := range options.Kinds {
 			if kind.CanHaveRelations() {
-				allowed[kind] = true
+				kinds = append(kinds, kind)
 			}
 		}
+	}
+	return SimilarOptions{
+		Limit: limit, MinScore: minScore, Kinds: kinds,
+		AncestorID: options.AncestorID, IncludeDone: options.IncludeDone, IncludeDeleted: options.IncludeDeleted,
+	}
+}
+
+func SimilarCandidates(index *Index, source *domain.Entity, options SimilarOptions) []SimilarCandidate {
+	effective := EffectiveSimilarOptions(options)
+	limit := effective.Limit
+	minScore := effective.MinScore
+	allowed := map[domain.Kind]bool{}
+	for _, kind := range effective.Kinds {
+		allowed[kind] = true
 	}
 	if options.AncestorID != "" {
 		if _, ok := index.Entity(options.AncestorID); !ok {

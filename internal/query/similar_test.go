@@ -240,6 +240,23 @@ func TestSimilarCandidatesIDFDemotesTemplatesAndPrefersSameBranch(t *testing.T) 
 	}
 }
 
+func TestEffectiveSimilarOptions(t *testing.T) {
+	effective := EffectiveSimilarOptions(SimilarOptions{})
+	if effective.Limit != DefaultSimilarLimit || effective.MinScore != 0 || effective.IncludeDone || effective.IncludeDeleted {
+		t.Fatalf("defaults = %#v", effective)
+	}
+	if len(effective.Kinds) != 3 || effective.Kinds[0] != domain.KindTask || effective.Kinds[1] != domain.KindSubtask || effective.Kinds[2] != domain.KindBug {
+		t.Fatalf("default kinds = %#v", effective.Kinds)
+	}
+	negative := EffectiveSimilarOptions(SimilarOptions{Limit: -5, MinScore: 2.5, Kinds: []domain.Kind{domain.KindTask, domain.KindEpic}})
+	if negative.Limit != DefaultSimilarLimit || negative.MinScore != 1 {
+		t.Fatalf("clamped options = %#v", negative)
+	}
+	if len(negative.Kinds) != 1 || negative.Kinds[0] != domain.KindTask {
+		t.Fatalf("unsupported kinds must be dropped: %#v", negative.Kinds)
+	}
+}
+
 func similarCandidateByID(t *testing.T, candidates []SimilarCandidate, id domain.ID) SimilarCandidate {
 	t.Helper()
 	for _, candidate := range candidates {

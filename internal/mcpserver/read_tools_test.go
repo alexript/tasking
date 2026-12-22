@@ -33,7 +33,7 @@ func TestReadOnlyTools(t *testing.T) {
 	for _, tool := range tools.Tools {
 		registered[tool.Name] = tool
 	}
-	for _, name := range []string{"tasking_search", "tasking_get", "tasking_tree", "tasking_ready", "tasking_validate"} {
+	for _, name := range []string{"tasking_search", "tasking_get", "tasking_tree", "tasking_ready", "tasking_find_similar", "tasking_validate"} {
 		tool := registered[name]
 		if tool == nil || tool.InputSchema == nil || tool.OutputSchema == nil {
 			t.Fatalf("tool %s or schemas missing: %#v", name, tool)

@@ -76,7 +76,11 @@ func TestSimilarCandidatesTracksProjectMutations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	storyB, err := base.Create(t.Context(), CreateInput{Kind: domain.KindStory, Title: "Frontend", ParentID: epic.ID})
+	otherEpic, err := base.Create(t.Context(), CreateInput{Kind: domain.KindEpic, Title: "Platform"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	storyB, err := base.Create(t.Context(), CreateInput{Kind: domain.KindStory, Title: "Frontend", ParentID: otherEpic.ID})
 	if err != nil {
 		t.Fatal(err)
 	}

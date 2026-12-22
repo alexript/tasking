@@ -6,8 +6,9 @@ title: Редактор personas
 priority: 10
 parent: EPI-01MA4R5P1FDD2DN0MF3VAFXDBE
 created_at: 2026-12-18T14:16:50.139964399Z
-updated_at: 2026-12-18T14:16:50.139964399Z
-completed_at: null
+updated_at: 2026-12-22T13:35:04.541219734Z
+completed_at: 2026-12-22T13:35:04.541219734Z
+reopened_at: null
 deleted_at: null
 ---
 

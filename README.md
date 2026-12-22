@@ -436,7 +436,7 @@ Resources:
 Tools:
 
 - Read: `tasking_search`, `tasking_get`, `tasking_tree`, `tasking_ready`, `tasking_find_similar`, `tasking_find_parent_candidates`, `tasking_find_complex_tasks`, `tasking_plan_decomposition`, `tasking_related`, `tasking_analyze_priorities`, `tasking_validate`.
-- Write: `tasking_create`, `tasking_update`, `tasking_move`, `tasking_set_dependencies`, `tasking_link_related`, `tasking_unlink_related`, `tasking_complete`, `tasking_reopen`, `tasking_delete`, `tasking_restore`.
+- Write: `tasking_create`, `tasking_update`, `tasking_move`, `tasking_set_dependencies`, `tasking_link_related`, `tasking_unlink_related`, `tasking_adjust_priorities`, `tasking_complete`, `tasking_reopen`, `tasking_delete`, `tasking_restore`.
 - Documents: `tasking_document_create`, `tasking_document_list`, `tasking_document_get`, `tasking_document_update`, `tasking_document_delete`.
 - UX research: `tasking_ux_start`, `tasking_ux_action`, `tasking_ux_observe`, `tasking_ux_finish`, `tasking_ux_create_tasks`, `tasking_ux_replay`, `tasking_ux_compare`, `tasking_ux_save_baseline`.
 - Work selection: `tasking_pick_work`.
@@ -459,6 +459,8 @@ Document tools use typed inputs and outputs with `id`, `title`, `entity_id`, `co
 `tasking_link_related` connects two task, subtask, or bug entities as related (`id`, `related_id`, optional `expected_version` of the `id` entity) and returns `created`, the canonical pair (`holder` is the lexicographically smaller ID), and fresh views with versions of both sides. The call is idempotent in both directions: an existing pair, in either direction, returns `created=false` without writing anything; self-links, epic or story sources or counterparts, deleted entities, unknown IDs, and stale versions return structured `invalid_argument`, `not_found`, or `version_conflict` errors without partial writes, and dependencies and parents are never modified.
 
 `tasking_unlink_related` removes the relation between two entities with the same inputs and returns `removed`, the canonical pair, the source view with its fresh version, and the current relation list of the source. Removing an absent pair is a safe no-op with `removed=false` in either direction, self-links are rejected with `invalid_argument`, and unknown IDs and stale versions return `not_found` and `version_conflict` without changing any Markdown; only the relation is removed, entities, dependencies, and parents stay untouched.
+
+`tasking_adjust_priorities` previews or atomically applies a batch of priority changes from explicit `{id, priority, expected_version}` items or `recommendation_ids` from `tasking_analyze_priorities`; `dry_run` defaults to true and `dry_run: false` is the explicit confirmation that applies the batch. Every entry reports per-entity before/after priority metrics, the entity view with its version, and the applied recommendation ID; the response separates preview, no-ops, and applied changes and carries the ranking impact across sibling, branch, ready-work, and pick-work orderings. The batch is revalidated under the project lock, so any stale version or invalid item rejects the whole operation without partial writes, unknown or vanished recommendations return structured errors, and repeating the same apply is an idempotent no-op.
 
 Every entity returned by MCP reads, resources, work selection, and mutations includes a `version` object with the SHA-256 `digest` and `exists` flag of its canonical Markdown file. To prevent a lost update, pass the version obtained from an earlier response back to `tasking_update`:
 

@@ -5,9 +5,11 @@ kind: task
 title: Реализовать режимы выбора задачи для выполнения
 priority: 200
 parent: STO-01MA4WVS4TFDVSRC4BJCMM4XZB
+result: 'Реализованы work.selection_mode default/bugs-first и CLI --work-selection-mode со всеми слоями и валидацией. Единый query comparator сохраняет default и выводит bug перед task/subtask с прежними tie-breakers; WorkReason содержит selection_mode/group. Service применяет режим к MCP tasking_pick_work, TUI ReadyWork и ACP W; Settings показывает value/source, Apply session/Save, открытый ReadyWork обновляется после session и external config. Добавлены fixtures и real MCP/TUI parity/invalid/determinism tests. README, PLAN, locales и demo tape/GIF обновлены; watcher fixture стабилизирован. Коммит: 7fe8672. go test ./..., go vet ./..., go build ., localetl validate и coverage 83.1% проходят; race недоступен на windows/arm64.'
 created_at: 2026-12-18T15:38:47.95655623Z
-updated_at: 2026-12-18T15:38:47.95655623Z
-completed_at: null
+updated_at: 2026-12-22T02:30:40.6024879Z
+completed_at: 2026-12-22T02:30:40.6024879Z
+reopened_at: null
 deleted_at: null
 ---
 

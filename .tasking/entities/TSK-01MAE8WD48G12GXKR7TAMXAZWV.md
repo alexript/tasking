@@ -5,8 +5,9 @@ kind: task
 title: Устранить даты-рейсы TUI при внешних обновлениях конфигурации
 priority: 60
 parent: STO-01MAC8ZM7Q2WY1S7EC3V37NZ1K
+result: 'Выполнено через дочерний BUG-01MAE8WS3C004VNZ8ZPFJSNJRY (коммиты 2e73732 + 3791e0a): ActionRegistry под sync.RWMutex с методами Label/SetLabel/Sorted, тесты с реальным event loop читают состояние через QueueUpdateDraw (helper uiValue), watch-тест перестроен на канал исполнимых замыканий. Полный go test -race ./... зелёный без DATA RACE (ранее 32 блока рейсов), unit/vet/build/coverage 83.4% проходят.'
 created_at: 2026-12-22T07:01:34.984047519Z
-updated_at: 2026-12-22T07:17:36.776829268Z
+updated_at: 2026-12-22T07:17:42.525713633Z
 completed_at: 2026-12-22T07:17:36.776829268Z
 reopened_at: null
 deleted_at: null

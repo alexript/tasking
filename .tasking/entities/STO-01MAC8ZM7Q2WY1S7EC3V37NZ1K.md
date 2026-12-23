@@ -3,10 +3,10 @@ schema: 1
 id: STO-01MAC8ZM7Q2WY1S7EC3V37NZ1K
 kind: story
 title: Обратная связь по работе с Tasking (декабрь 2026)
-priority: 9223372036854775807
+priority: 20
 parent: EPI-01MA4WKZ64VJNW3MBT26Z2WXC6
 created_at: 2026-12-21T12:24:51.703721908Z
-updated_at: 2026-12-23T15:01:03.207550663Z
+updated_at: 2026-12-23T15:12:08.141343834Z
 completed_at: null
 reopened_at: 2026-12-23T15:01:03.207550663Z
 deleted_at: null

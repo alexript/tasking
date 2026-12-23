@@ -32,6 +32,10 @@ func (a *App) registerLifecycleActions() {
 			}
 		}},
 		{ID: ActionDelete, Label: l10n.Tr("action.delete"), Keys: []KeyBinding{{Key: tcell.KeyDelete}}, Run: func() {
+			if id, ok := a.currentGroupID(); ok {
+				a.ConfirmDeleteGroup(id)
+				return
+			}
 			if a.selected != "" {
 				a.ConfirmDelete(a.selected)
 			}

@@ -13,6 +13,7 @@ import (
 const (
 	ActionGroupCreate ActionID = "group.create"
 	ActionGroupRename ActionID = "group.rename"
+	ActionGroupTrash  ActionID = "group.trash"
 )
 
 type GroupForm struct {
@@ -35,6 +36,9 @@ func (a *App) registerGroupActions() {
 			if id, ok := a.currentGroupID(); ok {
 				a.ShowRenameGroup(id)
 			}
+		}},
+		{ID: ActionGroupTrash, Label: l10n.Tr("action.group_trash"), Icon: iconForAction(ActionTrash), Keys: []KeyBinding{runeBinding('T')}, Run: func() {
+			a.ShowDeletedGroups()
 		}},
 	}
 	for _, action := range actions {

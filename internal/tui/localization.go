@@ -37,7 +37,7 @@ var actionLabelKeys = map[ActionID]string{
 	ActionCollapse: "action.collapse", ActionTreeNarrower: "action.narrower", ActionTreeWider: "action.wider",
 	ActionDependency: "action.dependency", ActionBlocked: "action.blocked", ActionQuit: "action.quit",
 	ActionCreate: "action.create", ActionEdit: "action.edit", ActionMove: "action.move",
-	ActionGroupCreate: "action.group_create", ActionGroupRename: "action.group_rename",
+	ActionGroupCreate: "action.group_create", ActionGroupRename: "action.group_rename", ActionGroupTrash: "action.group_trash",
 	ActionToggleComplete: "action.complete", ActionDelete: "action.delete", ActionTrash: "action.trash",
 	ActionDependencies: "action.dependencies", ActionSearch: "action.search", ActionSettings: "action.settings",
 	ActionAgent: "tui.agent_entity", ActionProjectAgent: "tui.agent_project", ActionPickWork: "tui.agent_recommended",

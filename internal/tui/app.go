@@ -43,6 +43,7 @@ type App struct {
 	activeSearch             *SearchScreen
 	activeSettings           *SettingsScreen
 	activeTrash              *TrashView
+	activeGroupTrash         *DeletedGroupsView
 	activeDiagnostics        *DiagnosticsScreen
 	activeDocuments          *DocumentsScreen
 	activeResource           *ResourceEditorScreen

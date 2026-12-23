@@ -5,9 +5,9 @@ kind: epic
 title: Улучшение интерфейса
 priority: 10
 created_at: 2026-12-21T14:31:20.518478058Z
-updated_at: 2026-12-21T15:10:07.22092058Z
-completed_at: 2026-12-21T15:10:07.22092058Z
-reopened_at: null
+updated_at: 2026-12-23T14:51:17.798800601Z
+completed_at: null
+reopened_at: 2026-12-23T14:51:17.798800601Z
 deleted_at: null
 ---
 

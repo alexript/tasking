@@ -5,9 +5,10 @@ kind: task
 title: Создание багов и подзадач в закрытых задачах с автопереоткрытием
 priority: 40
 parent: STO-01MA4RJVAM2KD4FRC6PYYXWC3D
+result: 'Реализовано в коммите 300f3b9: создание subtask/bug в завершённой task больше не отклоняется — service.CreateWithReopen переоткрывает цепочку task → story → epic доменными правилами Reopen (сброс completed_at, общий reopened_at, идемпотентность) в одной мутации под project lock и общим ChangeSet (автокоммит). Скрытые родители и создание task/story под завершёнными родителями по-прежнему invalid_parent (новая domain.ValidateParentForCreation, перемещение не изменилось). MCP: tasking_create возвращает typed output с reopened (EntityView свежих версий переоткрытых предков, поле omitempty), tasking_ux_create_tasks аккумулирует reopened по пачке; описания обоих инструментов документируют правило. Тесты: service (переоткрытие цепочки bug/subtask, открытые предки не трогаются, повторное создание не меняет reopened_at, отклонения), MCP in-memory (TestMCPCreateReopensCompletedTaskChain: reopened-список, новые версии, повторное чтение) и реальный stdio-клиент (TestStdioCreateReopensCompletedTaskChain: один вызов tasking_create в закрытую задачу без предварительных reopen). README.md и PLAN-документ обновлены. gofmt/test/race/vet/build проходят; coverage 83.4% (мин. 60). Замечание: в полном go test -race ./... воспроизвёлся уже отслеживаемый флак TestUXDriverDescriptionResizeKeepsControlsUsable (TSK-01MAHDQFTAZ1EVZEYFAXGAGPSH), изолированно проходит, к этому изменению отношения не имеет.'
 created_at: 2026-12-23T12:49:29.12272851Z
-updated_at: 2026-12-23T12:49:29.12272851Z
-completed_at: null
+updated_at: 2026-12-23T13:20:06.382484379Z
+completed_at: 2026-12-23T13:20:06.382484379Z
 reopened_at: null
 deleted_at: null
 ---

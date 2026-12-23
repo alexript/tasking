@@ -68,6 +68,8 @@ func (s *UXBaselineScreen) handleInput(event *tcell.EventKey) *tcell.EventKey {
 		s.app.ShowUXBaselineUpdate(s.name)
 	case 'r':
 		s.app.replayUXReport(s.baseline.SourceReportID)
+	case 'c':
+		s.app.ShowUXCompare(s.baseline)
 	}
 	return event
 }

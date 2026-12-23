@@ -158,12 +158,16 @@ func (s *UXBaselineSaveScreen) refreshList() {
 }
 
 func (s *UXBaselineSaveScreen) filterReports() []ux.ListedReport {
-	pattern := strings.TrimSpace(s.filter)
+	return filterUXReports(s.reports, s.filter)
+}
+
+func filterUXReports(reports []ux.ListedReport, pattern string) []ux.ListedReport {
+	pattern = strings.TrimSpace(pattern)
 	if pattern == "" {
-		return s.reports
+		return reports
 	}
-	filtered := make([]ux.ListedReport, 0, len(s.reports))
-	for _, listed := range s.reports {
+	filtered := make([]ux.ListedReport, 0, len(reports))
+	for _, listed := range reports {
 		haystack := listed.ID + " " + listed.Report.PersonaID + " " + listed.Report.ScenarioID
 		if listed.Error != nil {
 			haystack = listed.ID

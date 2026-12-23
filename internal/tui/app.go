@@ -57,6 +57,7 @@ type App struct {
 	activeUXRelations        *UXRelationsScreen
 	activeUXReport           *UXReportScreen
 	activeUXReplay           *UXReplayScreen
+	activeUXCompare          *UXCompareScreen
 	activeUXBaseline         *UXBaselineScreen
 	activeUXBaselineSave     *UXBaselineSaveScreen
 	activeReady              *ReadyScreen

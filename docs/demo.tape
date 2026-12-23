@@ -10,7 +10,8 @@ Set TypingSpeed 30ms
 Set CursorBlink false
 
 Hide
-Type "rm -rf /tmp/tasking-demo && mkdir -p /tmp/tasking-demo && tasking init --root /tmp/tasking-demo" Enter
+Type "export XDG_STATE_HOME=/tmp/tasking-demo-state XDG_CONFIG_HOME=/tmp/tasking-demo-config XDG_CONFIG_DIRS=/tmp/tasking-demo-config-system" Enter
+Type "rm -rf /tmp/tasking-demo /tmp/tasking-demo-state /tmp/tasking-demo-config /tmp/tasking-demo-config-system && mkdir -p /tmp/tasking-demo && tasking init --root /tmp/tasking-demo" Enter
 Type "printf 'schema_version: 1\ntheme: catppuccin-macchiato\n' > /tmp/tasking-demo/.tasking/config.yaml" Enter
 Type "printf '%s\n' '---' 'schema: 1' 'id: EPI-01MACY2QCT8EDCNTD46XC9PNN5' 'kind: epic' 'title: Tasking' 'priority: 10' 'created_at: 2026-01-01T00:00:00Z' 'updated_at: 2026-01-01T00:00:00Z' 'completed_at: null' 'reopened_at: null' 'deleted_at: null' '---' '' 'Demo project' > /tmp/tasking-demo/.tasking/entities/EPI-01MACY2QCT8EDCNTD46XC9PNN5.md" Enter
 Type "printf '%s\n' '---' 'schema: 1' 'id: STO-01MACY2QCT8EDCNTD46XC9PNN5' 'kind: story' 'title: Projects' 'priority: 20' 'parent: EPI-01MACY2QCT8EDCNTD46XC9PNN5' 'created_at: 2026-01-01T00:00:00Z' 'updated_at: 2026-01-01T00:00:00Z' 'completed_at: null' 'reopened_at: null' 'deleted_at: null' '---' '' 'Demo story' > /tmp/tasking-demo/.tasking/entities/STO-01MACY2QCT8EDCNTD46XC9PNN5.md" Enter
@@ -56,6 +57,23 @@ Type "r"
 Sleep 1000ms
 Escape
 Sleep 1000ms
+
+Type "u"
+Sleep 500ms
+Type "M"
+Sleep 800ms
+Down
+Enter
+Tab
+Enter
+Sleep 1500ms
+Type "M"
+Sleep 800ms
+Up
+Enter
+Tab
+Enter
+Sleep 1500ms
 
 Type "r"
 Sleep 2000ms

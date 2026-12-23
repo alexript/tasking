@@ -31,6 +31,32 @@ Sleep 1000ms
 Ctrl+Right
 Sleep 1000ms
 
+Type "G"
+Sleep 800ms
+Type "Research"
+Sleep 500ms
+Tab
+Enter
+Sleep 1200ms
+Type "R"
+Sleep 800ms
+Ctrl+U
+Type "Delivery"
+Sleep 500ms
+Tab
+Enter
+Sleep 1200ms
+Delete
+Sleep 1200ms
+Enter
+Sleep 1200ms
+Type "T"
+Sleep 1200ms
+Type "r"
+Sleep 1000ms
+Escape
+Sleep 1000ms
+
 Type "r"
 Sleep 2000ms
 Escape

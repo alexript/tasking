@@ -23,6 +23,7 @@ type DecomposeSubtaskInput struct {
 type DecomposeTaskInput struct {
 	ID              domain.ID               `json:"id" jsonschema:"parent task ID"`
 	ExpectedVersion *storage.Version        `json:"expected_version,omitempty" jsonschema:"expected version of the parent task"`
+	Refinement      string                  `json:"refinement,omitempty" jsonschema:"the same refinement text used for tasking_plan_decomposition, so the plan fingerprint can be reproduced"`
 	Fingerprint     string                  `json:"fingerprint,omitempty" jsonschema:"plan fingerprint from tasking_plan_decomposition; an empty subtasks list applies the planned drafts"`
 	Subtasks        []DecomposeSubtaskInput `json:"subtasks,omitempty"`
 	DryRun          *bool                   `json:"dry_run,omitempty" jsonschema:"defaults to true; false creates the whole batch atomically"`
@@ -71,13 +72,13 @@ func (s *Server) decomposeTaskTool(ctx context.Context, _ *mcp.CallToolRequest, 
 	if err := s.Service.Reload(); err != nil {
 		return nil, DecomposeTaskOutput{}, err
 	}
-	plan, _, err := s.Service.PlanDecomposition(input.ID, query.DecompositionOptions{})
+	plan, _, err := s.Service.PlanDecomposition(input.ID, query.DecompositionOptions{Refinement: input.Refinement})
 	if err != nil {
 		return nil, DecomposeTaskOutput{}, err
 	}
 	if input.Fingerprint != "" && input.Fingerprint != plan.Fingerprint {
 		return nil, DecomposeTaskOutput{}, fmt.Errorf(
-			"plan fingerprint does not match the current task %s; re-run tasking_plan_decomposition", input.ID)
+			"plan fingerprint does not match the current task %s; re-run tasking_plan_decomposition (current plan fingerprint %s, pass the same refinement used for planning)", input.ID, plan.Fingerprint)
 	}
 	usePlanDrafts := len(input.Subtasks) == 0
 	if usePlanDrafts && input.Fingerprint == "" {

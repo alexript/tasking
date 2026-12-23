@@ -1,6 +1,7 @@
 package mcpserver_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -8,6 +9,7 @@ import (
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/mcpserver"
 	"github.com/alexript/tasking/internal/service"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func decomposableTask(t *testing.T) (complexityFixture, string, string) {
@@ -239,5 +241,89 @@ func TestDecomposeTaskToolErrors(t *testing.T) {
 	}
 	if len(loaded.Entities()) != 11 {
 		t.Fatalf("failed apply wrote entities: %d", len(loaded.Entities()))
+	}
+}
+
+func TestDecomposeTaskToolAppliesRefinementPlan(t *testing.T) {
+	fixture := complexityProject(t)
+	plannable, err := fixture.entityService.Create(t.Context(), service.CreateInput{
+		Kind: domain.KindTask, Title: "Ambiguous refactor", ParentID: fixture.story,
+		Description: "Restructure the queue layer",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	refinement := "Split the cache interface from the store\nSplit the worker pool from the scheduler"
+	session := connectTestServer(t, fixture.entityService.Root())
+	defer session.Close()
+
+	var plan mcpserver.DecompositionPlanOutput
+	callTestTool(t, session, "tasking_plan_decomposition", map[string]any{
+		"id": string(plannable.ID), "refinement": refinement,
+	}, &plan)
+	if plan.Fingerprint == "" || len(plan.Drafts) != 2 {
+		t.Fatalf("refinement plan = %#v", plan)
+	}
+
+	var output mcpserver.DecomposeTaskOutput
+	callTestTool(t, session, "tasking_decompose_task", map[string]any{
+		"id": string(plannable.ID), "refinement": refinement, "fingerprint": plan.Fingerprint, "dry_run": false,
+	}, &output)
+	if len(output.Planned) != 2 {
+		t.Fatalf("planned = %#v", output.Planned)
+	}
+	for index, preview := range output.Planned {
+		if preview.Index != index || preview.Action != "create" {
+			t.Fatalf("preview %d = %#v", index, preview)
+		}
+	}
+	if len(output.Created) != 2 {
+		t.Fatalf("created = %#v", output.Created)
+	}
+
+	// the same refinement reproduces the fingerprint, so a repeated apply
+	// reports the created subtasks as no-ops instead of fingerprint drift
+	var repeat mcpserver.DecomposeTaskOutput
+	callTestTool(t, session, "tasking_decompose_task", map[string]any{
+		"id": string(plannable.ID), "refinement": refinement, "fingerprint": plan.Fingerprint,
+	}, &repeat)
+	if len(repeat.Planned) != 2 {
+		t.Fatalf("repeat planned = %#v", repeat.Planned)
+	}
+	for _, preview := range repeat.Planned {
+		if preview.Action != "no_op" || preview.ExistingID == "" {
+			t.Fatalf("repeat preview = %#v", preview)
+		}
+	}
+}
+
+func TestDecomposeTaskToolFingerprintMismatchExplainsRefinement(t *testing.T) {
+	fixture := complexityProject(t)
+	plannable, err := fixture.entityService.Create(t.Context(), service.CreateInput{
+		Kind: domain.KindTask, Title: "Ambiguous refactor", ParentID: fixture.story,
+		Description: "Restructure the queue layer",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	refinement := "Split the cache interface from the store\nSplit the worker pool from the scheduler"
+	session := connectTestServer(t, fixture.entityService.Root())
+	defer session.Close()
+
+	var plan mcpserver.DecompositionPlanOutput
+	callTestTool(t, session, "tasking_plan_decomposition", map[string]any{
+		"id": string(plannable.ID), "refinement": refinement,
+	}, &plan)
+
+	raw := callRawTool(t, session, "tasking_decompose_task", map[string]any{
+		"id": string(plannable.ID), "fingerprint": plan.Fingerprint,
+	})
+	assertToolError(t, raw, "invalid_argument", "")
+	var structured mcpserver.ErrorOutput
+	if err := json.Unmarshal([]byte(raw.Content[0].(*mcp.TextContent).Text), &structured); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(structured.Message, "pass the same refinement used for planning") {
+		t.Fatalf("mismatch message = %s", structured.Message)
 	}
 }

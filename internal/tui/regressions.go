@@ -1,0 +1,224 @@
+package tui
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/l10n"
+	"github.com/alexript/tasking/internal/service"
+	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
+)
+
+const ActionRegressions ActionID = "regression.list"
+
+type RegressionPlansScreen struct {
+	app      *App
+	entityID domain.ID
+	Layout   *tview.Flex
+	Table    *MouseTable
+	Preview  *detailsPanel
+	Footer   *tview.TextView
+	plans    []*domain.RegressionPlan
+	row      int
+}
+
+func (a *App) registerRegressionsAction() {
+	if err := a.Actions.Register(Action{ID: ActionRegressions, Label: l10n.Tr("action.regressions"), Keys: []KeyBinding{runeBinding('g')}, Run: func() {
+		if a.selected != "" {
+			a.ShowRegressionPlans(a.selected)
+		}
+	}}); err != nil {
+		panic(err)
+	}
+}
+
+func (a *App) ShowRegressionPlans(entityID domain.ID) *RegressionPlansScreen {
+	preview := tview.NewTextView()
+	preview.SetWrap(true)
+	preview.SetDynamicColors(true)
+	preview.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionRegressions), l10n.Tr("tui.preview")))
+	screen := &RegressionPlansScreen{
+		app: a, entityID: entityID, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
+		Table: NewMouseTable(), Preview: &detailsPanel{TextView: preview}, Footer: tview.NewTextView(),
+	}
+	screen.Preview.onResize = func() {
+		if screen.row > 0 {
+			screen.preview(screen.row)
+		}
+	}
+	screen.Table.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionRegressions), l10n.Tr("tui.regressions")))
+	screen.Table.SetSelectable(true, false).SetFixed(1, 0)
+	screen.Table.SetSelectionChangedFunc(func(row, _ int) { screen.preview(row) })
+	screen.Table.SetSelectedFunc(func(row, _ int) { screen.OpenPlan(row) })
+	screen.Table.SetMouseActivateFunc(func(row, _ int) { screen.preview(row) })
+	screen.Footer.SetText(l10n.Tr("tui.enter_open_esc_close"))
+	body := tview.NewFlex().AddItem(screen.Table, 0, 2, true).AddItem(screen.Preview, 0, 1, false)
+	screen.Layout.AddItem(body, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
+	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEscape {
+			screen.Close()
+			return nil
+		}
+		return event
+	})
+	a.activeRegressions = screen
+	a.Pages.AddAndSwitchToPage("regressions", screen.Layout, true)
+	a.Application.SetFocus(screen.Table)
+	screen.Refresh()
+	return screen
+}
+
+func (s *RegressionPlansScreen) Refresh() {
+	s.plans = s.app.Service.ListRegressionPlans(s.entityID, false)
+	s.Table.Clear()
+	for column, title := range []string{l10n.Tr("tui.title"), l10n.Tr("tui.regression_cases"), l10n.Tr("tui.regression_outcome"), l10n.Tr("tui.regression_updated")} {
+		s.Table.SetCell(0, column, tview.NewTableCell(strings.TrimSpace(title)).SetTextColor(s.app.ColorTheme.Highlight).SetSelectable(false))
+	}
+	for index, plan := range s.plans {
+		row := index + 1
+		s.Table.SetCell(row, 0, tview.NewTableCell(tview.Escape(plan.Title)))
+		s.Table.SetCellSimple(row, 1, fmt.Sprintf("%d", len(plan.Cases)))
+		s.Table.SetCellSimple(row, 2, s.outcome(plan))
+		s.Table.SetCellSimple(row, 3, plan.UpdatedAt.UTC().Format("2006-01-02 15:04"))
+	}
+	if len(s.plans) == 0 {
+		s.Table.SetCell(1, 0, tview.NewTableCell(l10n.Tr("tui.no_regression_plans")).SetSelectable(false))
+		s.row = 0
+		s.Preview.SetText(l10n.Tr("tui.no_regression_plans"))
+		return
+	}
+	s.Table.Select(1, 0)
+	s.preview(1)
+}
+
+func (s *RegressionPlansScreen) outcome(plan *domain.RegressionPlan) string {
+	run, ok := s.app.Service.LatestRegressionRun(plan.ID)
+	if !ok {
+		return l10n.Tr("tui.regression_not_run")
+	}
+	_, status := service.SummarizeRegressionRun(run)
+	return regressionStatusLabel(status)
+}
+
+func regressionStatusLabel(status domain.RegressionRunStatus) string {
+	switch status {
+	case domain.RunStatusPass:
+		return l10n.Tr("tui.regression_status_pass")
+	case domain.RunStatusFail:
+		return l10n.Tr("tui.regression_status_fail")
+	case domain.RunStatusBlocked:
+		return l10n.Tr("tui.regression_status_blocked")
+	case domain.RunStatusSkipped:
+		return l10n.Tr("tui.regression_status_skipped")
+	default:
+		return l10n.Tr("tui.regression_not_run")
+	}
+}
+
+func (s *RegressionPlansScreen) preview(row int) {
+	s.row = row
+	index := row - 1
+	if index < 0 || index >= len(s.plans) {
+		s.Preview.SetText("")
+		return
+	}
+	plan := s.plans[index]
+	var details strings.Builder
+	fmt.Fprintf(&details, "%s\n\n", tview.Escape(plan.Title))
+	fmt.Fprintf(&details, "%s %s\n", l10n.Tr("tui.id"), plan.ID)
+	fmt.Fprintf(&details, "%s %d\n", strings.TrimSpace(l10n.Tr("tui.regression_cases")), len(plan.Cases))
+	if run, ok := s.app.Service.LatestRegressionRun(plan.ID); ok {
+		counts, status := service.SummarizeRegressionRun(run)
+		fmt.Fprintf(&details, "%s %s\n", l10n.Tr("tui.regression_outcome"), regressionStatusLabel(status))
+		fmt.Fprintf(&details, "%s %d · %s %d · %s %d · %s %d · %s %d\n",
+			l10n.Tr("tui.regression_status_pass"), counts.Pass,
+			l10n.Tr("tui.regression_status_fail"), counts.Fail,
+			l10n.Tr("tui.regression_status_blocked"), counts.Blocked,
+			l10n.Tr("tui.regression_status_skipped"), counts.Skipped,
+			l10n.Tr("tui.regression_not_run"), counts.NotRun)
+	} else {
+		fmt.Fprintf(&details, "%s %s\n", l10n.Tr("tui.regression_outcome"), l10n.Tr("tui.regression_not_run"))
+	}
+	fmt.Fprintf(&details, "%s %s\n\n", l10n.Tr("tui.regression_updated"), plan.UpdatedAt.UTC().Format("2006-01-02 15:04"))
+	details.WriteString(renderMarkdown(plan.Description, textViewWidth(s.Preview.TextView), s.app.ColorTheme))
+	s.Preview.SetText(details.String())
+}
+
+func (s *RegressionPlansScreen) OpenPlan(row int) *detailsPanel {
+	index := row - 1
+	if index < 0 || index >= len(s.plans) {
+		return nil
+	}
+	plan := s.plans[index]
+	view := tview.NewTextView()
+	view.SetWrap(true)
+	view.SetDynamicColors(true)
+	view.SetBorder(true).SetTitle(s.app.symbolTitle(iconForAction(ActionRegressions), l10n.Tr("tui.regression_plan", tview.Escape(plan.Title))))
+	panel := &detailsPanel{TextView: view}
+	panel.onResize = func() {
+		view.SetText(renderMarkdown(regressionPlanMarkdown(plan), textViewWidth(view), s.app.ColorTheme))
+	}
+	panel.SetText(renderMarkdown(regressionPlanMarkdown(plan), textViewWidth(view), s.app.ColorTheme))
+	view.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEscape {
+			s.app.closeRegressionPlan()
+			return nil
+		}
+		return event
+	})
+	s.app.activeRegression = panel
+	s.app.Pages.AddAndSwitchToPage("regression-plan", panel, true)
+	s.app.Application.SetFocus(view)
+	return panel
+}
+
+func regressionPlanMarkdown(plan *domain.RegressionPlan) string {
+	var planMarkdown strings.Builder
+	fmt.Fprintf(&planMarkdown, "# %s\n\n", plan.Title)
+	if strings.TrimSpace(plan.Description) != "" {
+		fmt.Fprintf(&planMarkdown, "%s\n\n", strings.TrimSpace(plan.Description))
+	}
+	for index, item := range plan.Cases {
+		fmt.Fprintf(&planMarkdown, "## %d. %s\n\n", index+1, item.Title)
+		if strings.TrimSpace(item.Preconditions) != "" {
+			fmt.Fprintf(&planMarkdown, "%s: %s\n\n", l10n.Tr("tui.regression_preconditions"), strings.TrimSpace(item.Preconditions))
+		}
+		if len(item.Steps) > 0 {
+			fmt.Fprintf(&planMarkdown, "%s:\n\n", l10n.Tr("tui.regression_steps"))
+			for stepIndex, step := range item.Steps {
+				fmt.Fprintf(&planMarkdown, "%d. %s\n", stepIndex+1, step)
+			}
+			planMarkdown.WriteString("\n")
+		}
+		if strings.TrimSpace(item.Expected) != "" {
+			fmt.Fprintf(&planMarkdown, "%s: %s\n\n", l10n.Tr("tui.regression_expected"), strings.TrimSpace(item.Expected))
+		}
+		state := ""
+		if !item.Enabled {
+			state = fmt.Sprintf(" (%s)", l10n.Tr("tui.regression_disabled"))
+		}
+		fmt.Fprintf(&planMarkdown, "%s %s · %s %d\n\n", item.ID, state, l10n.Tr("tui.priority"), item.Priority)
+	}
+	return planMarkdown.String()
+}
+
+func (a *App) closeRegressionPlan() {
+	a.activeRegression = nil
+	a.Pages.RemovePage("regression-plan")
+	a.Pages.SwitchToPage("regressions")
+	if a.activeRegressions != nil {
+		a.Application.SetFocus(a.activeRegressions.Table)
+	}
+}
+
+func (s *RegressionPlansScreen) Close() {
+	s.app.activeRegressions = nil
+	s.app.Pages.RemovePage("regressions")
+	s.app.Pages.SwitchToPage("main")
+	if s.entityID != "" {
+		s.app.selectNode(s.entityID)
+	}
+	s.app.Application.SetFocus(s.app.Tree)
+}

@@ -57,6 +57,8 @@ type App struct {
 	activeReady          *ReadyScreen
 	activeDocument       *tview.TextView
 	activeDocumentID     domain.DocumentID
+	activeRegressions    *RegressionPlansScreen
+	activeRegression     *detailsPanel
 	activeAgent          *AgentScreen
 	agentSelection       *tview.List
 	queueUpdate          func(func())
@@ -242,6 +244,7 @@ func newAppWithDependencies(service *service.Service, options config.LoadOptions
 	app.registerAgentAction()
 	app.registerDiagnosticsAction()
 	app.registerDocumentsAction()
+	app.registerRegressionsAction()
 	app.registerUXResourcesAction()
 	app.registerReadyAction()
 	app.registerHelpAction()

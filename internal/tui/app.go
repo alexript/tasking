@@ -15,6 +15,7 @@ import (
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/state"
 	"github.com/alexript/tasking/internal/theme"
+	"github.com/alexript/tasking/internal/ux"
 	"github.com/gdamore/tcell/v2"
 	"github.com/navidys/tvxwidgets"
 	"github.com/rivo/tview"
@@ -55,6 +56,7 @@ type App struct {
 	activeUXResources        *UXResourcesScreen
 	activeUXRelations        *UXRelationsScreen
 	activeUXReport           *UXReportScreen
+	activeUXReplay           *UXReplayScreen
 	activeUXBaseline         *UXBaselineScreen
 	activeUXBaselineSave     *UXBaselineSaveScreen
 	activeReady              *ReadyScreen
@@ -69,6 +71,7 @@ type App struct {
 	queueUpdate              func(func())
 	permissionMu             sync.Mutex
 	agentFactory             func(acpclient.AgentConfig, domain.ID) agentStart
+	uxSessionDriverFactory   ux.SessionDriverFactory
 	defaultBindings          map[ActionID][]KeyBinding
 	layout                   *tview.Flex
 	body                     *tview.Flex
@@ -207,6 +210,7 @@ func newAppWithDependencies(service *service.Service, options config.LoadOptions
 		return event, normalizeSingleClick(action)
 	})
 	app.agentFactory = app.startAgentSession
+	app.uxSessionDriverFactory = app.startUXReplayDriver
 	app.Header.SetText("tasking · " + service.Root()).SetTextColor(tcell.ColorAqua)
 	app.Tree.SetBorder(true).SetTitle(app.symbolTitle(kindIcons[domain.KindEpic], l10n.Tr("tui.entities")))
 	app.Tree.SetTopLevel(1)

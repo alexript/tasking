@@ -3,10 +3,10 @@ schema: 1
 id: SUB-01MAHK8H939Z1C33XH7W2V0JEN
 kind: subtask
 title: Темы, Nerd Font и locales для regression экранов
-priority: 520
+priority: 490
 parent: TSK-01MA4VC5KN3QS3BFGK8TB3R00V
 created_at: 2026-12-23T14:00:41.507827724Z
-updated_at: 2026-12-23T14:00:41.507827724Z
+updated_at: 2026-12-23T14:01:24.297745027Z
 completed_at: null
 reopened_at: null
 deleted_at: null

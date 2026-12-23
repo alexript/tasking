@@ -21,70 +21,71 @@ import (
 )
 
 type App struct {
-	Service              *service.Service
-	Config               *config.Config
-	configOptions        config.LoadOptions
-	Themes               *theme.Registry
-	ColorTheme           theme.Theme
-	Application          *tview.Application
-	Header               *tview.TextView
-	Tree                 *TreeView
-	Details              *tview.TextView
-	Dependencies         *tview.TextView
-	Status               *StatusView
-	Spinner              *tvxwidgets.Spinner
-	Actions              *ActionRegistry
-	Pages                *appPages
-	Session              state.Session
-	Index                *query.Index
-	activeForm           *EntityForm
-	activeDependencies   *DependencyEditor
-	activeSearch         *SearchScreen
-	activeSettings       *SettingsScreen
-	activeTrash          *TrashView
-	activeDiagnostics    *DiagnosticsScreen
-	activeDocuments      *DocumentsScreen
-	activeResource       *ResourceEditorScreen
-	activePersonaForm    *PersonaForm
-	activeScenarioForm   *ScenarioForm
-	activeFixtureForm    *FixtureForm
-	activeCriteriaForm   *CriteriaForm
-	activeUXResources    *UXResourcesScreen
-	activeUXRelations    *UXRelationsScreen
-	activeUXReport       *UXReportScreen
-	activeUXBaseline     *UXBaselineScreen
-	activeUXBaselineSave *UXBaselineSaveScreen
-	activeReady          *ReadyScreen
-	activeDocument       *tview.TextView
-	activeDocumentID     domain.DocumentID
-	activeRegressions    *RegressionPlansScreen
-	activeRegression     *detailsPanel
-	activeAgent          *AgentScreen
-	agentSelection       *tview.List
-	queueUpdate          func(func())
-	permissionMu         sync.Mutex
-	agentFactory         func(acpclient.AgentConfig, domain.ID) agentStart
-	defaultBindings      map[ActionID][]KeyBinding
-	layout               *tview.Flex
-	body                 *tview.Flex
-	detailPanels         *tview.Flex
-	detailsPanel         *detailsPanel
-	rootLayout           *tview.Flex
-	nodes                map[domain.ID]*tview.TreeNode
-	selected             domain.ID
-	mode                 string
-	spinnerOps           int
-	spinnerDone          chan struct{}
-	sessionMu            sync.Mutex
-	sessionTimer         *time.Timer
-	sessionDirty         bool
-	saveSessionState     func(string, state.Session) error
-	loadConfig           func(config.LoadOptions) (*config.Config, error)
-	saveConfig           func(config.Scope, string, map[string]any) (string, error)
-	watcherDisabled      bool
-	researchRoot         string
-	uxEntityIDs          map[string]domain.ID
-	uxDisabled           map[string]bool
+	Service                  *service.Service
+	Config                   *config.Config
+	configOptions            config.LoadOptions
+	Themes                   *theme.Registry
+	ColorTheme               theme.Theme
+	Application              *tview.Application
+	Header                   *tview.TextView
+	Tree                     *TreeView
+	Details                  *tview.TextView
+	Dependencies             *tview.TextView
+	Status                   *StatusView
+	Spinner                  *tvxwidgets.Spinner
+	Actions                  *ActionRegistry
+	Pages                    *appPages
+	Session                  state.Session
+	Index                    *query.Index
+	activeForm               *EntityForm
+	activeDependencies       *DependencyEditor
+	activeSearch             *SearchScreen
+	activeSettings           *SettingsScreen
+	activeTrash              *TrashView
+	activeDiagnostics        *DiagnosticsScreen
+	activeDocuments          *DocumentsScreen
+	activeResource           *ResourceEditorScreen
+	activePersonaForm        *PersonaForm
+	activeScenarioForm       *ScenarioForm
+	activeFixtureForm        *FixtureForm
+	activeCriteriaForm       *CriteriaForm
+	activeUXResources        *UXResourcesScreen
+	activeUXRelations        *UXRelationsScreen
+	activeUXReport           *UXReportScreen
+	activeUXBaseline         *UXBaselineScreen
+	activeUXBaselineSave     *UXBaselineSaveScreen
+	activeReady              *ReadyScreen
+	activeDocument           *tview.TextView
+	activeDocumentID         domain.DocumentID
+	activeRegressions        *RegressionPlansScreen
+	activeRegression         *detailsPanel
+	activeRegressionPlanForm *RegressionPlanForm
+	activeAgent              *AgentScreen
+	agentSelection           *tview.List
+	queueUpdate              func(func())
+	permissionMu             sync.Mutex
+	agentFactory             func(acpclient.AgentConfig, domain.ID) agentStart
+	defaultBindings          map[ActionID][]KeyBinding
+	layout                   *tview.Flex
+	body                     *tview.Flex
+	detailPanels             *tview.Flex
+	detailsPanel             *detailsPanel
+	rootLayout               *tview.Flex
+	nodes                    map[domain.ID]*tview.TreeNode
+	selected                 domain.ID
+	mode                     string
+	spinnerOps               int
+	spinnerDone              chan struct{}
+	sessionMu                sync.Mutex
+	sessionTimer             *time.Timer
+	sessionDirty             bool
+	saveSessionState         func(string, state.Session) error
+	loadConfig               func(config.LoadOptions) (*config.Config, error)
+	saveConfig               func(config.Scope, string, map[string]any) (string, error)
+	watcherDisabled          bool
+	researchRoot             string
+	uxEntityIDs              map[string]domain.ID
+	uxDisabled               map[string]bool
 }
 
 type detailsPanel struct {

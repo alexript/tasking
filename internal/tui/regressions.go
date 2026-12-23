@@ -14,14 +14,16 @@ import (
 const ActionRegressions ActionID = "regression.list"
 
 type RegressionPlansScreen struct {
-	app      *App
-	entityID domain.ID
-	Layout   *tview.Flex
-	Table    *MouseTable
-	Preview  *detailsPanel
-	Footer   *tview.TextView
-	plans    []*domain.RegressionPlan
-	row      int
+	app        *App
+	entityID   domain.ID
+	Layout     *tview.Flex
+	Table      *MouseTable
+	Preview    *detailsPanel
+	Footer     *tview.TextView
+	plans      []*domain.RegressionPlan
+	row        int
+	viewer     *detailsPanel
+	viewerPlan *domain.RegressionPlan
 }
 
 func (a *App) registerRegressionsAction() {
@@ -53,12 +55,16 @@ func (a *App) ShowRegressionPlans(entityID domain.ID) *RegressionPlansScreen {
 	screen.Table.SetSelectionChangedFunc(func(row, _ int) { screen.preview(row) })
 	screen.Table.SetSelectedFunc(func(row, _ int) { screen.OpenPlan(row) })
 	screen.Table.SetMouseActivateFunc(func(row, _ int) { screen.preview(row) })
-	screen.Footer.SetText(l10n.Tr("tui.enter_open_esc_close"))
+	screen.Footer.SetText(l10n.Tr("tui.regression_plan_hint"))
 	body := tview.NewFlex().AddItem(screen.Table, 0, 2, true).AddItem(screen.Preview, 0, 1, false)
 	screen.Layout.AddItem(body, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
-		if event.Key() == tcell.KeyEscape {
+		switch event.Key() {
+		case tcell.KeyEscape:
 			screen.Close()
+			return nil
+		case tcell.KeyInsert:
+			screen.CreatePlan()
 			return nil
 		}
 		return event
@@ -162,14 +168,24 @@ func (s *RegressionPlansScreen) OpenPlan(row int) *detailsPanel {
 	}
 	panel.SetText(renderMarkdown(regressionPlanMarkdown(plan), textViewWidth(view), s.app.ColorTheme))
 	view.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
-		if event.Key() == tcell.KeyEscape {
+		switch event.Key() {
+		case tcell.KeyEscape:
 			s.app.closeRegressionPlan()
 			return nil
+		case tcell.KeyRune:
+			if event.Rune() == 'e' {
+				s.EditPlan(s.viewerPlan)
+				return nil
+			}
 		}
 		return event
 	})
+	s.viewer = panel
+	s.viewerPlan = plan
 	s.app.activeRegression = panel
-	s.app.Pages.AddAndSwitchToPage("regression-plan", panel, true)
+	body := tview.NewFlex().AddItem(panel, 0, 1, true).
+		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.regression_plan_viewer_hint")), 1, 0, false)
+	s.app.Pages.AddAndSwitchToPage("regression-plan", body, true)
 	s.app.Application.SetFocus(view)
 	return panel
 }
@@ -206,11 +222,49 @@ func regressionPlanMarkdown(plan *domain.RegressionPlan) string {
 
 func (a *App) closeRegressionPlan() {
 	a.activeRegression = nil
+	if screen := a.activeRegressions; screen != nil {
+		screen.viewer = nil
+		screen.viewerPlan = nil
+	}
 	a.Pages.RemovePage("regression-plan")
 	a.Pages.SwitchToPage("regressions")
 	if a.activeRegressions != nil {
 		a.Application.SetFocus(a.activeRegressions.Table)
 	}
+}
+
+// refreshRegressionViewer re-renders the open plan viewer after a save so the
+// title and Markdown content follow the updated plan.
+func (a *App) refreshRegressionViewer(planID domain.RegressionPlanID) {
+	screen := a.activeRegressions
+	if screen == nil || screen.viewer == nil || screen.viewerPlan == nil || screen.viewerPlan.ID != planID {
+		return
+	}
+	plan, err := a.Service.GetRegressionPlan(planID)
+	if err != nil {
+		return
+	}
+	screen.viewerPlan = plan
+	screen.viewer.SetTitle(a.symbolTitle(iconForAction(ActionRegressions), l10n.Tr("tui.regression_plan", tview.Escape(plan.Title))))
+	screen.viewer.SetText(renderMarkdown(regressionPlanMarkdown(plan), textViewWidth(screen.viewer.TextView), a.ColorTheme))
+}
+
+// CreatePlan opens the plan creation form for the entity of this browser.
+func (s *RegressionPlansScreen) CreatePlan() *RegressionPlanForm {
+	return s.app.ShowRegressionPlanCreate(s.entityID)
+}
+
+// EditPlan opens the editing form for the plan currently shown in the viewer.
+func (s *RegressionPlansScreen) EditPlan(plan *domain.RegressionPlan) *RegressionPlanForm {
+	if plan == nil {
+		return nil
+	}
+	form, err := s.app.ShowRegressionPlanEdit(plan.ID)
+	if err != nil {
+		s.app.setError(err)
+		return nil
+	}
+	return form
 }
 
 func (s *RegressionPlansScreen) Close() {

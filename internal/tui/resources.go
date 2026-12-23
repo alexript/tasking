@@ -440,6 +440,12 @@ func (s *ResourceEditorScreen) closePreview() {
 }
 
 func (s *ResourceEditorScreen) showSaveConfirm() {
+	header := l10n.Tr("tui.resource_save_confirm")
+	headerLines := 1
+	for _, warning := range uxReferenceWarnings(s.app, s.path, s.content()) {
+		header += "\n· " + warning.String()
+		headerLines++
+	}
 	savedView, currentView := tview.NewTextView(), tview.NewTextView()
 	savedView.SetDynamicColors(true).SetWrap(true).SetText(tview.Escape(s.saved))
 	diff := diffLines(strings.SplitAfter(s.saved, "\n"), strings.SplitAfter(s.text(), "\n"))
@@ -453,7 +459,7 @@ func (s *ResourceEditorScreen) showSaveConfirm() {
 		AddItem(tview.NewFlex().SetDirection(tview.FlexRow).
 			AddItem(currentTitle, 1, 0, false).AddItem(currentView, 0, 1, false), 0, 1, false)
 	s.confirmPanes = tview.NewFlex().SetDirection(tview.FlexRow).
-		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.resource_save_confirm")).SetTextAlign(tview.AlignCenter), 1, 0, false).
+		AddItem(tview.NewTextView().SetText(header).SetTextAlign(tview.AlignCenter), headerLines, 0, false).
 		AddItem(panes, 0, 1, false).
 		AddItem(footer, 1, 0, false)
 	s.confirmPanes.SetBorder(true)
@@ -561,6 +567,9 @@ func (s *ResourceEditorScreen) requestArchive() {
 	message := l10n.Tr("tui.resource_archive_confirm", s.path)
 	if uxSessionInProgress() && (s.kind == ux.ResourcePersona || s.kind == ux.ResourceScenario) {
 		message = l10n.Tr("tui.resource_archive_session", s.path)
+	}
+	for _, warning := range uxArchiveWarnings(s.app, s.path) {
+		message += "\n· " + warning.String()
 	}
 	s.confirmText = message
 	modal := tview.NewModal().SetText(message).

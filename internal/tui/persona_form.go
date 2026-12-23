@@ -406,9 +406,24 @@ func (f *PersonaForm) save() error {
 	if err != nil {
 		return err
 	}
+	path := f.path
+	if f.creatingNow {
+		path = ".tasking/ux/personas/" + persona.ID + ".yaml"
+	}
+	if warnings := uxReferenceWarnings(f.app, path, content); len(warnings) > 0 {
+		showSaveWarningsConfirm(f.app, "persona-save-confirm", warnings,
+			func() { _ = f.writeResource(content) }, nil)
+		return nil
+	}
+	return f.writeResource(content)
+}
+
+// writeResource stores the persona and finishes the form; the path is derived
+// from the id for resources that do not exist yet.
+func (f *PersonaForm) writeResource(content []byte) error {
 	ctx := context.Background()
 	if f.creatingNow {
-		f.path = ".tasking/ux/personas/" + persona.ID + ".yaml"
+		f.path = ".tasking/ux/personas/" + strings.TrimSpace(f.id.GetText()) + ".yaml"
 		if err := f.app.Service.CreateUXResource(ctx, f.path, content); err != nil {
 			return err
 		}

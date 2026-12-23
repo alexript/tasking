@@ -5,9 +5,10 @@ kind: subtask
 title: Форма назначения и перемещения эпиков
 priority: 500
 parent: TSK-01MA4X7JVPYT7RKY4EKW0HY91G
+result: 'Реализовано коммитом 7db6661 (`feat(tui): assign epics to groups`). `M` на epic открывает форму с Ungrouped и активными группами в сохранённом порядке; MoveEpic/UnassignEpic сохраняют ID и parent, повторный выбор не пишет state, Cancel не меняет membership. После сохранения тот же epic выбирается в раскрытой группе. loadTreeGroups игнорирует membership удалённых/отсутствующих эпиков. Help, тема, локализация и README обновлены; 3 ключа добавлены через localetl во все 9 локалей. SimulationScreen-тесты покрывают options, keyboard/mouse Save/Cancel, move/ungroup, ID/parent, reopen selection/expand/order, Help, non-epic availability и phantom/deleted filtering. Полный `go test ./...`, `go vet ./...`, `go build .`, `localetl validate` (9×638), `git diff --check` зелёные; race не поддерживается windows/arm64.'
 created_at: 2026-12-23T19:23:49.4187449Z
-updated_at: 2026-12-23T19:23:49.4187449Z
-completed_at: null
+updated_at: 2026-12-23T19:34:37.001011Z
+completed_at: 2026-12-23T19:34:37.001011Z
 reopened_at: null
 deleted_at: null
 ---

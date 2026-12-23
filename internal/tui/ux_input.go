@@ -24,20 +24,14 @@ func (d *UXDriver) injectText(ctx context.Context, text string) error {
 	for _, character := range text {
 		switch character {
 		case '\n':
-			if err := d.injectKeyEvent(ctx, tcell.KeyEnter, 0, tcell.ModNone); err != nil {
-				return err
-			}
+			d.Screen.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
 		case '\t':
-			if err := d.injectKeyEvent(ctx, tcell.KeyTab, 0, tcell.ModNone); err != nil {
-				return err
-			}
+			d.Screen.InjectKey(tcell.KeyTab, 0, tcell.ModNone)
 		default:
-			if err := d.injectKeyEvent(ctx, tcell.KeyRune, character, tcell.ModNone); err != nil {
-				return err
-			}
+			d.Screen.InjectKey(tcell.KeyRune, character, tcell.ModNone)
 		}
 	}
-	return nil
+	return d.syncWith(ctx, nil)
 }
 
 func (d *UXDriver) injectKeyEvent(ctx context.Context, key tcell.Key, character rune, modifiers tcell.ModMask) error {

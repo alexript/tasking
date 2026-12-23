@@ -144,7 +144,7 @@ func TestUXDriverCoordinateClick(t *testing.T) {
 
 func TestUXDriverDescriptionResizeKeepsControlsUsable(t *testing.T) {
 	driver := startTestUXDriver(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), uxScenarioTimeout())
 	defer cancel()
 	performUXAction(t, driver, ctx, ux.Action{Key: &ux.KeyAction{Key: "Down"}})
 	performUXAction(t, driver, ctx, ux.Action{Key: &ux.KeyAction{Key: "Insert"}})
@@ -464,6 +464,13 @@ func testUXFixture() ux.Fixture {
 			{ID: "story", Kind: "story", Title: "Story", ParentID: "epic", State: "ready", Priority: 20},
 		},
 	}
+}
+
+func uxScenarioTimeout() time.Duration {
+	if uxRaceBuild {
+		return 120 * time.Second
+	}
+	return 30 * time.Second
 }
 
 func performUXAction(t *testing.T, driver *UXDriver, ctx context.Context, action ux.Action) {

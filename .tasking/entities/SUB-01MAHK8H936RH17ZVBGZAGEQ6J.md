@@ -3,10 +3,10 @@ schema: 1
 id: SUB-01MAHK8H936RH17ZVBGZAGEQ6J
 kind: subtask
 title: Regression watcher events и актуальные списки
-priority: 540
+priority: 470
 parent: TSK-01MA4VC5KN3QS3BFGK8TB3R00V
 created_at: 2026-12-23T14:00:41.507827724Z
-updated_at: 2026-12-23T14:00:41.507827724Z
+updated_at: 2026-12-23T14:01:20.087456995Z
 completed_at: null
 reopened_at: null
 deleted_at: null

@@ -1,0 +1,268 @@
+package ux
+
+import (
+	"sort"
+)
+
+// ReferenceSource tells whether a reference to a persona or scenario resource
+// comes from a stored baseline or from the report history.
+type ReferenceSource string
+
+const (
+	ReferenceBaseline ReferenceSource = "baseline"
+	ReferenceReport   ReferenceSource = "report"
+)
+
+// ReferenceUsage is one inbound reference to a persona or scenario resource:
+// a baseline pinning the resource versions, or a report run recorded against
+// it. For persona references the version fields describe the report context
+// (fixture and rules) and Version is 0 because personas carry no versions.
+type ReferenceUsage struct {
+	Source         ReferenceSource
+	Name           string
+	Path           string
+	ID             string
+	Version        int
+	FixtureVersion int
+	RulesVersion   int
+	ReportID       string
+	ReplayOf       string
+}
+
+// BaselineInfo is the outbound reference view of a stored baseline: the
+// resources it pins and the report it was built from.
+type BaselineInfo struct {
+	Name            string
+	Path            string
+	PersonaID       string
+	ScenarioID      string
+	ScenarioVersion int
+	FixtureVersion  int
+	RulesVersion    int
+	ReportID        string
+}
+
+// ReportInfo is the outbound reference view of a report in the history: the
+// resources it ran against and the report it replays.
+type ReportInfo struct {
+	ID              string
+	PersonaID       string
+	ScenarioID      string
+	ScenarioVersion int
+	FixtureVersion  int
+	RulesVersion    int
+	ReplayOf        string
+}
+
+// BaselineSource is one loaded baseline with its stable name and managed
+// project-relative path, as listed by the service.
+type BaselineSource struct {
+	Name     string
+	Path     string
+	Baseline Baseline
+}
+
+// References indexes the references between UX resources: which baselines and
+// report runs use a persona or scenario and with which versions, and which
+// resources a baseline or report points at. All lookups return their results
+// in deterministic order, independent of map iteration.
+type References struct {
+	usages     map[string][]ReferenceUsage
+	baselines  map[string]BaselineInfo
+	reports    map[string]ReportInfo
+	baselineID []string
+	reportID   []string
+}
+
+func referencesKey(kind ResourceKind, id string) string {
+	return string(kind) + "\x00" + id
+}
+
+// BuildReferences builds the reference index from the loaded baselines and the
+// listed report history. Unreadable listed reports are skipped, duplicate
+// baseline names keep their first entry, and baseline references with a blank
+// persona or scenario ID are ignored.
+func BuildReferences(baselines []BaselineSource, reports []ListedReport) *References {
+	index := &References{
+		usages:    map[string][]ReferenceUsage{},
+		baselines: map[string]BaselineInfo{},
+		reports:   map[string]ReportInfo{},
+	}
+	for _, source := range baselines {
+		if source.Name == "" {
+			continue
+		}
+		if _, ok := index.baselines[source.Name]; ok {
+			continue
+		}
+		report := source.Baseline.Report
+		info := BaselineInfo{
+			Name:            source.Name,
+			Path:            source.Path,
+			PersonaID:       report.PersonaID,
+			ScenarioID:      report.ScenarioID,
+			ScenarioVersion: report.ScenarioVersion,
+			FixtureVersion:  report.FixtureVersion,
+			RulesVersion:    report.RulesVersion,
+			ReportID:        source.Baseline.SourceReportID,
+		}
+		index.baselines[source.Name] = info
+		index.baselineID = append(index.baselineID, source.Name)
+		if report.PersonaID != "" {
+			index.usages[referencesKey(ResourcePersona, report.PersonaID)] = append(
+				index.usages[referencesKey(ResourcePersona, report.PersonaID)],
+				ReferenceUsage{
+					Source: ReferenceBaseline, Name: source.Name, Path: source.Path,
+					ID: report.PersonaID, FixtureVersion: report.FixtureVersion, RulesVersion: report.RulesVersion,
+					ReportID: source.Baseline.SourceReportID,
+				},
+			)
+		}
+		if report.ScenarioID != "" {
+			index.usages[referencesKey(ResourceScenario, report.ScenarioID)] = append(
+				index.usages[referencesKey(ResourceScenario, report.ScenarioID)],
+				ReferenceUsage{
+					Source: ReferenceBaseline, Name: source.Name, Path: source.Path,
+					ID: report.ScenarioID, Version: report.ScenarioVersion,
+					FixtureVersion: report.FixtureVersion, RulesVersion: report.RulesVersion,
+					ReportID: source.Baseline.SourceReportID,
+				},
+			)
+		}
+	}
+	for _, listed := range reports {
+		if listed.Error != nil || listed.ID == "" {
+			continue
+		}
+		if _, ok := index.reports[listed.ID]; ok {
+			continue
+		}
+		report := listed.Report
+		info := ReportInfo{
+			ID:              listed.ID,
+			PersonaID:       report.PersonaID,
+			ScenarioID:      report.ScenarioID,
+			ScenarioVersion: report.ScenarioVersion,
+			FixtureVersion:  report.FixtureVersion,
+			RulesVersion:    report.RulesVersion,
+			ReplayOf:        report.ReplayOfReportID,
+		}
+		index.reports[listed.ID] = info
+		index.reportID = append(index.reportID, listed.ID)
+		if report.PersonaID != "" {
+			index.usages[referencesKey(ResourcePersona, report.PersonaID)] = append(
+				index.usages[referencesKey(ResourcePersona, report.PersonaID)],
+				ReferenceUsage{
+					Source: ReferenceReport, Name: listed.ID,
+					ID: report.PersonaID, FixtureVersion: report.FixtureVersion, RulesVersion: report.RulesVersion,
+					ReportID: listed.ID, ReplayOf: report.ReplayOfReportID,
+				},
+			)
+		}
+		if report.ScenarioID != "" {
+			index.usages[referencesKey(ResourceScenario, report.ScenarioID)] = append(
+				index.usages[referencesKey(ResourceScenario, report.ScenarioID)],
+				ReferenceUsage{
+					Source: ReferenceReport, Name: listed.ID,
+					ID: report.ScenarioID, Version: report.ScenarioVersion,
+					FixtureVersion: report.FixtureVersion, RulesVersion: report.RulesVersion,
+					ReportID: listed.ID, ReplayOf: report.ReplayOfReportID,
+				},
+			)
+		}
+	}
+	sort.Strings(index.baselineID)
+	sort.Strings(index.reportID)
+	for key := range index.usages {
+		usages := index.usages[key]
+		sort.Slice(usages, func(i, j int) bool {
+			left, right := usages[i], usages[j]
+			if left.Source != right.Source {
+				return left.Source == ReferenceBaseline
+			}
+			return left.Name < right.Name
+		})
+	}
+	return index
+}
+
+// Usages returns the inbound references of the persona or scenario resource
+// with the given ID: baselines first in ascending name order, then reports in
+// ascending ID order. Unknown resources return an empty result.
+func (refs *References) Usages(kind ResourceKind, id string) []ReferenceUsage {
+	if refs == nil {
+		return []ReferenceUsage{}
+	}
+	usages, ok := refs.usages[referencesKey(kind, id)]
+	if !ok {
+		return []ReferenceUsage{}
+	}
+	return append([]ReferenceUsage(nil), usages...)
+}
+
+// Baseline returns the outbound view of the baseline with the given stable
+// name.
+func (refs *References) Baseline(name string) (BaselineInfo, bool) {
+	if refs == nil {
+		return BaselineInfo{}, false
+	}
+	info, ok := refs.baselines[name]
+	return info, ok
+}
+
+// Report returns the outbound view of the report with the given ID.
+func (refs *References) Report(id string) (ReportInfo, bool) {
+	if refs == nil {
+		return ReportInfo{}, false
+	}
+	info, ok := refs.reports[id]
+	return info, ok
+}
+
+// BaselineNames returns the stable names of all indexed baselines in ascending
+// order.
+func (refs *References) BaselineNames() []string {
+	if refs == nil {
+		return []string{}
+	}
+	return append([]string(nil), refs.baselineID...)
+}
+
+// ReportIDs returns the IDs of all indexed readable reports in ascending
+// order.
+func (refs *References) ReportIDs() []string {
+	if refs == nil {
+		return []string{}
+	}
+	return append([]string(nil), refs.reportID...)
+}
+
+// BaselinesUsingReport returns the stable names of the baselines whose source
+// report is the given report ID, in ascending order.
+func (refs *References) BaselinesUsingReport(reportID string) []string {
+	if refs == nil {
+		return []string{}
+	}
+	var names []string
+	for _, id := range refs.baselineID {
+		if refs.baselines[id].ReportID == reportID {
+			names = append(names, id)
+		}
+	}
+	return names
+}
+
+// ReplaysOfReport returns the IDs of the reports that replay the given report,
+// in ascending order.
+func (refs *References) ReplaysOfReport(reportID string) []string {
+	if refs == nil {
+		return []string{}
+	}
+	var ids []string
+	for _, id := range refs.reportID {
+		if refs.reports[id].ReplayOf == reportID {
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}

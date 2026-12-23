@@ -549,6 +549,25 @@ func (s *Service) ListUXReports() []ux.ListedReport {
 	return ux.NewStore(s.root).ListReports()
 }
 
+// UXReferences builds the reference index between UX resources from the saved
+// baselines and the report history. Baselines whose files cannot be loaded are
+// skipped; reports that cannot be read are excluded by the index builder.
+func (s *Service) UXReferences() (*ux.References, error) {
+	sources := []ux.BaselineSource{}
+	for _, summary := range s.ListUXResources(false) {
+		if summary.Kind != ux.ResourceBaseline || path.Ext(summary.Path) != ".json" {
+			continue
+		}
+		name := strings.TrimSuffix(path.Base(summary.Path), path.Ext(summary.Path))
+		baseline, err := ux.NewBaselineStore(s.root).Load(name)
+		if err != nil {
+			continue
+		}
+		sources = append(sources, ux.BaselineSource{Name: name, Path: summary.Path, Baseline: baseline})
+	}
+	return ux.BuildReferences(sources, s.ListUXReports()), nil
+}
+
 // UXBaselineExists reports whether a baseline with the stable name is saved.
 func (s *Service) UXBaselineExists(name string) bool {
 	s.mu.RLock()

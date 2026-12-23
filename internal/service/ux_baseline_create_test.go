@@ -118,3 +118,116 @@ func TestListUXReportsOrdersAndFlagsBrokenReports(t *testing.T) {
 		t.Fatalf("broken entry = %#v", listed[2])
 	}
 }
+
+func TestUpdateUXBaselineReplacesContentAndSkipsNoOp(t *testing.T) {
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	svc := newTestService(t)
+	seedBaselineCreateProject(t, svc)
+	first := baselineCreateReport("RPT-FIRST", "finished")
+	if _, err := ux.NewStore(svc.Root()).Save(first); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.CreateUXBaseline(t.Context(), "main", first.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	jsonPath := filepath.Join(svc.Root(), ".tasking", "ux", "baselines", "main.json")
+	markdownPath := filepath.Join(svc.Root(), ".tasking", "ux", "baselines", "main.md")
+	beforeJSON, err := os.ReadFile(jsonPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// the same report changes nothing and creates no commit
+	result, err := svc.UpdateUXBaseline(t.Context(), "main", first.ID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Changed || result.PreviousID != first.ID || !result.Diff.Empty() {
+		t.Fatalf("no-op update = %#v", result)
+	}
+	afterJSON, err := os.ReadFile(jsonPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(beforeJSON) != string(afterJSON) {
+		t.Fatal("no-op update rewrote the JSON file")
+	}
+
+	// a different report replaces source, versions, and evidence wholesale
+	second := baselineCreateReport("RPT-SECOND", "finished")
+	second.ScenarioVersion = ux.CurrentScenarioVersion + 1
+	if _, err := ux.NewStore(svc.Root()).Save(second); err != nil {
+		t.Fatal(err)
+	}
+	result, err = svc.UpdateUXBaseline(t.Context(), "main", second.ID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.Changed || result.PreviousID != first.ID || result.ReportID != second.ID {
+		t.Fatalf("update result = %#v", result)
+	}
+	if !result.Diff.Source.Changed || !result.Diff.Scenario.Changed {
+		t.Fatalf("update diff = %+v", result.Diff)
+	}
+	updatedJSON, err := os.ReadFile(jsonPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	updatedMarkdown, err := os.ReadFile(markdownPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(updatedJSON), "RPT-FIRST") || !strings.Contains(string(updatedJSON), "RPT-SECOND") {
+		t.Fatal("updated JSON still mixes the old source")
+	}
+	if strings.Contains(string(updatedMarkdown), "RPT-FIRST") || !strings.Contains(string(updatedMarkdown), "RPT-SECOND") {
+		t.Fatal("updated Markdown still mixes the old source")
+	}
+}
+
+func TestUpdateUXBaselineValidatesBaselineAndSource(t *testing.T) {
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	svc := newTestService(t)
+	seedBaselineCreateProject(t, svc)
+	report := baselineCreateReport("RPT-OK", "finished")
+	if _, err := ux.NewStore(svc.Root()).Save(report); err != nil {
+		t.Fatal(err)
+	}
+
+	var missing *UXBaselineMissingError
+	if _, err := svc.UpdateUXBaseline(t.Context(), "ghost", report.ID, false); !errors.As(err, &missing) || missing.Name != "ghost" {
+		t.Fatalf("missing baseline error = %v", err)
+	}
+	var unfinished *UXReportUnfinishedError
+	cancelled := baselineCreateReport("RPT-CANCELLED", "cancelled")
+	if _, err := ux.NewStore(svc.Root()).Save(cancelled); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.CreateUXBaseline(t.Context(), "main", report.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.UpdateUXBaseline(t.Context(), "main", cancelled.ID, false); !errors.As(err, &unfinished) {
+		t.Fatalf("unfinished source error = %v", err)
+	}
+	var source *UXBaselineSourceError
+	ghostReport := baselineCreateReport("RPT-GHOST", "finished")
+	ghostReport.ScenarioID = "ghost"
+	if _, err := ux.NewStore(svc.Root()).Save(ghostReport); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.UpdateUXBaseline(t.Context(), "main", ghostReport.ID, false); !errors.As(err, &source) {
+		t.Fatalf("incompatible source error = %v", err)
+	}
+
+	// the preview rejects the same sources without touching the filesystem
+	if _, err := svc.PreviewUXBaselineUpdate("ghost", report.ID, false); !errors.As(err, &missing) {
+		t.Fatalf("preview missing error = %v", err)
+	}
+	diff, err := svc.PreviewUXBaselineUpdate("main", report.ID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !diff.Empty() {
+		t.Fatalf("preview diff for the same report = %+v", diff)
+	}
+}

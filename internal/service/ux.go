@@ -593,6 +593,99 @@ func (s *Service) CreateUXBaseline(ctx context.Context, name, reportID string, c
 	return paths, nil
 }
 
+// UXBaselineMissingError reports that the baseline to update does not exist.
+type UXBaselineMissingError struct {
+	Name string
+}
+
+func (e *UXBaselineMissingError) Error() string {
+	return fmt.Sprintf("baseline %q does not exist", e.Name)
+}
+
+// UXBaselineUpdateResult describes the outcome of a baseline update; Changed
+// is false when the rebuilt artifacts match the stored files byte for byte.
+type UXBaselineUpdateResult struct {
+	Name       string
+	ReportID   string
+	PreviousID string
+	Paths      ux.BaselinePaths
+	Changed    bool
+	Diff       ux.BaselineDiff
+}
+
+// PreviewUXBaselineUpdate builds the baseline a report would produce and
+// diffs it against the stored baseline without touching the filesystem.
+func (s *Service) PreviewUXBaselineUpdate(name, reportID string, copySnapshots bool) (ux.BaselineDiff, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	baselines := ux.NewBaselineStore(s.root)
+	if !baselines.Exists(name) {
+		return ux.BaselineDiff{}, &UXBaselineMissingError{Name: name}
+	}
+	previous, err := baselines.Load(name)
+	if err != nil {
+		return ux.BaselineDiff{}, err
+	}
+	report, err := ux.NewStore(s.root).Load(reportID)
+	if err != nil {
+		return ux.BaselineDiff{}, &UXBaselineSourceError{ReportID: reportID, Cause: err}
+	}
+	if err := s.validateUXBaselineSource(report); err != nil {
+		return ux.BaselineDiff{}, err
+	}
+	baseline, _, err := baselines.Build(name, report, copySnapshots)
+	if err != nil {
+		return ux.BaselineDiff{}, err
+	}
+	return ux.CompareBaselines(previous, baseline), nil
+}
+
+// UpdateUXBaseline replaces the stored baseline content with a rebuild from
+// the given report. Unchanged content leaves the files byte-identical and
+// commits nothing; changed content is written atomically against the stored
+// file versions.
+func (s *Service) UpdateUXBaseline(ctx context.Context, name, reportID string, copySnapshots bool) (UXBaselineUpdateResult, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	lock, err := s.lockProject(ctx)
+	if err != nil {
+		return UXBaselineUpdateResult{}, err
+	}
+	defer lock.Unlock()
+	if err := s.reloadForWrite(); err != nil {
+		return UXBaselineUpdateResult{}, err
+	}
+	baselines := ux.NewBaselineStore(s.root)
+	if !baselines.Exists(name) {
+		return UXBaselineUpdateResult{}, &UXBaselineMissingError{Name: name}
+	}
+	previous, err := baselines.Load(name)
+	if err != nil {
+		return UXBaselineUpdateResult{}, err
+	}
+	report, err := ux.NewStore(s.root).Load(reportID)
+	if err != nil {
+		return UXBaselineUpdateResult{}, &UXBaselineSourceError{ReportID: reportID, Cause: err}
+	}
+	if err := s.validateUXBaselineSource(report); err != nil {
+		return UXBaselineUpdateResult{}, err
+	}
+	paths, baseline, changed, changes, err := baselines.UpdateResource(name, reportID, copySnapshots)
+	if err != nil {
+		return UXBaselineUpdateResult{}, err
+	}
+	result := UXBaselineUpdateResult{
+		Name: name, ReportID: reportID, PreviousID: previous.SourceReportID, Paths: paths, Changed: changed,
+		Diff: ux.CompareBaselines(previous, baseline),
+	}
+	if changed {
+		if _, err := s.writes.Commit(ctx, changes); err != nil {
+			return result, err
+		}
+	}
+	return result, nil
+}
+
 func (s *Service) validateUXBaselineSource(report ux.Report) error {
 	if report.EndReason != "finished" {
 		return &UXReportUnfinishedError{ReportID: report.ID, EndReason: report.EndReason}

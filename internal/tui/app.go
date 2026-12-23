@@ -51,7 +51,7 @@ type App struct {
 	activeCriteriaForm     *CriteriaForm
 	activeUXResources      *UXResourcesScreen
 	activeUXBaseline       *UXBaselineScreen
-	activeUXBaselineCreate *UXBaselineCreateScreen
+	activeUXBaselineSave *UXBaselineSaveScreen
 	activeReady            *ReadyScreen
 	activeDocument         *tview.TextView
 	activeDocumentID       domain.DocumentID

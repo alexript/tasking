@@ -4,14 +4,16 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/alexript/tasking/internal/state"
 	"github.com/alexript/tasking/internal/ux"
+	"github.com/gdamore/tcell/v2"
 )
 
-func selectReportEntry(t *testing.T, screen *UXBaselineCreateScreen, id string) {
+func selectReportEntry(t *testing.T, screen *UXBaselineSaveScreen, id string) {
 	t.Helper()
 	for index := range screen.List.GetItemCount() {
 		if text, _ := screen.List.GetItemText(index); strings.Contains(text, id) {
@@ -30,7 +32,7 @@ func TestUXBaselineCreateScreenListsPreviewsAndSaves(t *testing.T) {
 
 	app.ShowUXResources()
 	screen := app.ShowUXBaselineCreate()
-	if page, _ := app.Pages.GetFrontPage(); page != "ux-baseline-create" {
+	if page, _ := app.Pages.GetFrontPage(); page != "ux-baseline-save" {
 		t.Fatalf("front page = %s", page)
 	}
 	if screen.List.GetItemCount() != 1 {
@@ -51,11 +53,11 @@ func TestUXBaselineCreateScreenListsPreviewsAndSaves(t *testing.T) {
 
 	screen.nameField.SetText("saved-baseline")
 	screen.requestSave()
-	if page, _ := app.Pages.GetFrontPage(); page != "ux-baseline-create-confirm" {
+	if page, _ := app.Pages.GetFrontPage(); page != "ux-baseline-save-confirm" {
 		t.Fatalf("confirm modal not shown, front page = %s", page)
 	}
 	screen.applySave("saved-baseline", report.ID)
-	if app.activeUXBaselineCreate != nil {
+	if app.activeUXBaselineSave != nil {
 		t.Fatal("create screen stayed open after save")
 	}
 	if page, _ := app.Pages.GetFrontPage(); page != "ux-resources" {
@@ -91,7 +93,7 @@ func TestUXBaselineCreateScreenValidationErrors(t *testing.T) {
 	if !strings.Contains(app.Status.GetText(true), "Baseline name is required") {
 		t.Fatalf("missing name error = %s", app.Status.GetText(true))
 	}
-	if page, _ := app.Pages.GetFrontPage(); page != "ux-baseline-create" {
+	if page, _ := app.Pages.GetFrontPage(); page != "ux-baseline-save" {
 		t.Fatalf("confirmation opened without a name, front page = %s", page)
 	}
 
@@ -102,7 +104,7 @@ func TestUXBaselineCreateScreenValidationErrors(t *testing.T) {
 	if !strings.Contains(app.Status.GetText(true), "already exists") {
 		t.Fatalf("duplicate error = %s", app.Status.GetText(true))
 	}
-	if app.activeUXBaselineCreate == nil {
+	if app.activeUXBaselineSave == nil {
 		t.Fatal("create screen closed after a failed save")
 	}
 
@@ -119,7 +121,7 @@ func TestUXBaselineCreateScreenValidationErrors(t *testing.T) {
 		t.Fatalf("unfinished error = %s", app.Status.GetText(true))
 	}
 	screen.Close()
-	if app.activeUXBaselineCreate != nil {
+	if app.activeUXBaselineSave != nil {
 		t.Fatal("close did not reset the create screen")
 	}
 }
@@ -132,13 +134,13 @@ func TestUXBaselineCreateScreenFilterEntryAndUnreadable(t *testing.T) {
 	browser := app.ShowUXResources()
 	selectBaselineEntry(t, browser, "checkout-baseline")
 	browser.createSelected()
-	if app.activeUXBaselineCreate == nil {
+	if app.activeUXBaselineSave == nil {
 		t.Fatal("Insert on the baseline group did not open the creation flow")
 	}
-	if page, _ := app.Pages.GetFrontPage(); page != "ux-baseline-create" {
+	if page, _ := app.Pages.GetFrontPage(); page != "ux-baseline-save" {
 		t.Fatalf("front page = %s", page)
 	}
-	app.activeUXBaselineCreate.Close()
+	app.activeUXBaselineSave.Close()
 
 	screen := app.ShowUXBaselineCreate()
 	screen.Filter.SetText("zzz-none")
@@ -175,8 +177,142 @@ func TestUXBaselineCreateScreenFilterEntryAndUnreadable(t *testing.T) {
 	if !strings.Contains(app.Status.GetText(true), "Report cannot be read") {
 		t.Fatalf("broken save error = %s", app.Status.GetText(true))
 	}
-	if page, _ := app.Pages.GetFrontPage(); page != "ux-baseline-create" {
+	if page, _ := app.Pages.GetFrontPage(); page != "ux-baseline-save" {
 		t.Fatalf("confirmation opened for a broken report, front page = %s", page)
+	}
+	screen.Close()
+}
+
+func TestUXBaselineUpdateScreenDiffApplyAndCancel(t *testing.T) {
+	app, _ := newTestApp(t)
+	seedUXResourceSet(t, app)
+	first := seedUXBaselineReport(t, app, "RPT-FIRST")
+	seedUXBaseline(t, app, "checkout-baseline", first.ID, false)
+	second := seedUXBaselineReport(t, app, "RPT-SECOND")
+	second.ScenarioVersion = ux.CurrentScenarioVersion + 1
+	second.Criteria[0].Achieved = true
+	second.Findings[0].Actual = "partial"
+	if _, err := ux.NewStore(app.Service.Root()).Save(second); err != nil {
+		t.Fatal(err)
+	}
+
+	browser := app.ShowUXResources()
+	selectBaselineEntry(t, browser, "checkout-baseline")
+	browser.OpenSelected()
+	detail := app.activeUXBaseline
+	if detail == nil {
+		t.Fatal("baseline detail did not open")
+	}
+	detail.handleInput(tcell.NewEventKey(tcell.KeyRune, 'u', tcell.ModNone))
+	screen := app.activeUXBaselineSave
+	if screen == nil || !screen.updating() {
+		t.Fatalf("update screen = %#v", screen)
+	}
+	if page, _ := app.Pages.GetFrontPage(); page != "ux-baseline-save" {
+		t.Fatalf("front page = %s", page)
+	}
+
+	// the newest report first shows an empty diff for its own source
+	selectReportEntry(t, screen, "RPT-FIRST")
+	if !strings.Contains(screen.Preview.GetText(true), "No changes") {
+		t.Fatalf("same-source preview = %s", screen.Preview.GetText(true))
+	}
+
+	selectReportEntry(t, screen, "RPT-SECOND")
+	preview := screen.Preview.GetText(true)
+	for _, wanted := range []string{
+		"Source report: RPT-FIRST → RPT-SECOND",
+		"checkout@1 · fixture 1 · rules 1 → checkout@" + strconv.Itoa(ux.CurrentScenarioVersion+1),
+		"Criteria changed (1)", "crit-cart: no → yes",
+		"Fixed (1)", "New (1)", "Unchanged (1)",
+	} {
+		if !strings.Contains(preview, wanted) {
+			t.Fatalf("diff preview misses %q:\n%s", wanted, preview)
+		}
+	}
+
+	screen.requestSave()
+	if page, _ := app.Pages.GetFrontPage(); page != "ux-baseline-save-confirm" {
+		t.Fatalf("confirm modal not shown, front page = %s", page)
+	}
+
+	// leaving without confirmation writes nothing
+	screen.Close()
+	if app.activeUXBaselineSave != nil {
+		t.Fatal("close did not reset the update screen")
+	}
+	unchanged, err := app.Service.LoadUXBaseline("checkout-baseline")
+	if err != nil || unchanged.SourceReportID != first.ID {
+		t.Fatalf("cancelled update changed the baseline: %v, %#v", err, unchanged)
+	}
+
+	// confirming applies the update and refreshes the detail view
+	screen = app.ShowUXBaselineUpdate("checkout-baseline")
+	selectReportEntry(t, screen, "RPT-SECOND")
+	screen.copySnapshots.SetChecked(false)
+	screen.applyUpdate("RPT-SECOND")
+	if app.activeUXBaselineSave != nil {
+		t.Fatal("update screen stayed open")
+	}
+	if page, _ := app.Pages.GetFrontPage(); page != "ux-baseline" {
+		t.Fatalf("front page after update = %s", page)
+	}
+	if !strings.Contains(app.Status.GetText(true), "updated from report RPT-SECOND") {
+		t.Fatalf("status = %s", app.Status.GetText(true))
+	}
+	if !strings.Contains(detail.View.GetText(true), "Source report: RPT-SECOND") {
+		t.Fatalf("detail view did not refresh:\n%s", detail.View.GetText(true))
+	}
+
+	// updating from the same source again reports the baseline as current
+	screen = app.ShowUXBaselineUpdate("checkout-baseline")
+	before, err := os.ReadFile(filepath.Join(app.Service.Root(), ".tasking", "ux", "baselines", "checkout-baseline.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	screen.applyUpdate("RPT-SECOND")
+	after, err := os.ReadFile(filepath.Join(app.Service.Root(), ".tasking", "ux", "baselines", "checkout-baseline.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(before) != string(after) {
+		t.Fatal("no-op update rewrote the baseline JSON")
+	}
+	if !strings.Contains(app.Status.GetText(true), "already up to date") {
+		t.Fatalf("status = %s", app.Status.GetText(true))
+	}
+	if page, _ := app.Pages.GetFrontPage(); page != "ux-baseline" {
+		t.Fatalf("front page after no-op = %s", page)
+	}
+	detail.Close()
+}
+
+func TestUXBaselineUpdateScreenRejectsUnfinishedSource(t *testing.T) {
+	app, _ := newTestApp(t)
+	seedUXResourceSet(t, app)
+	first := seedUXBaselineReport(t, app, "RPT-FIRST")
+	seedUXBaseline(t, app, "checkout-baseline", first.ID, false)
+	cancelled := seedUXBaselineReport(t, app, "RPT-CANCELLED")
+	saved, err := ux.NewStore(app.Service.Root()).Load(cancelled.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved.EndReason = "cancelled"
+	if _, err := ux.NewStore(app.Service.Root()).Save(saved); err != nil {
+		t.Fatal(err)
+	}
+
+	screen := app.ShowUXBaselineUpdate("checkout-baseline")
+	selectReportEntry(t, screen, "RPT-CANCELLED")
+	if !strings.Contains(screen.Preview.GetText(true), "did not finish") {
+		t.Fatalf("unfinished preview = %s", screen.Preview.GetText(true))
+	}
+	screen.applyUpdate("RPT-CANCELLED")
+	if !strings.Contains(app.Status.GetText(true), "did not finish") {
+		t.Fatalf("unfinished status = %s", app.Status.GetText(true))
+	}
+	if app.activeUXBaselineSave == nil {
+		t.Fatal("update screen closed after a rejected save")
 	}
 	screen.Close()
 }

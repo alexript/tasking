@@ -1,6 +1,7 @@
 package ux
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -64,24 +65,18 @@ func (s *BaselineStore) SaveResource(name, reportID string, copySnapshots bool) 
 	if err != nil {
 		return BaselinePaths{}, storage.ChangeSet{}, err
 	}
-	report = report.Canonical()
-	if !copySnapshots {
-		report = withoutSnapshots(report)
-	}
-	baseline := Baseline{Name: name, SourceReportID: reportID, Report: report}
-	data, err := json.MarshalIndent(baseline, "", "  ")
+	_, artifacts, err := s.Build(name, report, copySnapshots)
 	if err != nil {
 		return BaselinePaths{}, storage.ChangeSet{}, err
 	}
-	data = append(data, '\n')
 	changes := storage.ChangeSet{
 		Operation: "ux.save_baseline",
 		Subject:   &storage.ChangeSubject{Kind: "ux_baseline", ID: name, Title: reportID},
 		Resources: []string{reportID},
 	}
 	writes := []storage.ManagedResourceWrite{
-		{Path: paths.JSON, Content: data},
-		{Path: paths.Markdown, Content: renderReportMarkdown(report)},
+		{Path: paths.JSON, Content: artifacts.JSON},
+		{Path: paths.Markdown, Content: artifacts.Markdown},
 	}
 	written, err := storage.WriteManagedResourceBatch(s.projectRoot, writes)
 	if err != nil {
@@ -93,6 +88,89 @@ func (s *BaselineStore) SaveResource(name, reportID string, copySnapshots bool) 
 		}
 	}
 	return paths, changes, nil
+}
+
+// BaselineArtifacts holds the deterministic JSON and Markdown bytes of a
+// baseline built from a report.
+type BaselineArtifacts struct {
+	JSON     []byte
+	Markdown []byte
+}
+
+// Build assembles the baseline and its deterministic JSON and Markdown bytes
+// from a report without touching the filesystem, so callers can preview the
+// resulting content or compare it against the stored files.
+func (s *BaselineStore) Build(name string, report Report, copySnapshots bool) (Baseline, BaselineArtifacts, error) {
+	if _, err := s.Paths(name); err != nil {
+		return Baseline{}, BaselineArtifacts{}, err
+	}
+	report = report.Canonical()
+	if !copySnapshots {
+		report = withoutSnapshots(report)
+	}
+	baseline := Baseline{Name: name, SourceReportID: report.ID, Report: report}
+	data, err := json.MarshalIndent(baseline, "", "  ")
+	if err != nil {
+		return Baseline{}, BaselineArtifacts{}, err
+	}
+	return baseline, BaselineArtifacts{JSON: append(data, '\n'), Markdown: renderReportMarkdown(report)}, nil
+}
+
+// UpdateResource rewrites an existing baseline from a new report. The write
+// is skipped when the built artifacts match the stored files byte for byte,
+// and otherwise the stored files are protected with their current versions so
+// a concurrent change fails instead of being overwritten silently.
+func (s *BaselineStore) UpdateResource(name, reportID string, copySnapshots bool) (BaselinePaths, Baseline, bool, storage.ChangeSet, error) {
+	paths, err := s.Paths(name)
+	if err != nil {
+		return BaselinePaths{}, Baseline{}, false, storage.ChangeSet{}, err
+	}
+	currentJSON, err := os.ReadFile(paths.JSON)
+	if err != nil {
+		return BaselinePaths{}, Baseline{}, false, storage.ChangeSet{}, fmt.Errorf("read baseline %s: %w", name, err)
+	}
+	currentMarkdown, err := os.ReadFile(paths.Markdown)
+	if err != nil {
+		return BaselinePaths{}, Baseline{}, false, storage.ChangeSet{}, fmt.Errorf("read baseline %s: %w", name, err)
+	}
+	report, err := NewStore(s.projectRoot).Load(reportID)
+	if err != nil {
+		return BaselinePaths{}, Baseline{}, false, storage.ChangeSet{}, err
+	}
+	baseline, artifacts, err := s.Build(name, report, copySnapshots)
+	if err != nil {
+		return BaselinePaths{}, Baseline{}, false, storage.ChangeSet{}, err
+	}
+	if bytes.Equal(currentJSON, artifacts.JSON) && bytes.Equal(currentMarkdown, artifacts.Markdown) {
+		return paths, baseline, false, storage.ChangeSet{}, nil
+	}
+	jsonVersion, err := storage.FileVersion(paths.JSON)
+	if err != nil {
+		return BaselinePaths{}, Baseline{}, false, storage.ChangeSet{}, fmt.Errorf("read baseline %s: %w", name, err)
+	}
+	markdownVersion, err := storage.FileVersion(paths.Markdown)
+	if err != nil {
+		return BaselinePaths{}, Baseline{}, false, storage.ChangeSet{}, fmt.Errorf("read baseline %s: %w", name, err)
+	}
+	changes := storage.ChangeSet{
+		Operation: "ux.update_baseline",
+		Subject:   &storage.ChangeSubject{Kind: "ux_baseline", ID: name, Title: reportID},
+		Resources: []string{reportID},
+	}
+	writes := []storage.ManagedResourceWrite{
+		{Path: paths.JSON, Content: artifacts.JSON, ExpectedVersion: &jsonVersion},
+		{Path: paths.Markdown, Content: artifacts.Markdown, ExpectedVersion: &markdownVersion},
+	}
+	written, err := storage.WriteManagedResourceBatch(s.projectRoot, writes)
+	if err != nil {
+		return BaselinePaths{}, Baseline{}, false, storage.ChangeSet{}, err
+	}
+	for _, resource := range written {
+		if err := changes.Add(resource); err != nil {
+			return BaselinePaths{}, Baseline{}, false, storage.ChangeSet{}, err
+		}
+	}
+	return paths, baseline, true, changes, nil
 }
 
 func (s *BaselineStore) Load(name string) (Baseline, error) {

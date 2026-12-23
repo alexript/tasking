@@ -64,6 +64,8 @@ func (s *UXBaselineScreen) handleInput(event *tcell.EventKey) *tcell.EventKey {
 		s.openResource(ux.ResourceScenario, s.baseline.Report.ScenarioID)
 	case 'b':
 		s.openNextBaseline()
+	case 'u':
+		s.app.ShowUXBaselineUpdate(s.name)
 	}
 	return event
 }
@@ -117,6 +119,19 @@ func (s *UXBaselineScreen) render() {
 	jsonHash := uxResourceHash(s.app.Service, s.name, ".json")
 	markdownHash := uxResourceHash(s.app.Service, s.name, ".md")
 	s.View.SetText(baselineDetailText(s.baseline, jsonHash, markdownHash, s.related))
+}
+
+// Refresh reloads the baseline after an update so the read-only view follows
+// the stored content.
+func (s *UXBaselineScreen) Refresh() {
+	baseline, err := s.app.Service.LoadUXBaseline(s.name)
+	if err != nil {
+		s.app.setError(err)
+		return
+	}
+	s.baseline = baseline
+	s.related = s.app.relatedBaselines(baseline)
+	s.render()
 }
 
 // uxResourceHash returns the short storage digest of a managed resource file
@@ -209,7 +224,7 @@ func (s *UXResourcesScreen) baselinePreview(summary service.UXResourceSummary) s
 	b.WriteString(l10n.Tr("tui.ux_baseline_versions", report.ScenarioVersion, report.FixtureVersion, report.RulesVersion) + "\n")
 	b.WriteString(l10n.Tr("tui.ux_baseline_date", report.FinishedAt.UTC().Format("2006-01-02 15:04")) + "\n")
 	b.WriteString(l10n.Tr("tui.ux_baseline_goal", yesNo(report.GoalAchieved)) + "\n")
-	b.WriteString(l10n.Tr("tui.ux_baseline_snapshots", yesNo(hasSnapshots(report))) + "\n")
+	b.WriteString(l10n.Tr("tui.ux_baseline_snapshots", yesNo(ux.ReportHasSnapshots(report))) + "\n")
 	if summary.Archived {
 		b.WriteString(l10n.Tr("tui.ux_archived"))
 	}
@@ -230,7 +245,7 @@ func uxReportPreviewText(report ux.Report) string {
 	b.WriteString(l10n.Tr("tui.ux_baseline_versions", report.ScenarioVersion, report.FixtureVersion, report.RulesVersion) + "\n")
 	b.WriteString(l10n.Tr("tui.ux_baseline_goal", yesNo(report.GoalAchieved)) + "\n")
 	b.WriteString(l10n.Tr("tui.ux_report_end_reason", report.EndReason) + "\n")
-	b.WriteString(l10n.Tr("tui.ux_baseline_snapshots", yesNo(hasSnapshots(report))) + "\n")
+	b.WriteString(l10n.Tr("tui.ux_baseline_snapshots", yesNo(ux.ReportHasSnapshots(report))) + "\n")
 	metrics := ux.ReportMetrics(report)
 	b.WriteString(l10n.Tr("tui.ux_baseline_metrics", metrics.Steps, metrics.Returns, metrics.Deadlocks, metrics.RuleFindings) + "\n")
 	b.WriteString("\n")
@@ -265,7 +280,7 @@ func baselineDetailText(baseline ux.Baseline, jsonHash, markdownHash string, rel
 	b.WriteString(l10n.Tr("tui.ux_baseline_versions", report.ScenarioVersion, report.FixtureVersion, report.RulesVersion) + "\n")
 	b.WriteString(l10n.Tr("tui.ux_baseline_date", report.FinishedAt.UTC().Format("2006-01-02 15:04")) + "\n")
 	b.WriteString(l10n.Tr("tui.ux_baseline_goal", yesNo(report.GoalAchieved)) + "\n")
-	b.WriteString(l10n.Tr("tui.ux_baseline_snapshots", yesNo(hasSnapshots(report))) + "\n")
+	b.WriteString(l10n.Tr("tui.ux_baseline_snapshots", yesNo(ux.ReportHasSnapshots(report))) + "\n")
 	metrics := ux.ReportMetrics(report)
 	b.WriteString(l10n.Tr("tui.ux_baseline_metrics", metrics.Steps, metrics.Returns, metrics.Deadlocks, metrics.RuleFindings) + "\n")
 	b.WriteString(l10n.Tr("tui.ux_baseline_hashes", jsonHash, markdownHash) + "\n")
@@ -414,18 +429,6 @@ func reportChain(baseline ux.Baseline) []string {
 		chain = append(chain, l10n.Tr("tui.ux_report_replay", replay))
 	}
 	return chain
-}
-
-func hasSnapshots(report ux.Report) bool {
-	if report.InitialSnapshot != nil || report.FinalSnapshot != nil {
-		return true
-	}
-	for _, step := range report.Steps {
-		if step.Before != nil || step.After != nil {
-			return true
-		}
-	}
-	return false
 }
 
 func yesNo(value bool) string {

@@ -5,9 +5,10 @@ kind: bug
 title: localetl add --locale all падает, если ключ уже существует в en-US
 priority: 40
 parent: TSK-01MACCEG2KRJT1R9XVHVXTB3GQ
+result: 'Исправлено коммитом edfbc37 (`fix(localetl): skip existing keys across locales`). `Document.Add` теперь возвращает ошибку, распознаваемую через `errors.Is(err, localetl.ErrKeyExists)`, с прежним текстом. При `add --locale all` (включая default) CLI сообщает `skipped <key> (unchanged)` и продолжает остальные локали; при одной явно выбранной локали дубликат остаётся ошибкой. Тест покрывает частично заполненный набор, повторный полностью идемпотентный вызов и single-local duplicate. README обновлён. Реальный `go run ./cmd/localetl add tui.group_epics ''Epics'' --locale all` успешно вывел skipped для всех 9 локалей без изменений файлов; `validate` — 9 локалей по 623 ключа. Полный `go test ./...`, `go vet ./...`, `go build .`, `git diff --check` зелёные; race не поддерживается windows/arm64.'
 created_at: 2026-12-23T15:01:03.20040073Z
-updated_at: 2026-12-23T15:01:03.20040073Z
-completed_at: null
+updated_at: 2026-12-23T18:47:47.0031465Z
+completed_at: 2026-12-23T18:47:47.0031465Z
 reopened_at: null
 deleted_at: null
 ---

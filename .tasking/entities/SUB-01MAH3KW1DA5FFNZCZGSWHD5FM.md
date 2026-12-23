@@ -5,8 +5,10 @@ kind: subtask
 title: TUI replay из baseline browser
 priority: 500
 parent: TSK-01MA4RB3PK4ZWZ2V0WGBJP88H0
+depends_on:
+    - SUB-01MAH3JNQWFZG3CBFMTBHPW183
 created_at: 2026-12-23T09:27:15.757356789Z
-updated_at: 2026-12-23T09:27:15.757356789Z
+updated_at: 2026-12-23T09:27:59.188546836Z
 completed_at: null
 reopened_at: null
 deleted_at: null

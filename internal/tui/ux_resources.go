@@ -94,7 +94,7 @@ func (s *UXResourcesScreen) Close() {
 }
 
 func (s *UXResourcesScreen) Refresh() {
-	all := s.app.Service.ListUXResources(true)
+	all := dedupeBaselineArtifacts(s.app.Service.ListUXResources(true))
 	s.summaries = filterUXResourceSummaries(all, s.filter)
 	s.List.Clear()
 	for _, summary := range s.summaries {
@@ -122,6 +122,12 @@ func (s *UXResourcesScreen) preview() {
 	if !ok {
 		s.Preview.SetText(l10n.Tr("tui.ux_no_resources"))
 		return
+	}
+	if summary.Kind == ux.ResourceBaseline {
+		if text := s.baselinePreview(summary); text != "" {
+			s.Preview.SetText(text)
+			return
+		}
 	}
 	snapshot, err := s.app.Service.ReadUXResource(summary.Path)
 	if err != nil {
@@ -223,6 +229,11 @@ func (s *UXResourcesScreen) OpenSelected() {
 		return
 	case ux.ResourceScenario:
 		if _, err := s.app.ShowScenarioForm(summary.Path); err != nil {
+			s.app.setError(err)
+		}
+		return
+	case ux.ResourceBaseline:
+		if _, err := s.app.ShowUXBaseline(uxResourceIDOrName(summary)); err != nil {
 			s.app.setError(err)
 		}
 		return

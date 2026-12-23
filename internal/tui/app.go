@@ -50,6 +50,7 @@ type App struct {
 	activeFixtureForm  *FixtureForm
 	activeCriteriaForm *CriteriaForm
 	activeUXResources  *UXResourcesScreen
+	activeUXBaseline   *UXBaselineScreen
 	activeReady        *ReadyScreen
 	activeDocument     *tview.TextView
 	activeDocumentID   domain.DocumentID

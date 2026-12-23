@@ -3,7 +3,6 @@ package mcpserver
 import (
 	"context"
 	"fmt"
-	"reflect"
 	"sort"
 
 	"github.com/alexript/tasking/internal/ux"
@@ -147,28 +146,11 @@ func findingInHistory(store *ux.Store, report ux.Report, fingerprint string) (bo
 }
 
 func reportMetrics(report ux.Report) UXMetrics {
-	metrics := UXMetrics{GoalAchieved: report.GoalAchieved, Steps: len(report.Steps)}
-	for _, finding := range report.Findings {
-		if finding.Origin == ux.FindingOriginRule {
-			metrics.RuleFindings++
-		}
+	metrics := ux.ReportMetrics(report)
+	return UXMetrics{
+		GoalAchieved: metrics.GoalAchieved, Steps: metrics.Steps, Returns: metrics.Returns,
+		Deadlocks: metrics.Deadlocks, RuleFindings: metrics.RuleFindings,
 	}
-	for index, step := range report.Steps {
-		if step.Action.Key != nil {
-			switch step.Action.Key.Key {
-			case "Up", "Left", "Backtab", "Esc", "Escape":
-				metrics.Returns++
-			}
-		}
-		if index > 0 && len(step.StateChanges) == 0 && actionsEqual(step.Action, report.Steps[index-1].Action) {
-			metrics.Deadlocks++
-		}
-	}
-	return metrics
-}
-
-func actionsEqual(left, right ux.Action) bool {
-	return reflect.DeepEqual(left.Canonical(), right.Canonical())
 }
 
 func reportIncompatibilities(baseline, current ux.Report) []string {

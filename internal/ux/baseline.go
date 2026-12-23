@@ -4,15 +4,28 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 
 	"github.com/alexript/tasking/internal/storage"
 )
 
+// BaselineDirectory is the managed project directory holding baseline files.
+const BaselineDirectory = ".tasking/ux/baselines"
+
 type BaselinePaths struct {
 	Directory string `json:"directory"`
 	JSON      string `json:"json"`
 	Markdown  string `json:"markdown"`
+}
+
+// BaselineResourcePath returns the managed project-relative path of a
+// baseline file with the given extension, validating the stable name.
+func BaselineResourcePath(name, extension string) (string, error) {
+	if !safePathComponent(name) {
+		return "", fmt.Errorf("invalid baseline name %q", name)
+	}
+	return path.Join(BaselineDirectory, name+extension), nil
 }
 
 type Baseline struct {
@@ -33,7 +46,7 @@ func (s *BaselineStore) Paths(name string) (BaselinePaths, error) {
 	if !safePathComponent(name) {
 		return BaselinePaths{}, fmt.Errorf("invalid baseline name %q", name)
 	}
-	directory := filepath.Join(s.projectRoot, ".tasking", "ux", "baselines")
+	directory := filepath.Join(s.projectRoot, filepath.FromSlash(BaselineDirectory))
 	return BaselinePaths{Directory: directory, JSON: filepath.Join(directory, name+".json"), Markdown: filepath.Join(directory, name+".md")}, nil
 }
 

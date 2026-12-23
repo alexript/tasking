@@ -505,6 +505,14 @@ func (s *Service) SaveUXBaseline(ctx context.Context, name, reportID string, cop
 	return paths, nil
 }
 
+// LoadUXBaseline reads a saved baseline by its stable name, validating that
+// the stored metadata matches the file name and the embedded report.
+func (s *Service) LoadUXBaseline(name string) (ux.Baseline, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return ux.NewBaselineStore(s.root).Load(name)
+}
+
 func managedUXResourcePath(projectRoot, name string) (string, error) {
 	if name == "" || strings.ContainsRune(name, '\x00') || strings.Contains(name, "\\") || path.IsAbs(name) || path.Clean(name) != name {
 		return "", fmt.Errorf("invalid managed UX resource path %q", name)

@@ -5,9 +5,9 @@ kind: epic
 title: Инфраструктура и сопровождение Tasking
 priority: 100
 created_at: 2026-12-18T15:34:05.764043964Z
-updated_at: 2026-12-22T11:42:00.82320276Z
-completed_at: 2026-12-22T11:42:00.82320276Z
-reopened_at: null
+updated_at: 2026-12-23T15:01:03.207550663Z
+completed_at: null
+reopened_at: 2026-12-23T15:01:03.207550663Z
 deleted_at: null
 ---
 

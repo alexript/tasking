@@ -60,6 +60,7 @@ type App struct {
 	activeRegressions        *RegressionPlansScreen
 	activeRegression         *detailsPanel
 	activeRegressionPlanForm *RegressionPlanForm
+	activeRegressionRun      *RegressionRunScreen
 	activeAgent              *AgentScreen
 	agentSelection           *tview.List
 	queueUpdate              func(func())

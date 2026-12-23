@@ -123,6 +123,24 @@ func regressionStatusLabel(status domain.RegressionRunStatus) string {
 	}
 }
 
+// regressionStatusColor maps a run status to a semantic theme color for the
+// run screen and future history views.
+func (a *App) regressionStatusColor(status domain.RegressionRunStatus, enabled bool) tcell.Color {
+	if !enabled {
+		return a.ColorTheme.Muted
+	}
+	switch status {
+	case domain.RunStatusPass:
+		return a.ColorTheme.Accent
+	case domain.RunStatusFail:
+		return a.ColorTheme.Error
+	case domain.RunStatusBlocked:
+		return a.ColorTheme.Highlight
+	default:
+		return a.ColorTheme.Muted
+	}
+}
+
 func (s *RegressionPlansScreen) preview(row int) {
 	s.row = row
 	index := row - 1
@@ -175,6 +193,10 @@ func (s *RegressionPlansScreen) OpenPlan(row int) *detailsPanel {
 		case tcell.KeyRune:
 			if event.Rune() == 'e' {
 				s.EditPlan(s.viewerPlan)
+				return nil
+			}
+			if event.Rune() == 'r' {
+				s.app.ShowRegressionRun(s.viewerPlan)
 				return nil
 			}
 		}

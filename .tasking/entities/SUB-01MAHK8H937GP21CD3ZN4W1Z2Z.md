@@ -3,10 +3,10 @@ schema: 1
 id: SUB-01MAHK8H937GP21CD3ZN4W1Z2Z
 kind: subtask
 title: Прокрутка и resize regression экранов
-priority: 500
+priority: 510
 parent: TSK-01MA4VC5KN3QS3BFGK8TB3R00V
 created_at: 2026-12-23T14:00:41.507827724Z
-updated_at: 2026-12-23T14:00:41.507827724Z
+updated_at: 2026-12-23T14:01:24.496512007Z
 completed_at: null
 reopened_at: null
 deleted_at: null

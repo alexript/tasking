@@ -42,6 +42,8 @@ type ScenarioForm struct {
 	originalVersion  int
 	fixture          ux.Fixture
 	criteria         []ux.SuccessCriteria
+	smoke            *scenarioSmokeState
+	smokePick        *scenarioSmokePick
 }
 
 func (a *App) ShowScenarioForm(name string) (*ScenarioForm, error) {
@@ -148,6 +150,9 @@ func (a *App) newScenarioForm(creating bool) *ScenarioForm {
 		case tcell.KeyCtrlK:
 			form.showCriteriaEditor()
 			return nil
+		case tcell.KeyCtrlT:
+			form.requestScenarioSmoke()
+			return nil
 		case tcell.KeyCtrlD:
 			form.duplicate()
 			return nil
@@ -241,6 +246,7 @@ func (f *ScenarioForm) cancel() {
 }
 
 func (f *ScenarioForm) close() {
+	f.shutdownScenarioSmoke()
 	f.app.Pages.RemovePage("scenario-form")
 	f.app.Pages.RemovePage("scenario-preview")
 	f.app.activeScenarioForm = nil

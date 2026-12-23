@@ -36,6 +36,9 @@ func TestEpicGroupAssignmentMoveCancelAndSession(t *testing.T) {
 	if form == nil || len(form.groupIDs) != 3 {
 		t.Fatal("assignment form did not list ungrouped and two groups")
 	}
+	if header := app.Header.GetText(true); !strings.HasSuffix(header, " · epic group") {
+		t.Fatalf("assignment mode is not localized: %q", header)
+	}
 	index, _ := form.Group.GetCurrentOption()
 	if index != 0 {
 		t.Fatalf("initial group option = %d", index)
@@ -47,11 +50,13 @@ func TestEpicGroupAssignmentMoveCancelAndSession(t *testing.T) {
 			t.Fatalf("option %d = %q, want %q", index, got, wanted)
 		}
 	}
-	form.Group.SetCurrentOption(1)
+	form.Group.SetCurrentOption(0)
 	screen := groupFormScreen(t, app)
-	if content := drawGroupFormScreen(app, screen); !strings.Contains(content, "Assign epic to group") || !strings.Contains(content, "Research") {
+	if content := drawGroupFormScreen(app, screen); !strings.Contains(content, "Assign epic to group") || !strings.Contains(content, "Ungrouped") {
 		t.Fatalf("assignment form:\n%s", content)
 	}
+	epicGroupFormKey(app, form, tcell.KeyDown)
+	epicGroupFormKey(app, form, tcell.KeyEnter)
 	epicGroupFormKey(app, form, tcell.KeyTab)
 	epicGroupFormKey(app, form, tcell.KeyEnter)
 	if got, ok := app.epicGroups.groupOf(second.ID); !ok || got != groupID {
@@ -93,10 +98,10 @@ func TestEpicGroupAssignmentMoveCancelAndSession(t *testing.T) {
 		t.Fatal("cancel changed the group")
 	}
 	form = reopened.ShowEpicGroupAssignment(second.ID)
-	form.Group.SetCurrentOption(0)
-	if err := form.save(); err != nil {
-		t.Fatal(err)
-	}
+	epicGroupFormKey(reopened, form, tcell.KeyHome)
+	epicGroupFormKey(reopened, form, tcell.KeyEnter)
+	epicGroupFormKey(reopened, form, tcell.KeyTab)
+	epicGroupFormKey(reopened, form, tcell.KeyEnter)
 	if _, ok := reopened.epicGroups.groupOf(second.ID); ok {
 		t.Fatal("ungroup did not remove membership")
 	}

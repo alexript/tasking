@@ -5,8 +5,9 @@ kind: epic
 title: TUI-редакторы UX-ресурсов
 priority: 10
 created_at: 2026-12-18T14:16:23.343324446Z
-updated_at: 2026-12-18T14:16:23.343324446Z
-completed_at: null
+updated_at: 2026-12-23T21:15:21.5739175Z
+completed_at: 2026-12-23T21:15:21.5739175Z
+reopened_at: null
 deleted_at: null
 ---
 

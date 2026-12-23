@@ -7,9 +7,10 @@ priority: 500
 parent: TSK-01MA4RB3PK4ZWZ2V0WGBJP88H0
 depends_on:
     - SUB-01MAH3JNQWFZG3CBFMTBHPW183
+result: 'В baseline viewer добавлена клавиша c и read-only compare browser: фильтр current XDG reports по report/persona/scenario, навигация filter/list, live preview через ux.CompareReports с history store.Load. Показываются fixed/new/regressed/unchanged по fingerprint (включая regressed из replay history), goal transition, дельты steps/returns/deadlocks/rule findings и явные incompatibilities; агрегированный score отсутствует. Никаких операций записи baseline нет, Esc возвращает к baseline. Общий фильтр отчётов переиспользован с baseline save; добавлены 6 ключей и обновлён footer во всех 9 локалях через localetl, README обновлён. Тест SimulationScreen покрывает фильтр, все группы, метрики, scenario incompatibility, отсутствие score, неизменность baseline digest/content и возврат. Пройдены localetl validate, go test ./..., go vet ./..., go build ., git diff --check, coverage 83.4% (min 60%). Race на хосте недоступен: windows/arm64 не поддерживает -race.'
 created_at: 2026-12-23T09:27:15.943908967Z
-updated_at: 2026-12-23T09:27:59.384752002Z
-completed_at: null
+updated_at: 2026-12-23T21:15:21.5739175Z
+completed_at: 2026-12-23T21:15:21.5739175Z
 reopened_at: null
 deleted_at: null
 ---

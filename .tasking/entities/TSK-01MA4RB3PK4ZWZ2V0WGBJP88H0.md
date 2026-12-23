@@ -6,8 +6,9 @@ title: Replay и compare из baseline browser
 priority: 500
 parent: STO-01MA4R6GAKG3XFHEJD1H62EJ9Y
 created_at: 2026-12-18T14:19:21.17179001Z
-updated_at: 2026-12-18T15:21:43.32292749Z
-completed_at: null
+updated_at: 2026-12-23T21:15:21.5739175Z
+completed_at: 2026-12-23T21:15:21.5739175Z
+reopened_at: null
 deleted_at: null
 ---
 

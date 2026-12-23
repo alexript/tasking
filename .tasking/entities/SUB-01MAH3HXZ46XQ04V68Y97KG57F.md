@@ -6,10 +6,10 @@ title: результаты сравнения не перезаписывают
 priority: 500
 parent: TSK-01MA4RB3PK4ZWZ2V0WGBJP88H0
 created_at: 2026-12-23T09:26:12.196897278Z
-updated_at: 2026-12-23T09:26:12.196897278Z
+updated_at: 2026-12-23T09:26:36.007327683Z
 completed_at: null
 reopened_at: null
-deleted_at: null
+deleted_at: 2026-12-23T09:26:36.007327683Z
 ---
 
 результаты сравнения не перезаписывают baseline автоматически.

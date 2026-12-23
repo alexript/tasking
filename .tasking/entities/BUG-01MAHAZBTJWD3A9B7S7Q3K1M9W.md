@@ -5,9 +5,10 @@ kind: bug
 title: Markdown-превью форм UX-ресурсов рисуется на ширине ~13 колонок
 priority: 60
 parent: TSK-01MAHAZ5W04C7W03285CBNNNTC
+result: 'Markdown-превью форм UX-ресурсов (сценарий, персона, редактор ресурсов) рендерится на всю доступную ширину: превью обёрнуто в detailsPanel с onResize и перерендеривается при изменении ширины, как в regression_plan_form.go. Коммит aee0ba3. Тесты расширены проверками нарисованного экрана (SimulationScreen 120×40) на неразорванную строку («Finish the checkout flow», «No prior experience», «Start, act, observe, finish.»); проверено, что тест падает на старом коде. go test ./..., -race (tui/ux), vet, build, gofmt — чисто.'
 created_at: 2026-12-23T11:35:52.402246068Z
-updated_at: 2026-12-23T11:35:52.402246068Z
-completed_at: null
+updated_at: 2026-12-23T12:43:52.161394428Z
+completed_at: 2026-12-23T12:43:52.161394428Z
 reopened_at: null
 deleted_at: null
 ---

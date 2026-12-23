@@ -6,8 +6,8 @@ title: Перерендеринг Markdown-превью по фактическ�
 priority: 60
 parent: STO-01MAHAYXKZZD7373F3C4KNXCDR
 created_at: 2026-12-23T11:35:46.304946035Z
-updated_at: 2026-12-23T11:35:46.304946035Z
-completed_at: null
+updated_at: 2026-12-23T12:43:52.161420929Z
+completed_at: 2026-12-23T12:43:52.161420929Z
 reopened_at: null
 deleted_at: null
 ---

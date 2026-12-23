@@ -25,9 +25,10 @@ type RegressionRunScreen struct {
 	note    *tview.InputField
 	Footer  *tview.TextView
 
-	results map[domain.RegressionCaseID]domain.RegressionCaseResult
-	row     int
-	loading bool
+	results  map[domain.RegressionCaseID]domain.RegressionCaseResult
+	row      int
+	loading  bool
+	readOnly bool
 }
 
 // ShowRegressionRun opens the run screen for the plan currently shown in the
@@ -35,6 +36,10 @@ type RegressionRunScreen struct {
 func (a *App) ShowRegressionRun(plan *domain.RegressionPlan) *RegressionRunScreen {
 	if plan == nil || len(plan.Cases) == 0 {
 		a.setError(fmt.Errorf("%s", l10n.Tr("tui.regression_run_no_cases")))
+		return nil
+	}
+	if plan.DeletedAt != nil {
+		a.setError(fmt.Errorf("%s", l10n.Tr("tui.regression_plan_deleted_reject")))
 		return nil
 	}
 	screen := &RegressionRunScreen{
@@ -70,7 +75,7 @@ func (a *App) ShowRegressionRun(plan *domain.RegressionPlan) *RegressionRunScree
 	screen.note = tview.NewInputField()
 	screen.note.SetLabel(l10n.Tr("tui.regression_run_note"))
 	screen.note.SetChangedFunc(func(text string) {
-		if screen.loading {
+		if screen.loading || screen.readOnly {
 			return
 		}
 		item := screen.current()
@@ -160,7 +165,7 @@ func (s *RegressionRunScreen) selectCase(index int) {
 	s.Details.SetText(s.detailText(item))
 	s.loading = true
 	s.note.SetText(s.results[item.ID].Note)
-	s.note.SetDisabled(!item.Enabled)
+	s.note.SetDisabled(s.readOnly || !item.Enabled)
 	s.loading = false
 	s.refreshHeader()
 }
@@ -168,6 +173,10 @@ func (s *RegressionRunScreen) selectCase(index int) {
 // setStatus assigns a draft status to the selected case; disabled cases keep
 // their fixed skipped status.
 func (s *RegressionRunScreen) setStatus(status domain.RegressionRunStatus) {
+	if s.readOnly {
+		s.app.setError(fmt.Errorf("%s", l10n.Tr("tui.regression_plan_deleted_reject")))
+		return
+	}
 	item := s.current()
 	if item == nil {
 		return
@@ -218,14 +227,54 @@ func (s *RegressionRunScreen) summary() (service.RegressionRunCounts, domain.Reg
 
 func (s *RegressionRunScreen) refreshHeader() {
 	counts, status := s.summary()
-	s.Header.SetText(fmt.Sprintf("%s · %s %d · %s %d · %s %d · %s %d · %s %d · %s[::b]%s[::-]",
+	header := fmt.Sprintf("%s · %s %d · %s %d · %s %d · %s %d · %s %d · %s[::b]%s[::-]",
 		l10n.Tr("tui.regression_run_case", s.row+1, len(s.plan.Cases)),
 		l10n.Tr("tui.regression_status_pass"), counts.Pass,
 		l10n.Tr("tui.regression_status_fail"), counts.Fail,
 		l10n.Tr("tui.regression_status_blocked"), counts.Blocked,
 		l10n.Tr("tui.regression_status_skipped"), counts.Skipped,
 		l10n.Tr("tui.regression_not_run"), counts.NotRun,
-		l10n.Tr("tui.regression_run_overall"), regressionStatusLabel(status)))
+		l10n.Tr("tui.regression_run_overall"), regressionStatusLabel(status))
+	if s.readOnly {
+		header += " · " + l10n.Tr("tui.regression_plan_deleted")
+	}
+	s.Header.SetText(header)
+}
+
+// markDeleted switches the run screen to read-only after the plan was
+// soft-deleted; the draft results stay visible but can no longer change.
+func (s *RegressionRunScreen) markDeleted() {
+	if s.readOnly {
+		return
+	}
+	s.readOnly = true
+	s.note.SetDisabled(true)
+	s.Footer.SetText(l10n.Tr("tui.regression_plan_deleted_run_hint"))
+	s.refreshHeader()
+}
+
+// markEditable returns the run screen to normal editing after the plan was
+// restored.
+func (s *RegressionRunScreen) markEditable() {
+	if !s.readOnly {
+		return
+	}
+	s.readOnly = false
+	if item := s.current(); item != nil {
+		s.note.SetDisabled(!item.Enabled)
+	}
+	s.Footer.SetText(l10n.Tr("tui.regression_run_hint"))
+	s.refreshHeader()
+}
+
+// syncPlanState aligns the run screen read-only mode with the plan's deleted
+// state after an external plan write.
+func (s *RegressionRunScreen) syncPlanState(deleted bool) {
+	if deleted {
+		s.markDeleted()
+		return
+	}
+	s.markEditable()
 }
 
 func (s *RegressionRunScreen) detailText(item domain.RegressionCase) string {

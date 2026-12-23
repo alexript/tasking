@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -23,6 +24,7 @@ type RegressionPlansScreen struct {
 	plans      []*domain.RegressionPlan
 	row        int
 	viewer     *detailsPanel
+	viewerHint *tview.TextView
 	viewerPlan *domain.RegressionPlan
 }
 
@@ -65,6 +67,11 @@ func (a *App) ShowRegressionPlans(entityID domain.ID) *RegressionPlansScreen {
 			return nil
 		case tcell.KeyInsert:
 			screen.CreatePlan()
+			return nil
+		case tcell.KeyDelete:
+			if plan := screen.selectedPlan(); plan != nil {
+				screen.requestDeletePlan(plan.ID)
+			}
 			return nil
 		}
 		return event
@@ -209,31 +216,50 @@ func (s *RegressionPlansScreen) OpenPlan(row int) *detailsPanel {
 	view.SetBorder(true).SetTitle(s.app.symbolTitle(iconForAction(ActionRegressions), l10n.Tr("tui.regression_plan", tview.Escape(plan.Title))))
 	panel := &detailsPanel{TextView: view}
 	panel.onResize = func() {
-		view.SetText(renderMarkdown(regressionPlanMarkdown(plan), textViewWidth(view), s.app.ColorTheme))
+		if s.viewerPlan != nil {
+			view.SetText(s.app.regressionViewerText(s.viewerPlan, textViewWidth(view)))
+		}
 	}
-	panel.SetText(renderMarkdown(regressionPlanMarkdown(plan), textViewWidth(view), s.app.ColorTheme))
+	panel.SetText(s.app.regressionViewerText(plan, textViewWidth(view)))
 	view.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		switch event.Key() {
 		case tcell.KeyEscape:
 			s.app.closeRegressionPlan()
 			return nil
+		case tcell.KeyDelete:
+			if s.viewerPlan != nil {
+				s.requestDeletePlan(s.viewerPlan.ID)
+			}
+			return nil
 		case tcell.KeyRune:
-			if event.Rune() == 'e' {
+			switch event.Rune() {
+			case 'e':
+				if s.viewerDeleted() {
+					s.app.setError(fmt.Errorf("%s", l10n.Tr("tui.regression_plan_deleted_reject")))
+					return nil
+				}
 				s.EditPlan(s.viewerPlan)
 				return nil
-			}
-			if event.Rune() == 'r' {
+			case 'r':
+				if s.viewerDeleted() {
+					s.app.setError(fmt.Errorf("%s", l10n.Tr("tui.regression_plan_deleted_reject")))
+					return nil
+				}
 				s.app.ShowRegressionRun(s.viewerPlan)
+				return nil
+			case 'u':
+				s.requestRestorePlan()
 				return nil
 			}
 		}
 		return event
 	})
 	s.viewer = panel
+	s.viewerHint = tview.NewTextView().SetText(l10n.Tr("tui.regression_plan_viewer_hint"))
 	s.viewerPlan = plan
 	s.app.activeRegression = panel
 	body := tview.NewFlex().AddItem(panel, 0, 1, true).
-		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.regression_plan_viewer_hint")), 1, 0, false)
+		AddItem(s.viewerHint, 1, 0, false)
 	s.app.Pages.AddAndSwitchToPage("regression-plan", body, true)
 	s.app.Application.SetFocus(view)
 	return panel
@@ -294,8 +320,120 @@ func (a *App) refreshRegressionViewer(planID domain.RegressionPlanID) {
 		return
 	}
 	screen.viewerPlan = plan
-	screen.viewer.SetTitle(a.symbolTitle(iconForAction(ActionRegressions), l10n.Tr("tui.regression_plan", tview.Escape(plan.Title))))
-	screen.viewer.SetText(renderMarkdown(regressionPlanMarkdown(plan), textViewWidth(screen.viewer.TextView), a.ColorTheme))
+	a.applyRegressionViewerChrome(screen)
+}
+
+// viewerDeleted reports whether the plan shown in the viewer is soft-deleted.
+func (s *RegressionPlansScreen) viewerDeleted() bool {
+	return s.viewerPlan != nil && s.viewerPlan.DeletedAt != nil
+}
+
+// regressionViewerText renders the plan body with a deletion notice when the
+// plan is soft-deleted.
+func (a *App) regressionViewerText(plan *domain.RegressionPlan, width int) string {
+	body := renderMarkdown(regressionPlanMarkdown(plan), width, a.ColorTheme)
+	if plan.DeletedAt == nil {
+		return body
+	}
+	return semanticText(l10n.Tr("tui.regression_plan_deleted_banner"), a.ColorTheme.Error) + "\n\n" + body
+}
+
+// applyRegressionViewerChrome aligns the viewer title, hint, and body with the
+// deleted state of the shown plan.
+func (a *App) applyRegressionViewerChrome(screen *RegressionPlansScreen) {
+	if screen.viewer == nil || screen.viewerPlan == nil {
+		return
+	}
+	plan := screen.viewerPlan
+	title := l10n.Tr("tui.regression_plan", tview.Escape(plan.Title))
+	hint := l10n.Tr("tui.regression_plan_viewer_hint")
+	if plan.DeletedAt != nil {
+		title = l10n.Tr("tui.regression_plan", tview.Escape(plan.Title)+" · "+l10n.Tr("tui.regression_plan_deleted"))
+		hint = l10n.Tr("tui.regression_plan_deleted_viewer_hint")
+	}
+	screen.viewer.SetTitle(a.symbolTitle(iconForAction(ActionRegressions), title))
+	screen.viewer.SetText(a.regressionViewerText(plan, textViewWidth(screen.viewer.TextView)))
+	if screen.viewerHint != nil {
+		screen.viewerHint.SetText(hint)
+	}
+}
+
+// requestDeletePlan opens the delete confirmation; the browser table and the
+// plan viewer both land here, and the plan is removed with its stored version.
+func (s *RegressionPlansScreen) requestDeletePlan(planID domain.RegressionPlanID) *tview.Modal {
+	plan, err := s.app.Service.GetRegressionPlan(planID)
+	if err != nil {
+		s.app.setError(err)
+		return nil
+	}
+	if plan.DeletedAt != nil {
+		return nil
+	}
+	modal := tview.NewModal().SetText(l10n.Tr("tui.regression_plan_delete_confirm", tview.Escape(plan.Title))).
+		AddButtons([]string{s.app.actionText(ActionDelete, l10n.Tr("tui.delete")), s.app.iconText(iconCancel, l10n.Tr("tui.cancel"))})
+	modal.SetDoneFunc(func(buttonIndex int, _ string) {
+		s.finishDeletePlan(planID, buttonIndex == 0)
+	})
+	modal.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEscape {
+			s.finishDeletePlan(planID, false)
+			return nil
+		}
+		return event
+	})
+	s.app.Pages.AddAndSwitchToPage("regression-plan-delete", modal, true)
+	s.app.Application.SetFocus(modal)
+	return modal
+}
+
+func (s *RegressionPlansScreen) finishDeletePlan(planID domain.RegressionPlanID, confirmed bool) {
+	s.app.Pages.RemovePage("regression-plan-delete")
+	s.refocusRegressionScreens()
+	if !confirmed {
+		return
+	}
+	version, err := s.app.Service.RegressionPlanVersion(planID)
+	if err != nil {
+		s.app.setError(err)
+		return
+	}
+	if _, err := s.app.Service.DeleteRegressionPlan(context.Background(), planID, &version); err != nil {
+		s.app.setError(err)
+		return
+	}
+	s.app.Status.SetText(l10n.Tr("tui.regression_plan_delete_done"))
+	s.Refresh()
+	s.app.refreshRegressionViewer(planID)
+}
+
+// requestRestorePlan returns the deleted plan shown in the viewer to the
+// active list and re-enables editing and running.
+func (s *RegressionPlansScreen) requestRestorePlan() {
+	if !s.viewerDeleted() {
+		return
+	}
+	planID := s.viewerPlan.ID
+	version, err := s.app.Service.RegressionPlanVersion(planID)
+	if err != nil {
+		s.app.setError(err)
+		return
+	}
+	if _, err := s.app.Service.RestoreRegressionPlan(context.Background(), planID, &version); err != nil {
+		s.app.setError(err)
+		return
+	}
+	s.app.Status.SetText(l10n.Tr("tui.regression_plan_restored"))
+	s.Refresh()
+	s.app.refreshRegressionViewer(planID)
+}
+
+// refocusRegressionScreens puts focus back behind a plan confirmation modal.
+func (s *RegressionPlansScreen) refocusRegressionScreens() {
+	if s.viewer != nil && s.app.Pages.HasPage("regression-plan") {
+		s.app.Application.SetFocus(s.viewer.TextView)
+		return
+	}
+	s.app.Application.SetFocus(s.Table)
 }
 
 // CreatePlan opens the plan creation form for the entity of this browser.

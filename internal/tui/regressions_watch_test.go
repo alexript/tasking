@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
@@ -147,13 +148,16 @@ func TestExternalRegressionPlanWatcherUpdatesScreens(t *testing.T) {
 		t.Fatal(err)
 	}
 	pumpUntil(func() bool {
-		return app.activeRegression == nil && len(screen.plans) == 1
-	}, "external deletion did not close the viewer or refresh the list")
-	if app.Pages.HasPage("regression-plan") {
-		t.Fatal("plan page survived plan deletion")
+		return screen.viewerPlan != nil && screen.viewerPlan.DeletedAt != nil && len(screen.plans) == 1
+	}, "external deletion did not switch the viewer to read-only")
+	if !app.Pages.HasPage("regression-plan") {
+		t.Fatal("plan page was closed by a soft delete")
 	}
-	if screen.viewerPlan != nil || screen.viewer != nil {
-		t.Fatal("viewer state survived plan deletion")
+	if text := viewer.GetText(true); !strings.Contains(text, l10n.Tr("tui.regression_plan_deleted_banner")) {
+		t.Fatalf("viewer does not show the deletion notice: %q", text)
+	}
+	if screen.viewer != nil && screen.viewerHint.GetText(true) != l10n.Tr("tui.regression_plan_deleted_viewer_hint") {
+		t.Fatalf("viewer hint = %q", screen.viewerHint.GetText(true))
 	}
 	if got := screen.plans[0].Title; got != externalTitle {
 		t.Fatalf("remaining plan title = %q", got)
@@ -197,5 +201,52 @@ func TestExternalRegressionRunWatcherUpdatesOutcome(t *testing.T) {
 	}, "external run record did not refresh the outcome column")
 	if preview := screen.Preview.GetText(true); !strings.Contains(preview, "pass") {
 		t.Fatalf("preview was not refreshed after run: %q", preview)
+	}
+}
+
+func TestExternalRegressionPlanDeleteMarksRunScreenReadOnly(t *testing.T) {
+	app, plan := newRegressionRunTestApp(t)
+	pumpUntil := startRegressionWatcher(t, app)
+	run := openRegressionRun(t, app)
+	external, err := service.Open(app.Service.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := external.DeleteRegressionPlan(t.Context(), plan.ID, nil); err != nil {
+		t.Fatal(err)
+	}
+	pumpUntil(func() bool {
+		return run.readOnly && app.activeRegressionRun == run
+	}, "external deletion did not make the run screen read-only")
+	if state := domain.EntityState(app.Service.Entities(), plan.EntityID); state != domain.StateReady {
+		t.Fatalf("entity state after the plan delete = %s", state)
+	}
+	run.note.SetText("blocked by outage")
+	if got := run.results[plan.Cases[0].ID].Note; got != "" {
+		t.Fatalf("note changed while read-only: %q", got)
+	}
+	run.setStatus(domain.RunStatusPass)
+	if got := run.results[plan.Cases[0].ID].Status; got != domain.RunStatusNotRun {
+		t.Fatalf("status changed while read-only: %s", got)
+	}
+	if footer := run.Footer.GetText(true); !strings.Contains(footer, l10n.Tr("tui.regression_plan_deleted_run_hint")) {
+		t.Fatalf("run footer = %q", footer)
+	}
+	if header := run.Header.GetText(true); !strings.Contains(header, l10n.Tr("tui.regression_plan_deleted")) {
+		t.Fatalf("run header = %q", header)
+	}
+	if viewer := app.activeRegressions; viewer == nil || viewer.viewerPlan == nil || viewer.viewerPlan.DeletedAt == nil {
+		t.Fatal("viewer did not follow the external deletion")
+	}
+
+	if _, err := external.RestoreRegressionPlan(t.Context(), plan.ID, nil); err != nil {
+		t.Fatal(err)
+	}
+	pumpUntil(func() bool {
+		return !run.readOnly
+	}, "external restore did not re-enable the run screen")
+	run.setStatus(domain.RunStatusFail)
+	if got := run.results[plan.Cases[0].ID].Status; got != domain.RunStatusFail {
+		t.Fatalf("status after restore = %s", got)
 	}
 }

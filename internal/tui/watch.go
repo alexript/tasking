@@ -118,7 +118,8 @@ func (a *App) refreshExternalRegressions(event storage.WatchEvent) {
 
 // refreshExternalRegressionPlan refreshes the open regression browser when the
 // written plan belongs to its entity and follows the updated plan in the
-// viewer; a removed plan closes the viewer and drops out of the list.
+// viewer. A soft-deleted plan keeps the viewer and run screen open but
+// switches them to read-only; a physically removed plan closes them.
 func (a *App) refreshExternalRegressionPlan(event storage.WatchEvent) {
 	screen := a.activeRegressions
 	if screen == nil {
@@ -126,8 +127,19 @@ func (a *App) refreshExternalRegressionPlan(event storage.WatchEvent) {
 	}
 	id := storage.WatchEventRegressionPlanID(event)
 	plan := event.RegressionPlan
-	removed := event.Removed || (plan != nil && plan.DeletedAt != nil)
-	if removed {
+	if plan != nil && plan.DeletedAt != nil {
+		if plan.EntityID == screen.entityID {
+			screen.Refresh()
+		}
+		if screen.viewerPlan != nil && screen.viewerPlan.ID == id {
+			a.refreshRegressionViewer(id)
+		}
+		if run := a.activeRegressionRun; run != nil && run.plan.ID == id {
+			run.markDeleted()
+		}
+		return
+	}
+	if event.Removed {
 		if screen.viewerPlan != nil && screen.viewerPlan.ID == id {
 			if run := a.activeRegressionRun; run != nil && run.plan.ID == id {
 				run.close()
@@ -144,6 +156,9 @@ func (a *App) refreshExternalRegressionPlan(event storage.WatchEvent) {
 	}
 	if screen.viewerPlan != nil && screen.viewerPlan.ID == id {
 		a.refreshRegressionViewer(id)
+	}
+	if run := a.activeRegressionRun; run != nil && run.plan.ID == id && plan != nil {
+		run.syncPlanState(plan.DeletedAt != nil)
 	}
 }
 

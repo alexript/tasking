@@ -2,8 +2,6 @@ package mcpserver
 
 import (
 	"context"
-	"fmt"
-	"sort"
 
 	"github.com/alexript/tasking/internal/ux"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -14,27 +12,11 @@ type UXCompareInput struct {
 	CurrentReportID  string `json:"current_report_id"`
 }
 
-type UXFindingComparison struct {
-	Fingerprint string `json:"fingerprint"`
-	FindingID   string `json:"finding_id"`
-	ScenarioID  string `json:"scenario_id"`
-}
+type UXFindingComparison ux.FindingDelta
 
-type UXMetrics struct {
-	GoalAchieved bool `json:"goal_achieved"`
-	Steps        int  `json:"steps"`
-	Returns      int  `json:"returns"`
-	Deadlocks    int  `json:"deadlocks"`
-	RuleFindings int  `json:"rule_findings"`
-}
+type UXMetrics ux.Metrics
 
-type UXMetricsDelta struct {
-	Steps        int  `json:"steps"`
-	Returns      int  `json:"returns"`
-	Deadlocks    int  `json:"deadlocks"`
-	RuleFindings int  `json:"rule_findings"`
-	GoalChanged  bool `json:"goal_changed"`
-}
+type UXMetricsDelta ux.MetricsDelta
 
 type UXCompareOutput struct {
 	Fixed             []UXFindingComparison `json:"fixed"`
@@ -61,43 +43,28 @@ func (s *Server) uxCompareTool(_ context.Context, _ *mcp.CallToolRequest, input 
 	if err != nil {
 		return nil, UXCompareOutput{}, err
 	}
-	baselineFindings := findingMap(baseline.Findings)
-	currentFindings := findingMap(current.Findings)
-	output := UXCompareOutput{
-		Fixed: []UXFindingComparison{}, New: []UXFindingComparison{}, Regressed: []UXFindingComparison{}, Unchanged: []UXFindingComparison{},
-		Baseline: reportMetrics(baseline), Current: reportMetrics(current), Incompatibilities: reportIncompatibilities(baseline, current),
+	comparison, err := ux.CompareReports(baseline, current, store.Load)
+	if err != nil {
+		return nil, UXCompareOutput{}, err
 	}
-	for fingerprint, finding := range baselineFindings {
-		if _, exists := currentFindings[fingerprint]; !exists {
-			output.Fixed = append(output.Fixed, comparisonFor(fingerprint, finding))
-		}
+	return nil, UXCompareOutput{
+		Fixed:             findingComparisons(comparison.Fixed),
+		New:               findingComparisons(comparison.New),
+		Regressed:         findingComparisons(comparison.Regressed),
+		Unchanged:         findingComparisons(comparison.Unchanged),
+		Baseline:          UXMetrics(comparison.Baseline),
+		Current:           UXMetrics(comparison.Current),
+		Delta:             UXMetricsDelta(comparison.Delta),
+		Incompatibilities: comparison.Incompatibilities,
+	}, nil
+}
+
+func findingComparisons(deltas []ux.FindingDelta) []UXFindingComparison {
+	result := make([]UXFindingComparison, 0, len(deltas))
+	for _, delta := range deltas {
+		result = append(result, UXFindingComparison(delta))
 	}
-	for fingerprint, finding := range currentFindings {
-		if baselineFinding, exists := baselineFindings[fingerprint]; exists {
-			output.Unchanged = append(output.Unchanged, comparisonFor(fingerprint, baselineFinding))
-			continue
-		}
-		regressed, err := findingInHistory(store, baseline, fingerprint)
-		if err != nil {
-			return nil, UXCompareOutput{}, err
-		}
-		if regressed {
-			output.Regressed = append(output.Regressed, comparisonFor(fingerprint, finding))
-		} else {
-			output.New = append(output.New, comparisonFor(fingerprint, finding))
-		}
-	}
-	for _, findings := range [][]UXFindingComparison{output.Fixed, output.New, output.Regressed, output.Unchanged} {
-		sort.Slice(findings, func(i, j int) bool { return findings[i].Fingerprint < findings[j].Fingerprint })
-	}
-	output.Delta = UXMetricsDelta{
-		Steps:        output.Current.Steps - output.Baseline.Steps,
-		Returns:      output.Current.Returns - output.Baseline.Returns,
-		Deadlocks:    output.Current.Deadlocks - output.Baseline.Deadlocks,
-		RuleFindings: output.Current.RuleFindings - output.Baseline.RuleFindings,
-		GoalChanged:  output.Current.GoalAchieved != output.Baseline.GoalAchieved,
-	}
-	return nil, output, nil
+	return result
 }
 
 func loadComparisonReport(store *ux.Store, projectRoot, id string) (ux.Report, error) {
@@ -110,56 +77,4 @@ func loadComparisonReport(store *ux.Store, projectRoot, id string) (ux.Report, e
 		return ux.Report{}, err
 	}
 	return baseline.Report, nil
-}
-
-func findingMap(findings []ux.Finding) map[string]ux.Finding {
-	result := map[string]ux.Finding{}
-	for _, finding := range findings {
-		fingerprint := finding.Fingerprint
-		if fingerprint == "" {
-			fingerprint = ux.FingerprintFinding(finding)
-		}
-		result[fingerprint] = finding
-	}
-	return result
-}
-
-func comparisonFor(fingerprint string, finding ux.Finding) UXFindingComparison {
-	return UXFindingComparison{Fingerprint: fingerprint, FindingID: finding.ID, ScenarioID: finding.ScenarioID}
-}
-
-func findingInHistory(store *ux.Store, report ux.Report, fingerprint string) (bool, error) {
-	visited := map[string]bool{}
-	for report.ReplayOfReportID != "" && !visited[report.ReplayOfReportID] {
-		id := report.ReplayOfReportID
-		visited[id] = true
-		previous, err := store.Load(id)
-		if err != nil {
-			return false, err
-		}
-		if _, exists := findingMap(previous.Findings)[fingerprint]; exists {
-			return true, nil
-		}
-		report = previous
-	}
-	return false, nil
-}
-
-func reportMetrics(report ux.Report) UXMetrics {
-	metrics := ux.ReportMetrics(report)
-	return UXMetrics{
-		GoalAchieved: metrics.GoalAchieved, Steps: metrics.Steps, Returns: metrics.Returns,
-		Deadlocks: metrics.Deadlocks, RuleFindings: metrics.RuleFindings,
-	}
-}
-
-func reportIncompatibilities(baseline, current ux.Report) []string {
-	result := []string{}
-	if baseline.ScenarioID != current.ScenarioID || baseline.ScenarioVersion != current.ScenarioVersion {
-		result = append(result, fmt.Sprintf("scenario: %s@%d != %s@%d", baseline.ScenarioID, baseline.ScenarioVersion, current.ScenarioID, current.ScenarioVersion))
-	}
-	if baseline.RulesVersion != current.RulesVersion {
-		result = append(result, fmt.Sprintf("rules: %d != %d", baseline.RulesVersion, current.RulesVersion))
-	}
-	return result
 }

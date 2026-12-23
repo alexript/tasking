@@ -6,8 +6,9 @@ title: Связи и целостность UX-ресурсов
 priority: 500
 parent: STO-01MA4R6GCCTT58YTKC3GW52T1G
 created_at: 2026-12-18T14:19:44.363170865Z
-updated_at: 2026-12-18T15:21:43.389926539Z
-completed_at: null
+updated_at: 2026-12-23T10:36:38.600986764Z
+completed_at: 2026-12-23T10:36:38.600986764Z
+reopened_at: null
 deleted_at: null
 ---
 

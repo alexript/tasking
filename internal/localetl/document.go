@@ -1,10 +1,25 @@
 package localetl
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
 )
+
+var ErrKeyExists = errors.New("key already exists")
+
+type keyExistsError struct {
+	key string
+}
+
+func (e keyExistsError) Error() string {
+	return fmt.Sprintf("key %q already exists", e.key)
+}
+
+func (e keyExistsError) Unwrap() error {
+	return ErrKeyExists
+}
 
 type lineKind int
 
@@ -170,7 +185,7 @@ func (d *Document) Add(key, value string) error {
 		return fmt.Errorf("value must not be empty")
 	}
 	if d.find(key) >= 0 {
-		return fmt.Errorf("key %q already exists", key)
+		return keyExistsError{key: key}
 	}
 	line, problem := parseEntry(key+": "+quote(value), 0)
 	if problem != "" {

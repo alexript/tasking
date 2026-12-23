@@ -71,14 +71,44 @@ func TestAddToSingleLocale(t *testing.T) {
 	}
 }
 
-func TestAddExistingKeyFails(t *testing.T) {
+func TestAddExistingKeyToSingleLocaleFails(t *testing.T) {
 	store := fixtureStore(t)
-	code, _, stderr := execute(t, store, "add", "action.ready", "again")
+	code, _, stderr := execute(t, store, "--locale", "en-US", "add", "action.ready", "again")
 	if code != 1 {
 		t.Fatalf("exit %d", code)
 	}
 	if !strings.Contains(stderr, "already exists") {
 		t.Fatalf("stderr: %s", stderr)
+	}
+}
+
+func TestAddToAllLocalesSkipsExisting(t *testing.T) {
+	store := fixtureStore(t)
+	code, _, stderr := execute(t, store, "--locale", "en-US", "add", "action.blocked", "blocked work")
+	if code != 0 {
+		t.Fatalf("initial add exit %d, stderr: %s", code, stderr)
+	}
+	before := readLocale(t, store, "en-US")
+	code, stdout, stderr := execute(t, store, "add", "action.blocked", "blocked work")
+	if code != 0 || stderr != "" {
+		t.Fatalf("add all exit %d, stderr: %s", code, stderr)
+	}
+	if !strings.Contains(stdout, "en-US: skipped action.blocked") || !strings.Contains(stdout, "ru-RU: added action.blocked") {
+		t.Fatalf("output: %s", stdout)
+	}
+	if after := readLocale(t, store, "en-US"); after != before {
+		t.Fatalf("existing locale changed:\nbefore %q\nafter %q", before, after)
+	}
+	if got := readLocale(t, store, "ru-RU"); !strings.Contains(got, "action.blocked: 'blocked work'\n") {
+		t.Fatalf("ru-RU content: %q", got)
+	}
+
+	code, stdout, stderr = execute(t, store, "add", "action.blocked", "blocked work")
+	if code != 0 || stderr != "" {
+		t.Fatalf("repeated add exit %d, stderr: %s", code, stderr)
+	}
+	if strings.Count(stdout, ": skipped action.blocked") != 2 || strings.Contains(stdout, ": added") {
+		t.Fatalf("repeated output: %s", stdout)
 	}
 }
 

@@ -583,7 +583,7 @@ go run ./cmd/localetl missing
 go run ./cmd/localetl validate
 ```
 
-`--locale` accepts one locale code or `all` and defaults to `all`; `--dir` overrides the default locale directory, which is detected from the working directory. Values may contain `\n` for a newline. The `validate` command exits non-zero on YAML syntax errors, incorrect quoting or escaping, duplicate or empty values, and differing key sets between locales; `missing` lists which keys each locale lacks.
+`--locale` accepts one locale code or `all` and defaults to `all`; `--dir` overrides the default locale directory, which is detected from the working directory. With `add --locale all`, locales that already contain the key are reported as `skipped` while missing locales are updated; adding a duplicate to one explicitly selected locale remains an error. Values may contain `\n` for a newline. The `validate` command exits non-zero on YAML syntax errors, incorrect quoting or escaping, duplicate or empty values, and differing key sets between locales; `missing` lists which keys each locale lacks.
 
 See the product plan (`.tasking/documents/DOC-01MAC8TJ9VF5KXW9BJE899823Z.md`, the linked document of the «История проекта (PLAN)» epic; open it in the TUI documents screen or read it with the `tasking_document_get` MCP tool) for the implementation design, [`.tasking/entities`](.tasking/entities) for implementation progress, and [AGENTS.md](AGENTS.md) for contributor and automation guidance.
 

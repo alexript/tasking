@@ -57,6 +57,9 @@ func run(arguments []string, stdout, stderr io.Writer) int {
 		}
 		return mutate(store, locale, stdout, stderr, func(document *localetl.Document) (string, bool, error) {
 			if err := document.Add(args[0], expand(args[1])); err != nil {
+				if (locale == "" || locale == "all") && errors.Is(err, localetl.ErrKeyExists) {
+					return "skipped " + args[0], false, nil
+				}
 				return "", false, err
 			}
 			return "added " + args[0], true, nil

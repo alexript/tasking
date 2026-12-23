@@ -15,18 +15,20 @@ const (
 
 // ReferenceUsage is one inbound reference to a persona or scenario resource:
 // a baseline pinning the resource versions, or a report run recorded against
-// it. For persona references the version fields describe the report context
-// (fixture and rules) and Version is 0 because personas carry no versions.
+// it. Version fields describe the report context, so persona references also
+// carry the scenario version the run was recorded against.
 type ReferenceUsage struct {
-	Source         ReferenceSource
-	Name           string
-	Path           string
-	ID             string
-	Version        int
-	FixtureVersion int
-	RulesVersion   int
-	ReportID       string
-	ReplayOf       string
+	Source          ReferenceSource
+	Name            string
+	Path            string
+	ID              string
+	Version         int
+	ScenarioID      string
+	ScenarioVersion int
+	FixtureVersion  int
+	RulesVersion    int
+	ReportID        string
+	ReplayOf        string
 }
 
 // BaselineInfo is the outbound reference view of a stored baseline: the
@@ -113,7 +115,9 @@ func BuildReferences(baselines []BaselineSource, reports []ListedReport) *Refere
 				index.usages[referencesKey(ResourcePersona, report.PersonaID)],
 				ReferenceUsage{
 					Source: ReferenceBaseline, Name: source.Name, Path: source.Path,
-					ID: report.PersonaID, FixtureVersion: report.FixtureVersion, RulesVersion: report.RulesVersion,
+					ID: report.PersonaID, Version: report.ScenarioVersion,
+					ScenarioID: report.ScenarioID, ScenarioVersion: report.ScenarioVersion,
+					FixtureVersion: report.FixtureVersion, RulesVersion: report.RulesVersion,
 					ReportID: source.Baseline.SourceReportID,
 				},
 			)
@@ -124,6 +128,7 @@ func BuildReferences(baselines []BaselineSource, reports []ListedReport) *Refere
 				ReferenceUsage{
 					Source: ReferenceBaseline, Name: source.Name, Path: source.Path,
 					ID: report.ScenarioID, Version: report.ScenarioVersion,
+					ScenarioID: report.ScenarioID, ScenarioVersion: report.ScenarioVersion,
 					FixtureVersion: report.FixtureVersion, RulesVersion: report.RulesVersion,
 					ReportID: source.Baseline.SourceReportID,
 				},
@@ -154,7 +159,9 @@ func BuildReferences(baselines []BaselineSource, reports []ListedReport) *Refere
 				index.usages[referencesKey(ResourcePersona, report.PersonaID)],
 				ReferenceUsage{
 					Source: ReferenceReport, Name: listed.ID,
-					ID: report.PersonaID, FixtureVersion: report.FixtureVersion, RulesVersion: report.RulesVersion,
+					ID: report.PersonaID, Version: report.ScenarioVersion,
+					ScenarioID: report.ScenarioID, ScenarioVersion: report.ScenarioVersion,
+					FixtureVersion: report.FixtureVersion, RulesVersion: report.RulesVersion,
 					ReportID: listed.ID, ReplayOf: report.ReplayOfReportID,
 				},
 			)
@@ -165,6 +172,7 @@ func BuildReferences(baselines []BaselineSource, reports []ListedReport) *Refere
 				ReferenceUsage{
 					Source: ReferenceReport, Name: listed.ID,
 					ID: report.ScenarioID, Version: report.ScenarioVersion,
+					ScenarioID: report.ScenarioID, ScenarioVersion: report.ScenarioVersion,
 					FixtureVersion: report.FixtureVersion, RulesVersion: report.RulesVersion,
 					ReportID: listed.ID, ReplayOf: report.ReplayOfReportID,
 				},

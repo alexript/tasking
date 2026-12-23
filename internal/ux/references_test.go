@@ -52,7 +52,7 @@ func TestBuildReferencesUsages(t *testing.T) {
 	if personaUsages[1].Name != "checkout" || personaUsages[2].Name != "RPT-4" || personaUsages[3].Name != "RPT-5" {
 		t.Fatalf("usages must be baselines by name then reports by id: %+v", personaUsages)
 	}
-	if personaUsages[0].Version != 0 || personaUsages[0].ID != "newcomer" || personaUsages[0].ReportID != "RPT-1" {
+	if personaUsages[0].Version != 1 || personaUsages[0].ID != "newcomer" || personaUsages[0].ScenarioID != "create-first-task" || personaUsages[0].ReportID != "RPT-1" {
 		t.Fatalf("persona baseline usage must carry report context: %+v", personaUsages[0])
 	}
 

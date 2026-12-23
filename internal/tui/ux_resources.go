@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"encoding/json"
 	"path"
 	"strings"
 
@@ -30,6 +29,7 @@ type UXResourcesScreen struct {
 	Footer  *tview.TextView
 
 	summaries []service.UXResourceSummary
+	refs      *ux.References
 	filter    string
 }
 
@@ -57,7 +57,7 @@ func (a *App) ShowUXResources() *UXResourcesScreen {
 	screen.Preview.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionUXResources), l10n.Tr("tui.preview")))
 	screen.Preview.SetWrap(true)
 	screen.Preview.SetDynamicColors(true)
-	screen.Footer.SetText(l10n.Tr("tui.enter_open_esc_close"))
+	screen.Footer.SetText(l10n.Tr("tui.ux_resources_footer"))
 	body := tview.NewFlex().AddItem(screen.List, 0, 1, true).AddItem(screen.Preview, 0, 2, false)
 	screen.Layout.AddItem(screen.Filter, 1, 0, true).AddItem(body, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
@@ -67,6 +67,9 @@ func (a *App) ShowUXResources() *UXResourcesScreen {
 			return nil
 		case event.Key() == tcell.KeyEscape:
 			screen.Close()
+			return nil
+		case event.Key() == tcell.KeyRune && event.Rune() == 'v' && a.Application.GetFocus() != screen.Filter:
+			screen.showRelations()
 			return nil
 		case event.Key() == tcell.KeyDown && a.Application.GetFocus() == screen.Filter:
 			a.Application.SetFocus(screen.List)
@@ -87,6 +90,9 @@ func (a *App) ShowUXResources() *UXResourcesScreen {
 }
 
 func (s *UXResourcesScreen) Close() {
+	if s.app.activeUXRelations != nil {
+		s.app.activeUXRelations.Close()
+	}
 	s.app.activeUXResources = nil
 	s.app.Pages.RemovePage("ux-resources")
 	s.app.Pages.SwitchToPage("main")
@@ -96,6 +102,7 @@ func (s *UXResourcesScreen) Close() {
 func (s *UXResourcesScreen) Refresh() {
 	all := dedupeBaselineArtifacts(s.app.Service.ListUXResources(true))
 	s.summaries = filterUXResourceSummaries(all, s.filter)
+	s.refs, _ = s.app.Service.UXReferences()
 	s.List.Clear()
 	for _, summary := range s.summaries {
 		secondary := uxResourceGroupLabel(summary.Kind) + " · " + summary.Path
@@ -150,22 +157,47 @@ func (s *UXResourcesScreen) preview() {
 	s.Preview.SetText(text.String())
 }
 
+// showRelations opens the relation list of the selected persona, scenario or
+// baseline; skills carry no persisted relations, so the key does nothing.
+func (s *UXResourcesScreen) showRelations() {
+	summary, ok := s.selected()
+	if !ok {
+		return
+	}
+	switch summary.Kind {
+	case ux.ResourcePersona, ux.ResourceScenario, ux.ResourceBaseline:
+		s.app.ShowUXRelations(summary)
+	}
+}
+
+// relations lists the references of the resource: for personas and scenarios
+// the baselines and report runs using them with the pinned versions, for
+// baselines the pinned resources, the source report and its replays.
 func (s *UXResourcesScreen) relations(summary service.UXResourceSummary) []string {
-	usages := s.baselineUsages()
+	refs := s.refs
 	var related []string
 	switch summary.Kind {
-	case ux.ResourcePersona:
-		related = uxResourceNames(usages.byPersona, summary.ID)
-	case ux.ResourceScenario:
-		related = uxResourceNames(usages.byScenario, summary.ID)
+	case ux.ResourcePersona, ux.ResourceScenario:
+		id := uxResourceIDOrName(summary)
+		for _, usage := range refs.Usages(summary.Kind, id) {
+			line := uxRelationUsageTitle(usage) + " · " + uxRelationVersions(usage.ScenarioID, usage.ScenarioVersion, usage.FixtureVersion, usage.RulesVersion)
+			if usage.ReplayOf != "" {
+				line += " · " + l10n.Tr("tui.ux_rel_replay_of", usage.ReplayOf)
+			}
+			related = append(related, line)
+		}
 	case ux.ResourceBaseline:
-		for _, usage := range usages.baselines {
-			if usage.path == summary.Path {
-				if usage.personaID != "" {
-					related = append(related, strings.TrimSpace(uxResourceGroupLabel(ux.ResourcePersona))+" "+usage.personaID)
-				}
-				if usage.scenarioID != "" {
-					related = append(related, strings.TrimSpace(uxResourceGroupLabel(ux.ResourceScenario))+" "+usage.scenarioID)
+		if info, ok := refs.Baseline(uxResourceIDOrName(summary)); ok {
+			if info.PersonaID != "" {
+				related = append(related, uxRelationGroup(ux.ResourcePersona, info.PersonaID))
+			}
+			if info.ScenarioID != "" {
+				related = append(related, uxRelationGroup(ux.ResourceScenario, uxRelationVersions(info.ScenarioID, info.ScenarioVersion, info.FixtureVersion, info.RulesVersion)))
+			}
+			if info.ReportID != "" {
+				related = append(related, uxRelationReport(info.ReportID))
+				if replays := refs.ReplaysOfReport(info.ReportID); len(replays) > 0 {
+					related = append(related, l10n.Tr("tui.ux_rel_replays", strings.Join(replays, ", ")))
 				}
 			}
 		}
@@ -176,44 +208,26 @@ func (s *UXResourcesScreen) relations(summary service.UXResourceSummary) []strin
 	return related
 }
 
-type uxResourceBaselineUsage struct {
-	path       string
-	personaID  string
-	scenarioID string
-}
-
-type uxResourceUsages struct {
-	baselines  []uxResourceBaselineUsage
-	byPersona  map[string][]string
-	byScenario map[string][]string
-}
-
-func (s *UXResourcesScreen) baselineUsages() uxResourceUsages {
-	usages := uxResourceUsages{byPersona: map[string][]string{}, byScenario: map[string][]string{}}
-	for _, summary := range s.app.Service.ListUXResources(true) {
-		if summary.Kind != ux.ResourceBaseline {
-			continue
-		}
-		var baseline ux.Baseline
-		snapshot, err := s.app.Service.ReadUXResource(summary.Path)
-		if err != nil || json.Unmarshal(snapshot.Content, &baseline) != nil {
-			continue
-		}
-		name := strings.TrimSuffix(path.Base(summary.Path), path.Ext(summary.Path))
-		usage := uxResourceBaselineUsage{path: summary.Path, personaID: baseline.Report.PersonaID, scenarioID: baseline.Report.ScenarioID}
-		usages.baselines = append(usages.baselines, usage)
-		if baseline.Report.PersonaID != "" {
-			usages.byPersona[baseline.Report.PersonaID] = append(usages.byPersona[baseline.Report.PersonaID], name)
-		}
-		if baseline.Report.ScenarioID != "" {
-			usages.byScenario[baseline.Report.ScenarioID] = append(usages.byScenario[baseline.Report.ScenarioID], name)
-		}
+func uxRelationUsageTitle(usage ux.ReferenceUsage) string {
+	if usage.Source == ux.ReferenceBaseline {
+		return uxRelationGroup(ux.ResourceBaseline, usage.Name)
 	}
-	return usages
+	return uxRelationReport(usage.Name)
 }
 
-func uxResourceNames(index map[string][]string, id string) []string {
-	return index[id]
+// uxRelationGroup composes a group label with the following text without the
+// padding spaces of the localized label.
+func uxRelationGroup(kind ux.ResourceKind, text string) string {
+	return strings.TrimSpace(uxResourceGroupLabel(kind)) + " " + text
+}
+
+// uxRelationReport names a report without the padding of the localized label.
+func uxRelationReport(id string) string {
+	return strings.TrimSpace(l10n.Tr("tui.ux_rel_report", id))
+}
+
+func uxRelationVersions(scenarioID string, scenarioVersion, fixtureVersion, rulesVersion int) string {
+	return l10n.Tr("tui.ux_rel_versions", scenarioID, scenarioVersion, fixtureVersion, rulesVersion)
 }
 
 func (s *UXResourcesScreen) OpenSelected() {

@@ -197,6 +197,32 @@ func awaitWatchEvent(t *testing.T, watcher *Watcher) WatchEvent {
 	}
 }
 
+func TestWatcherIgnoresAtomicTemporaryResources(t *testing.T) {
+	root := t.TempDir()
+	directory := filepath.Join(root, ".tasking", "regressions", "runs")
+	if err := os.MkdirAll(directory, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	temporary, err := os.CreateTemp(directory, ".tasking-*.tmp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		temporary.Close()
+		os.Remove(temporary.Name())
+	}()
+	watcher := &Watcher{
+		events: make(chan WatchEvent, 1), projectRoot: root, resourceDirs: []string{directory},
+	}
+	watcher.emitExisting(t.Context(), directory, true)
+	watcher.emit(t.Context(), temporary.Name())
+	select {
+	case event := <-watcher.events:
+		t.Fatalf("atomic temporary file produced an event: %#v", event)
+	default:
+	}
+}
+
 func TestWatchProjectEmitsTypedRegressionEvents(t *testing.T) {
 	root := t.TempDir()
 	if _, err := Initialize(root); err != nil {

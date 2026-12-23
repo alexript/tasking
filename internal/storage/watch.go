@@ -252,6 +252,9 @@ func (w *Watcher) emitExisting(ctx context.Context, directory string, allFiles b
 }
 
 func (w *Watcher) emit(ctx context.Context, path string) {
+	if strings.HasPrefix(filepath.Base(path), ".tasking-") && filepath.Ext(path) == ".tmp" {
+		return
+	}
 	event := WatchEvent{Path: path, Config: path == filepath.Join(w.projectRoot, ".tasking", "config.yaml")}
 	resource := w.inResourceTree(path)
 	if resource {

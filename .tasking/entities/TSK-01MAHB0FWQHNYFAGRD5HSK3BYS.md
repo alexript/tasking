@@ -6,8 +6,8 @@ title: Точность описаний при Markdown round-trip
 priority: 50
 parent: STO-01MA4V97EERJZDBM5C9K2D9069
 created_at: 2026-12-23T11:36:29.335694346Z
-updated_at: 2026-12-23T11:36:29.335694346Z
-completed_at: null
+updated_at: 2026-12-23T12:23:45.467795213Z
+completed_at: 2026-12-23T12:23:45.467795213Z
 reopened_at: null
 deleted_at: null
 ---

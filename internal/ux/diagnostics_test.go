@@ -32,12 +32,12 @@ func TestValidateResourceIssuesScenarioSemantics(t *testing.T) {
 		t.Fatalf("fixture issue = %#v", issues)
 	}
 
-	content = "id: explore\nversion: 1\ngoal: Explore\nfixture:\n  version: 1\n  entities:\n    - id: epic\n      kind: epic\n      title: Epic\nsuccess_criteria:\n  - id: c1\n    description: Works\n  - id: c1\n    description: Again\nmax_steps: 10\n"
+	content = "id: explore\nversion: 1\ngoal: Explore\nfixture:\n  version: 1\n  entities:\n    - id: epic\n      kind: epic\n      title: Epic\nsuccess_criteria:\n  - id: c1\n    description: Works\n    expected: OK\n  - id: c1\n    description: Again\n    expected: OK\nmax_steps: 10\n"
 	issues, err = ValidateResourceIssues(".tasking/ux/scenarios/explore.yaml", []byte(content))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(issues) != 1 || issues[0].Field != "success_criteria[1].id" || issues[0].Line != 13 {
+	if len(issues) != 1 || issues[0].Field != "success_criteria[1].id" || issues[0].Line != 14 {
 		t.Fatalf("duplicate issue = %#v", issues)
 	}
 }

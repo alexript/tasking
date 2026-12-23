@@ -182,8 +182,12 @@ func TestLoadScenarioErrors(t *testing.T) {
 		{name: "missing criteria", mutate: func(s string) string { return replaceSection(s, "success_criteria:\n", "max_steps:", "") }, wantField: "success_criteria", wantError: "at least one"},
 		{name: "missing criterion description", mutate: func(s string) string { return strings.Replace(s, "    description: The new task is visible\n", "", 1) }, wantField: "success_criteria[0].description", wantError: "description is required"},
 		{name: "duplicate criterion id", mutate: func(s string) string {
-			return strings.Replace(s, "max_steps:", "  - id: task-created\n    description: Duplicate\nmax_steps:", 1)
+			return strings.Replace(s, "max_steps:", "  - id: task-created\n    description: Duplicate\n    control_id: main.entities\nmax_steps:", 1)
 		}, wantField: "success_criteria[1].id", wantError: "duplicate id"},
+		{name: "criterion without expectations", mutate: func(s string) string {
+			s = strings.Replace(s, "    control_id: main.entities\n", "", 1)
+			return strings.Replace(s, "    expected: Prepare release\n", "", 1)
+		}, wantField: "success_criteria[0].expectation", wantError: "expectation is required"},
 		{name: "zero max steps", mutate: func(s string) string { return strings.Replace(s, "max_steps: 40", "max_steps: 0", 1) }, wantField: "max_steps", wantError: "between 1 and 1000"},
 		{name: "excessive max steps", mutate: func(s string) string { return strings.Replace(s, "max_steps: 40", "max_steps: 1001", 1) }, wantField: "max_steps", wantError: "between 1 and 1000"},
 		{name: "wrong max steps type", mutate: func(s string) string { return strings.Replace(s, "max_steps: 40", "max_steps: many", 1) }, wantField: "max_steps", wantError: "expected integer"},

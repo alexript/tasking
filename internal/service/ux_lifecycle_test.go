@@ -28,7 +28,7 @@ func TestListUXResourcesDeterministicOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	seedUXResource(t, service, ".tasking/ux/personas/newcomer.yaml", "id: newcomer\nversion: 1\nname: Newcomer\n")
-	seedUXResource(t, service, ".tasking/ux/scenarios/explore.yaml", "id: explore\nversion: 1\ngoal: Explore\nfixture:\n  version: 1\n  entities:\n    - id: epic\n      kind: epic\n      title: Epic\nsuccess_criteria:\n  - id: c1\n    description: Works\nmax_steps: 10\n")
+	seedUXResource(t, service, ".tasking/ux/scenarios/explore.yaml", "id: explore\nversion: 1\ngoal: Explore\nfixture:\n  version: 1\n  entities:\n    - id: epic\n      kind: epic\n      title: Epic\nsuccess_criteria:\n  - id: c1\n    description: Works\n    expected: Works\nmax_steps: 10\n")
 	seedUXResource(t, service, ".agents/skills/ux-researcher/SKILL.md", "# Skill\n")
 
 	summaries := service.ListUXResources(false)

@@ -52,23 +52,70 @@ func CompactText(text string) string {
 
 // EvaluateCriterionAt reports whether the criterion holds at the snapshot and
 // the actual observed value.
+// EvaluateCriterionAt reports whether the criterion holds at the snapshot and
+// the actual observed value. Every expectation the criterion declares must
+// hold; EvaluateCriteria applies the same check to the final snapshot and,
+// for unmet criteria, to every transient step snapshot.
 func EvaluateCriterionAt(criterion SuccessCriteria, snapshot UXSnapshot) (bool, string) {
-	if criterion.ControlID == "" {
-		actual := snapshot.Page
-		achieved := criterion.Expected != "" && strings.Contains(CompactText(snapshot.Text), CompactText(criterion.Expected))
-		return achieved, actual
-	}
-	for _, control := range snapshot.Controls {
-		if control.ControlID != criterion.ControlID {
-			continue
+	actual := snapshot.Page
+	if criterion.ControlID != "" {
+		control, found := controlAt(snapshot, criterion.ControlID)
+		if !found {
+			return false, ""
 		}
-		actual := control.Value
+		actual = control.Value
 		if actual == "" {
 			actual = control.Label
 		}
-		return control.Visible && (criterion.Expected == "" || strings.Contains(CompactText(actual), CompactText(criterion.Expected))), actual
+		if !control.Visible || (criterion.Expected != "" && !containsCompact(actual, criterion.Expected)) {
+			return false, actual
+		}
+	} else if criterion.Expected != "" && !containsCompact(snapshot.Text, criterion.Expected) {
+		return false, actual
 	}
-	return false, ""
+	if criterion.Page != "" && snapshot.Page != criterion.Page {
+		return false, actual
+	}
+	if criterion.Focus != "" && snapshot.FocusControlID != criterion.Focus {
+		return false, actual
+	}
+	if criterion.Cursor != nil && snapshot.Cursor.Visible != *criterion.Cursor {
+		return false, actual
+	}
+	if criterion.StateDirty != nil && snapshot.State.Dirty != *criterion.StateDirty {
+		return false, actual
+	}
+	if criterion.StateBusy != nil && snapshot.State.Busy != *criterion.StateBusy {
+		return false, actual
+	}
+	if criterion.StateSelected != "" && snapshot.State.SelectedEntityID != criterion.StateSelected {
+		return false, actual
+	}
+	if criterion.StateMinEntities > 0 && snapshot.State.EntityCount < criterion.StateMinEntities {
+		return false, actual
+	}
+	if criterion.StatusLevel != "" && snapshot.Status.Level != criterion.StatusLevel {
+		return false, actual
+	}
+	if criterion.StatusText != "" && !containsCompact(snapshot.Status.Text, criterion.StatusText) {
+		return false, actual
+	}
+	return true, actual
+}
+
+func controlAt(snapshot UXSnapshot, id string) (ControlSnapshot, bool) {
+	for _, control := range snapshot.Controls {
+		if control.ControlID == id {
+			return control, true
+		}
+	}
+	return ControlSnapshot{}, false
+}
+
+// containsCompact reports whether the compacted expected text occurs in the
+// compacted observed text, so matching stays insensitive to layout wrapping.
+func containsCompact(observed, expected string) bool {
+	return strings.Contains(CompactText(observed), CompactText(expected))
 }
 
 // EvaluateCriteria evaluates the criteria against the final snapshot and, for

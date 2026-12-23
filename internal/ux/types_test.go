@@ -150,6 +150,10 @@ func TestScenarioValidateRequiredFields(t *testing.T) {
 		{name: "fixture", mutate: func(s *Scenario) { s.Fixture.Version = 0 }, want: "fixture: version"},
 		{name: "criteria", mutate: func(s *Scenario) { s.SuccessCriteria = nil }, want: "success_criteria"},
 		{name: "criterion id", mutate: func(s *Scenario) { s.SuccessCriteria[0].ID = "" }, want: "success_criteria[0]: id"},
+		{name: "criterion without expectations", mutate: func(s *Scenario) { s.SuccessCriteria[0].ControlID = "" }, want: "success_criteria[0]: expectation is required"},
+		{name: "criterion blank expectation", mutate: func(s *Scenario) { s.SuccessCriteria[0].ControlID = "  " }, want: "success_criteria[0]: control_id"},
+		{name: "criterion status level", mutate: func(s *Scenario) { s.SuccessCriteria[0].StatusLevel = "panic" }, want: "success_criteria[0]: status_level"},
+		{name: "criterion negative min entities", mutate: func(s *Scenario) { s.SuccessCriteria[0].StateMinEntities = -1 }, want: "success_criteria[0]: state_min_entities"},
 		{name: "max steps zero", mutate: func(s *Scenario) { s.MaxSteps = 0 }, want: "max_steps"},
 		{name: "max steps excessive", mutate: func(s *Scenario) { s.MaxSteps = 1001 }, want: "max_steps"},
 	}
@@ -427,7 +431,7 @@ func validScenario() Scenario {
 			Version:  CurrentFixtureVersion,
 			Entities: []FixtureEntity{{ID: "epic", Kind: "epic", Title: "Delivery"}},
 		},
-		SuccessCriteria: []SuccessCriteria{{ID: "created", Description: "Task is visible"}},
+		SuccessCriteria: []SuccessCriteria{{ID: "created", Description: "Task is visible", ControlID: "main.entities"}},
 		MaxSteps:        20,
 	}
 }

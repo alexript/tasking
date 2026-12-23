@@ -83,7 +83,7 @@ func TestScenarioCompatibleChangeWithoutBump(t *testing.T) {
 	seedScenario(t, svc, scenarioTestYAML)
 
 	compatible := strings.Replace(scenarioTestYAML, "success_criteria:", "    - id: extra\n      kind: story\n      title: Extra\n      parent_id: epic\nsuccess_criteria:", 1)
-	compatible = strings.Replace(compatible, "max_steps: 40", "  - id: extra-visible\n    description: Extra is visible\nmax_steps: 45", 1)
+	compatible = strings.Replace(compatible, "max_steps: 40", "  - id: extra-visible\n    description: Extra is visible\n    control_id: main.entities\nmax_steps: 45", 1)
 	if err := svc.WriteUXResources(t.Context(), []UXResourceInput{{Path: ".tasking/ux/scenarios/explore.yaml", Content: []byte(compatible)}}); err != nil {
 		t.Fatalf("compatible change rejected: %v", err)
 	}

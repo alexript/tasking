@@ -25,6 +25,7 @@ success_criteria:
     expected: Order confirmed
   - id: closed
     description: The cart is closed
+    control_id: main.entities
 max_steps: 12
 `
 

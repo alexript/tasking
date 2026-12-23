@@ -89,6 +89,7 @@ func (a *App) newFixtureForm(scenario *ScenarioForm) *FixtureForm {
 	form.Form.SetTitle(a.symbolTitle(iconForAction(ActionDocuments), l10n.Tr("tui.fixture_entity_heading")))
 	a.styleForm(form.Form)
 
+	form.scenario.version.SetChangedFunc(func(_ string) { form.refreshHint() })
 	form.List.SetBorder(false)
 	form.List.SetSelectedFunc(func(index int, _, _ string, _ rune) {
 		form.loadEntity(index)
@@ -469,7 +470,7 @@ func (f *FixtureForm) refreshHint() {
 		f.setHint(l10n.Tr("tui.fixture_invalid", err.Error()), f.app.ColorTheme.Error)
 		return
 	}
-	if !f.versionBumped() && len(ux.CompareFixtures(f.scenario.originalFixture, f.scenario.fixture)) > 0 {
+	if !f.scenario.versionBumped() && len(ux.CompareFixtures(f.scenario.originalFixture, f.scenario.fixture)) > 0 {
 		f.setHint(l10n.Tr("tui.fixture_version_bump"), f.app.ColorTheme.Highlight)
 		return
 	}
@@ -478,20 +479,6 @@ func (f *FixtureForm) refreshHint() {
 		return
 	}
 	f.setHint(l10n.Tr("tui.fixture_valid"), f.app.ColorTheme.Muted)
-}
-
-// versionBumped reports whether the scenario version in the owning form is
-// already raised above the loaded file version, which makes incompatible
-// fixture edits storable.
-func (f *FixtureForm) versionBumped() bool {
-	if f.scenario.creatingNow {
-		return true
-	}
-	version, err := strconv.Atoi(strings.TrimSpace(f.scenario.version.GetText()))
-	if err != nil {
-		return false
-	}
-	return version > f.scenario.originalVersion
 }
 
 func (f *FixtureForm) setHint(message string, color tcell.Color) {

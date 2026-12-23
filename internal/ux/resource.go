@@ -215,7 +215,7 @@ func ScenarioTemplate(id, title string) ([]byte, error) {
 			},
 		},
 		SuccessCriteria: []SuccessCriteria{
-			{ID: "criterion-1", Description: "Describe one observable success criterion"},
+			{ID: "criterion-1", Description: "The sample epic is visible in the main tree", ControlID: "main.entities", Expected: "Sample epic"},
 		},
 		MaxSteps: 10,
 	}

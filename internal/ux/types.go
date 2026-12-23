@@ -139,11 +139,26 @@ func (s Scenario) Validate() error {
 }
 
 type SuccessCriteria struct {
-	ID          string `json:"id" yaml:"id"`
-	Description string `json:"description" yaml:"description"`
-	ControlID   string `json:"control_id,omitempty" yaml:"control_id,omitempty"`
-	Expected    string `json:"expected,omitempty" yaml:"expected,omitempty"`
+	ID               string `json:"id" yaml:"id"`
+	Description      string `json:"description" yaml:"description"`
+	ControlID        string `json:"control_id,omitempty" yaml:"control_id,omitempty"`
+	Expected         string `json:"expected,omitempty" yaml:"expected,omitempty"`
+	Page             string `json:"page,omitempty" yaml:"page,omitempty"`
+	Focus            string `json:"focus,omitempty" yaml:"focus,omitempty"`
+	Cursor           *bool  `json:"cursor_visible,omitempty" yaml:"cursor_visible,omitempty"`
+	StateDirty       *bool  `json:"state_dirty,omitempty" yaml:"state_dirty,omitempty"`
+	StateBusy        *bool  `json:"state_busy,omitempty" yaml:"state_busy,omitempty"`
+	StateSelected    string `json:"state_selected,omitempty" yaml:"state_selected,omitempty"`
+	StateMinEntities int    `json:"state_min_entities,omitempty" yaml:"state_min_entities,omitempty"`
+	StatusLevel      string `json:"status_level,omitempty" yaml:"status_level,omitempty"`
+	StatusText       string `json:"status_contains,omitempty" yaml:"status_contains,omitempty"`
 }
+
+// Observable status levels of a snapshot status line.
+const (
+	StatusLevelInfo  = "info"
+	StatusLevelError = "error"
+)
 
 func (c SuccessCriteria) Validate() error {
 	if strings.TrimSpace(c.ID) == "" {
@@ -152,7 +167,35 @@ func (c SuccessCriteria) Validate() error {
 	if strings.TrimSpace(c.Description) == "" {
 		return fmt.Errorf("description is required")
 	}
+	for _, matcher := range []struct{ name, value string }{
+		{"control_id", c.ControlID}, {"expected", c.Expected}, {"page", c.Page},
+		{"focus", c.Focus}, {"state_selected", c.StateSelected},
+		{"status_level", c.StatusLevel}, {"status_contains", c.StatusText},
+	} {
+		if matcher.value != "" && strings.TrimSpace(matcher.value) == "" {
+			return fmt.Errorf("%s cannot be blank", matcher.name)
+		}
+	}
+	if c.StatusLevel != "" && c.StatusLevel != StatusLevelInfo && c.StatusLevel != StatusLevelError {
+		return fmt.Errorf("status_level must be %q or %q", StatusLevelInfo, StatusLevelError)
+	}
+	if c.StateMinEntities < 0 {
+		return fmt.Errorf("state_min_entities must be a positive count")
+	}
+	if !c.Observable() {
+		return fmt.Errorf("expectation is required: declare control_id, expected, page, focus, cursor_visible, state_* or status_*")
+	}
 	return nil
+}
+
+// Observable reports whether the criterion declares at least one expectation
+// that can fail against a snapshot; criteria without one are always vacuous.
+func (c SuccessCriteria) Observable() bool {
+	return strings.TrimSpace(c.ControlID) != "" || strings.TrimSpace(c.Expected) != "" ||
+		strings.TrimSpace(c.Page) != "" || strings.TrimSpace(c.Focus) != "" ||
+		c.Cursor != nil || c.StateDirty != nil || c.StateBusy != nil ||
+		strings.TrimSpace(c.StateSelected) != "" || c.StateMinEntities > 0 ||
+		strings.TrimSpace(c.StatusLevel) != "" || strings.TrimSpace(c.StatusText) != ""
 }
 
 type Fixture struct {

@@ -100,16 +100,32 @@ func compareSuccessCriteria(old, next []SuccessCriteria) []string {
 			reasons = append(reasons, fmt.Sprintf("success criterion %q was removed", id))
 			continue
 		}
-		oldCriterion := oldByID[id]
-		if oldCriterion.Description != nextCriterion.Description {
-			reasons = append(reasons, fmt.Sprintf("success criterion %q was modified", id))
-			continue
-		}
-		if oldCriterion.ControlID != nextCriterion.ControlID || oldCriterion.Expected != nextCriterion.Expected {
+		if !sameCriterion(oldByID[id], nextCriterion) {
 			reasons = append(reasons, fmt.Sprintf("success criterion %q was modified", id))
 		}
 	}
 	return reasons
+}
+
+func sameCriterion(old, next SuccessCriteria) bool {
+	if old.Description != next.Description || old.ControlID != next.ControlID || old.Expected != next.Expected {
+		return false
+	}
+	if old.Page != next.Page || old.Focus != next.Focus || old.StateSelected != next.StateSelected {
+		return false
+	}
+	if old.StateMinEntities != next.StateMinEntities || old.StatusLevel != next.StatusLevel || old.StatusText != next.StatusText {
+		return false
+	}
+	return sameOptionalBool(old.Cursor, next.Cursor) && sameOptionalBool(old.StateDirty, next.StateDirty) &&
+		sameOptionalBool(old.StateBusy, next.StateBusy)
+}
+
+func sameOptionalBool(old, next *bool) bool {
+	if old == nil || next == nil {
+		return old == next
+	}
+	return *old == *next
 }
 
 func criteriaByID(criteria []SuccessCriteria) map[string]SuccessCriteria {

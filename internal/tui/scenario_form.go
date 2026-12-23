@@ -19,10 +19,11 @@ import (
 // ScenarioForm is the structured editor for the scenario main parameters:
 // id, version, title, goal, and max_steps. The id is stable after creation
 // and matches the file name. Saving an existing scenario rewrites only the
-// edited top-level fields and preserves the success criteria block
-// byte-for-byte; a modified fixture is rewritten as a whole. Ctrl+P previews
+// edited top-level fields and preserves the other blocks byte-for-byte; a
+// modified fixture or criteria list is rewritten as a whole. Ctrl+P previews
 // the goal, the fixture entities, and the criteria count, Ctrl+F opens the
-// structured fixture editor, and Ctrl+D opens a duplicate with a fresh id.
+// structured fixture editor, Ctrl+K opens the structured criteria editor,
+// and Ctrl+D opens a duplicate with a fresh id.
 type ScenarioForm struct {
 	app      *App
 	Form     *tview.Form
@@ -32,14 +33,15 @@ type ScenarioForm struct {
 	goal     *tview.TextArea
 	maxSteps *tview.InputField
 
-	creatingNow     bool
-	path            string
-	fileVersion     storage.Version
-	original        []byte
-	originalFixture ux.Fixture
-	originalVersion int
-	fixture         ux.Fixture
-	criteria        []ux.SuccessCriteria
+	creatingNow      bool
+	path             string
+	fileVersion      storage.Version
+	original         []byte
+	originalFixture  ux.Fixture
+	originalCriteria []ux.SuccessCriteria
+	originalVersion  int
+	fixture          ux.Fixture
+	criteria         []ux.SuccessCriteria
 }
 
 func (a *App) ShowScenarioForm(name string) (*ScenarioForm, error) {
@@ -59,9 +61,10 @@ func (a *App) ShowScenarioForm(name string) (*ScenarioForm, error) {
 	form.fileVersion = snapshot.Version
 	form.original = append([]byte(nil), snapshot.Content...)
 	form.originalFixture = ux.CopyFixture(scenario.Fixture)
+	form.originalCriteria = ux.CopyCriteria(scenario.SuccessCriteria)
 	form.originalVersion = scenario.Version
 	form.fixture = ux.CopyFixture(scenario.Fixture)
-	form.criteria = append([]ux.SuccessCriteria(nil), scenario.SuccessCriteria...)
+	form.criteria = ux.CopyCriteria(scenario.SuccessCriteria)
 	form.id.SetText(scenario.ID)
 	form.version.SetText(strconv.Itoa(scenario.Version))
 	form.title.SetText(scenario.Title)
@@ -86,8 +89,9 @@ func (a *App) ShowScenarioCreate() (*ScenarioForm, error) {
 	}
 	form := a.newScenarioForm(true)
 	form.originalFixture = ux.CopyFixture(template.Fixture)
+	form.originalCriteria = ux.CopyCriteria(template.SuccessCriteria)
 	form.fixture = ux.CopyFixture(template.Fixture)
-	form.criteria = append([]ux.SuccessCriteria(nil), template.SuccessCriteria...)
+	form.criteria = ux.CopyCriteria(template.SuccessCriteria)
 	form.id.SetText(id)
 	form.version.SetText(strconv.Itoa(ux.CurrentScenarioVersion))
 	form.title.SetText(template.Title)
@@ -141,6 +145,9 @@ func (a *App) newScenarioForm(creating bool) *ScenarioForm {
 		case tcell.KeyCtrlF:
 			form.showFixtureEditor()
 			return nil
+		case tcell.KeyCtrlK:
+			form.showCriteriaEditor()
+			return nil
 		case tcell.KeyCtrlD:
 			form.duplicate()
 			return nil
@@ -187,6 +194,9 @@ func (f *ScenarioForm) save() error {
 	}
 	if !reflect.DeepEqual(f.fixture, f.originalFixture) {
 		fields.Fixture = &f.fixture
+	}
+	if !reflect.DeepEqual(f.criteria, f.originalCriteria) {
+		fields.Criteria = &f.criteria
 	}
 	if f.creatingNow {
 		if content, err = ux.MarshalScenario(scenario); err != nil {
@@ -281,8 +291,9 @@ func (f *ScenarioForm) duplicate() {
 	}
 	form := f.app.newScenarioForm(true)
 	form.originalFixture = ux.CopyFixture(f.fixture)
+	form.originalCriteria = ux.CopyCriteria(f.criteria)
 	form.fixture = ux.CopyFixture(f.fixture)
-	form.criteria = append([]ux.SuccessCriteria(nil), f.criteria...)
+	form.criteria = ux.CopyCriteria(f.criteria)
 	form.id.SetText(id)
 	form.version.SetText(f.version.GetText())
 	form.title.SetText(f.title.GetText())
@@ -297,6 +308,26 @@ func (f *ScenarioForm) duplicate() {
 func (f *ScenarioForm) showFixtureEditor() {
 	editor := f.app.newFixtureForm(f)
 	editor.show(l10n.Tr("tui.fixture", f.fixtureTitle()))
+}
+
+// showCriteriaEditor opens the structured success criteria editor for the
+// in-memory criteria of this scenario form.
+func (f *ScenarioForm) showCriteriaEditor() {
+	editor := f.app.newCriteriaForm(f)
+	editor.show(l10n.Tr("tui.criteria", f.fixtureTitle()))
+}
+
+// versionBumped reports whether the scenario version is already raised above
+// the loaded file version, which makes incompatible edits storable.
+func (f *ScenarioForm) versionBumped() bool {
+	if f.creatingNow {
+		return true
+	}
+	version, err := strconv.Atoi(strings.TrimSpace(f.version.GetText()))
+	if err != nil {
+		return false
+	}
+	return version > f.originalVersion
 }
 
 // fixtureTitle returns the scenario title or id for the fixture editor title.

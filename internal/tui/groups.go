@@ -85,8 +85,12 @@ func (a *App) loadTreeGroups() *treeGroups {
 		groups.add(group)
 		active[group.ID] = true
 	}
+	activeEpics := map[domain.ID]bool{}
+	for _, node := range a.Service.Tree("") {
+		activeEpics[node.Entity.ID] = true
+	}
 	for _, membership := range listing.Memberships {
-		if membership.DeletedAt != nil || !active[membership.GroupID] {
+		if membership.DeletedAt != nil || !active[membership.GroupID] || !activeEpics[membership.EpicID] {
 			continue
 		}
 		groups.assign(membership.EpicID, membership.GroupID)

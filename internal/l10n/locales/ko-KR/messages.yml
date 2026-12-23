@@ -634,3 +634,6 @@ tui.group_delete_confirm: '그룹 %s을(를) 삭제하시겠습니까? 할당된
 tui.group_delete_done: '그룹을 삭제하고 에픽을 이동했습니다'
 tui.group_restored: '그룹을 복원했습니다'
 mode.group-trash: '삭제된 그룹'
+action.group_assign: '그룹 지정'
+tui.assign_epic_group: ' 에픽을 그룹에 지정 '
+mode.group-assignment: '에픽 그룹'

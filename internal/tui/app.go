@@ -39,6 +39,7 @@ type App struct {
 	Index                    *query.Index
 	activeForm               *EntityForm
 	activeGroupForm          *GroupForm
+	activeEpicGroupForm      *EpicGroupForm
 	activeDependencies       *DependencyEditor
 	activeSearch             *SearchScreen
 	activeSettings           *SettingsScreen

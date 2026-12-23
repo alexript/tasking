@@ -634,3 +634,6 @@ tui.group_delete_confirm: '要刪除群組 %s 嗎？%d 個已指派的史詩將�
 tui.group_delete_done: '群組已刪除；已指派的史詩已移至「未分組」'
 tui.group_restored: '群組已還原'
 mode.group-trash: '已刪除群組'
+action.group_assign: '指派群組'
+tui.assign_epic_group: ' 將史詩指派到群組 '
+mode.group-assignment: '史詩群組'

@@ -634,3 +634,6 @@ tui.group_delete_confirm: 'Удалить группу %s? Эпики в кол�
 tui.group_delete_done: 'Группа удалена; эпики перемещены в «Без группы»'
 tui.group_restored: 'Группа восстановлена'
 mode.group-trash: 'удалённые группы'
+action.group_assign: 'назначить группу'
+tui.assign_epic_group: ' Назначить группу эпику '
+mode.group-assignment: 'группа эпика'

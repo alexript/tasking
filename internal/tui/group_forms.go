@@ -14,6 +14,7 @@ const (
 	ActionGroupCreate ActionID = "group.create"
 	ActionGroupRename ActionID = "group.rename"
 	ActionGroupTrash  ActionID = "group.trash"
+	ActionGroupAssign ActionID = "group.assign"
 )
 
 type GroupForm struct {
@@ -39,6 +40,14 @@ func (a *App) registerGroupActions() {
 		}},
 		{ID: ActionGroupTrash, Label: l10n.Tr("action.group_trash"), Icon: iconForAction(ActionTrash), Keys: []KeyBinding{runeBinding('T')}, Run: func() {
 			a.ShowDeletedGroups()
+		}},
+		{ID: ActionGroupAssign, Label: l10n.Tr("action.group_assign"), Icon: iconForAction(ActionMove), Keys: []KeyBinding{runeBinding('M')}, Available: func() bool {
+			_, ok := a.currentEpicID()
+			return ok
+		}, Run: func() {
+			if id, ok := a.currentEpicID(); ok {
+				a.ShowEpicGroupAssignment(id)
+			}
 		}},
 	}
 	for _, action := range actions {

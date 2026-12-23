@@ -634,3 +634,6 @@ tui.group_delete_confirm: '¿Eliminar el grupo %s? %d épicos asignados se mover
 tui.group_delete_done: 'Grupo eliminado; los épicos asignados se movieron a «Sin grupo»'
 tui.group_restored: 'Grupo restaurado'
 mode.group-trash: 'grupos eliminados'
+action.group_assign: 'asignar grupo'
+tui.assign_epic_group: ' Asignar epic a grupo '
+mode.group-assignment: 'grupo del epic'

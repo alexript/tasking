@@ -34,9 +34,13 @@ func groupFormKey(app *App, form *GroupForm, key tcell.Key) {
 }
 
 func clickGroupButton(app *App, form *GroupForm, index int) bool {
-	button := form.Form.GetButton(index)
+	return clickFormButton(app, form.Form, index)
+}
+
+func clickFormButton(app *App, form *tview.Form, index int) bool {
+	button := form.GetButton(index)
 	x, y, width, height := button.GetRect()
-	consumed, _ := form.Form.MouseHandler()(tview.MouseLeftClick, tcell.NewEventMouse(x+width/2, y+height/2, tcell.Button1, tcell.ModNone), func(p tview.Primitive) {
+	consumed, _ := form.MouseHandler()(tview.MouseLeftClick, tcell.NewEventMouse(x+width/2, y+height/2, tcell.Button1, tcell.ModNone), func(p tview.Primitive) {
 		app.Application.SetFocus(p)
 	})
 	return consumed

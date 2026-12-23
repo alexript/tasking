@@ -634,3 +634,6 @@ tui.group_delete_confirm: 'Gruppe %s löschen? %d zugeordnete Epics werden nach 
 tui.group_delete_done: 'Gruppe gelöscht; zugeordnete Epics wurden verschoben'
 tui.group_restored: 'Gruppe wiederhergestellt'
 mode.group-trash: 'gelöschte Gruppen'
+action.group_assign: 'Gruppe zuweisen'
+tui.assign_epic_group: ' Epic einer Gruppe zuweisen '
+mode.group-assignment: 'Epic-Gruppe'

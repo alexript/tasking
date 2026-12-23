@@ -634,3 +634,6 @@ tui.group_delete_confirm: 'Supprimer le groupe %s ? %d épopées assignées sero
 tui.group_delete_done: 'Groupe supprimé ; les épopées assignées ont été déplacées'
 tui.group_restored: 'Groupe restauré'
 mode.group-trash: 'groupes supprimés'
+action.group_assign: 'assigner un groupe'
+tui.assign_epic_group: ' Assigner l’épopée à un groupe '
+mode.group-assignment: 'groupe de l’épopée'

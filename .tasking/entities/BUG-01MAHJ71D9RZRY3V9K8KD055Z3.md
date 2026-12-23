@@ -5,9 +5,10 @@ kind: bug
 title: Частичный ввод Text-действия сохраняется в поле при отмене контекста Perform
 priority: 40
 parent: TSK-01MAHDQFTAZ1EVZEYFAXGAGPSH
+result: 'Исправлено в коммите cd10e50 (та же правка, что и стабилизация бюджета родительской задачи). injectText (internal/tui/ux_input.go) теперь батчит Text-действие: все символы инжектируются InjectKey без промежуточных sync-раундтрипов, один финальный syncWith. Поле формы получает либо весь текст (когда приложение продолжает работу), либо ничего (когда приложение останавливается до разгрузки очереди) — случайный префикс больше не возникает. Отмена контекста больше не делит текст на произвольные части. Все 12 TestUXDriver* тестов зелёные (включая TestUXDriverCanceledSyncCannotCompleteNextAction и TestUXDriverKeyboardCreatesEntity с Unicode-текстом), полные go test ./..., go test -race ./... (дважды), vet, build — чистые.'
 created_at: 2026-12-23T13:42:23.913264014Z
-updated_at: 2026-12-23T13:42:23.913264014Z
-completed_at: null
+updated_at: 2026-12-23T13:42:31.34906751Z
+completed_at: 2026-12-23T13:42:31.34906751Z
 reopened_at: null
 deleted_at: null
 ---

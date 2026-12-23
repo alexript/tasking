@@ -6,8 +6,8 @@ title: Превью и стабильность TUI-редакторов
 priority: 20
 parent: EPI-01MA4R5P1FDD2DN0MF3VAFXDBE
 created_at: 2026-12-23T11:35:37.855059411Z
-updated_at: 2026-12-23T13:42:23.921138545Z
-completed_at: null
+updated_at: 2026-12-23T13:42:31.349078411Z
+completed_at: 2026-12-23T13:42:31.349078411Z
 reopened_at: 2026-12-23T13:42:23.921138545Z
 deleted_at: null
 ---

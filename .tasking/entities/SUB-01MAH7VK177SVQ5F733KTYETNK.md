@@ -5,8 +5,10 @@ kind: subtask
 title: 'Удалённые планы: include deleted и restore в браузере'
 priority: 510
 parent: TSK-01MA4VC5C3SCS78DX8HRR12KDZ
+depends_on:
+    - SUB-01MAH7VK175G31G2KQQGVX1XZP
 created_at: 2026-12-23T10:41:22.983744202Z
-updated_at: 2026-12-23T10:41:22.983744202Z
+updated_at: 2026-12-23T10:41:26.91491156Z
 completed_at: null
 reopened_at: null
 deleted_at: null

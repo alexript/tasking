@@ -38,6 +38,7 @@ type App struct {
 	Session                  state.Session
 	Index                    *query.Index
 	activeForm               *EntityForm
+	activeGroupForm          *GroupForm
 	activeDependencies       *DependencyEditor
 	activeSearch             *SearchScreen
 	activeSettings           *SettingsScreen
@@ -238,6 +239,7 @@ func newAppWithDependencies(service *service.Service, options config.LoadOptions
 	})
 	app.registerDefaultActions()
 	app.registerFormActions()
+	app.registerGroupActions()
 	app.registerDependencyAction()
 	app.registerLifecycleActions()
 	app.registerSearchAction()

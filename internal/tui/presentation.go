@@ -118,6 +118,9 @@ func (a *App) ApplyPreferences() {
 	if a.activeForm != nil {
 		a.styleForm(a.activeForm.Form.Form)
 	}
+	if a.activeGroupForm != nil {
+		a.styleForm(a.activeGroupForm.Form)
+	}
 	if a.activeSettings != nil {
 		a.styleForm(a.activeSettings.Form)
 		a.styleForm(a.activeSettings.ButtonBar)

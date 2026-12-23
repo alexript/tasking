@@ -174,6 +174,8 @@ Default actions on the main tree:
 | `Insert` | Create an entity |
 | `Enter` | Edit title, description, and priority |
 | `m` | Move to another valid parent |
+| `G` | Create an epic group |
+| `R` | Rename the selected epic group |
 | `D` | Edit dependencies |
 | `x` | Complete or reopen |
 | `Delete` | Soft-delete after confirmation |
@@ -189,6 +191,8 @@ Default actions on the main tree:
 | `W` | Pick recommended work and open its ACP session with the selection reason, or show blocked candidates and their dependencies |
 | `?` | Open help and active bindings |
 | `q` | Quit |
+
+Epic groups appear above the permanent **Ungrouped** section in the main tree. `G` opens a group-name form, and `R` opens it for the selected group; both forms preserve the entered name on validation errors, reject empty and duplicate names, and leave state untouched on Cancel.
 
 The `A`/`P`/`W` bindings and their footer hints are available only when at least one ACP agent is configured. Applying or saving Settings and external project-configuration changes update them immediately.
 

@@ -65,6 +65,9 @@ type uxSyncRequest struct {
 }
 
 func StartUXDriver(ctx context.Context, fixture ux.Fixture, options UXDriverOptions) (*UXDriver, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if err := acquireUXSession(); err != nil {
 		return nil, err
 	}
@@ -153,6 +156,10 @@ func StartUXDriver(ctx context.Context, fixture ux.Fixture, options UXDriverOpti
 			return nil, ctx.Err()
 		}
 		return nil, driver.stoppedError()
+	}
+	if err := ctx.Err(); err != nil {
+		_ = driver.Close(context.Background())
+		return nil, err
 	}
 	baseScreen.Show()
 	select {

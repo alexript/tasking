@@ -377,6 +377,9 @@ func TestResourceEditorPreviewAndSaveConfirm(t *testing.T) {
 	if !strings.Contains(drawn, "Markdown preview") {
 		t.Fatalf("preview screen is not rendered:\n%s", drawn)
 	}
+	if !strings.Contains(drawn, "Start, act, observe, finish.") {
+		t.Fatalf("preview wraps the text:\n%s", drawn)
+	}
 	editor.closePreview()
 	if editor.preview != nil {
 		t.Fatal("preview did not close")

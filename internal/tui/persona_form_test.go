@@ -164,7 +164,7 @@ func TestPersonaFormPreviewWithoutYAMLNoise(t *testing.T) {
 		t.Fatalf("front page = %s", page)
 	}
 	drawn := drawResourceScreen(t, app)
-	for _, wanted := range []string{"Newcomer", "First-time", "Experience", "No prior", "Goals", "Open the app"} {
+	for _, wanted := range []string{"Newcomer", "First-time", "Experience", "No prior experience", "Goals", "Open the app"} {
 		if !strings.Contains(drawn, wanted) {
 			t.Fatalf("preview misses %q:\n%s", wanted, drawn)
 		}

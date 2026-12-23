@@ -149,6 +149,10 @@ func TestScenarioFormPreviewShowsSummary(t *testing.T) {
 	if page, _ := app.Pages.GetFrontPage(); page != "scenario-preview" {
 		t.Fatalf("front page = %s", page)
 	}
+	drawn := drawResourceScreen(t, app)
+	if !strings.Contains(drawn, "Finish the checkout flow") {
+		t.Fatalf("preview wraps the goal:\n%s", drawn)
+	}
 	if !strings.Contains(form.previewText(), "Finish the checkout flow") ||
 		!strings.Contains(form.previewText(), "1 entities") ||
 		!strings.Contains(form.previewText(), "2") {

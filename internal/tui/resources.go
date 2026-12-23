@@ -419,7 +419,11 @@ func (s *ResourceEditorScreen) overwriteExternal() {
 func (s *ResourceEditorScreen) showPreview() {
 	view := tview.NewTextView().SetWrap(true).SetDynamicColors(true)
 	view.SetBorder(true).SetTitle(s.app.symbolTitle(iconForAction(ActionDocuments), l10n.Tr("tui.resource_preview")))
-	view.SetText(renderMarkdown(s.text(), textViewWidth(view), s.app.ColorTheme))
+	panel := &detailsPanel{TextView: view}
+	panel.onResize = func() {
+		view.SetText(renderMarkdown(s.text(), textViewWidth(view), s.app.ColorTheme))
+	}
+	panel.SetText(renderMarkdown(s.text(), textViewWidth(view), s.app.ColorTheme))
 	view.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEsc || event.Key() == tcell.KeyCtrlP {
 			s.closePreview()
@@ -428,7 +432,7 @@ func (s *ResourceEditorScreen) showPreview() {
 		return event
 	})
 	s.preview = view
-	s.app.Pages.AddAndSwitchToPage("resource-preview", view, true)
+	s.app.Pages.AddAndSwitchToPage("resource-preview", panel, true)
 	s.app.Application.SetFocus(view)
 }
 

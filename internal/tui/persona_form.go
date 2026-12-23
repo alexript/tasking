@@ -483,7 +483,11 @@ func (f *PersonaForm) show(title string) {
 func (f *PersonaForm) showPreview() {
 	view := tview.NewTextView().SetWrap(true).SetDynamicColors(true)
 	view.SetBorder(true).SetTitle(f.app.symbolTitle(iconForAction(ActionDocuments), l10n.Tr("tui.resource_preview")))
-	view.SetText(renderMarkdown(personaPreviewMarkdown(f.persona()), textViewWidth(view), f.app.ColorTheme))
+	panel := &detailsPanel{TextView: view}
+	panel.onResize = func() {
+		view.SetText(renderMarkdown(personaPreviewMarkdown(f.persona()), textViewWidth(view), f.app.ColorTheme))
+	}
+	panel.SetText(renderMarkdown(personaPreviewMarkdown(f.persona()), textViewWidth(view), f.app.ColorTheme))
 	view.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEsc || event.Key() == tcell.KeyCtrlP {
 			f.closePreview()
@@ -491,7 +495,7 @@ func (f *PersonaForm) showPreview() {
 		}
 		return event
 	})
-	f.app.Pages.AddAndSwitchToPage("persona-preview", view, true)
+	f.app.Pages.AddAndSwitchToPage("persona-preview", panel, true)
 	f.app.Application.SetFocus(view)
 }
 

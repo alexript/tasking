@@ -284,7 +284,11 @@ func (f *ScenarioForm) show(title string) {
 func (f *ScenarioForm) showPreview() {
 	view := tview.NewTextView().SetWrap(true).SetDynamicColors(true)
 	view.SetBorder(true).SetTitle(f.app.symbolTitle(iconForAction(ActionDocuments), l10n.Tr("tui.resource_preview")))
-	view.SetText(renderMarkdown(f.previewText(), textViewWidth(view), f.app.ColorTheme))
+	panel := &detailsPanel{TextView: view}
+	panel.onResize = func() {
+		view.SetText(renderMarkdown(f.previewText(), textViewWidth(view), f.app.ColorTheme))
+	}
+	panel.SetText(renderMarkdown(f.previewText(), textViewWidth(view), f.app.ColorTheme))
 	view.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEsc || event.Key() == tcell.KeyCtrlP {
 			f.closePreview()
@@ -292,7 +296,7 @@ func (f *ScenarioForm) showPreview() {
 		}
 		return event
 	})
-	f.app.Pages.AddAndSwitchToPage("scenario-preview", view, true)
+	f.app.Pages.AddAndSwitchToPage("scenario-preview", panel, true)
 	f.app.Application.SetFocus(view)
 }
 

@@ -5,9 +5,10 @@ kind: bug
 title: 'Windows: demo.tape завершается с ReadDirectoryChanges на /tmp'
 priority: 20
 parent: TSK-01MAHP5J6ZQZT1V2TA7EPGXQ3V
+result: 'Проблема записи устранена без изменения переносимого `docs/demo.tape`: для VHS/ttyd, запускающего WSL Debian aarch64, `~/bin/tasking` временно собран как `GOOS=linux GOARCH=arm64 CGO_ENABLED=0`; после записи восстановлен Windows ARM64 binary. Негодные GIF восстановлены из HEAD до успешной попытки. Итоговый `docs/demo.gif` проверен по кадрам и ffprobe и зафиксирован коммитом 24cf55f (`docs: refresh demo without project root`).'
 created_at: 2026-12-23T18:15:23.1349998Z
-updated_at: 2026-12-23T18:30:41.4251272Z
-completed_at: null
+updated_at: 2026-12-23T18:31:09.3515991Z
+completed_at: 2026-12-23T18:31:09.3515991Z
 reopened_at: null
 deleted_at: null
 ---

@@ -95,6 +95,16 @@ When working with Tasking through any interface (MCP, CLI, or TUI), record any d
 
 Remember the hierarchy rules when filing: bugs must be created as children of tasks (epic → story → task → subtask/bug).
 
+## Task decomposition before execution
+
+When picking the next task to work on through `tasking_pick_work` (or any other work-selection interface), inspect the offered task before starting it. If it looks labor-intensive and can be meaningfully split, do not execute it as-is. Instead:
+
+1. Decompose it into subtasks so that each subtask is small enough to complete in one focused working session.
+2. Assign each subtask a priority reflecting its importance and order of execution, and declare dependencies (`depends_on`) between subtasks where later ones require earlier ones.
+3. Save the subtasks to Tasking, then re-run the work-selection search so the next piece of work is chosen from the decomposed set.
+
+Only tasks that are genuinely small and atomic may be executed directly without decomposition.
+
 ## Documentation
 
 Update the product plan document in `.tasking` when an agreed architectural decision changes. Update `README.md` when user-facing commands, configuration, or capabilities change. Keep this file aligned with the actual development workflow.

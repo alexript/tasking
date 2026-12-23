@@ -6,8 +6,8 @@ title: Стабилизировать тест UX-драйвера с отмен
 priority: 40
 parent: STO-01MAHAYXKZZD7373F3C4KNXCDR
 created_at: 2026-12-23T11:36:17.184847507Z
-updated_at: 2026-12-23T11:36:17.184847507Z
-completed_at: null
+updated_at: 2026-12-23T11:53:26.386692377Z
+completed_at: 2026-12-23T11:53:26.386692377Z
 reopened_at: null
 deleted_at: null
 ---

@@ -234,6 +234,22 @@ func ValidateParentAvailability(entities map[ID]*Entity, parentID ID) error {
 	return nil
 }
 
+func ValidateParentForCreation(entities map[ID]*Entity, parentID ID, child Kind) ([]ID, error) {
+	if parentID == "" {
+		return nil, nil
+	}
+	if IsHidden(parentID, entities) {
+		return nil, fmt.Errorf("%w: %s", ErrInvalidParent, l10n.Tr("domain.parent_deleted", parentID))
+	}
+	if !IsDone(entities, parentID) {
+		return nil, nil
+	}
+	if child != KindSubtask && child != KindBug {
+		return nil, fmt.Errorf("%w: %s", ErrInvalidParent, l10n.Tr("domain.parent_complete", parentID))
+	}
+	return []ID{parentID}, nil
+}
+
 func (e *Entity) Rename(title string) error {
 	title = strings.TrimSpace(title)
 	if title == "" {

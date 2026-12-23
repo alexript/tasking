@@ -54,12 +54,13 @@ type UXCreateTasksOutput struct {
 	Planned    []UXBugDraft         `json:"planned"`
 	Duplicates []UXDuplicate        `json:"duplicates"`
 	Created    []EntityView         `json:"created"`
+	Reopened   []EntityView         `json:"reopened,omitempty"`
 	Skipped    []UXSkippedFinding   `json:"skipped"`
 	Conflicts  []UXCreationConflict `json:"conflicts"`
 }
 
 func (s *Server) registerUXCreateTasksTool() {
-	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_create_tasks", Description: "Create deduplicated bug drafts from a UX report"}, s.uxCreateTasksTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_create_tasks", Description: "Create deduplicated bug drafts from a UX report. Creating a bug in a completed task reopens that task with its completed story and epic automatically."}, s.uxCreateTasksTool)
 }
 
 func (s *Server) uxCreateTasksTool(ctx context.Context, _ *mcp.CallToolRequest, input UXCreateTasksInput) (*mcp.CallToolResult, UXCreateTasksOutput, error) {
@@ -77,6 +78,7 @@ func (s *Server) uxCreateTasksTool(ctx context.Context, _ *mcp.CallToolRequest, 
 		Skipped: []UXSkippedFinding{}, Conflicts: []UXCreationConflict{},
 	}
 	seen := map[string]domain.ID{}
+	reopened := map[domain.ID]bool{}
 	entities := s.Service.Entities()
 	for _, finding := range report.Findings {
 		fingerprint := finding.Fingerprint
@@ -125,7 +127,7 @@ func (s *Server) uxCreateTasksTool(ctx context.Context, _ *mcp.CallToolRequest, 
 			seen[fingerprint] = ""
 			continue
 		}
-		entity, err := s.Service.Create(ctx, service.CreateInput{
+		outcome, err := s.Service.CreateWithReopen(ctx, service.CreateInput{
 			Kind: domain.KindBug, Title: draft.Title, Description: draft.Description,
 			Priority: &draft.Priority, ParentID: input.ParentID,
 		})
@@ -133,9 +135,24 @@ func (s *Server) uxCreateTasksTool(ctx context.Context, _ *mcp.CallToolRequest, 
 			output.Conflicts = append(output.Conflicts, UXCreationConflict{FindingID: finding.ID, Fingerprint: fingerprint, Error: err.Error()})
 			continue
 		}
-		seen[fingerprint] = entity.ID
-		entities[entity.ID] = entity
-		output.Created = append(output.Created, s.entityView(entity, true))
+		for _, id := range outcome.Reopened {
+			reopened[id] = true
+		}
+		seen[fingerprint] = outcome.Entity.ID
+		entities[outcome.Entity.ID] = outcome.Entity
+		output.Created = append(output.Created, s.entityView(outcome.Entity, true))
+	}
+	ids := make([]string, 0, len(reopened))
+	for id := range reopened {
+		ids = append(ids, string(id))
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		entity, err := s.Service.Get(domain.ID(id))
+		if err != nil {
+			return nil, UXCreateTasksOutput{}, err
+		}
+		output.Reopened = append(output.Reopened, s.entityView(entity, true))
 	}
 	return nil, output, nil
 }

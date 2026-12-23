@@ -66,7 +66,7 @@ func TestEntityStateReadiness(t *testing.T) {
 	if got := EntityState(entities, second.ID); got != StateReady {
 		t.Fatalf("completed dependency = %s", got)
 	}
-	if err := Reopen(entities, bug.ID, time.Now()); err != nil {
+	if _, err := Reopen(entities, bug.ID, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	bug.SoftDelete(time.Now())
@@ -103,7 +103,7 @@ func TestParentCompletionAndReopen(t *testing.T) {
 			t.Fatalf("entity %s is not done", id)
 		}
 	}
-	if err := Reopen(entities, subtask.ID, now.Add(time.Hour)); err != nil {
+	if _, err := Reopen(entities, subtask.ID, now.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	reopenedAt := now.Add(time.Hour)
@@ -138,13 +138,13 @@ func TestExplicitContainerReopenWaitsForNewCompletion(t *testing.T) {
 	}
 	task.CompletedAt = &now
 	reopenedAt := now.Add(time.Hour)
-	if err := Reopen(entities, task.ID, reopenedAt); err != nil {
+	if _, err := Reopen(entities, task.ID, reopenedAt); err != nil {
 		t.Fatal(err)
 	}
 	if IsDone(entities, task.ID) || EntityState(entities, task.ID) != StateOpen {
 		t.Fatalf("explicitly reopened task state = %s", EntityState(entities, task.ID))
 	}
-	if err := Reopen(entities, task.ID, reopenedAt.Add(time.Hour)); err != nil {
+	if _, err := Reopen(entities, task.ID, reopenedAt.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if !task.ReopenedAt.Equal(reopenedAt) {
@@ -169,7 +169,7 @@ func TestReopenComputedDoneContainerWithoutMarker(t *testing.T) {
 		t.Fatal("fixture is not computed done with a nil marker")
 	}
 	reopenedAt := now.Add(time.Hour)
-	if err := Reopen(entities, story.ID, reopenedAt); err != nil {
+	if _, err := Reopen(entities, story.ID, reopenedAt); err != nil {
 		t.Fatal(err)
 	}
 	if story.ReopenedAt == nil || !story.ReopenedAt.Equal(reopenedAt) || IsDone(entities, story.ID) {

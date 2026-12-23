@@ -49,6 +49,11 @@ type CreateInput struct {
 	ParentID    domain.ID
 }
 
+type CreateOutcome struct {
+	Entity   *domain.Entity
+	Reopened []domain.ID
+}
+
 type UpdateInput struct {
 	Title           *string
 	Description     *string
@@ -168,6 +173,17 @@ func (s *Service) reloadLocked() error {
 }
 
 func (s *Service) Create(ctx context.Context, input CreateInput) (*domain.Entity, error) {
+	outcome, err := s.CreateWithReopen(ctx, input)
+	if err != nil {
+		if outcome == nil {
+			return nil, err
+		}
+		return outcome.Entity, err
+	}
+	return outcome.Entity, nil
+}
+
+func (s *Service) CreateWithReopen(ctx context.Context, input CreateInput) (*CreateOutcome, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	lock, err := s.lockProject(ctx)
@@ -201,7 +217,8 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*domain.Entity
 	if err := domain.ValidateParent(entity, s.project.Entities[input.ParentID]); err != nil {
 		return nil, domain.WithEntityID(input.ParentID, err)
 	}
-	if err := domain.ValidateParentAvailability(s.project.Entities, input.ParentID); err != nil {
+	reopenRoots, err := domain.ValidateParentForCreation(s.project.Entities, input.ParentID, input.Kind)
+	if err != nil {
 		return nil, domain.WithEntityID(input.ParentID, err)
 	}
 	changes := storage.ChangeSet{
@@ -227,15 +244,23 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*domain.Entity
 	s.project.Versions[entity.ID] = version
 	s.index.Apply(stored)
 	entities := cloneEntities(s.project.Entities)
+	var reopened []domain.ID
+	for _, root := range reopenRoots {
+		ids, err := domain.Reopen(entities, root, s.now())
+		if err != nil {
+			return nil, domain.WithEntityID(root, err)
+		}
+		reopened = append(reopened, ids...)
+	}
 	synchronizeCompletion(entities, s.now(), completionSyncScope(entities, entity.ParentID))
 	changes, err = s.persistChangedEntities(s.project.Entities, entities, changes)
 	if err != nil {
 		return nil, err
 	}
 	if _, err := s.writes.Commit(ctx, changes); err != nil {
-		return stored.Clone(), err
+		return &CreateOutcome{Entity: stored.Clone(), Reopened: reopened}, err
 	}
-	return stored.Clone(), nil
+	return &CreateOutcome{Entity: stored.Clone(), Reopened: reopened}, nil
 }
 
 func (s *Service) Get(id domain.ID) (*domain.Entity, error) {
@@ -395,7 +420,8 @@ func (s *Service) ReopenWithVersion(ctx context.Context, id domain.ID, expected 
 		if entity.CompletedAt == nil && domain.EntityState(entities, id) != domain.StateDone {
 			return false, nil
 		}
-		return true, domain.Reopen(entities, id, s.now())
+		_, err := domain.Reopen(entities, id, s.now())
+		return true, err
 	})
 }
 

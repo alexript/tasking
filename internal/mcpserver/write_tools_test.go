@@ -214,6 +214,79 @@ func TestWriteToolsEndToEnd(t *testing.T) {
 	}
 }
 
+func TestMCPCreateReopensCompletedTaskChain(t *testing.T) {
+	root := t.TempDir()
+	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	entityService, _ := service.Open(root)
+	epic, _ := entityService.Create(t.Context(), service.CreateInput{Kind: domain.KindEpic, Title: "Epic"})
+	story, _ := entityService.Create(t.Context(), service.CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID})
+	task, _ := entityService.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "Task", ParentID: story.ID})
+	subtask, _ := entityService.Create(t.Context(), service.CreateInput{Kind: domain.KindSubtask, Title: "Subtask", ParentID: task.ID})
+	result := "Done"
+	if err := entityService.CompleteWithResult(t.Context(), subtask.ID, &result); err != nil {
+		t.Fatal(err)
+	}
+	before := map[domain.ID]storage.Version{}
+	for _, id := range []domain.ID{epic.ID, story.ID, task.ID} {
+		version, err := entityService.Version(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		before[id] = version
+	}
+	session := connectTestServer(t, root)
+	defer session.Close()
+	invalid := callRawTool(t, session, "tasking_create", map[string]any{
+		"kind": "task", "title": "Under done story", "parent_id": story.ID,
+	})
+	assertToolError(t, invalid, "invalid_parent", string(story.ID))
+	tools, err := session.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range tools.Tools {
+		if tool.Name == "tasking_create" && !strings.Contains(tool.Description, "reopens that task together with its completed story and epic") {
+			t.Fatalf("create description lacks the reopen rule: %q", tool.Description)
+		}
+	}
+	var created mcpserver.CreateOutput
+	callTestTool(t, session, "tasking_create", map[string]any{
+		"kind": "bug", "title": "MCP follow-up", "parent_id": task.ID,
+	}, &created)
+	if created.Entity.Kind != domain.KindBug || created.Entity.ParentID != task.ID {
+		t.Fatalf("created bug = %#v", created.Entity)
+	}
+	expected := []domain.ID{task.ID, story.ID, epic.ID}
+	if len(created.Reopened) != len(expected) {
+		t.Fatalf("reopened = %#v, want %v", created.Reopened, expected)
+	}
+	for index, id := range expected {
+		view := created.Reopened[index]
+		if view.ID != id || view.State != domain.StateOpen || view.CompletedAt != nil || view.ReopenedAt == nil {
+			t.Fatalf("reopened[%d] = %#v, want open %s", index, view, id)
+		}
+		if view.Version == before[id] {
+			t.Fatalf("reopened %s kept its old version", id)
+		}
+	}
+	for _, id := range expected {
+		var view mcpserver.EntityView
+		callTestTool(t, session, "tasking_get", map[string]any{"id": id}, &view)
+		if view.State != domain.StateOpen || view.ReopenedAt == nil {
+			t.Fatalf("re-read %s = %#v", id, view)
+		}
+	}
+	var second mcpserver.CreateOutput
+	callTestTool(t, session, "tasking_create", map[string]any{
+		"kind": "bug", "title": "Second follow-up", "parent_id": task.ID,
+	}, &second)
+	if len(second.Reopened) != 0 {
+		t.Fatalf("repeated create reopened = %#v", second.Reopened)
+	}
+}
+
 func TestMCPReopensComputedDoneContainerWithoutMarker(t *testing.T) {
 	root := t.TempDir()
 	if _, err := storage.Initialize(root); err != nil {

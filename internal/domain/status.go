@@ -172,17 +172,18 @@ func Complete(entities map[ID]*Entity, id ID, now time.Time) error {
 	return nil
 }
 
-func Reopen(entities map[ID]*Entity, id ID, now time.Time) error {
+func Reopen(entities map[ID]*Entity, id ID, now time.Time) ([]ID, error) {
 	entity := entities[id]
 	if entity == nil {
-		return fmt.Errorf("%w: %s", ErrEntityNotFound, id)
+		return nil, fmt.Errorf("%w: %s", ErrEntityNotFound, id)
 	}
 	if entity.CompletedAt == nil && EntityState(entities, id) != StateDone {
-		return nil
+		return nil, nil
 	}
 	now = now.UTC()
 	visited := map[ID]bool{}
 	affected := map[ID]bool{}
+	var reopened []ID
 	for current := entity; current != nil && !visited[current.ID]; current = entities[current.ParentID] {
 		visited[current.ID] = true
 		affected[current.ID] = current.CompletedAt != nil || IsDone(entities, current.ID)
@@ -198,10 +199,11 @@ func Reopen(entities map[ID]*Entity, id ID, now time.Time) error {
 			reopenedAt := now
 			current.ReopenedAt = &reopenedAt
 			current.UpdatedAt = now
+			reopened = append(reopened, current.ID)
 		}
 		if current.ParentID == "" {
 			break
 		}
 	}
-	return nil
+	return reopened, nil
 }

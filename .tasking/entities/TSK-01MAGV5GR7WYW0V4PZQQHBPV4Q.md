@@ -5,8 +5,9 @@ kind: task
 title: Добавить агрегированные счётчики в tasking_search
 priority: 40
 parent: STO-01MA4RJVAM2KD4FRC6PYYXWC3D
+result: 'Выполнено полностью (баг-ребёнок BUG-01MAGV5R12808R6PY0JSM29NWP закрыт, коммит 8eac366): ответ tasking_search содержит counts с total до limit-обрезки и счётчиками по состояниям (open/ready/blocked/done/deleted) и видам (epic/story/task/subtask/bug). Агрегаты считаются по совпадениям после фильтра и fuzzy, до limit; при несовпадении паттерну — пустые счётчики. Скрытые (deleted) сущности считаются только при соответствующем фильтре. README задокументирован. go test ./..., -race, vet, build и coverage 83.5% пройдены.'
 created_at: 2026-12-23T06:59:36.839336891Z
-updated_at: 2026-12-23T07:16:53.535536525Z
+updated_at: 2026-12-23T07:16:56.699475097Z
 completed_at: 2026-12-23T07:16:53.535536525Z
 reopened_at: null
 deleted_at: null

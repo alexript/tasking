@@ -5,8 +5,10 @@ kind: subtask
 title: Подсказка доступности для epic/story
 priority: 520
 parent: TSK-01MA4VC5C3SCS78DX8HRR12KDZ
+depends_on:
+    - SUB-01MAH7VK175G31G2KQQGVX1XZP
 created_at: 2026-12-23T10:41:22.983744202Z
-updated_at: 2026-12-23T10:41:22.983744202Z
+updated_at: 2026-12-23T10:41:29.477100291Z
 completed_at: null
 reopened_at: null
 deleted_at: null

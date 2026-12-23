@@ -24,6 +24,7 @@ type treeColumnLayout struct {
 type TreeView struct {
 	*tview.TreeView
 	horizontalOffset int
+	topLevel         int
 	scrollbars       bool
 	border           bool
 	columns          map[*tview.TreeNode]treeColumns
@@ -37,6 +38,12 @@ func NewTreeView() *TreeView {
 func (t *TreeView) SetBorder(show bool) *TreeView {
 	t.border = show
 	t.TreeView.SetBorder(show)
+	return t
+}
+
+func (t *TreeView) SetTopLevel(topLevel int) *TreeView {
+	t.topLevel = topLevel
+	t.TreeView.SetTopLevel(topLevel)
 	return t
 }
 
@@ -183,7 +190,9 @@ func (t *TreeView) maxIndentWidth() int {
 	maximum := 0
 	var visit func(*tview.TreeNode, int)
 	visit = func(node *tview.TreeNode, depth int) {
-		maximum = max(maximum, depth*3)
+		if depth >= t.topLevel {
+			maximum = max(maximum, (depth-t.topLevel)*3)
+		}
 		if !node.IsExpanded() {
 			return
 		}
@@ -201,10 +210,19 @@ func (t *TreeView) visibleNodes() []*tview.TreeNode {
 		return nil
 	}
 	var nodes []*tview.TreeNode
-	root.Walk(func(node, _ *tview.TreeNode) bool {
-		nodes = append(nodes, node)
-		return node.IsExpanded()
-	})
+	var visit func(*tview.TreeNode, int)
+	visit = func(node *tview.TreeNode, depth int) {
+		if depth >= t.topLevel {
+			nodes = append(nodes, node)
+		}
+		if !node.IsExpanded() {
+			return
+		}
+		for _, child := range node.GetChildren() {
+			visit(child, depth+1)
+		}
+	}
+	visit(root, 0)
 	return nodes
 }
 
@@ -276,9 +294,11 @@ func (t *TreeView) maxHorizontalOffset() int {
 	contentWidth := 0
 	var visit func(node *tview.TreeNode, level int)
 	visit = func(node *tview.TreeNode, level int) {
-		lineWidth := level*3 + tview.TaggedStringWidth(node.GetText())
-		if lineWidth > contentWidth {
-			contentWidth = lineWidth
+		if level >= t.topLevel {
+			lineWidth := (level-t.topLevel)*3 + tview.TaggedStringWidth(node.GetText())
+			if lineWidth > contentWidth {
+				contentWidth = lineWidth
+			}
 		}
 		if node.IsExpanded() {
 			for _, child := range node.GetChildren() {

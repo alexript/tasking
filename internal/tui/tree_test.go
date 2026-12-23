@@ -83,6 +83,56 @@ func TestTreeViewVerticalScrollbar(t *testing.T) {
 	}
 }
 
+func TestTreeRootIsHiddenFromRenderingNavigationAndSession(t *testing.T) {
+	app, _, story, _, _, groupID := groupedApp(t)
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	screen.SetSize(100, 12)
+	app.Tree.SetRect(0, 0, 100, 12)
+	app.Tree.Draw(screen)
+	screen.Show()
+	content := simulationText(screen, 100, 12)
+	if strings.Contains(content, "tasking") {
+		t.Fatalf("project root is visible in the tree:\n%s", content)
+	}
+	lines := strings.Split(content, "\n")
+	if len(lines) < 2 || !strings.Contains(lines[1], "Research") {
+		t.Fatalf("first visible tree row is not the first group:\n%s", content)
+	}
+
+	first := app.epicGroups.nodes[groupID]
+	app.Tree.SetCurrentNode(first)
+	app.Tree.InputHandler()(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone), func(tview.Primitive) {})
+	app.Tree.Draw(screen)
+	if app.Tree.GetCurrentNode() != first {
+		t.Fatal("keyboard navigation selected the hidden project root")
+	}
+
+	app.selectNode(story.ID)
+	app.setBranchExpanded(story.ID, false)
+	app.flushSession()
+	reopenedService, err := service.Open(app.Service.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened := New(reopenedService)
+	cleanupTestApp(t, reopened)
+	if reopened.Tree.GetCurrentNode() != reopened.nodes[story.ID] || reopened.selected != story.ID {
+		t.Fatal("selected entity was not restored below the hidden root")
+	}
+	if reopened.nodes[story.ID].IsExpanded() {
+		t.Fatal("collapsed entity was not restored below the hidden root")
+	}
+	reopened.Tree.SetRect(0, 0, 100, 12)
+	reopened.Tree.Draw(screen)
+	if reopened.Tree.GetCurrentNode() == reopened.Tree.GetRoot() {
+		t.Fatal("drawing restored the hidden project root as the current node")
+	}
+}
+
 func TestTreeBranchKeyboardMouseAndSession(t *testing.T) {
 	app, task := newTestApp(t)
 	storyID := task.ParentID
@@ -94,7 +144,7 @@ func TestTreeBranchKeyboardMouseAndSession(t *testing.T) {
 	}
 	defer screen.Fini()
 	screen.SetSize(120, 23)
-	app.Layout().SetRect(0, 0, 120, 20)
+	app.Layout().SetRect(0, 0, 120, 19)
 	app.Layout().Draw(screen)
 	if _, _, visible := app.Tree.verticalScrollbar(); !visible {
 		t.Fatal("expanded tree should have a vertical scrollbar")
@@ -119,8 +169,18 @@ func TestTreeBranchKeyboardMouseAndSession(t *testing.T) {
 	}
 
 	x, y, _, _ := app.Tree.GetInnerRect()
+	storyRow := -1
+	for index, node := range app.Tree.visibleNodes() {
+		if node == app.nodes[storyID] {
+			storyRow = index
+			break
+		}
+	}
+	if storyRow < 0 {
+		t.Fatal("collapsed story is not visible")
+	}
 	mouse := app.Tree.MouseHandler()
-	consumed, _ := mouse(tview.MouseLeftClick, tcell.NewEventMouse(x+1, y+3, tcell.Button1, tcell.ModNone), func(tview.Primitive) {})
+	consumed, _ := mouse(tview.MouseLeftClick, tcell.NewEventMouse(x+1, y+storyRow, tcell.Button1, tcell.ModNone), func(tview.Primitive) {})
 	if !consumed || !app.nodes[storyID].IsExpanded() || containsString(app.Session.Collapsed, string(storyID)) {
 		t.Fatal("mouse click did not expand the collapsed branch")
 	}

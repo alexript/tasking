@@ -206,6 +206,7 @@ func newAppWithDependencies(service *service.Service, options config.LoadOptions
 	app.agentFactory = app.startAgentSession
 	app.Header.SetText("tasking · " + service.Root()).SetTextColor(tcell.ColorAqua)
 	app.Tree.SetBorder(true).SetTitle(app.symbolTitle(kindIcons[domain.KindEpic], l10n.Tr("tui.entities")))
+	app.Tree.SetTopLevel(1)
 	app.Details.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(app.symbolTitle(kindIcons[domain.KindStory], l10n.Tr("tui.details")))
 	app.Dependencies.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(app.symbolTitle(iconForAction(ActionDependencies), l10n.Tr("tui.dependencies")))
 	app.Status.SetTextColor(tcell.ColorYellow)

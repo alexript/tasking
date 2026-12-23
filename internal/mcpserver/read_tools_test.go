@@ -3,6 +3,7 @@ package mcpserver_test
 import (
 	"context"
 	"encoding/json"
+	"reflect"
 	"testing"
 	"time"
 
@@ -79,6 +80,16 @@ func TestReadOnlyTools(t *testing.T) {
 	if len(readySearch.Results) != 1 || readySearch.Results[0].Entity.ID != task.ID {
 		t.Fatalf("ready search = %#v", readySearch)
 	}
+	if readySearch.Counts == nil || readySearch.Counts.Total != 1 || readySearch.Counts.States[domain.StateReady] != 1 || readySearch.Counts.Kinds[domain.KindTask] != 1 {
+		t.Fatalf("ready search counts = %#v", readySearch.Counts)
+	}
+	var allSearch mcpserver.SearchOutput
+	callTestTool(t, session, "tasking_search", map[string]any{"pattern": ""}, &allSearch)
+	wantStates := map[domain.State]int{domain.StateOpen: 2, domain.StateReady: 1}
+	wantKinds := map[domain.Kind]int{domain.KindEpic: 1, domain.KindStory: 1, domain.KindTask: 1}
+	if allSearch.Counts == nil || allSearch.Counts.Total != 3 || !reflect.DeepEqual(allSearch.Counts.States, wantStates) || !reflect.DeepEqual(allSearch.Counts.Kinds, wantKinds) {
+		t.Fatalf("all search counts = %#v", allSearch.Counts)
+	}
 	var fullTree mcpserver.TreeOutput
 	callTestTool(t, session, "tasking_tree", map[string]any{}, &fullTree)
 	if got := fullTree.Nodes[0].Children[0].Children[0].Entity.State; got != domain.StateReady {
@@ -153,6 +164,11 @@ func TestSearchLimitConfiguration(t *testing.T) {
 	callTestTool(t, session, "tasking_search", map[string]any{"pattern": ""}, &search)
 	if len(search.Results) != 1 {
 		t.Fatalf("configured limit results = %d", len(search.Results))
+	}
+	wantStates := map[domain.State]int{domain.StateOpen: 2, domain.StateReady: 2}
+	wantKinds := map[domain.Kind]int{domain.KindEpic: 1, domain.KindStory: 1, domain.KindTask: 2}
+	if search.Counts == nil || search.Counts.Total != 4 || !reflect.DeepEqual(search.Counts.States, wantStates) || !reflect.DeepEqual(search.Counts.Kinds, wantKinds) {
+		t.Fatalf("configured limit counts = %#v", search.Counts)
 	}
 	callTestTool(t, session, "tasking_search", map[string]any{"pattern": "", "limit": 0}, &search)
 	if len(search.Results) != 4 {

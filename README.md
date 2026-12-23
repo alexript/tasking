@@ -513,6 +513,8 @@ For `subtask` and `bug`, `tasking_complete` requires a non-whitespace `result`, 
 
 `tasking_search` accepts optional `created`, `updated`, and `completed` objects with inclusive `from` and `to` RFC3339 timestamps. For example, `"created": {"from": "2026-12-01T00:00:00Z", "to": "2026-12-31T23:59:59Z"}` selects entities created in December. Entities without `completed_at` do not match a completion-date filter.
 
+Every `tasking_search` response also includes a `counts` object: `total` is the number of matches before `limit` truncation, and `states` and `kinds` counter maps aggregate the same match set. Aggregated questions, such as how many open tasks exist, are therefore answerable from a limited response without fetching full entities.
+
 `tasking_pick_work` selects a ready task without active children, subtask, or bug. It accepts optional `ancestor_id`, `kinds`, `limit`, and `exclude_ids` filters. Candidates are ranked deterministically by priority, number of transitively unblocked entities, number of directly unblocked entities, creation time, and ID. The response includes the selected entity, alternatives, ranking reasons, and blocked candidates with their blocking dependencies. The operation only recommends work; it does not mutate storage.
 
 ## ACP agents

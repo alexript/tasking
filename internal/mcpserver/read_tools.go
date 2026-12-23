@@ -54,6 +54,7 @@ type GroupView struct {
 type SearchOutput struct {
 	Results []SearchMatch `json:"results"`
 	Groups  []GroupView   `json:"groups"`
+	Counts  *query.Counts `json:"counts,omitempty"`
 }
 
 type GetInput struct {
@@ -156,7 +157,7 @@ func (s *Server) searchTool(_ context.Context, _ *mcp.CallToolRequest, input Sea
 			DependsOn: input.DependsOn, Blocks: input.Blocks, Created: created, Updated: updated, Completed: completed,
 			IncludeDeleted: input.IncludeDeleted,
 		},
-		Sort: query.SortSpec{Field: sortField, Descending: input.Descending}, Group: query.GroupOptions{Field: groupField}, Limit: limit,
+		Sort: query.SortSpec{Field: sortField, Descending: input.Descending}, Group: query.GroupOptions{Field: groupField}, Limit: limit, IncludeCounts: true,
 	})
 	return nil, s.searchOutput(result), nil
 }
@@ -244,7 +245,7 @@ func (s *Server) validateTool(context.Context, *mcp.CallToolRequest, struct{}) (
 }
 
 func (s *Server) searchOutput(result service.SearchResult) SearchOutput {
-	output := SearchOutput{Results: s.searchMatches(result.Results), Groups: []GroupView{}}
+	output := SearchOutput{Results: s.searchMatches(result.Results), Groups: []GroupView{}, Counts: result.Counts}
 	for _, group := range result.Groups {
 		output.Groups = append(output.Groups, GroupView{Key: group.Key, Results: s.searchMatches(group.Results)})
 	}

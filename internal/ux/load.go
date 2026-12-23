@@ -30,51 +30,116 @@ func (e *LoadError) Unwrap() error {
 }
 
 func LoadPersonas(projectRoot string) ([]Persona, error) {
-	directory := filepath.Join(projectRoot, ".tasking", "ux", "personas")
-	return loadDefinitions(directory, func(persona Persona) string { return persona.ID }, func(persona Persona) error {
-		return persona.Validate()
-	})
+	return loadPersonasIn(personasDirectory(projectRoot))
 }
 
 func LoadScenarios(projectRoot string) ([]Scenario, error) {
-	directory := filepath.Join(projectRoot, ".tasking", "ux", "scenarios")
-	return loadDefinitions(directory, func(scenario Scenario) string { return scenario.ID }, func(scenario Scenario) error {
-		return scenario.Validate()
-	})
+	return loadScenariosIn(scenariosDirectory(projectRoot))
 }
 
+// LoadPersona resolves a persona by ID, preferring the active resources and
+// falling back to the archived copy so baselines and replays keep working
+// after the active resource is archived. The archived definition must pass the
+// same validation as an active one; LoadPersonas keeps listing active
+// resources only.
 func LoadPersona(projectRoot, id string) (Persona, error) {
-	personas, err := LoadPersonas(projectRoot)
+	persona, found, err := findPersonaIn(personasDirectory(projectRoot), id)
 	if err != nil {
 		return Persona{}, err
 	}
-	for _, persona := range personas {
-		if persona.ID == id {
-			return persona, nil
-		}
+	if found {
+		return persona, nil
+	}
+	archived, foundArchived, archiveErr := findPersonaIn(archivePersonasDirectory(projectRoot), id)
+	if archiveErr != nil {
+		return Persona{}, archiveErr
+	}
+	if foundArchived {
+		return archived, nil
 	}
 	return Persona{}, &LoadError{
-		Path:  filepath.Join(projectRoot, ".tasking", "ux", "personas"),
+		Path:  personasDirectory(projectRoot),
 		Field: "id",
 		Err:   fmt.Errorf("unknown persona %q", id),
 	}
 }
 
+// LoadScenario resolves a scenario by ID with the same active-first and
+// archived-fallback resolution as LoadPersona.
 func LoadScenario(projectRoot, id string) (Scenario, error) {
-	scenarios, err := LoadScenarios(projectRoot)
+	scenario, found, err := findScenarioIn(scenariosDirectory(projectRoot), id)
 	if err != nil {
 		return Scenario{}, err
 	}
-	for _, scenario := range scenarios {
-		if scenario.ID == id {
-			return scenario, nil
-		}
+	if found {
+		return scenario, nil
+	}
+	archived, foundArchived, archiveErr := findScenarioIn(archiveScenariosDirectory(projectRoot), id)
+	if archiveErr != nil {
+		return Scenario{}, archiveErr
+	}
+	if foundArchived {
+		return archived, nil
 	}
 	return Scenario{}, &LoadError{
-		Path:  filepath.Join(projectRoot, ".tasking", "ux", "scenarios"),
+		Path:  scenariosDirectory(projectRoot),
 		Field: "id",
 		Err:   fmt.Errorf("unknown scenario %q", id),
 	}
+}
+
+func personasDirectory(projectRoot string) string {
+	return filepath.Join(projectRoot, ".tasking", "ux", "personas")
+}
+
+func scenariosDirectory(projectRoot string) string {
+	return filepath.Join(projectRoot, ".tasking", "ux", "scenarios")
+}
+
+func archivePersonasDirectory(projectRoot string) string {
+	return filepath.Join(projectRoot, filepath.FromSlash(ArchiveRoot), "personas")
+}
+
+func archiveScenariosDirectory(projectRoot string) string {
+	return filepath.Join(projectRoot, filepath.FromSlash(ArchiveRoot), "scenarios")
+}
+
+func loadPersonasIn(directory string) ([]Persona, error) {
+	return loadDefinitions(directory, func(persona Persona) string { return persona.ID }, func(persona Persona) error {
+		return persona.Validate()
+	})
+}
+
+func loadScenariosIn(directory string) ([]Scenario, error) {
+	return loadDefinitions(directory, func(scenario Scenario) string { return scenario.ID }, func(scenario Scenario) error {
+		return scenario.Validate()
+	})
+}
+
+func findPersonaIn(directory, id string) (Persona, bool, error) {
+	personas, err := loadPersonasIn(directory)
+	if err != nil {
+		return Persona{}, false, err
+	}
+	for _, persona := range personas {
+		if persona.ID == id {
+			return persona, true, nil
+		}
+	}
+	return Persona{}, false, nil
+}
+
+func findScenarioIn(directory, id string) (Scenario, bool, error) {
+	scenarios, err := loadScenariosIn(directory)
+	if err != nil {
+		return Scenario{}, false, err
+	}
+	for _, scenario := range scenarios {
+		if scenario.ID == id {
+			return scenario, true, nil
+		}
+	}
+	return Scenario{}, false, nil
 }
 
 func loadDefinitions[T any](directory string, id func(T) string, validate func(T) error) ([]T, error) {

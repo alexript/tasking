@@ -2,6 +2,8 @@ package ux
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -59,6 +61,46 @@ func TestReplayReportRunsRecordedActionsAndSavesReplay(t *testing.T) {
 	saved, err := NewStore(root).Load(source.ID)
 	if err != nil || saved.ReplayOfReportID != "" {
 		t.Fatalf("source report changed: %#v, %v", saved, err)
+	}
+}
+
+func TestReplayReportFallsBackToArchivedResources(t *testing.T) {
+	root := replayProject(t)
+	source := replaySourceReport("RPT-SRC")
+	if _, err := NewStore(root).Save(source); err != nil {
+		t.Fatal(err)
+	}
+	moveToArchive(t, root, "personas/newcomer.yaml")
+	moveToArchive(t, root, "scenarios/create.yaml")
+
+	driver := &fakeSessionDriver{}
+	manager := NewSessionManager(func(context.Context, Scenario, Persona, SessionOptions) (SessionDriver, error) { return driver, nil })
+	outcome, err := ReplayReport(t.Context(), manager, root, source.ID)
+	if err != nil {
+		t.Fatalf("replay must use archived resources: %v", err)
+	}
+	if outcome.Current.ReplayOfReportID != source.ID {
+		t.Fatalf("replay outcome = %#v", outcome.Current)
+	}
+
+	obsolete := strings.Replace(validScenarioYAML, "version: 1", "version: 2", 1)
+	if err := os.WriteFile(filepath.Join(root, ".tasking", "ux", "archive", "scenarios", "create.yaml"), []byte(obsolete), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ReplayReport(t.Context(), manager, root, source.ID); err == nil || !strings.Contains(err.Error(), "incompatible scenario version 2") {
+		t.Fatalf("archived version guard error = %v", err)
+	}
+}
+
+func moveToArchive(t *testing.T, root, name string) {
+	t.Helper()
+	source := filepath.Join(root, ".tasking", "ux", filepath.FromSlash(name))
+	target := filepath.Join(root, ".tasking", "ux", "archive", filepath.FromSlash(name))
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(source, target); err != nil {
+		t.Fatal(err)
 	}
 }
 

@@ -6,10 +6,10 @@ title: Добавить запуск `tasking_ux_replay` для source baseline 
 priority: 500
 parent: TSK-01MA4RB3PK4ZWZ2V0WGBJP88H0
 created_at: 2026-12-23T09:26:12.196897278Z
-updated_at: 2026-12-23T09:26:12.196897278Z
+updated_at: 2026-12-23T09:26:35.385401564Z
 completed_at: null
 reopened_at: null
-deleted_at: null
+deleted_at: 2026-12-23T09:26:35.385401564Z
 ---
 
 Добавить запуск `tasking_ux_replay` для source baseline и `tasking_ux_compare` между baseline и выбранным current report. Показывать fixed/new/regressed/unchanged, deltas goal/act…

@@ -619,3 +619,6 @@ tui.regression_plan_deleted_banner: 'План регрессий удалён. �
 tui.regression_plan_deleted_reject: 'План удалён: редактирование и запуск недоступны'
 tui.regression_plan_deleted_viewer_hint: ' u восстановить · Esc закрыть '
 tui.regression_plan_deleted_run_hint: ' план удалён: только чтение · Esc назад '
+tui.tree_ungrouped: 'Без группы'
+tui.group_epics: 'Эпики'
+tui.group_empty: 'В этой группе пока нет эпиков'

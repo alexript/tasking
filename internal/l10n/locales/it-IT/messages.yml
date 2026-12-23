@@ -619,3 +619,6 @@ tui.regression_plan_deleted_banner: 'Regression plan is deleted. Editing and run
 tui.regression_plan_deleted_reject: 'Plan is deleted: editing and running are unavailable'
 tui.regression_plan_deleted_viewer_hint: ' u restore · Esc close '
 tui.regression_plan_deleted_run_hint: ' plan is deleted: read-only · Esc back '
+tui.tree_ungrouped: 'Senza gruppo'
+tui.group_epics: 'Epiche'
+tui.group_empty: 'Nessuna epica in questo gruppo per ora'

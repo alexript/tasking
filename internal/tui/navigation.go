@@ -3,6 +3,7 @@ package tui
 import (
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/l10n"
+	"github.com/alexript/tasking/internal/state"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
@@ -107,9 +108,16 @@ func (a *App) setSelectedBranchExpanded(expanded bool) {
 	if node == nil || len(node.GetChildren()) == 0 {
 		return
 	}
-	id, ok := node.GetReference().(domain.ID)
-	if ok {
+	if id, ok := node.GetReference().(domain.ID); ok {
 		a.setBranchExpanded(id, expanded)
+		return
+	}
+	if groupID, ok := node.GetReference().(state.GroupID); ok {
+		a.setGroupBranch(groupID, expanded)
+		return
+	}
+	if _, ok := node.GetReference().(ungroupedSection); ok {
+		a.setBranchExpandedID(ungroupedSessionKey, a.epicGroups.section, expanded)
 	}
 }
 
@@ -117,9 +125,16 @@ func (a *App) toggleSelectedBranch(node *tview.TreeNode) {
 	if node == nil || len(node.GetChildren()) == 0 {
 		return
 	}
-	id, ok := node.GetReference().(domain.ID)
-	if ok {
+	if id, ok := node.GetReference().(domain.ID); ok {
 		a.setBranchExpanded(id, !node.IsExpanded())
+		return
+	}
+	if groupID, ok := node.GetReference().(state.GroupID); ok {
+		a.setGroupBranch(groupID, !node.IsExpanded())
+		return
+	}
+	if _, ok := node.GetReference().(ungroupedSection); ok {
+		a.setBranchExpandedID(ungroupedSessionKey, a.epicGroups.section, !node.IsExpanded())
 	}
 }
 

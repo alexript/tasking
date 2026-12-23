@@ -73,6 +73,7 @@ type App struct {
 	detailsPanel             *detailsPanel
 	rootLayout               *tview.Flex
 	nodes                    map[domain.ID]*tview.TreeNode
+	epicGroups               *treeGroups
 	selected                 domain.ID
 	mode                     string
 	spinnerOps               int
@@ -195,6 +196,7 @@ func newAppWithDependencies(service *service.Service, options config.LoadOptions
 		uxEntityIDs:      dependencies.uxEntityIDs,
 		uxDisabled:       map[string]bool{},
 		nodes:            map[domain.ID]*tview.TreeNode{},
+		epicGroups:       newTreeGroups(),
 	}
 	app.queueUpdate = func(update func()) { app.Application.QueueUpdateDraw(update) }
 	app.Application.EnableMouse(true)
@@ -227,14 +229,10 @@ func newAppWithDependencies(service *service.Service, options config.LoadOptions
 	app.layout = tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(body, 0, 1, true)
 	app.Tree.SetChangedFunc(func(node *tview.TreeNode) {
-		if id, ok := node.GetReference().(domain.ID); ok {
-			app.Select(id)
-		}
+		app.selectTreeNode(node)
 	})
 	app.Tree.SetSelectedFunc(func(node *tview.TreeNode) {
-		if id, ok := node.GetReference().(domain.ID); ok {
-			app.Select(id)
-		}
+		app.selectTreeNode(node)
 		app.toggleSelectedBranch(node)
 	})
 	app.registerDefaultActions()
@@ -306,12 +304,27 @@ func (a *App) refresh(rebuildIndex bool) {
 		a.Index.Rebuild(a.Service.Entities())
 	}
 	a.nodes = map[domain.ID]*tview.TreeNode{}
+	a.epicGroups = a.loadTreeGroups()
 	a.Tree.ClearColumns()
 	root := tview.NewTreeNode("tasking").SetExpanded(true)
 	a.Tree.SetRoot(root).SetCurrentNode(root)
+	byGroup := map[state.GroupID][]*service.Node{}
+	var ungrouped []*service.Node
 	for _, node := range a.Service.Tree("") {
-		root.AddChild(a.treeNode(node))
+		if groupID, ok := a.epicGroups.groupOf(node.Entity.ID); ok {
+			byGroup[groupID] = append(byGroup[groupID], node)
+			a.epicGroups.epics[groupID] = append(a.epicGroups.epics[groupID], node.Entity.ID)
+			continue
+		}
+		ungrouped = append(ungrouped, node)
+		a.epicGroups.ungrouped = append(a.epicGroups.ungrouped, node.Entity.ID)
 	}
+	for _, groupID := range a.epicGroups.order {
+		root.AddChild(a.groupNode(groupID, byGroup[groupID]))
+	}
+	section := a.ungroupedNode(ungrouped)
+	a.epicGroups.section = section
+	root.AddChild(section)
 	if a.selected != "" {
 		if node := a.nodes[a.selected]; node != nil {
 			a.Tree.SetCurrentNode(node)
@@ -319,9 +332,9 @@ func (a *App) refresh(rebuildIndex bool) {
 			return
 		}
 	}
-	for _, node := range root.GetChildren() {
-		a.Tree.SetCurrentNode(node)
-		if id, ok := node.GetReference().(domain.ID); ok {
+	if first := firstEntityNode(root); first != nil {
+		a.Tree.SetCurrentNode(first)
+		if id, ok := first.GetReference().(domain.ID); ok {
 			a.Select(id)
 			return
 		}
@@ -330,6 +343,23 @@ func (a *App) refresh(rebuildIndex bool) {
 	a.Session.Selected = ""
 	a.Details.SetText(l10n.Tr("tui.no_entities"))
 	a.Dependencies.SetText("")
+}
+
+// firstEntityNode finds the first entity node in tree order so the initial
+// selection lands on an entity even when group nodes come first.
+func firstEntityNode(node *tview.TreeNode) *tview.TreeNode {
+	if node == nil {
+		return nil
+	}
+	if _, ok := node.GetReference().(domain.ID); ok {
+		return node
+	}
+	for _, child := range node.GetChildren() {
+		if found := firstEntityNode(child); found != nil {
+			return found
+		}
+	}
+	return nil
 }
 
 func (a *App) Select(id domain.ID) {
@@ -375,6 +405,14 @@ func (a *App) Select(id domain.ID) {
 	a.rememberSelection()
 }
 
+func (a *App) treeTextStyle() tcell.Style {
+	return tcell.StyleDefault.Foreground(a.ColorTheme.Styles.PrimaryTextColor).Background(a.ColorTheme.Styles.PrimitiveBackgroundColor)
+}
+
+func (a *App) treeSelectedStyle() tcell.Style {
+	return tcell.StyleDefault.Foreground(a.ColorTheme.Styles.PrimaryTextColor).Background(a.ColorTheme.Styles.MoreContrastBackgroundColor)
+}
+
 func (a *App) treeNode(node *service.Node) *tview.TreeNode {
 	stateText := stateLabel(node.State)
 	if symbol := a.stateSymbol(node.State); symbol != "" {
@@ -386,8 +424,8 @@ func (a *App) treeNode(node *service.Node) *tview.TreeNode {
 	priority := semanticText(fmt.Sprintf("p%d", node.Entity.Priority), a.ColorTheme.Muted)
 	label := semanticText(node.Entity.Title, a.ColorTheme.Styles.PrimaryTextColor)
 	treeNode := tview.NewTreeNode(label).SetReference(node.Entity.ID).SetExpanded(a.isExpanded(node.Entity.ID))
-	treeNode.SetTextStyle(tcell.StyleDefault.Foreground(a.ColorTheme.Styles.PrimaryTextColor).Background(a.ColorTheme.Styles.PrimitiveBackgroundColor)).
-		SetSelectedTextStyle(tcell.StyleDefault.Foreground(a.ColorTheme.Styles.PrimaryTextColor).Background(a.ColorTheme.Styles.MoreContrastBackgroundColor))
+	treeNode.SetTextStyle(a.treeTextStyle()).
+		SetSelectedTextStyle(a.treeSelectedStyle())
 	a.Tree.SetColumns(treeNode,
 		fmt.Sprintf("%s %s · %s", kindSymbol, kindText, state),
 		fmt.Sprintf("%s %s", kindSymbol, state),

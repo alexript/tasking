@@ -5,16 +5,23 @@ import (
 	"time"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/rivo/tview"
 )
 
 func (a *App) isExpanded(id domain.ID) bool {
+	return a.isExpandedID(string(id))
+}
+
+// isExpandedID resolves the expansion state for any tree branch identifier:
+// entity IDs, group IDs, or the permanent ungrouped section key.
+func (a *App) isExpandedID(id string) bool {
 	for _, expanded := range a.Session.Expanded {
-		if expanded == string(id) {
+		if expanded == id {
 			return true
 		}
 	}
 	for _, collapsed := range a.Session.Collapsed {
-		if collapsed == string(id) {
+		if collapsed == id {
 			return false
 		}
 	}
@@ -22,18 +29,24 @@ func (a *App) isExpanded(id domain.ID) bool {
 }
 
 func (a *App) setBranchExpanded(id domain.ID, expanded bool) {
+	a.setBranchExpandedID(string(id), a.nodes[id], expanded)
+}
+
+// setBranchExpandedID persists the expansion state of one tree branch and
+// applies it to the node when the node is known.
+func (a *App) setBranchExpandedID(id string, node *tview.TreeNode, expanded bool) {
 	expandedIDs := stringSet(a.Session.Expanded)
 	collapsedIDs := stringSet(a.Session.Collapsed)
 	if expanded {
-		expandedIDs[string(id)] = true
-		delete(collapsedIDs, string(id))
+		expandedIDs[id] = true
+		delete(collapsedIDs, id)
 	} else {
-		collapsedIDs[string(id)] = true
-		delete(expandedIDs, string(id))
+		collapsedIDs[id] = true
+		delete(expandedIDs, id)
 	}
 	a.Session.Expanded = sortedIDs(expandedIDs)
 	a.Session.Collapsed = sortedIDs(collapsedIDs)
-	if node := a.nodes[id]; node != nil {
+	if node != nil {
 		node.SetExpanded(expanded)
 	}
 	a.rememberSelection()
@@ -54,6 +67,15 @@ func (a *App) expandAncestors(id domain.ID) {
 			node.SetExpanded(true)
 		}
 		entity = entities[parentID]
+	}
+	if a.epicGroups != nil {
+		if groupID, ok := a.epicGroups.groupOf(id); ok {
+			expandedIDs[string(groupID)] = true
+			delete(collapsedIDs, string(groupID))
+			if node := a.epicGroups.nodes[groupID]; node != nil {
+				node.SetExpanded(true)
+			}
+		}
 	}
 	a.Session.Expanded = sortedIDs(expandedIDs)
 	a.Session.Collapsed = sortedIDs(collapsedIDs)

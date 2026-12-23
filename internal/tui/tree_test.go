@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/service"
@@ -92,8 +93,8 @@ func TestTreeBranchKeyboardMouseAndSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer screen.Fini()
-	screen.SetSize(120, 20)
-	app.Layout().SetRect(0, 0, 120, 17)
+	screen.SetSize(120, 23)
+	app.Layout().SetRect(0, 0, 120, 20)
 	app.Layout().Draw(screen)
 	if _, _, visible := app.Tree.verticalScrollbar(); !visible {
 		t.Fatal("expanded tree should have a vertical scrollbar")
@@ -105,7 +106,7 @@ func TestTreeBranchKeyboardMouseAndSession(t *testing.T) {
 	}
 	screen.Clear()
 	app.Layout().Draw(screen)
-	if content := simulationText(screen, 120, 20); strings.Contains(content, "Task title") {
+	if content := simulationText(screen, 120, 23); strings.Contains(content, "Task title") {
 		t.Fatalf("collapsed branch still shows its child:\n%s", content)
 	}
 	if _, _, visible := app.Tree.verticalScrollbar(); visible {
@@ -119,7 +120,7 @@ func TestTreeBranchKeyboardMouseAndSession(t *testing.T) {
 
 	x, y, _, _ := app.Tree.GetInnerRect()
 	mouse := app.Tree.MouseHandler()
-	consumed, _ := mouse(tview.MouseLeftClick, tcell.NewEventMouse(x+1, y+2, tcell.Button1, tcell.ModNone), func(tview.Primitive) {})
+	consumed, _ := mouse(tview.MouseLeftClick, tcell.NewEventMouse(x+1, y+3, tcell.Button1, tcell.ModNone), func(tview.Primitive) {})
 	if !consumed || !app.nodes[storyID].IsExpanded() || containsString(app.Session.Collapsed, string(storyID)) {
 		t.Fatal("mouse click did not expand the collapsed branch")
 	}
@@ -293,10 +294,10 @@ func TestTreeEntityColumnsPreserveTitlesOnNarrowScreens(t *testing.T) {
 	}
 	defer screen.Fini()
 	screen.SetSize(40, 8)
-	app.Tree.SetRect(0, 0, 40, 8)
+	app.Tree.SetRect(0, 0, 44, 8)
 	app.Tree.Draw(screen)
 	screen.Show()
-	content := simulationText(screen, 40, 8)
+	content := simulationText(screen, 44, 8)
 	for _, wanted := range []string{"E " + priorityText, "S " + priorityText, "T " + priorityText, "Epic", "Story", "Task"} {
 		if !strings.Contains(content, wanted) {
 			t.Fatalf("narrow tree does not contain %q:\n%s", wanted, content)
@@ -336,8 +337,8 @@ func TestTreeHorizontalScrollKeepsEntityColumnsFixed(t *testing.T) {
 	app.Tree.SetRect(0, 0, 80, 8)
 	app.Tree.Draw(screen)
 	before := simulationText(screen, 80, 8)
-	attributeX := strings.Index(before, "E epic")
-	priorityX := strings.Index(before, priorityText)
+	attributeX := treeColumnOf(before, "E epic")
+	priorityX := treeColumnOf(before, priorityText)
 	if attributeX < 0 || priorityX < 0 || strings.Contains(before, "END-MARKER") {
 		t.Fatalf("unexpected initial tree:\n%s", before)
 	}
@@ -350,10 +351,10 @@ func TestTreeHorizontalScrollKeepsEntityColumnsFixed(t *testing.T) {
 	if !strings.Contains(after, "END-MARKER") {
 		t.Fatalf("title suffix is not reachable:\n%s", after)
 	}
-	if got := strings.Index(after, "E epic"); got != attributeX {
+	if got := treeColumnOf(after, "E epic"); got != attributeX {
 		t.Fatalf("attribute moved from %d to %d:\n%s", attributeX, got, after)
 	}
-	if got := strings.Index(after, priorityText); got != priorityX {
+	if got := treeColumnOf(after, priorityText); got != priorityX {
 		t.Fatalf("priority moved from %d to %d:\n%s", priorityX, got, after)
 	}
 	if app.Tree.GetCurrentNode() != app.nodes[task.ID] {
@@ -438,6 +439,18 @@ func containsString(values []string, wanted string) bool {
 		}
 	}
 	return false
+}
+
+// treeColumnOf returns the rune column of text in the first screen row that
+// contains it; flat byte offsets are unstable when multi-byte runes appear in
+// the rows above the measured one.
+func treeColumnOf(content, text string) int {
+	for _, line := range strings.Split(content, "\n") {
+		if index := strings.Index(line, text); index >= 0 {
+			return utf8.RuneCountInString(line[:index])
+		}
+	}
+	return -1
 }
 
 func TestTreeScrollbarPreference(t *testing.T) {

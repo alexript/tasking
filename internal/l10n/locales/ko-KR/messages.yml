@@ -619,3 +619,6 @@ tui.regression_plan_deleted_banner: 'Regression plan is deleted. Editing and run
 tui.regression_plan_deleted_reject: 'Plan is deleted: editing and running are unavailable'
 tui.regression_plan_deleted_viewer_hint: ' u restore · Esc close '
 tui.regression_plan_deleted_run_hint: ' plan is deleted: read-only · Esc back '
+tui.tree_ungrouped: '그룹 없음'
+tui.group_epics: '에픽'
+tui.group_empty: '이 그룹에는 아직 에픽이 없습니다'

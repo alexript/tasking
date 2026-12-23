@@ -218,6 +218,43 @@ func (s *UXResourcesScreen) baselinePreview(summary service.UXResourceSummary) s
 	return b.String()
 }
 
+// uxReportPreviewText renders the creation preview of a stored report: the
+// same header the baseline viewer shows plus the read-only criteria, findings
+// and evidence content before anything is saved.
+func uxReportPreviewText(report ux.Report) string {
+	var b strings.Builder
+	b.WriteString(l10n.Tr("tui.ux_id", report.ID) + "\n")
+	b.WriteString(l10n.Tr("tui.ux_baseline_date", report.FinishedAt.UTC().Format("2006-01-02 15:04")) + "\n")
+	b.WriteString(l10n.Tr("tui.ux_baseline_persona", report.PersonaID) + "\n")
+	b.WriteString(l10n.Tr("tui.ux_baseline_scenario", report.ScenarioID) + "\n")
+	b.WriteString(l10n.Tr("tui.ux_baseline_versions", report.ScenarioVersion, report.FixtureVersion, report.RulesVersion) + "\n")
+	b.WriteString(l10n.Tr("tui.ux_baseline_goal", yesNo(report.GoalAchieved)) + "\n")
+	b.WriteString(l10n.Tr("tui.ux_report_end_reason", report.EndReason) + "\n")
+	b.WriteString(l10n.Tr("tui.ux_baseline_snapshots", yesNo(hasSnapshots(report))) + "\n")
+	metrics := ux.ReportMetrics(report)
+	b.WriteString(l10n.Tr("tui.ux_baseline_metrics", metrics.Steps, metrics.Returns, metrics.Deadlocks, metrics.RuleFindings) + "\n")
+	b.WriteString("\n")
+	if strings.TrimSpace(report.Summary) != "" {
+		b.WriteString(l10n.Tr("tui.ux_baseline_summary") + "\n")
+		b.WriteString(strings.TrimSpace(report.Summary) + "\n\n")
+	}
+	b.WriteString(l10n.Tr("tui.ux_baseline_criteria", len(report.Criteria)) + "\n")
+	for _, criterion := range report.Criteria {
+		b.WriteString(criterionLine(criterion) + "\n")
+	}
+	b.WriteString("\n")
+	b.WriteString(l10n.Tr("tui.ux_baseline_findings", len(report.Findings)) + "\n")
+	for _, line := range findingLines(report.Findings) {
+		b.WriteString(line + "\n")
+	}
+	b.WriteString("\n")
+	b.WriteString(l10n.Tr("tui.ux_baseline_evidence", len(report.Evidence)) + "\n")
+	for _, evidence := range report.Evidence {
+		b.WriteString(evidenceLine(evidence) + "\n")
+	}
+	return b.String()
+}
+
 func baselineDetailText(baseline ux.Baseline, jsonHash, markdownHash string, related []string) string {
 	report := baseline.Report
 	var b strings.Builder

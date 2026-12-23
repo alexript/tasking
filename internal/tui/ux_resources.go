@@ -261,6 +261,9 @@ func (s *UXResourcesScreen) createSelected() {
 			s.app.setError(err)
 		}
 		return
+	case ux.ResourceBaseline:
+		s.app.ShowUXBaselineCreate()
+		return
 	}
 	if _, err := s.app.ShowResourceCreate(kind); err != nil {
 		s.app.setError(err)

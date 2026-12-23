@@ -114,6 +114,16 @@ func (s *BaselineStore) Load(name string) (Baseline, error) {
 	return baseline, nil
 }
 
+// Exists reports whether a baseline with the stable name has saved files.
+func (s *BaselineStore) Exists(name string) bool {
+	paths, err := s.Paths(name)
+	if err != nil {
+		return false
+	}
+	_, err = os.Stat(paths.JSON)
+	return err == nil
+}
+
 func withoutSnapshots(report Report) Report {
 	report.InitialSnapshot = nil
 	report.FinalSnapshot = nil

@@ -505,6 +505,107 @@ func (s *Service) SaveUXBaseline(ctx context.Context, name, reportID string, cop
 	return paths, nil
 }
 
+// UXBaselineExistsError reports that a baseline with the stable name is
+// already saved; creation must not overwrite an existing baseline.
+type UXBaselineExistsError struct {
+	Name string
+}
+
+func (e *UXBaselineExistsError) Error() string {
+	return fmt.Sprintf("baseline %q already exists", e.Name)
+}
+
+// UXReportUnfinishedError reports that the source report ended without a
+// completed session and cannot become a baseline.
+type UXReportUnfinishedError struct {
+	ReportID  string
+	EndReason string
+}
+
+func (e *UXReportUnfinishedError) Error() string {
+	return fmt.Sprintf("report %s did not finish: %s", e.ReportID, e.EndReason)
+}
+
+// UXBaselineSourceError reports that the source report is incompatible with
+// the project, for example because its persona or scenario is missing.
+type UXBaselineSourceError struct {
+	ReportID string
+	Cause    error
+}
+
+func (e *UXBaselineSourceError) Error() string {
+	return fmt.Sprintf("report %s cannot become a baseline: %v", e.ReportID, e.Cause)
+}
+
+func (e *UXBaselineSourceError) Unwrap() error {
+	return e.Cause
+}
+
+// ListUXReports enumerates the reports stored in the XDG runs directory,
+// including the ones that cannot be loaded so callers can show why.
+func (s *Service) ListUXReports() []ux.ListedReport {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return ux.NewStore(s.root).ListReports()
+}
+
+// UXBaselineExists reports whether a baseline with the stable name is saved.
+func (s *Service) UXBaselineExists(name string) bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return ux.NewBaselineStore(s.root).Exists(name)
+}
+
+// CreateUXBaseline saves a finished, compatible report as a new baseline.
+// Unlike SaveUXBaseline it refuses existing names so the TUI creation flow
+// never overwrites a baseline silently.
+func (s *Service) CreateUXBaseline(ctx context.Context, name, reportID string, copySnapshots bool) (ux.BaselinePaths, error) {
+	if _, err := ux.BaselineResourcePath(name, ".json"); err != nil {
+		return ux.BaselinePaths{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	lock, err := s.lockProject(ctx)
+	if err != nil {
+		return ux.BaselinePaths{}, err
+	}
+	defer lock.Unlock()
+	if err := s.reloadForWrite(); err != nil {
+		return ux.BaselinePaths{}, err
+	}
+	if ux.NewBaselineStore(s.root).Exists(name) {
+		return ux.BaselinePaths{}, &UXBaselineExistsError{Name: name}
+	}
+	report, err := ux.NewStore(s.root).Load(reportID)
+	if err != nil {
+		return ux.BaselinePaths{}, &UXBaselineSourceError{ReportID: reportID, Cause: err}
+	}
+	if err := s.validateUXBaselineSource(report); err != nil {
+		return ux.BaselinePaths{}, err
+	}
+	paths, changes, err := ux.NewBaselineStore(s.root).SaveResource(name, reportID, copySnapshots)
+	if err != nil {
+		return ux.BaselinePaths{}, err
+	}
+	if _, err := s.writes.Commit(ctx, changes); err != nil {
+		return paths, err
+	}
+	return paths, nil
+}
+
+func (s *Service) validateUXBaselineSource(report ux.Report) error {
+	if report.EndReason != "finished" {
+		return &UXReportUnfinishedError{ReportID: report.ID, EndReason: report.EndReason}
+	}
+	if _, err := ux.LoadScenario(s.root, report.ScenarioID); err != nil {
+		return &UXBaselineSourceError{ReportID: report.ID, Cause: fmt.Errorf("scenario: %w", err)}
+	}
+	if _, err := ux.LoadPersona(s.root, report.PersonaID); err != nil {
+		return &UXBaselineSourceError{ReportID: report.ID, Cause: fmt.Errorf("persona: %w", err)}
+	}
+	return nil
+}
+
 // LoadUXBaseline reads a saved baseline by its stable name, validating that
 // the stored metadata matches the file name and the embedded report.
 func (s *Service) LoadUXBaseline(name string) (ux.Baseline, error) {

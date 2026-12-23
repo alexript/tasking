@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"sort"
 	"strings"
 	"time"
 
@@ -159,6 +160,64 @@ func removeLegacyReportDirectory(directory string) error {
 		return fmt.Errorf("remove legacy report backup: %w", err)
 	}
 	return nil
+}
+
+// ListedReport carries a stored report or the reason it cannot be used; the
+// baseline picker shows both so unreadable runs stay visible instead of
+// silently disappearing.
+type ListedReport struct {
+	ID     string
+	Report Report
+	Error  error
+}
+
+// ListReports enumerates the reports stored in the XDG runs directory as ZIP
+// archives or legacy directories. Loadable reports come first, newest first,
+// with the report ID breaking ties; unreadable entries follow in ID order.
+func (s *Store) ListReports() []ListedReport {
+	entries, err := os.ReadDir(s.runsDirectory)
+	if err != nil {
+		return []ListedReport{}
+	}
+	listed := []ListedReport{}
+	for _, entry := range entries {
+		name := entry.Name()
+		if strings.HasPrefix(name, ".") || strings.HasSuffix(name, ".lock") || strings.HasSuffix(name, ".backup") {
+			continue
+		}
+		var id string
+		switch {
+		case entry.IsDir():
+			id = name
+		case strings.HasSuffix(name, ".zip"):
+			id = strings.TrimSuffix(name, ".zip")
+		default:
+			continue
+		}
+		report, err := s.Load(id)
+		listed = append(listed, ListedReport{ID: id, Report: report, Error: err})
+	}
+	sort.Slice(listed, func(i, j int) bool {
+		left, right := listed[i], listed[j]
+		if (left.Error == nil) != (right.Error == nil) {
+			return left.Error == nil
+		}
+		if left.Error == nil {
+			if !left.Report.FinishedAt.Equal(right.Report.FinishedAt) {
+				return left.Report.FinishedAt.After(right.Report.FinishedAt)
+			}
+			return left.Report.ID < right.Report.ID
+		}
+		return idOfListed(left) < idOfListed(right)
+	})
+	return listed
+}
+
+func idOfListed(listed ListedReport) string {
+	if listed.ID != "" {
+		return listed.ID
+	}
+	return "\ufffd" + fmt.Sprint(listed.Error)
 }
 
 func (s *Store) Load(reportID string) (Report, error) {

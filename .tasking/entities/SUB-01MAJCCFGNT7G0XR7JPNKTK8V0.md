@@ -5,8 +5,10 @@ kind: subtask
 title: Regression cases в Markdown preview
 priority: 512
 parent: TSK-01MA4VC5EJEM89M1HAYR5C29CB
+depends_on:
+    - SUB-01MAJCC94BVPN58NVHFHAK8RFW
 created_at: 2026-12-23T21:19:45.1734687Z
-updated_at: 2026-12-23T21:19:45.1734687Z
+updated_at: 2026-12-23T21:19:53.9376668Z
 completed_at: null
 reopened_at: null
 deleted_at: null

@@ -5,9 +5,10 @@ kind: bug
 title: Агрегированные вопросы требуют выгрузки всех сущностей через tasking_search
 priority: 30
 parent: TSK-01MAGV5GR7WYW0V4PZQQHBPV4Q
+result: 'tasking_search теперь возвращает counts: total до limit-обрезки плюс счётчики states и kinds по тому же набору совпадений. MCP-инструмент всегда включает counts (IncludeCounts в service.Search), TUI-поиск не изменился (флаг выключен). Реализация: query.Counts/CountResults в internal/query/counts.go; прокидывание через service.SearchResult и mcpserver SearchOutput; тесты в query, service и mcpserver (включая случай limit 1 при 4 совпадениях, total=4). README дополнен описанием counts. Проверки: gofmt, go test ./..., -race, vet, build, coverage 83.5%. Коммит 8eac366.'
 created_at: 2026-12-23T06:59:44.29050673Z
-updated_at: 2026-12-23T06:59:44.29050673Z
-completed_at: null
+updated_at: 2026-12-23T07:16:53.535528625Z
+completed_at: 2026-12-23T07:16:53.535528625Z
 reopened_at: null
 deleted_at: null
 ---

@@ -6,8 +6,8 @@ title: Добавить агрегированные счётчики в tasking
 priority: 40
 parent: STO-01MA4RJVAM2KD4FRC6PYYXWC3D
 created_at: 2026-12-23T06:59:36.839336891Z
-updated_at: 2026-12-23T06:59:36.839336891Z
-completed_at: null
+updated_at: 2026-12-23T07:16:53.535536525Z
+completed_at: 2026-12-23T07:16:53.535536525Z
 reopened_at: null
 deleted_at: null
 ---

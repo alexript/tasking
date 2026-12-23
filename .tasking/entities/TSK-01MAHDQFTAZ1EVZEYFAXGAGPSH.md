@@ -7,9 +7,9 @@ priority: 60
 parent: STO-01MAHAYXKZZD7373F3C4KNXCDR
 result: 'Исправлено в коммите cd10e50 «tui: batch UX text injection and raise race-mode test budget». Двумя мерами: (1) injectText (internal/tui/ux_input.go) теперь батчит ввод — все символы инжектируются InjectKey без промежуточных sync-раундтрипов, один финальный syncWith; 280-символьный текст вместо ~280 синков делает один. Дополнительный эффект: Perform с отменённым контекстом больше не оставляет частичный ввод (введённая часть отменённых Text-действий ранее сохранялась в полях, фиксBUG-01MAHB3MS6SBTRTWY6XQ4BC7X). (2) uxScenarioTimeout() в internal/tui/ux_driver_test.go: 120s для race-сборки, 30s для обычной; определение race-сборки через константу uxRaceBuild с build-тегами (ux_race_test.go/ux_norace_test.go), т.к. runtime/race в Go 1.25 не имеет публичного API. Замеры после фикса: изолированный resize-тест под -race 9.8s (было 21.3s), пакет internal/tui под -race 41.6s PASS (было 60–90s с флаком). Стабилизация подтверждена двумя полными прогонами go test -race ./... подряд — оба чистые; полный non-race набор чист; go vet ./... и go build ./... чисты; покрытие 83.4% (порог 60%). Все 12 TestUXDriver* тестов зелёные без race (резюме: 0.02–0.84s каждый).'
 created_at: 2026-12-23T12:24:00.074606352Z
-updated_at: 2026-12-23T13:41:18.313249128Z
-completed_at: 2026-12-23T13:41:18.313249128Z
-reopened_at: null
+updated_at: 2026-12-23T13:42:23.921138545Z
+completed_at: null
+reopened_at: 2026-12-23T13:42:23.921138545Z
 deleted_at: null
 ---
 

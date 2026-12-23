@@ -5,8 +5,9 @@ kind: task
 title: Убрать или скрыть корневой узел «tasking» в дереве сущностей
 priority: 10
 parent: STO-01MAHP5CKPJXTDCA2XJNEV1MMJ
+result: 'Корневой узел проекта скрыт штатным `tview.TreeView.SetTopLevel(1)`; колонки, indent, прокрутка, клавиатурная навигация, группы и восстановление selected/collapsed синхронизированы. Реализация и SimulationScreen-тесты: e1289f3. Обновлённый и проверенный по кадрам `docs/demo.gif`: 24cf55f. Родительская задача автоматически завершена после закрытия SUB-01MAJ0EH9SQ1WJ1QGHWF92P9T2. Полный `go test ./...` на windows/arm64 блокирует независимый BUG-01MAJ199JMAC5HC8SQFJ6P12P8; остальные TUI-тесты, vet и build проходят, race на этой платформе не поддерживается.'
 created_at: 2026-12-23T14:51:29.887423377Z
-updated_at: 2026-12-23T18:31:20.8712543Z
+updated_at: 2026-12-23T18:32:06.5618237Z
 completed_at: 2026-12-23T18:31:20.8712543Z
 reopened_at: null
 deleted_at: null

@@ -3,12 +3,12 @@ schema: 1
 id: SUB-01MAHK8H93KRY7P1GP4MW6W4GX
 kind: subtask
 title: Удаление и restore плана в TUI
-priority: 530
+priority: 480
 parent: TSK-01MA4VC5KN3QS3BFGK8TB3R00V
 depends_on:
     - SUB-01MAHK8H936RH17ZVBGZAGEQ6J
 created_at: 2026-12-23T14:00:41.507827724Z
-updated_at: 2026-12-23T14:00:41.507827724Z
+updated_at: 2026-12-23T14:01:20.284860751Z
 completed_at: null
 reopened_at: null
 deleted_at: null

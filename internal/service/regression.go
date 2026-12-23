@@ -39,7 +39,7 @@ func (s *Service) CreateRegressionPlan(ctx context.Context, input CreateRegressi
 	if err := s.validateRegressionTarget(input.EntityID); err != nil {
 		return nil, err
 	}
-	plan, err := domain.NewRegressionPlan(input.EntityID, input.Title, input.Description, s.now())
+	plan, err := domain.NewRegressionPlan(input.EntityID, input.Title, storage.NormalizeBodyText(input.Description), s.now())
 	if err != nil {
 		return nil, err
 	}
@@ -121,7 +121,7 @@ func (s *Service) UpdateRegressionPlan(ctx context.Context, id domain.Regression
 			candidate.Title = strings.TrimSpace(*input.Title)
 		}
 		if input.Description != nil {
-			candidate.Description = *input.Description
+			candidate.Description = storage.NormalizeBodyText(*input.Description)
 		}
 		if input.Cases != nil {
 			cases, err := s.regressionCasesWithIDs(*input.Cases)

@@ -151,7 +151,7 @@ func TestUXDriverDescriptionResizeKeepsControlsUsable(t *testing.T) {
 	performUXAction(t, driver, ctx, ux.Action{Key: &ux.KeyAction{Key: "Tab"}})
 	performUXAction(t, driver, ctx, ux.Action{Text: &ux.TextAction{Text: "Resizable description"}})
 	performUXAction(t, driver, ctx, ux.Action{Click: &ux.ClickAction{ControlID: "entity-form.description"}})
-	longDescription := strings.Repeat("Markdown line\n", 20)
+	longDescription := strings.TrimSuffix(strings.Repeat("Markdown line\n", 20), "\n")
 	performUXAction(t, driver, ctx, ux.Action{Text: &ux.TextAction{Text: longDescription}})
 	large, err := driver.Snapshot(ctx)
 	if err != nil {

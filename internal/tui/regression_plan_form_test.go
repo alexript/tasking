@@ -145,7 +145,7 @@ func TestRegressionPlanFormDirtyConfirmAndConflict(t *testing.T) {
 	if form == nil || form.creating {
 		t.Fatal("e did not open the editing form")
 	}
-	if form.description.GetText() != "Before release\n" {
+	if form.description.GetText() != "Before release" {
 		t.Fatalf("form description = %q", form.description.GetText())
 	}
 	form.description.SetText("Changed description", true)

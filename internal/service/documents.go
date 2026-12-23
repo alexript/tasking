@@ -40,7 +40,7 @@ func (s *Service) CreateDocument(ctx context.Context, input DocumentCreateInput)
 	if err != nil {
 		return nil, err
 	}
-	document.Content = input.Content
+	document.Content = storage.NormalizeBodyText(input.Content)
 	changes := storage.ChangeSet{
 		Operation: "document.create",
 		Subject:   &storage.ChangeSubject{Kind: "document", ID: string(document.ID), Title: document.Title, EntityID: document.EntityID},
@@ -104,9 +104,11 @@ func (s *Service) UpdateDocument(ctx context.Context, id domain.DocumentID, inpu
 			document.Title = *input.Title
 			changed = true
 		}
-		if input.Content != nil && *input.Content != document.Content {
-			document.Content = *input.Content
-			changed = true
+		if input.Content != nil {
+			if content := storage.NormalizeBodyText(*input.Content); content != document.Content {
+				document.Content = content
+				changed = true
+			}
 		}
 		return changed
 	})

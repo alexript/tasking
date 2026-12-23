@@ -38,13 +38,13 @@ func TestDocumentToolsProtocol(t *testing.T) {
 	}
 	var read mcpserver.DocumentView
 	callTestTool(t, session, "tasking_document_get", map[string]any{"id": document.ID}, &read)
-	if read.Content != "# Findings\n\nUnicode 世界\n" {
+	if read.Content != "# Findings\n\nUnicode 世界" {
 		t.Fatalf("read content = %q", read.Content)
 	}
 	title := "Updated research"
 	content := "Updated **Markdown**"
 	callTestTool(t, session, "tasking_document_update", map[string]any{"id": document.ID, "title": title, "content": content}, &created)
-	if created.Document.Title != title || created.Document.Content != content+"\n" {
+	if created.Document.Title != title || created.Document.Content != content {
 		t.Fatalf("updated document = %#v", created.Document)
 	}
 	callTestTool(t, session, "tasking_document_delete", map[string]any{"id": document.ID}, &created)

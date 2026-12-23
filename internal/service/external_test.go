@@ -172,7 +172,7 @@ func TestApplyExternalOutOfOrderDocumentEventsMatchDisk(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if loaded.Content != contents["B"]+"\n" {
+	if loaded.Content != contents["B"] {
 		t.Fatalf("out-of-order event overwrote newer disk content: %q", loaded.Content)
 	}
 	service.mu.RLock()

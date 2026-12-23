@@ -50,7 +50,7 @@ func TestDocumentsLifecycleIsolationAndEntityCompletion(t *testing.T) {
 		t.Fatal(err)
 	}
 	loaded, _ := entityService.GetDocument(first.ID)
-	if loaded.EntityID != task.ID || loaded.Title != title || loaded.Content != content+"\n" {
+	if loaded.EntityID != task.ID || loaded.Title != title || loaded.Content != content {
 		t.Fatalf("document after move = %#v", loaded)
 	}
 	if err := entityService.DeleteDocument(t.Context(), first.ID); err != nil {

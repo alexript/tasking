@@ -182,7 +182,7 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*domain.Entity
 	if err != nil {
 		return nil, err
 	}
-	entity.Description = input.Description
+	entity.Description = storage.NormalizeBodyText(input.Description)
 	if input.Result != nil {
 		entity.Result = *input.Result
 	}
@@ -273,9 +273,11 @@ func (s *Service) Update(ctx context.Context, id domain.ID, input UpdateInput) e
 			}
 			changed = true
 		}
-		if input.Description != nil && *input.Description != entity.Description {
-			entity.Description = *input.Description
-			changed = true
+		if input.Description != nil {
+			if description := storage.NormalizeBodyText(*input.Description); description != entity.Description {
+				entity.Description = description
+				changed = true
+			}
 		}
 		if input.Result != nil && *input.Result != entity.Result {
 			entity.Result = *input.Result

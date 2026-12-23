@@ -55,7 +55,7 @@ func TestServiceLifecycle(t *testing.T) {
 	loaded, _ := service.Get(task.ID)
 	loaded.Title = "Local mutation"
 	again, _ := service.Get(task.ID)
-	if again.Title != "Updated" || again.Description != "Updated body\n" {
+	if again.Title != "Updated" || again.Description != "Updated body" {
 		t.Fatalf("stored entity = %#v", again)
 	}
 

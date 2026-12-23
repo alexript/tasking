@@ -65,7 +65,7 @@ func (s *Service) RecordRegressionRun(ctx context.Context, planID domain.Regress
 		return RecordedRegressionRun{}, err
 	}
 	now := s.now().UTC()
-	run, err := domain.NewRegressionRun(plan.ID, plan.EntityID, digest, results, input.Summary, now)
+	run, err := domain.NewRegressionRun(plan.ID, plan.EntityID, digest, results, storage.NormalizeBodyText(input.Summary), now)
 	if err != nil {
 		return RecordedRegressionRun{}, err
 	}

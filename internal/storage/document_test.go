@@ -41,8 +41,9 @@ func TestDocumentMarkdownRoundTrip(t *testing.T) {
 			t.Fatalf("document contains entity field %q", forbidden)
 		}
 	}
+	expected := NormalizeBodyText(document.Content)
 	decoded, err := ParseDocument(data)
-	if err != nil || decoded.Content != document.Content || decoded.EntityID != document.EntityID {
+	if err != nil || decoded.Content != expected || decoded.EntityID != document.EntityID {
 		t.Fatalf("decoded document = %#v, error = %v", decoded, err)
 	}
 	canonical, err := MarshalDocument(decoded)

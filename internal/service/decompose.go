@@ -98,9 +98,9 @@ func (s *Service) CreateSubtaskBatch(ctx context.Context, parentID domain.ID, ex
 		if err != nil {
 			return SubtaskBatchResult{}, domain.WithEntityID(parentID, err)
 		}
-		entity.Description = draft.Description
+		entity.Description = storage.NormalizeBodyText(draft.Description)
 		if draft.Marker != "" {
-			entity.Description = strings.TrimRight(entity.Description, "\n") + "\n\n" + draft.Marker + "\n"
+			entity.Description = strings.TrimRight(entity.Description, "\n") + "\n\n" + draft.Marker
 		}
 		if draft.Priority != nil {
 			entity.Priority = *draft.Priority

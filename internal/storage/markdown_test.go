@@ -56,7 +56,7 @@ func TestEntityMarkdownRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if decoded.Description != "# Details\n\nPreserve **Markdown**.\n" {
+	if decoded.Description != "# Details\n\nPreserve **Markdown**." {
 		t.Fatalf("description = %q", decoded.Description)
 	}
 	if decoded.ID != entity.ID || decoded.Title != entity.Title || decoded.Priority != entity.Priority {

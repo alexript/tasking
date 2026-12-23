@@ -63,13 +63,11 @@ func MarshalEntity(entity *domain.Entity) ([]byte, error) {
 	output.WriteString("---\n")
 	output.Write(data)
 	output.WriteString("---\n")
-	description := normalizeNewlines(entity.Description)
+	description := NormalizeBodyText(entity.Description)
 	if description != "" {
 		output.WriteByte('\n')
 		output.WriteString(description)
-		if !strings.HasSuffix(description, "\n") {
-			output.WriteByte('\n')
-		}
+		output.WriteByte('\n')
 	}
 	return output.Bytes(), nil
 }
@@ -104,6 +102,7 @@ func parseEntityCapabilities(data []byte, expectedSchema int, capabilities []str
 	metadataData := remainder[:separator]
 	body := remainder[separator+bodyStart:]
 	body = strings.TrimPrefix(body, "\n")
+	body = strings.TrimRight(body, "\n")
 	prepared, err := prepareEntityMetadata([]byte(metadataData), capabilities, expectedSchema)
 	if err != nil {
 		return nil, err
@@ -192,6 +191,10 @@ func EntityPath(projectRoot string, id domain.ID) string {
 func normalizeNewlines(value string) string {
 	value = strings.ReplaceAll(value, "\r\n", "\n")
 	return strings.ReplaceAll(value, "\r", "\n")
+}
+
+func NormalizeBodyText(value string) string {
+	return strings.TrimRight(normalizeNewlines(value), "\n")
 }
 
 func utcTimePointer(value *time.Time) *time.Time {

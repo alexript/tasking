@@ -43,7 +43,7 @@ func TestCreateEditMoveAndCancelForms(t *testing.T) {
 		t.Fatal(err)
 	}
 	entity, _ := app.Service.Get(task.ID)
-	if entity.Title != "Edited task" || entity.Description != "Edited body\n" || entity.Priority != 7 {
+	if entity.Title != "Edited task" || entity.Description != "Edited body" || entity.Priority != 7 {
 		t.Fatalf("edited entity = %#v", entity)
 	}
 

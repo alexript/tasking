@@ -188,6 +188,6 @@ func uxBugMarkdown(report ux.Report, finding ux.Finding, fingerprint string) str
 		}
 		fmt.Fprintf(&text, "- `%s`: `%s`\n", evidenceID, path)
 	}
-	text.WriteString("\n" + fingerprintMarker(fingerprint) + "\n")
+	text.WriteString("\n" + fingerprintMarker(fingerprint))
 	return text.String()
 }

@@ -66,7 +66,7 @@ func TestRegressionPlanRoundTrip(t *testing.T) {
 	if decoded.ID != plan.ID || decoded.Title != plan.Title || decoded.EntityID != plan.EntityID {
 		t.Fatalf("decoded plan = %#v", decoded)
 	}
-	if decoded.Description != "Verify the login flow end to end.\n" {
+	if decoded.Description != "Verify the login flow end to end." {
 		t.Fatalf("description = %q", decoded.Description)
 	}
 	if !reflect.DeepEqual(decoded.Cases, plan.Cases) {
@@ -127,7 +127,7 @@ func TestRegressionRunRoundTrip(t *testing.T) {
 	if decoded.ID != run.ID || decoded.PlanID != plan.ID || decoded.PlanDigest != "digest-1" || !decoded.StartedAt.Equal(run.StartedAt) || !decoded.FinishedAt.Equal(run.FinishedAt) {
 		t.Fatalf("decoded run = %#v", decoded)
 	}
-	if decoded.Summary != "## Summary\n\nOne failure.\n" {
+	if decoded.Summary != "## Summary\n\nOne failure." {
 		t.Fatalf("summary = %q", decoded.Summary)
 	}
 	if !reflect.DeepEqual(decoded.Results, run.Results) {

@@ -81,13 +81,11 @@ func MarshalDocument(document *domain.Document) ([]byte, error) {
 	output.WriteString("---\n")
 	output.Write(data)
 	output.WriteString("---\n")
-	content := normalizeNewlines(document.Content)
+	content := NormalizeBodyText(document.Content)
 	if content != "" {
 		output.WriteByte('\n')
 		output.WriteString(content)
-		if !strings.HasSuffix(content, "\n") {
-			output.WriteByte('\n')
-		}
+		output.WriteByte('\n')
 	}
 	return output.Bytes(), nil
 }
@@ -125,7 +123,7 @@ func ParseDocument(data []byte) (*domain.Document, error) {
 	}
 	document := &domain.Document{
 		ID: metadata.ID, Title: metadata.Title, EntityID: metadata.EntityID,
-		Content:   strings.TrimPrefix(remainder[separator+bodyStart:], "\n"),
+		Content:   strings.TrimRight(strings.TrimPrefix(remainder[separator+bodyStart:], "\n"), "\n"),
 		CreatedAt: metadata.CreatedAt.UTC(), UpdatedAt: metadata.UpdatedAt.UTC(), DeletedAt: utcTimePointer(metadata.DeletedAt),
 	}
 	if err := document.Validate(); err != nil {

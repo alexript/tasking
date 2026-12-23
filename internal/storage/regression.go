@@ -191,13 +191,11 @@ func marshalRegressionDocument(metadata any, body string) ([]byte, error) {
 	output.WriteString("---\n")
 	output.Write(data)
 	output.WriteString("---\n")
-	content := normalizeNewlines(body)
+	content := NormalizeBodyText(body)
 	if content != "" {
 		output.WriteByte('\n')
 		output.WriteString(content)
-		if !strings.HasSuffix(content, "\n") {
-			output.WriteByte('\n')
-		}
+		output.WriteByte('\n')
 	}
 	return output.Bytes(), nil
 }
@@ -219,6 +217,7 @@ func splitRegressionFrontMatter(data []byte) (string, string, error) {
 	}
 	metadataData := remainder[:separator]
 	body := strings.TrimPrefix(remainder[separator+bodyStart:], "\n")
+	body = strings.TrimRight(body, "\n")
 	return metadataData, body, nil
 }
 

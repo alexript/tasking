@@ -97,7 +97,7 @@ func TestWriteToolsEndToEnd(t *testing.T) {
 		t.Fatalf("updated task = %#v", task.Entity)
 	}
 	stored, err := storage.ReadEntityFile(storage.EntityPath(root, task.Entity.ID))
-	if err != nil || stored.Title != "MCP updated" || stored.Description != "Updated Markdown\n" {
+	if err != nil || stored.Title != "MCP updated" || stored.Description != "Updated Markdown" {
 		t.Fatalf("stored task = %#v, error = %v", stored, err)
 	}
 	callTestTool(t, session, "tasking_create", map[string]any{"kind": "story", "title": "Second story", "parent_id": epic.Entity.ID}, &secondStory)

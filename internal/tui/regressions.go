@@ -77,6 +77,7 @@ func (a *App) ShowRegressionPlans(entityID domain.ID) *RegressionPlansScreen {
 }
 
 func (s *RegressionPlansScreen) Refresh() {
+	selected := s.selectedPlan()
 	s.plans = s.app.Service.ListRegressionPlans(s.entityID, false)
 	s.Table.Clear()
 	for column, title := range []string{l10n.Tr("tui.title"), l10n.Tr("tui.regression_cases"), l10n.Tr("tui.regression_outcome"), l10n.Tr("tui.regression_updated")} {
@@ -95,8 +96,34 @@ func (s *RegressionPlansScreen) Refresh() {
 		s.Preview.SetText(l10n.Tr("tui.no_regression_plans"))
 		return
 	}
-	s.Table.Select(1, 0)
-	s.preview(1)
+	row := 1
+	if selected != nil {
+		if index := s.planIndex(selected.ID); index >= 0 {
+			row = index + 1
+		}
+	}
+	s.Table.Select(row, 0)
+	s.preview(row)
+}
+
+// selectedPlan returns the plan behind the current table selection, or nil
+// when the selection points outside the plan list.
+func (s *RegressionPlansScreen) selectedPlan() *domain.RegressionPlan {
+	index := s.row - 1
+	if index < 0 || index >= len(s.plans) {
+		return nil
+	}
+	return s.plans[index]
+}
+
+// planIndex returns the list position of the plan with the given ID, or -1.
+func (s *RegressionPlansScreen) planIndex(id domain.RegressionPlanID) int {
+	for index, plan := range s.plans {
+		if plan.ID == id {
+			return index
+		}
+	}
+	return -1
 }
 
 func (s *RegressionPlansScreen) outcome(plan *domain.RegressionPlan) string {

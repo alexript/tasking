@@ -18,6 +18,15 @@ func (a *App) consumeWatcher(watcher *storage.Watcher) {
 
 func (a *App) handleExternal(event storage.WatchEvent) {
 	a.queueUpdate(func() {
+		if storage.IsRegressionPlanWatchEvent(event) || storage.IsRegressionRunWatchEvent(event) {
+			if event.Err != nil {
+				a.setError(event.Err)
+				return
+			}
+			a.Service.ApplyExternal(event)
+			a.refreshExternalRegressions(event)
+			return
+		}
 		if storage.IsResourceWatchEvent(event) {
 			a.handleExternalResource(event)
 			return
@@ -94,6 +103,61 @@ func (a *App) handleExternalResource(event storage.WatchEvent) {
 		a.setError(event.Err)
 		return
 	}
+}
+
+// refreshExternalRegressions updates open regression screens after an
+// external plan or run write so the browser, preview, and plan viewer follow
+// the stored files without a manual refresh.
+func (a *App) refreshExternalRegressions(event storage.WatchEvent) {
+	if storage.IsRegressionPlanWatchEvent(event) {
+		a.refreshExternalRegressionPlan(event)
+		return
+	}
+	a.refreshExternalRegressionRun(event)
+}
+
+// refreshExternalRegressionPlan refreshes the open regression browser when the
+// written plan belongs to its entity and follows the updated plan in the
+// viewer; a removed plan closes the viewer and drops out of the list.
+func (a *App) refreshExternalRegressionPlan(event storage.WatchEvent) {
+	screen := a.activeRegressions
+	if screen == nil {
+		return
+	}
+	id := storage.WatchEventRegressionPlanID(event)
+	plan := event.RegressionPlan
+	removed := event.Removed || (plan != nil && plan.DeletedAt != nil)
+	if removed {
+		if screen.viewerPlan != nil && screen.viewerPlan.ID == id {
+			if run := a.activeRegressionRun; run != nil && run.plan.ID == id {
+				run.close()
+			}
+			a.closeRegressionPlan()
+		}
+		if screen.planIndex(id) >= 0 {
+			screen.Refresh()
+		}
+		return
+	}
+	if plan != nil && plan.EntityID == screen.entityID {
+		screen.Refresh()
+	}
+	if screen.viewerPlan != nil && screen.viewerPlan.ID == id {
+		a.refreshRegressionViewer(id)
+	}
+}
+
+// refreshExternalRegressionRun refreshes the open regression browser after a
+// run write so the outcome column and preview reflect the latest run.
+func (a *App) refreshExternalRegressionRun(event storage.WatchEvent) {
+	screen := a.activeRegressions
+	if screen == nil {
+		return
+	}
+	if run := event.RegressionRun; run != nil && screen.planIndex(run.PlanID) < 0 {
+		return
+	}
+	screen.Refresh()
 }
 
 func (a *App) runWatcher() (*storage.Watcher, error) {

@@ -6,8 +6,8 @@ title: Убрать или скрыть корневой узел «tasking» в
 priority: 10
 parent: STO-01MAHP5CKPJXTDCA2XJNEV1MMJ
 created_at: 2026-12-23T14:51:29.887423377Z
-updated_at: 2026-12-23T14:51:29.887423377Z
-completed_at: null
+updated_at: 2026-12-23T18:31:20.8712543Z
+completed_at: 2026-12-23T18:31:20.8712543Z
 reopened_at: null
 deleted_at: null
 ---

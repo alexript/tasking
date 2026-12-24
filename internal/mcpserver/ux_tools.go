@@ -24,12 +24,13 @@ type UXStartOutput struct {
 }
 
 type UXActionInput struct {
-	SessionID   string           `json:"session_id"`
-	Expectation string           `json:"expectation"`
-	Key         *ux.KeyAction    `json:"key,omitempty"`
-	Text        *ux.TextAction   `json:"text,omitempty"`
-	Click       *ux.ClickAction  `json:"click,omitempty"`
-	Resize      *ux.ResizeAction `json:"resize,omitempty"`
+	SessionID    string                 `json:"session_id"`
+	Expectation  string                 `json:"expectation"`
+	Key          *ux.KeyAction          `json:"key,omitempty"`
+	Text         *ux.TextAction         `json:"text,omitempty"`
+	Click        *ux.ClickAction        `json:"click,omitempty"`
+	Resize       *ux.ResizeAction       `json:"resize,omitempty"`
+	StorageWrite *ux.StorageWriteAction `json:"storage_write,omitempty"`
 }
 
 type UXActionOutput struct {
@@ -75,7 +76,7 @@ type UXFinishOutput struct {
 
 func (s *Server) registerUXTools() {
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_start", Description: "Start an isolated interactive UX research session"}, s.uxStartTool)
-	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_action", Description: "Perform exactly one key, text, click, or resize action"}, s.uxActionTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_action", Description: "Perform exactly one key, text, click, resize, or isolated storage_write action"}, s.uxActionTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_observe", Description: "Record an evidence-backed UX finding"}, s.uxObserveTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_finish", Description: "Finish the UX session and save its report"}, s.uxFinishTool)
 }
@@ -107,7 +108,7 @@ func (s *Server) uxStartTool(_ context.Context, _ *mcp.CallToolRequest, input UX
 
 func (s *Server) uxActionTool(ctx context.Context, _ *mcp.CallToolRequest, input UXActionInput) (*mcp.CallToolResult, UXActionOutput, error) {
 	step, err := s.UXSessions.Action(ctx, input.SessionID, input.Expectation, ux.Action{
-		Key: input.Key, Text: input.Text, Click: input.Click, Resize: input.Resize,
+		Key: input.Key, Text: input.Text, Click: input.Click, Resize: input.Resize, StorageWrite: input.StorageWrite,
 	})
 	if err != nil {
 		return nil, UXActionOutput{}, err

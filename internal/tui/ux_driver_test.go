@@ -480,3 +480,46 @@ func performUXAction(t *testing.T, driver *UXDriver, ctx context.Context, action
 		t.Fatalf("Perform(%#v): %v", action, err)
 	}
 }
+
+func TestUXDriverStorageWriteAndRecovery(t *testing.T) {
+	driver := startTestUXDriver(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	action := ux.Action{StorageWrite: &ux.StorageWriteAction{
+		Path: ".tasking/entities/EPI-01ARZ3NDEKTSV4RRFFQ69G5FAV.md", Content: "not markdown",
+	}}
+	performUXAction(t, driver, ctx, action)
+	if issues, err := driver.App.Service.Validate(); err != nil || len(issues) == 0 {
+		t.Fatalf("malformed storage issues = %#v, %v", issues, err)
+	}
+	performUXAction(t, driver, ctx, ux.Action{Key: &ux.KeyAction{Key: "v"}})
+	if snapshot := takeUXSnapshot(t, driver, ctx); snapshot.Page != "diagnostics" || !strings.Contains(snapshot.Text, "parse") {
+		t.Fatalf("diagnostics snapshot = %#v", snapshot)
+	}
+	action.StorageWrite.Content = `---
+schema: 1
+id: EPI-01ARZ3NDEKTSV4RRFFQ69G5FAV
+kind: epic
+title: Repaired external entity
+priority: 0
+created_at: 2026-01-01T00:00:00Z
+updated_at: 2026-01-01T00:00:00Z
+completed_at: null
+reopened_at: null
+deleted_at: null
+---
+
+Repaired.
+`
+	performUXAction(t, driver, ctx, action)
+	performUXAction(t, driver, ctx, ux.Action{Key: &ux.KeyAction{Key: "r"}})
+	if issues, err := driver.App.Service.Validate(); err != nil || len(issues) != 0 {
+		t.Fatalf("repaired storage issues = %#v, %v", issues, err)
+	}
+	if snapshot := takeUXSnapshot(t, driver, ctx); !strings.Contains(snapshot.Text, "Storage is valid") {
+		t.Fatalf("recovered diagnostics = %q", snapshot.Text)
+	}
+	if content, err := os.ReadFile(driver.App.Service.Root() + string(os.PathSeparator) + ".tasking" + string(os.PathSeparator) + "entities" + string(os.PathSeparator) + "EPI-01ARZ3NDEKTSV4RRFFQ69G5FAV.md"); err != nil || !strings.Contains(string(content), "Repaired external entity") {
+		t.Fatalf("repaired content = %q, %v", content, err)
+	}
+}

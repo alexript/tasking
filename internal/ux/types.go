@@ -632,11 +632,17 @@ type ResizeAction struct {
 	Height int `json:"height"`
 }
 
+type StorageWriteAction struct {
+	Path    string `json:"path"`
+	Content string `json:"content"`
+}
+
 type Action struct {
-	Key    *KeyAction    `json:"key,omitempty"`
-	Text   *TextAction   `json:"text,omitempty"`
-	Click  *ClickAction  `json:"click,omitempty"`
-	Resize *ResizeAction `json:"resize,omitempty"`
+	Key          *KeyAction          `json:"key,omitempty"`
+	Text         *TextAction         `json:"text,omitempty"`
+	Click        *ClickAction        `json:"click,omitempty"`
+	Resize       *ResizeAction       `json:"resize,omitempty"`
+	StorageWrite *StorageWriteAction `json:"storage_write,omitempty"`
 }
 
 func (a Action) Validate() error {
@@ -662,8 +668,27 @@ func (a Action) Validate() error {
 			return fmt.Errorf("resize width and height must be positive")
 		}
 	}
+	if a.StorageWrite != nil {
+		count++
+		if err := validateStorageWriteAction(a.StorageWrite); err != nil {
+			return err
+		}
+	}
 	if count != 1 {
-		return fmt.Errorf("exactly one of key, text, click, or resize is required")
+		return fmt.Errorf("exactly one of key, text, click, resize, or storage_write is required")
+	}
+	return nil
+}
+
+func validateStorageWriteAction(action *StorageWriteAction) error {
+	value := action.Path
+	const prefix = ".tasking/entities/"
+	if value == "" || strings.ContainsRune(value, '\x00') || strings.Contains(value, "\\") || path.IsAbs(value) || path.Clean(value) != value {
+		return fmt.Errorf("storage_write.path must be a clean relative entity path")
+	}
+	name := strings.TrimPrefix(value, prefix)
+	if name == value || name == "" || path.Base(name) != name || path.Ext(name) != ".md" {
+		return fmt.Errorf("storage_write.path must identify one Markdown file in .tasking/entities")
 	}
 	return nil
 }

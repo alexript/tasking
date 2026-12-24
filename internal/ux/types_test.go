@@ -401,6 +401,7 @@ func TestActionJSONRoundTrip(t *testing.T) {
 		{Text: &TextAction{Text: "привет 世界"}},
 		{Click: &ClickAction{ControlID: "entity-form.save", X: 10, Y: 5, Button: "left"}},
 		{Resize: &ResizeAction{Width: 80, Height: 24}},
+		{StorageWrite: &StorageWriteAction{Path: ".tasking/entities/external.md", Content: "not markdown"}},
 	}
 	for _, action := range actions {
 		if err := action.Validate(); err != nil {
@@ -518,5 +519,15 @@ func assertJSONRoundTrip[T any](t *testing.T, value T) {
 	}
 	if !reflect.DeepEqual(decoded, expected) {
 		t.Fatalf("round trip mismatch\ndecoded: %#v\nexpected: %#v", decoded, expected)
+	}
+}
+
+func TestStorageWriteActionRejectsUnsafePaths(t *testing.T) {
+	t.Parallel()
+	for _, value := range []string{"", "/tmp/entity.md", "../entity.md", ".tasking/other/entity.md", ".tasking/entities/nested/entity.md", ".tasking/entities/entity.txt", `.tasking\entities\entity.md`} {
+		action := Action{StorageWrite: &StorageWriteAction{Path: value}}
+		if err := action.Validate(); err == nil {
+			t.Errorf("storage write path %q was accepted", value)
+		}
 	}
 }

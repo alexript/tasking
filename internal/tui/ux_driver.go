@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"sync"
 
+	"github.com/alexript/tasking/internal/storage"
 	"github.com/alexript/tasking/internal/ux"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
@@ -220,9 +222,31 @@ func (d *UXDriver) Perform(ctx context.Context, action ux.Action) error {
 		return d.injectClick(ctx, *action.Click)
 	case action.Resize != nil:
 		return d.resize(ctx, *action.Resize)
+	case action.StorageWrite != nil:
+		return d.writeStorage(ctx, *action.StorageWrite)
 	default:
 		return fmt.Errorf("unsupported UX action")
 	}
+}
+
+func (d *UXDriver) writeStorage(ctx context.Context, action ux.StorageWriteAction) error {
+	target := filepath.Join(d.App.Service.Root(), filepath.FromSlash(action.Path))
+	if _, err := storage.WriteFileAtomic(target, []byte(action.Content), nil); err != nil {
+		return fmt.Errorf("write UX storage fixture: %w", err)
+	}
+	var reloadErr error
+	if err := d.syncWith(ctx, func() {
+		reloadErr = d.App.Service.Reload()
+		if reloadErr == nil {
+			d.App.Refresh()
+		}
+	}); err != nil {
+		return err
+	}
+	if reloadErr != nil {
+		return fmt.Errorf("reload UX storage fixture: %w", reloadErr)
+	}
+	return nil
 }
 
 func (d *UXDriver) Close(ctx context.Context) error {

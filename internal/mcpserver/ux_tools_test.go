@@ -78,7 +78,7 @@ success_criteria:
 			continue
 		}
 		data, _ := json.Marshal(tool.InputSchema)
-		for _, wanted := range []string{"session_id", "key", "text", "click", "resize"} {
+		for _, wanted := range []string{"session_id", "key", "text", "click", "resize", "storage_write"} {
 			if tool.Name == "tasking_ux_action" && !strings.Contains(string(data), `"`+wanted+`"`) {
 				t.Errorf("action schema misses %s: %s", wanted, data)
 			}

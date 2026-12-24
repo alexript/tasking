@@ -6,8 +6,9 @@ title: Сценарий источников и значений настрое�
 priority: 640
 parent: STO-01MA4Q5N508CB9YWBZ4XSR947Q
 created_at: 2026-12-18T14:01:58.754489076Z
-updated_at: 2026-12-18T15:23:09.391611024Z
-completed_at: null
+updated_at: 2026-12-24T21:17:11.2953881Z
+completed_at: 2026-12-24T21:17:11.2953881Z
+reopened_at: null
 deleted_at: null
 ---
 

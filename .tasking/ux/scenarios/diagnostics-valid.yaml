@@ -1,0 +1,55 @@
+id: diagnostics-valid
+version: 1
+title: Validate healthy project storage
+goal: Select Healthy task and open Diagnostics with v. Verify that the isolated project metadata, storage schema, capabilities, and healthy validation result are visible without errors. Press r to repeat validation and confirm that entity data and the selected task remain unchanged. Return to the tree, edit the task title to Updated healthy task through the UI, and run Diagnostics again with a repeated r check. Close with Esc and verify the original task ID, updated title, and main-tree focus.
+max_steps: 70
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Healthy epic
+      state: open
+    - id: story
+      kind: story
+      title: Healthy story
+      parent_id: epic
+      state: open
+    - id: task
+      kind: task
+      title: Healthy task
+      parent_id: story
+      state: ready
+      priority: 20
+success_criteria:
+  - id: diagnostics_opens
+    description: v opens Diagnostics for the isolated project.
+    page: diagnostics
+  - id: healthy_result
+    description: Diagnostics shows project metadata and a successful validation result.
+    page: diagnostics
+    expected: Storage is valid
+  - id: repeat_validation
+    description: r repeats validation without leaving the diagnostics screen.
+    page: diagnostics
+  - id: local_edit_visible
+    description: The UI edit updates the title to Updated healthy task.
+    control_id: main.details
+    expected: Updated healthy task
+    page: main
+  - id: diagnostics_after_edit
+    description: Reopening Diagnostics after the local edit preserves a healthy result.
+    page: diagnostics
+    expected: Storage is valid
+  - id: repeat_after_edit
+    description: r validates the edited project again without changing entity data.
+    page: diagnostics
+  - id: esc_returns_selection
+    description: Esc returns to the edited task with its stable TSK- ID and tree focus.
+    control_id: main.details
+    expected: TSK-
+    focus: main.entities
+    page: main
+  - id: entity_count_preserved
+    description: Validation and repeated checks preserve all three entities.
+    state_min_entities: 3

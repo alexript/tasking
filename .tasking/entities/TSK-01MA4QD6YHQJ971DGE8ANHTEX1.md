@@ -6,8 +6,9 @@ title: Сценарий восстановления session state
 priority: 700
 parent: STO-01MA4Q5NBH88AG2A5Y5TV1EF0V
 created_at: 2026-12-18T14:03:01.457211026Z
-updated_at: 2026-12-18T15:23:10.168728037Z
-completed_at: null
+updated_at: 2026-12-24T22:48:32.4609531Z
+completed_at: 2026-12-24T22:48:32.4609531Z
+reopened_at: null
 deleted_at: null
 ---
 

@@ -5,8 +5,9 @@ kind: epic
 title: Полное покрытие TUI сценариями UX-тестирования
 priority: 10
 created_at: 2026-12-18T13:57:48.2209308Z
-updated_at: 2026-12-18T13:58:15.257110893Z
-completed_at: null
+updated_at: 2026-12-24T22:48:32.4609531Z
+completed_at: 2026-12-24T22:48:32.4609531Z
+reopened_at: null
 deleted_at: null
 ---
 

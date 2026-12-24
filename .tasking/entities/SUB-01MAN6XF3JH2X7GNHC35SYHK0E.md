@@ -5,9 +5,10 @@ kind: subtask
 title: Покрыть edge-cases планирования декомпозиции
 priority: 800
 parent: TSK-01MA4SS7F4VC4XV54JC2Q18C9V
+result: 'Добавлены `TestPlanDecompositionMixedUnicodeContent` для prose + Unicode list и `TestPlanDecompositionWithDependencyCycleIsReadOnly` для цикла без изменения индекса. Существующие тесты покрывают короткие/длинные descriptions, отсутствие плана, existing children, duplicate titles, wrong kind, done/deleted и stale versions в service. Пройдены focused и полный go test ./..., go vet ./..., go build. Race недоступен на windows/arm64. Код: commit 0488e49 Test decomposition planning edge cases.'
 created_at: 2026-12-24T23:41:53.6508141Z
-updated_at: 2026-12-24T23:41:53.6508141Z
-completed_at: null
+updated_at: 2026-12-24T23:49:16.3221513Z
+completed_at: 2026-12-24T23:49:16.3221513Z
 reopened_at: null
 deleted_at: null
 ---

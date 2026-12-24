@@ -392,3 +392,87 @@ func TestRegressionPlanFormCaseReorderPreservesExistingCases(t *testing.T) {
 		t.Fatalf("existing case changed = %#v", stored.Cases[1])
 	}
 }
+
+func TestRegressionPlanFormPreviewReflectsDraftCases(t *testing.T) {
+	app, task := newTestApp(t)
+	plan, err := app.Service.CreateRegressionPlan(t.Context(), service.CreateRegressionPlanInput{
+		EntityID: task.ID, Title: "Checkout regression",
+		Cases: []domain.RegressionCase{
+			{Title: "Pay order", Preconditions: "Cart is full", Steps: []string{"Open cart", "Pay"}, Expected: "Order paid", Priority: 15, Enabled: true},
+			{Title: "Empty cart"},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	form, err := app.ShowRegressionPlanEdit(plan.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	simulation := tcell.NewSimulationScreen("UTF-8")
+	if err := simulation.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer simulation.Fini()
+	simulation.SetSize(120, 40)
+
+	assertPreview := func(wanted, unwanted []string) string {
+		t.Helper()
+		form.showPreview()
+		if page, _ := app.Pages.GetFrontPage(); page != "regression-plan-form-preview" {
+			t.Fatalf("preview did not open, front page = %s", page)
+		}
+		content := drawRegressionScreen(app, simulation)
+		for _, text := range wanted {
+			if !strings.Contains(content, text) {
+				t.Fatalf("preview misses %q:\n%s", text, content)
+			}
+		}
+		for _, text := range unwanted {
+			if strings.Contains(content, text) {
+				t.Fatalf("preview shows stale %q:\n%s", text, content)
+			}
+		}
+		form.closePreview()
+		return content
+	}
+
+	content := assertPreview([]string{"Checkout regression", "Pay order", "Cart is full", "Open cart",
+		"Order paid", "Priority: 15", l10n.Tr("tui.regression_enabled"), "Empty cart",
+		l10n.Tr("tui.regression_disabled")}, nil)
+	if strings.Index(content, "Pay order") > strings.Index(content, "Empty cart") {
+		t.Fatalf("preview lost the case order:\n%s", content)
+	}
+
+	editor := openRegressionCaseEditor(t, form, 0)
+	editor.title.SetText("Pay order v2")
+	editor.preconditions.SetText("Cart is empty", true)
+	editor.steps.SetText("Open cart\nPay\nCheck receipt", true)
+	editor.expected.SetText("Receipt shown", true)
+	editor.priority.SetText("20")
+	editor.enabled.SetChecked(false)
+	if err := editor.save(); err != nil {
+		t.Fatal(err)
+	}
+	assertPreview([]string{"Pay order v2", "Cart is empty", "Check receipt", "Receipt shown",
+		"Priority: 20", l10n.Tr("tui.regression_disabled")},
+		[]string{"Cart is full", "Order paid", "Priority: 15"})
+
+	form.Cases.SetCurrentItem(1)
+	app.Application.SetFocus(form.Cases)
+	form.inputCapture(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModCtrl))
+	content = assertPreview([]string{"Empty cart", "Pay order v2"}, nil)
+	if strings.Index(content, "Empty cart") > strings.Index(content, "Pay order v2") {
+		t.Fatalf("preview lost the reordered cases:\n%s", content)
+	}
+
+	form.inputCapture(tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModNone))
+	content = assertPreview([]string{l10n.Tr("tui.regression_case_untitled"), "Pay order v2"}, nil)
+	if strings.Index(content, l10n.Tr("tui.regression_case_untitled")) < strings.Index(content, "Pay order v2") {
+		t.Fatalf("preview lost the appended case:\n%s", content)
+	}
+
+	form.Cases.SetCurrentItem(0)
+	form.inputCapture(tcell.NewEventKey(tcell.KeyDelete, 0, tcell.ModNone))
+	assertPreview([]string{"Pay order v2", l10n.Tr("tui.regression_case_untitled")}, []string{"Empty cart"})
+}

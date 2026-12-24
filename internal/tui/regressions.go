@@ -379,7 +379,11 @@ func regressionPlanMarkdown(plan *domain.RegressionPlan) string {
 		fmt.Fprintf(&planMarkdown, "%s\n\n", strings.TrimSpace(plan.Description))
 	}
 	for index, item := range plan.Cases {
-		fmt.Fprintf(&planMarkdown, "## %d. %s\n\n", index+1, item.Title)
+		title := item.Title
+		if strings.TrimSpace(title) == "" {
+			title = l10n.Tr("tui.regression_case_untitled")
+		}
+		fmt.Fprintf(&planMarkdown, "## %d. %s\n\n", index+1, title)
 		if strings.TrimSpace(item.Preconditions) != "" {
 			fmt.Fprintf(&planMarkdown, "%s: %s\n\n", l10n.Tr("tui.regression_preconditions"), strings.TrimSpace(item.Preconditions))
 		}
@@ -393,11 +397,11 @@ func regressionPlanMarkdown(plan *domain.RegressionPlan) string {
 		if strings.TrimSpace(item.Expected) != "" {
 			fmt.Fprintf(&planMarkdown, "%s: %s\n\n", l10n.Tr("tui.regression_expected"), strings.TrimSpace(item.Expected))
 		}
-		state := ""
+		state := l10n.Tr("tui.regression_enabled")
 		if !item.Enabled {
-			state = fmt.Sprintf(" (%s)", l10n.Tr("tui.regression_disabled"))
+			state = l10n.Tr("tui.regression_disabled")
 		}
-		fmt.Fprintf(&planMarkdown, "%s %s · %s %d\n\n", item.ID, state, l10n.Tr("tui.priority"), item.Priority)
+		fmt.Fprintf(&planMarkdown, "%s · %s %d · %s\n\n", item.ID, l10n.Tr("tui.priority"), item.Priority, state)
 	}
 	return planMarkdown.String()
 }

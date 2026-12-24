@@ -224,6 +224,8 @@ func (d *UXDriver) Perform(ctx context.Context, action ux.Action) error {
 		return d.resize(ctx, *action.Resize)
 	case action.StorageWrite != nil:
 		return d.writeStorage(ctx, *action.StorageWrite)
+	case action.Restart != nil:
+		return d.restart(ctx)
 	default:
 		return fmt.Errorf("unsupported UX action")
 	}
@@ -247,6 +249,14 @@ func (d *UXDriver) writeStorage(ctx context.Context, action ux.StorageWriteActio
 		return fmt.Errorf("reload UX storage fixture: %w", reloadErr)
 	}
 	return nil
+}
+
+func (d *UXDriver) restart(ctx context.Context) error {
+	var restartErr error
+	if err := d.syncWith(ctx, func() { restartErr = d.App.restartUXSession() }); err != nil {
+		return err
+	}
+	return restartErr
 }
 
 func (d *UXDriver) Close(ctx context.Context) error {

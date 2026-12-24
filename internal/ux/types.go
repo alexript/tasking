@@ -637,12 +637,15 @@ type StorageWriteAction struct {
 	Content string `json:"content"`
 }
 
+type RestartAction struct{}
+
 type Action struct {
 	Key          *KeyAction          `json:"key,omitempty"`
 	Text         *TextAction         `json:"text,omitempty"`
 	Click        *ClickAction        `json:"click,omitempty"`
 	Resize       *ResizeAction       `json:"resize,omitempty"`
 	StorageWrite *StorageWriteAction `json:"storage_write,omitempty"`
+	Restart      *RestartAction      `json:"restart,omitempty"`
 }
 
 func (a Action) Validate() error {
@@ -674,8 +677,11 @@ func (a Action) Validate() error {
 			return err
 		}
 	}
+	if a.Restart != nil {
+		count++
+	}
 	if count != 1 {
-		return fmt.Errorf("exactly one of key, text, click, resize, or storage_write is required")
+		return fmt.Errorf("exactly one of key, text, click, resize, storage_write, or restart is required")
 	}
 	return nil
 }

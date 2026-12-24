@@ -153,6 +153,25 @@ func (a *App) UXEntityID(fixtureID string) (domain.ID, bool) {
 	return id, ok
 }
 
+func (a *App) restartUXSession() error {
+	current := a.Session
+	current.Selected = string(a.selected)
+	if err := state.Save(a.Service.Root(), current); err != nil {
+		return fmt.Errorf("save UX session before restart: %w", err)
+	}
+	restored, err := state.Load(a.Service.Root())
+	if err != nil {
+		return fmt.Errorf("load UX session during restart: %w", err)
+	}
+	a.Session = restored
+	a.selected = domain.ID(restored.Selected)
+	if restored.TreeProportion > 0 {
+		a.body.ResizeItem(a.Tree, 0, restored.TreeProportion)
+	}
+	a.Refresh()
+	return nil
+}
+
 func (a *App) CloseUX() error {
 	a.flushSession()
 	if a.researchRoot == "" {

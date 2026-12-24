@@ -123,6 +123,12 @@ success_criteria:
 	if action.Number != len(actions)+1 {
 		t.Fatalf("storage action number = %d", action.Number)
 	}
+	callTestTool(t, session, "tasking_ux_action", map[string]any{
+		"session_id": started.SessionID, "expectation": "Restore the isolated session state", "restart": map[string]any{},
+	}, &action)
+	if action.Number != len(actions)+2 {
+		t.Fatalf("restart action number = %d", action.Number)
+	}
 	if action.Snapshot.State.EntityCount != 3 || !strings.Contains(strings.ReplaceAll(action.Snapshot.Text, " ", ""), "CreatedthroughMCP世界") {
 		t.Fatalf("created task snapshot = %#v", action.Snapshot)
 	}
@@ -139,11 +145,11 @@ success_criteria:
 	callTestTool(t, session, "tasking_ux_finish", map[string]any{
 		"session_id": started.SessionID, "summary": "Created a task through real stdio MCP", "goal_achieved": true,
 	}, &finished)
-	if finished.Counters.Steps != len(actions)+1 || finished.Counters.Findings < 1 || finished.Counters.FailedCriteria != 0 {
+	if finished.Counters.Steps != len(actions)+2 || finished.Counters.Findings < 1 || finished.Counters.FailedCriteria != 0 {
 		t.Fatalf("finish = %#v", finished)
 	}
 	report, err := ux.NewStore(root).Load(finished.ReportID)
-	if err != nil || len(report.Steps) != len(actions)+1 || report.FinalSnapshot == nil || report.FinalSnapshot.State.EntityCount != 3 {
+	if err != nil || len(report.Steps) != len(actions)+2 || report.FinalSnapshot == nil || report.FinalSnapshot.State.EntityCount != 3 {
 		t.Fatalf("stored report = %#v, %v", report, err)
 	}
 	if _, err := os.Stat(finished.Paths.Archive); err != nil {
@@ -152,14 +158,14 @@ success_criteria:
 
 	var replayed mcpserver.UXReplayOutput
 	callTestTool(t, session, "tasking_ux_replay", map[string]any{"report_id": finished.ReportID}, &replayed)
-	if replayed.ReplayOfReportID != finished.ReportID || replayed.Steps != len(actions)+1 || replayed.GoalAchieved != finished.GoalAchieved {
+	if replayed.ReplayOfReportID != finished.ReportID || replayed.Steps != len(actions)+2 || replayed.GoalAchieved != finished.GoalAchieved {
 		t.Fatalf("replay = %#v", replayed)
 	}
 	var comparison mcpserver.UXCompareOutput
 	callTestTool(t, session, "tasking_ux_compare", map[string]any{
 		"baseline_report_id": finished.ReportID, "current_report_id": replayed.ReportID,
 	}, &comparison)
-	if comparison.Baseline.Steps != len(actions)+1 || comparison.Current.Steps != len(actions)+1 || comparison.Delta.GoalChanged || len(comparison.Fixed) != 1 {
+	if comparison.Baseline.Steps != len(actions)+2 || comparison.Current.Steps != len(actions)+2 || comparison.Delta.GoalChanged || len(comparison.Fixed) != 1 {
 		t.Fatalf("compare = %#v", comparison)
 	}
 	dryRun := true
@@ -184,7 +190,7 @@ success_criteria:
 		}
 	}
 	baseline, err := ux.NewBaselineStore(root).Load("stdio-zip")
-	if err != nil || baseline.SourceReportID != replayed.ReportID || len(baseline.Report.Steps) != len(actions)+1 {
+	if err != nil || baseline.SourceReportID != replayed.ReportID || len(baseline.Report.Steps) != len(actions)+2 {
 		t.Fatalf("baseline = %#v, %v", baseline, err)
 	}
 

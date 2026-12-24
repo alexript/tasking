@@ -31,6 +31,7 @@ type UXActionInput struct {
 	Click        *ux.ClickAction        `json:"click,omitempty"`
 	Resize       *ux.ResizeAction       `json:"resize,omitempty"`
 	StorageWrite *ux.StorageWriteAction `json:"storage_write,omitempty"`
+	Restart      *ux.RestartAction      `json:"restart,omitempty"`
 }
 
 type UXActionOutput struct {
@@ -76,7 +77,7 @@ type UXFinishOutput struct {
 
 func (s *Server) registerUXTools() {
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_start", Description: "Start an isolated interactive UX research session"}, s.uxStartTool)
-	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_action", Description: "Perform exactly one key, text, click, resize, or isolated storage_write action"}, s.uxActionTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_action", Description: "Perform exactly one key, text, click, resize, storage_write, or restart action"}, s.uxActionTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_observe", Description: "Record an evidence-backed UX finding"}, s.uxObserveTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_finish", Description: "Finish the UX session and save its report"}, s.uxFinishTool)
 }
@@ -108,7 +109,7 @@ func (s *Server) uxStartTool(_ context.Context, _ *mcp.CallToolRequest, input UX
 
 func (s *Server) uxActionTool(ctx context.Context, _ *mcp.CallToolRequest, input UXActionInput) (*mcp.CallToolResult, UXActionOutput, error) {
 	step, err := s.UXSessions.Action(ctx, input.SessionID, input.Expectation, ux.Action{
-		Key: input.Key, Text: input.Text, Click: input.Click, Resize: input.Resize, StorageWrite: input.StorageWrite,
+		Key: input.Key, Text: input.Text, Click: input.Click, Resize: input.Resize, StorageWrite: input.StorageWrite, Restart: input.Restart,
 	})
 	if err != nil {
 		return nil, UXActionOutput{}, err

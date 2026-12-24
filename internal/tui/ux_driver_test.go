@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/state"
 	"github.com/alexript/tasking/internal/ux"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
@@ -536,5 +537,38 @@ Repaired.
 	}
 	if snapshot := takeUXSnapshot(t, driver, ctx); snapshot.Page != "documents" || !strings.Contains(snapshot.Text, "External document") {
 		t.Fatalf("external document snapshot = %#v", snapshot)
+	}
+}
+
+func TestUXDriverRestartRestoresSessionAndFallsBack(t *testing.T) {
+	driver := startTestUXDriver(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	performUXAction(t, driver, ctx, ux.Action{Key: &ux.KeyAction{Key: "Down"}})
+	performUXAction(t, driver, ctx, ux.Action{Key: &ux.KeyAction{Key: "]"}})
+	selected := driver.App.selected
+	proportion := driver.App.Session.TreeProportion
+	if selected == "" || proportion <= 0 {
+		t.Fatalf("session before restart = %#v", driver.App.Session)
+	}
+	performUXAction(t, driver, ctx, ux.Action{Restart: &ux.RestartAction{}})
+	if driver.App.selected != selected || driver.App.Session.TreeProportion != proportion {
+		t.Fatalf("restored selection = %s, proportion = %d", driver.App.selected, driver.App.Session.TreeProportion)
+	}
+	if _, err := os.Stat(state.Path(driver.App.Service.Root())); err != nil {
+		t.Fatalf("saved session state: %v", err)
+	}
+	if err := driver.syncWith(ctx, func() {
+		if err := driver.App.Service.Delete(context.Background(), selected); err != nil {
+			t.Error(err)
+		}
+		driver.App.Refresh()
+		driver.App.selected = selected
+	}); err != nil {
+		t.Fatal(err)
+	}
+	performUXAction(t, driver, ctx, ux.Action{Restart: &ux.RestartAction{}})
+	if driver.App.selected == "" || driver.App.selected == selected {
+		t.Fatalf("fallback selection = %q, deleted = %q", driver.App.selected, selected)
 	}
 }

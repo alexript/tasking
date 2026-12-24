@@ -15,6 +15,7 @@ import (
 var regressionL10nKeys = []string{
 	"action.regressions",
 	"tui.regressions", "tui.regression_plan_hint", "tui.regression_plan_hint_deleted", "tui.no_regression_plans",
+	"tui.regression_unavailable_kind",
 	"tui.regression_cases", "tui.regression_outcome", "tui.regression_updated",
 	"tui.regression_not_run", "tui.regression_status_pass", "tui.regression_status_fail",
 	"tui.regression_status_blocked", "tui.regression_status_skipped",

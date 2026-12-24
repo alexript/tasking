@@ -59,9 +59,15 @@ type RegressionPlansScreen struct {
 
 func (a *App) registerRegressionsAction() {
 	if err := a.Actions.Register(Action{ID: ActionRegressions, Label: l10n.Tr("action.regressions"), Keys: []KeyBinding{runeBinding('g')}, Run: func() {
-		if a.selected != "" {
-			a.ShowRegressionPlans(a.selected)
+		if a.selected == "" {
+			return
 		}
+		entity, err := a.Service.Get(a.selected)
+		if err != nil || !entity.Kind.CanHaveRelations() {
+			a.Status.SetText(l10n.Tr("tui.regression_unavailable_kind"))
+			return
+		}
+		a.ShowRegressionPlans(a.selected)
 	}}); err != nil {
 		panic(err)
 	}

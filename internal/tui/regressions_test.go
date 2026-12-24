@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/gdamore/tcell/v2"
 )
@@ -103,4 +104,26 @@ func TestRegressionPlansEmptyState(t *testing.T) {
 		t.Fatal("empty list opened a plan")
 	}
 	screen.Close()
+}
+
+func TestRegressionPlansUnavailableForEpicAndStory(t *testing.T) {
+	app, task := newTestApp(t)
+	story, err := app.Service.Get(task.ParentID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	epic, err := app.Service.Get(story.ParentID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, target := range []*domain.Entity{epic, story} {
+		app.Select(target.ID)
+		app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'g', tcell.ModNone))
+		if app.activeRegressions != nil {
+			t.Fatalf("%s opened the regression browser", target.Kind)
+		}
+		if got := app.Status.GetText(true); got != l10n.Tr("tui.regression_unavailable_kind") {
+			t.Fatalf("%s status = %q", target.Kind, got)
+		}
+	}
 }

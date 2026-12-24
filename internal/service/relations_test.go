@@ -338,3 +338,71 @@ func TestServiceRelatedExternalMarkdownUpdatesWatcherIndex(t *testing.T) {
 		}
 	}
 }
+
+func TestServiceRelatedLinksDoNotAffectReadinessOrPickWork(t *testing.T) {
+	service, _, first, second := relationFixture(t)
+	ctx := context.Background()
+	if err := service.SetDependencies(ctx, second, []domain.ID{first}); err != nil {
+		t.Fatal(err)
+	}
+	readyIDs := func() []domain.ID {
+		work, err := service.ReadyWork()
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids := make([]domain.ID, len(work))
+		for index, entity := range work {
+			ids[index] = entity.ID
+		}
+		return ids
+	}
+	assertSelection := func(want domain.ID) {
+		t.Helper()
+		selection, err := service.PickWork(PickWorkInput{})
+		if err != nil || selection.Selected == nil || selection.Selected.ID != want {
+			t.Fatalf("PickWork = %#v, %v; want %s", selection.Selected, err, want)
+		}
+	}
+	before := readyIDs()
+	assertSelection(first)
+	for range 3 {
+		if _, err := service.LinkRelated(ctx, first, second); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := service.UnlinkRelated(ctx, second, first); err != nil {
+			t.Fatal(err)
+		}
+		entity, _ := service.Get(second)
+		if !reflect.DeepEqual(entity.DependsOn, []domain.ID{first}) || domain.EntityState(service.Entities(), second) != domain.StateBlocked {
+			t.Fatalf("dependency state changed by relation = %#v", entity)
+		}
+		if got := readyIDs(); !reflect.DeepEqual(got, before) {
+			t.Fatalf("ready order changed = %#v, want %#v", got, before)
+		}
+		assertSelection(first)
+	}
+	if err := service.Complete(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+	completed, _ := service.Get(first)
+	completedAt := *completed.CompletedAt
+	assertSelection(second)
+	if _, err := service.LinkRelated(ctx, first, second); err != nil {
+		t.Fatal(err)
+	}
+	completed, _ = service.Get(first)
+	if completed.CompletedAt == nil || !completed.CompletedAt.Equal(completedAt) || domain.EntityState(service.Entities(), second) != domain.StateReady {
+		t.Fatalf("completion changed by link = %#v", completed)
+	}
+	assertSelection(second)
+	if _, err := service.UnlinkRelated(ctx, first, second); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.Reopen(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+	if domain.EntityState(service.Entities(), second) != domain.StateBlocked {
+		t.Fatal("reopened dependency did not restore blocked state")
+	}
+	assertSelection(first)
+}

@@ -1,0 +1,73 @@
+id: responsive-resize
+version: 1
+title: Resize every primary interface screen
+goal: Exercise main, search, create form, Ready Work, documents, Settings, Help, and ACP at 120x40 and 80x24. Resize while each screen is active and while its input contains text. Verify that the active control, cursor, focus, wrapping, and selected content remain visible without overlap or stale content. Confirm that long titles and document Markdown remain readable, entered text is preserved, and the footer still exposes an exit through its condensed hint or Esc.
+max_steps: 160
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Responsive epic with a long Unicode title 🚀
+      state: open
+    - id: story
+      kind: story
+      title: Responsive story with readable wrapping
+      parent_id: epic
+      state: open
+    - id: task
+      kind: task
+      title: Responsive task that remains selected during dynamic resize
+      parent_id: story
+      state: ready
+      priority: 20
+  documents:
+    - id: notes
+      title: Responsive notes
+      entity_id: task
+      content: '# Responsive notes\n\nText with Unicode 世界 remains readable after every resize.'
+success_criteria:
+  - id: main_resize
+    description: The main tree preserves selection and focus after resize.
+    control_id: main.entities
+    focus: main.entities
+    page: main
+  - id: search_resize
+    description: Search preserves its query and Preview at both dimensions.
+    control_id: search.preview
+    expected: Responsive task
+    page: search
+  - id: form_resize
+    description: The create form preserves its Title input during resize.
+    control_id: entity-form.title
+    expected: Text retained while resizing
+  - id: form_cursor
+    description: The active form input retains a visible cursor where applicable.
+    control_id: entity-form.title
+    cursor_visible: true
+  - id: ready_resize
+    description: Ready Work remains usable at both dimensions.
+    page: ready
+    expected: Responsive task
+  - id: documents_resize
+    description: Document Preview preserves Unicode content during resize.
+    page: documents
+    expected: Unicode 世界
+  - id: settings_resize
+    description: Settings keeps its active controls available at both dimensions.
+    control_id: settings.apply-session
+    page: settings
+  - id: help_resize
+    description: Help remains open and readable after dynamic resize.
+    page: help
+  - id: acp_resize
+    description: ACP preserves its active session screen during resize.
+    page: agent
+  - id: return_to_main
+    description: Esc or the condensed footer guidance returns to the main tree without losing text or selection.
+    control_id: main.entities
+    focus: main.entities
+    page: main
+  - id: entity_count_preserved
+    description: Screen changes and resize preserve all three entities and the linked document.
+    state_min_entities: 3

@@ -67,6 +67,10 @@ func TestStageTwoEndToEnd(t *testing.T) {
 	if initial.Selected.ID != bug.ID || initial.Reason.Priority != 0 {
 		t.Fatalf("initial work = %#v", initial)
 	}
+	result := "Fixed"
+	if err := service.Update(ctx, bug.ID, UpdateInput{Result: &result}); err != nil {
+		t.Fatal(err)
+	}
 	for _, id := range []domain.ID{bug.ID, first.ID, second.ID} {
 		if err := service.Complete(ctx, id); err != nil {
 			t.Fatal(err)

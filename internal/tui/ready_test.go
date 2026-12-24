@@ -81,7 +81,8 @@ func TestReadyScreenRankingNavigationAndExternalRefresh(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := external.Complete(t.Context(), bug.ID); err != nil {
+	result := "Fixed"
+	if err := external.CompleteWithResult(t.Context(), bug.ID, &result); err != nil {
 		t.Fatal(err)
 	}
 	updated, _ := external.Get(bug.ID)

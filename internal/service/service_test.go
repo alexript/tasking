@@ -74,9 +74,7 @@ func TestServiceLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := service.Complete(ctx, bug.ID); err != nil {
-		t.Fatal(err)
-	}
+	completeLeaf(t, service, bug.ID)
 	loaded, _ = service.Get(task.ID)
 	if !domain.IsDone(service.Entities(), loaded.ID) {
 		t.Fatal("parent task did not complete after bug")

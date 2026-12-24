@@ -16,7 +16,7 @@ Default actions on the main tree:
 | `d` | Select first dependency |
 | `b` | Select first entity blocked by the current entity |
 | `Insert` | Create an entity |
-| `Enter` | Edit title, description, and priority |
+| `Enter` | Edit title, description, and priority; subtasks and bugs also expose Result required for completion |
 | `m` | Move to another valid parent |
 | `G` | Create an epic group |
 | `R` | Rename the selected epic group |

@@ -163,6 +163,9 @@ func Complete(entities map[ID]*Entity, id ID, now time.Time) error {
 	if blocked := BlockedDependencies(entities, id); len(blocked) > 0 {
 		return fmt.Errorf("%w: %v", ErrEntityBlocked, blocked)
 	}
+	if err := ValidateCompletionResult(entity); err != nil {
+		return err
+	}
 	if entity.CompletedAt != nil {
 		return nil
 	}

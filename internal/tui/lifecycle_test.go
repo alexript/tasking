@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
 )
@@ -102,4 +103,86 @@ func TestToggleReopensComputedDoneContainerWithoutMarker(t *testing.T) {
 	if details := app.Details.GetText(true); !strings.Contains(details, "Reopened at:") {
 		t.Fatalf("computed-done details = %q", details)
 	}
+}
+
+func TestCompleteSubtaskAfterEditingResultRealEventLoop(t *testing.T) {
+	app, task := newTestApp(t)
+	subtask, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindSubtask, Title: "Needs result", ParentID: task.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.selectNode(subtask.ID)
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	screen.SetSize(120, 40)
+	app.Application.SetScreen(screen)
+	runDone := make(chan error, 1)
+	go func() { runDone <- app.Run() }()
+	defer func() {
+		app.Application.Stop()
+		select {
+		case err := <-runDone:
+			if err != nil {
+				t.Fatal(err)
+			}
+		case <-time.After(3 * time.Second):
+			t.Error("application did not stop")
+		}
+		screen.Fini()
+	}()
+	within := func(check func() bool, message string) {
+		t.Helper()
+		deadline := time.Now().Add(3 * time.Second)
+		for time.Now().Before(deadline) {
+			if check() {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		selected := uiValue(app, func() domain.ID { return app.selected })
+		status := uiValue(app, func() string { return app.Status.GetText(true) })
+		t.Fatalf("%s (selected %s, status %q)", message, selected, status)
+	}
+
+	within(func() bool {
+		return uiValue(app, func() bool { return app.Application.GetFocus() == app.Tree })
+	}, "tree did not receive startup focus")
+	app.Application.QueueUpdateDraw(func() { app.selectNode(subtask.ID) })
+	within(func() bool {
+		return uiValue(app, func() bool { return app.selected == subtask.ID })
+	}, "subtask was not selected")
+	screen.InjectKey(tcell.KeyRune, 'x', tcell.ModNone)
+	within(func() bool {
+		return uiValue(app, func() bool {
+			return strings.Contains(app.Status.GetText(true), "result must contain non-whitespace text")
+		})
+	}, "missing-result error was not shown")
+	if completed := uiValue(app, func() bool { entity, _ := app.Service.Get(subtask.ID); return entity.CompletedAt != nil }); completed {
+		t.Fatal("subtask completed without a result")
+	}
+
+	screen.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
+	within(func() bool { return uiValue(app, func() bool { return app.activeForm != nil }) }, "edit form did not open")
+	form := uiValue(app, func() *EntityForm { return app.activeForm })
+	for range 3 {
+		screen.InjectKey(tcell.KeyTab, 0, tcell.ModNone)
+	}
+	within(func() bool { return uiValue(app, func() bool { return app.Application.GetFocus() == form.result }) }, "focus did not reach Result")
+	for _, char := range "Completed through TUI" {
+		screen.InjectKey(tcell.KeyRune, char, tcell.ModNone)
+	}
+	screen.InjectKey(tcell.KeyTab, 0, tcell.ModNone)
+	within(func() bool { return uiValue(app, func() bool { return app.Application.GetFocus() == form.saveButton }) }, "focus did not reach Save")
+	screen.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
+	within(func() bool { return uiValue(app, func() bool { return app.activeForm == nil }) }, "result form did not save")
+	if result := uiValue(app, func() string { entity, _ := app.Service.Get(subtask.ID); return entity.Result }); result != "Completed through TUI" {
+		t.Fatalf("saved result = %q", result)
+	}
+
+	screen.InjectKey(tcell.KeyRune, 'x', tcell.ModNone)
+	within(func() bool {
+		return uiValue(app, func() bool { entity, _ := app.Service.Get(subtask.ID); return entity.CompletedAt != nil })
+	}, "subtask did not complete after saving its result")
 }

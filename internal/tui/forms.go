@@ -77,6 +77,7 @@ type EntityForm struct {
 	title        *tview.InputField
 	description  *tview.TextArea
 	priority     *tview.InputField
+	result       *tview.InputField
 	parent       *tview.DropDown
 	saveButton   *tview.Button
 	cancelButton *tview.Button
@@ -147,6 +148,10 @@ func (a *App) ShowEdit(id domain.ID) *EntityForm {
 	form.title.SetText(entity.Title)
 	form.description.SetText(entity.Description, true)
 	form.priority.SetText(strconv.FormatInt(entity.Priority, 10))
+	if entity.Kind == domain.KindSubtask || entity.Kind == domain.KindBug {
+		form.result.SetLabel(l10n.Tr("tui.result")).SetText(entity.Result)
+		form.Form.AddFormItem(form.result)
+	}
 	form.parentID = entity.ParentID
 	form.updateParents()
 	form.show(l10n.Tr("tui.edit_entity"))
@@ -174,7 +179,7 @@ func newEntityForm(app *App, mode formMode) *EntityForm {
 	entityForm := &EntityForm{
 		app: app, Form: view, kind: tview.NewDropDown(),
 		title: tview.NewInputField(), description: tview.NewTextArea(),
-		priority: tview.NewInputField(), parent: tview.NewDropDown(), mode: mode,
+		priority: tview.NewInputField(), result: tview.NewInputField(), parent: tview.NewDropDown(), mode: mode,
 	}
 	view.description = entityForm.description
 	entityForm.kind.SetLabel(selectorLabel(l10n.Tr("tui.kind"))).SetOptions(localizedKindOptions(), nil).
@@ -271,9 +276,12 @@ func (f *EntityForm) save() (err error) {
 		return nil
 	case formEdit:
 		title, description := f.title.GetText(), f.description.GetText()
-		if err := f.app.Service.Update(ctx, f.entityID, service.UpdateInput{
-			Title: &title, Description: &description, Priority: &priority, ExpectedVersion: &f.version,
-		}); err != nil {
+		input := service.UpdateInput{Title: &title, Description: &description, Priority: &priority, ExpectedVersion: &f.version}
+		if kind := domain.Kind([]string{"epic", "story", "task", "subtask", "bug"}[currentKindIndex(f.kind)]); kind == domain.KindSubtask || kind == domain.KindBug {
+			result := f.result.GetText()
+			input.Result = &result
+		}
+		if err := f.app.Service.Update(ctx, f.entityID, input); err != nil {
 			return err
 		}
 	case formMove:

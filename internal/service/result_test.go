@@ -10,6 +10,14 @@ import (
 	"github.com/alexript/tasking/internal/storage"
 )
 
+func completeLeaf(t *testing.T, service *Service, id domain.ID) {
+	t.Helper()
+	result := "Done"
+	if err := service.CompleteWithResult(t.Context(), id, &result); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestResultPersistenceAndRequiredMCPCompletion(t *testing.T) {
 	entityService := newTestService(t)
 	epic, err := entityService.Create(t.Context(), CreateInput{Kind: domain.KindEpic, Title: "Epic"})

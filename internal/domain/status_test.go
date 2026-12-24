@@ -14,6 +14,7 @@ func TestDependencyReadinessAndCompletion(t *testing.T) {
 	first := entityByTitle(entities, "First")
 	second := entityByTitle(entities, "Second")
 	bug := entityByTitle(entities, "Bug")
+	bug.Result = "Fixed"
 	target, _ := NewEntity(KindTask, "Target", storyID, time.Now())
 	entities[target.ID] = target
 	if _, err := SetDependencies(entities, target.ID, []ID{first.ID, second.ID, bug.ID}, time.Now()); err != nil {
@@ -50,6 +51,7 @@ func TestEntityStateReadiness(t *testing.T) {
 	first := entityByTitle(entities, "First")
 	second := entityByTitle(entities, "Second")
 	bug := entityByTitle(entities, "Bug")
+	bug.Result = "Fixed"
 	if got := EntityState(entities, second.ID); got != StateReady {
 		t.Fatalf("leaf without dependencies = %s", got)
 	}
@@ -85,6 +87,8 @@ func TestParentCompletionAndReopen(t *testing.T) {
 	task, _ := NewEntity(KindTask, "Task", story.ID, now)
 	subtask, _ := NewEntity(KindSubtask, "Subtask", task.ID, now)
 	bug, _ := NewEntity(KindBug, "Bug", task.ID, now)
+	subtask.Result = "Implemented"
+	bug.Result = "Fixed"
 	entities := map[ID]*Entity{epic.ID: epic, story.ID: story, task.ID: task, subtask.ID: subtask, bug.ID: bug}
 	if IsDone(entities, epic.ID) || IsDone(entities, story.ID) {
 		t.Fatal("empty containers are done")
@@ -132,6 +136,7 @@ func TestExplicitContainerReopenWaitsForNewCompletion(t *testing.T) {
 	story, _ := NewEntity(KindStory, "Story", "EPI-01JEXAMPLE0000000000000", now)
 	task, _ := NewEntity(KindTask, "Task", story.ID, now)
 	subtask, _ := NewEntity(KindSubtask, "Subtask", task.ID, now)
+	subtask.Result = "Implemented"
 	entities := map[ID]*Entity{story.ID: story, task.ID: task, subtask.ID: subtask}
 	if err := Complete(entities, subtask.ID, now); err != nil {
 		t.Fatal(err)

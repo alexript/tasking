@@ -141,6 +141,29 @@ func TestFormsShowOnlyApplicableFields(t *testing.T) {
 		t.Fatalf("move field = %q", label)
 	}
 	move.cancel()
+
+	for _, kind := range []domain.Kind{domain.KindSubtask, domain.KindBug} {
+		leaf, err := app.Service.Create(t.Context(), service.CreateInput{Kind: kind, Title: string(kind), ParentID: task.ID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		editLeaf := app.ShowEdit(leaf.ID)
+		if got := editLeaf.Form.GetFormItemCount(); got != 4 {
+			t.Fatalf("%s edit fields = %d", kind, got)
+		}
+		if label := strings.TrimSpace(editLeaf.result.GetLabel()); label != "Result:" {
+			t.Fatalf("%s result label = %q", kind, label)
+		}
+		editLeaf.result.SetText("Completed through the form")
+		requireControls(t, app.UXControls(), "entity-form.result")
+		if err := editLeaf.save(); err != nil {
+			t.Fatal(err)
+		}
+		loaded, _ := app.Service.Get(leaf.ID)
+		if loaded.Result != "Completed through the form" {
+			t.Fatalf("%s result = %q", kind, loaded.Result)
+		}
+	}
 }
 
 func TestCreateFormReportsInvalidConfiguredPriority(t *testing.T) {

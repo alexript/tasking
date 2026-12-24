@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strconv"
 
+	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/ux"
 	"github.com/rivo/tview"
 )
@@ -83,6 +84,9 @@ func (a *App) uxControlAdapters() []uxControlAdapter {
 				formItemUXControl("entity-form.description", "text", form.description),
 				formItemUXControl("entity-form.priority", "number", form.priority),
 			)
+			if kind := currentKindIndex(form.kind); kind == kindIndex(domain.KindSubtask) || kind == kindIndex(domain.KindBug) {
+				adapters = append(adapters, formItemUXControl("entity-form.result", "input", form.result))
+			}
 		case formMove:
 			adapters = append(adapters, formItemUXControl("entity-form.parent", "selector", form.parent))
 		}

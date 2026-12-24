@@ -102,9 +102,7 @@ func TestAutomaticParentCompletionSharesSingleCommit(t *testing.T) {
 	story, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID})
 	task, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindTask, Title: "Task", ParentID: story.ID})
 	bug, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindBug, Title: "Bug", ParentID: task.ID})
-	if err := service.Complete(t.Context(), bug.ID); err != nil {
-		t.Fatal(err)
-	}
+	completeLeaf(t, service, bug.ID)
 	requests := fake.Requests()
 	last := requests[len(requests)-1]
 	if last.Operation != "complete" || len(last.Changes) != 4 {

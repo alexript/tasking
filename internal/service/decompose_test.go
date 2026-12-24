@@ -382,9 +382,7 @@ func TestDecomposeSubtaskBatchRejectsBlockedSource(t *testing.T) {
 
 func TestDecomposeSubtaskBatchRejectsDoneSource(t *testing.T) {
 	base, _, subtaskID := decomposeSubtaskFixture(t)
-	if err := base.Complete(t.Context(), subtaskID); err != nil {
-		t.Fatal(err)
-	}
+	completeLeaf(t, base, subtaskID)
 	_, err := base.DecomposeSubtaskBatch(t.Context(), subtaskID, nil, decomposeDrafts(), nil)
 	if err == nil || !strings.Contains(err.Error(), "subtask state is done") {
 		t.Fatalf("done source error = %v", err)
@@ -399,9 +397,7 @@ func TestDecomposeSubtaskBatchCompletesParentWhenChildrenDone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := base.Complete(t.Context(), sibling.ID); err != nil {
-		t.Fatal(err)
-	}
+	completeLeaf(t, base, sibling.ID)
 	marker := "<!-- tasking-decompose:fingerprint=fp:index=0 -->"
 	carrier, err := base.Create(t.Context(), CreateInput{
 		Kind: domain.KindSubtask, Title: "Existing work", ParentID: taskID,
@@ -410,9 +406,7 @@ func TestDecomposeSubtaskBatchCompletesParentWhenChildrenDone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := base.Complete(t.Context(), carrier.ID); err != nil {
-		t.Fatal(err)
-	}
+	completeLeaf(t, base, carrier.ID)
 	result, err := base.DecomposeSubtaskBatch(t.Context(), subtaskID, nil, []SubtaskBatchDraft{
 		{Title: "Existing work", Description: "Existing work", Marker: marker},
 	}, nil)

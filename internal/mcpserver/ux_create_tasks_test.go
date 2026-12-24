@@ -25,7 +25,8 @@ func TestUXCreateTasksDryRunDedupAndConflicts(t *testing.T) {
 	duplicateParent, _ := entityService.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "Duplicate parent", ParentID: story.ID})
 	done, _ := entityService.Create(t.Context(), service.CreateInput{Kind: domain.KindBug, Title: "Done duplicate", ParentID: duplicateParent.ID, Description: "<!-- tasking-ux:fingerprint=fp-done -->"})
 	deleted, _ := entityService.Create(t.Context(), service.CreateInput{Kind: domain.KindBug, Title: "Deleted duplicate", ParentID: duplicateParent.ID, Description: "<!-- tasking-ux:fingerprint=fp-deleted -->"})
-	if err := entityService.Complete(t.Context(), done.ID); err != nil {
+	result := "Fixed"
+	if err := entityService.CompleteWithResult(t.Context(), done.ID, &result); err != nil {
 		t.Fatal(err)
 	}
 	if err := entityService.Delete(t.Context(), deleted.ID); err != nil {

@@ -110,11 +110,16 @@ func Load(options LoadOptions) (*Config, error) {
 }
 
 func LoadIsolated(base *Config, projectRoot string, session map[string]any) (*Config, error) {
+	return LoadIsolatedWithOverrides(base, nil, projectRoot, session)
+}
+
+func LoadIsolatedWithOverrides(base *Config, user map[string]any, projectRoot string, session map[string]any) (*Config, error) {
 	if base == nil {
 		base = Default()
 	}
 	config := &Config{Values: map[string]any{}, Sources: map[string]string{}}
 	config.apply(base.Values, "base")
+	config.apply(user, "user")
 	if projectRoot != "" {
 		path := filepath.Join(projectRoot, ".tasking", "config.yaml")
 		if err := config.applyFileChecked(path, "project", true); err != nil {

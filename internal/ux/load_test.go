@@ -63,6 +63,12 @@ fixture:
         name: ocean
         label: Ocean
         accent: '#010203'
+  configuration:
+    user: |
+      search:
+        limit: 7
+    project: |
+      theme: light
 success_criteria:
   - id: task-created
     description: The new task is visible
@@ -119,6 +125,9 @@ func TestLoadDefinitions(t *testing.T) {
 	}
 	if len(scenario.Fixture.Themes) != 1 || !strings.Contains(scenario.Fixture.Themes[0].Content, "label: Ocean") {
 		t.Fatalf("scenario themes = %#v", scenario.Fixture.Themes)
+	}
+	if configuration := scenario.Fixture.Configuration; configuration == nil || !strings.Contains(configuration.User, "limit: 7") || !strings.Contains(configuration.Project, "theme: light") {
+		t.Fatalf("scenario configuration = %#v", configuration)
 	}
 	loaded, err := LoadScenario(root, scenario.ID)
 	if err != nil || !reflect.DeepEqual(loaded, scenario) {
@@ -199,6 +208,9 @@ func TestLoadScenarioErrors(t *testing.T) {
 		{name: "unsafe theme id", mutate: func(s string) string {
 			return strings.Replace(s, "id: ocean", "id: ../ocean", 1)
 		}, wantField: "fixture.themes[0].id", wantError: "invalid id"},
+		{name: "invalid user configuration", mutate: func(s string) string {
+			return strings.Replace(s, "user: |\n      search:\n        limit: 7", "user: \"[invalid\"", 1)
+		}, wantField: "fixture.configuration.user", wantError: "expected a YAML mapping"},
 		{name: "multiple documents", mutate: func(s string) string { return s + "---\n" + s }, wantField: "document", wantError: "multiple YAML documents"},
 		{name: "unknown root field", mutate: func(s string) string { return s + "unknown: value\n" }, wantField: "unknown", wantError: "unknown field"},
 		{name: "unknown nested field", mutate: func(s string) string {

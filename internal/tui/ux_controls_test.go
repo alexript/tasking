@@ -71,7 +71,7 @@ func TestUXControlsCoverMVPScenarios(t *testing.T) {
 	requireControls(t, controls,
 		"settings.scope", "settings.theme", "settings.nerdfont", "settings.scrollbars",
 		"settings.search.sort", "settings.search.group", "settings.search.limit", "settings.agents", "settings.keys",
-		"settings.reset-key", "settings.save", "settings.apply-session", "settings.reset", "settings.cancel",
+		"settings.reset-key", "settings.sources", "settings.save", "settings.apply-session", "settings.reset", "settings.cancel",
 		"settings.default-priority.epic", "settings.default-priority.story", "settings.default-priority.task",
 		"settings.default-priority.subtask", "settings.default-priority.bug",
 	)

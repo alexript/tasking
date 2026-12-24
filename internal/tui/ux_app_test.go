@@ -331,3 +331,37 @@ func TestUXAppLoadsCustomThemeFixture(t *testing.T) {
 		t.Fatalf("applied custom theme = %#v", app.ColorTheme)
 	}
 }
+
+func TestUXAppLoadsConfigurationLayers(t *testing.T) {
+	fixture := ux.Fixture{
+		Version:  ux.CurrentFixtureVersion,
+		Entities: []ux.FixtureEntity{{ID: "epic", Kind: "epic", Title: "Configuration fixture"}},
+		Configuration: &ux.FixtureConfiguration{
+			User:    "theme: dark\nsearch:\n  limit: 7\n",
+			Project: "theme: light\nsearch:\n  group: kind\n",
+		},
+	}
+	app, err := NewUXApp(context.Background(), fixture, UXAppOptions{TempParent: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = app.CloseUX() })
+	if app.Config.String("theme") != "light" || app.Config.Source("theme") != "project" {
+		t.Fatalf("project theme = %q, source = %q", app.Config.String("theme"), app.Config.Source("theme"))
+	}
+	if value, err := app.Config.Int("search.limit"); err != nil || value != 7 || app.Config.Source("search.limit") != "user" {
+		t.Fatalf("user search limit = %d, source = %q, error = %v", value, app.Config.Source("search.limit"), err)
+	}
+	if app.Config.String("search.group") != "kind" || app.Config.Source("search.group") != "project" {
+		t.Fatalf("project search group = %q, source = %q", app.Config.String("search.group"), app.Config.Source("search.group"))
+	}
+	content, err := os.ReadFile(filepath.Join(app.Service.Root(), ".tasking", "config.yaml"))
+	if err != nil || !strings.Contains(string(content), "theme: light") {
+		t.Fatalf("fixture project config = %q, %v", content, err)
+	}
+	settings := app.ShowSettings()
+	sources := settings.Sources.GetText(true)
+	if !strings.Contains(sources, "user") || !strings.Contains(sources, "project") {
+		t.Fatalf("settings sources = %q", sources)
+	}
+}

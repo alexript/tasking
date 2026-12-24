@@ -119,6 +119,7 @@ func (a *App) uxControlAdapters() []uxControlAdapter {
 			formItemUXControl("settings.agents", "selector", settings.AgentsList),
 			formItemUXControl("settings.keys", "yaml", settings.Keys),
 			formItemUXControl("settings.reset-key", "selector", settings.ResetKey),
+			primitiveUXControl("settings.sources", "sources", "Sources", settings.Sources, func() string { return settings.Sources.GetText(true) }, true),
 			buttonUXControl("settings.save", settings.saveButton),
 			buttonUXControl("settings.apply-session", settings.applySessionButton),
 			buttonUXControl("settings.reset", settings.resetButton),

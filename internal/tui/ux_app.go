@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
@@ -13,6 +14,7 @@ import (
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/alexript/tasking/internal/theme"
 	"github.com/alexript/tasking/internal/ux"
+	"gopkg.in/yaml.v3"
 )
 
 type UXAppOptions struct {
@@ -43,13 +45,36 @@ func NewUXApp(ctx context.Context, fixture ux.Fixture, options UXAppOptions) (*A
 	if err != nil {
 		return nil, fmt.Errorf("open UX project: %w", err)
 	}
+	sourceConfig := options.Config
+	if sourceConfig == nil {
+		sourceConfig = config.Default()
+	}
+	effectiveConfig := sourceConfig
+	var userOverrides map[string]any
+	if fixture.Configuration != nil {
+		userOverrides, err = decodeUXConfigurationLayer(fixture.Configuration.User)
+		if err != nil {
+			return nil, fmt.Errorf("decode UX user configuration: %w", err)
+		}
+		projectOverrides, err := decodeUXConfigurationLayer(fixture.Configuration.Project)
+		if err != nil {
+			return nil, fmt.Errorf("decode UX project configuration: %w", err)
+		}
+		if len(projectOverrides) > 0 {
+			if _, err := config.Save(config.ScopeProject, temporaryRoot, projectOverrides); err != nil {
+				return nil, fmt.Errorf("save UX project configuration: %w", err)
+			}
+		}
+		if userOverrides != nil || projectOverrides != nil {
+			effectiveConfig, err = config.LoadIsolatedWithOverrides(sourceConfig, userOverrides, temporaryRoot, nil)
+			if err != nil {
+				return nil, fmt.Errorf("load UX fixture configuration: %w", err)
+			}
+		}
+	}
 	entityIDs, err := materializeUXFixture(ctx, researchService, fixture)
 	if err != nil {
 		return nil, err
-	}
-	baseConfig := options.Config
-	if baseConfig == nil {
-		baseConfig = config.Default()
 	}
 	themes := options.Themes
 	if themes == nil {
@@ -73,9 +98,9 @@ func NewUXApp(ctx context.Context, fixture ux.Fixture, options UXAppOptions) (*A
 		session.DependencyProportion = 1
 	}
 	app := newAppWithDependencies(researchService, config.LoadOptions{ProjectRoot: temporaryRoot}, appDependencies{
-		config: baseConfig, themes: themes, session: session,
+		config: effectiveConfig, themes: themes, session: session,
 		loadConfig: func(options config.LoadOptions) (*config.Config, error) {
-			return config.LoadIsolated(baseConfig, options.ProjectRoot, options.Session)
+			return config.LoadIsolatedWithOverrides(sourceConfig, userOverrides, options.ProjectRoot, options.Session)
 		},
 		saveConfig: func(scope config.Scope, projectRoot string, patch map[string]any) (string, error) {
 			if scope != config.ScopeProject {
@@ -90,6 +115,17 @@ func NewUXApp(ctx context.Context, fixture ux.Fixture, options UXAppOptions) (*A
 	})
 	initialized = true
 	return app, nil
+}
+
+func decodeUXConfigurationLayer(content string) (map[string]any, error) {
+	if strings.TrimSpace(content) == "" {
+		return nil, nil
+	}
+	var values map[string]any
+	if err := yaml.Unmarshal([]byte(content), &values); err != nil || values == nil {
+		return nil, fmt.Errorf("expected a YAML mapping")
+	}
+	return values, nil
 }
 
 func writeUXFixtureThemes(root string, definitions []ux.FixtureTheme) ([]string, error) {

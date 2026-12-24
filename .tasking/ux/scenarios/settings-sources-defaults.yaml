@@ -1,0 +1,56 @@
+id: settings-sources-defaults
+version: 1
+title: Inspect configuration values and their sources
+goal: Open Settings on an isolated fixture with user and project YAML overrides. Verify effective values and source labels for values inherited from user, overridden by project, and supplied by defaults. Confirm that reload preserves the user layer and project layer remains inside the temporary project. Return to the main tree without changing entity or session data.
+max_steps: 70
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Sources epic
+      state: open
+    - id: story
+      kind: story
+      title: Sources story
+      parent_id: epic
+      state: open
+    - id: task
+      kind: task
+      title: Sources task
+      parent_id: story
+      state: ready
+  configuration:
+    user: |
+      theme: dark
+      search:
+        limit: 7
+    project: |
+      theme: light
+      search:
+        limit: 12
+success_criteria:
+  - id: effective_project_value
+    description: Project override wins with effective search limit 12.
+    control_id: settings.search.limit
+    expected: "12"
+  - id: project_source
+    description: Sources identifies project for the overridden limit.
+    control_id: settings.sources
+    expected: project
+  - id: user_source
+    description: Sources retains user-layer labels after reload.
+    control_id: settings.sources
+    expected: user
+  - id: sources_available
+    description: Settings exposes effective values and their source list.
+    control_id: settings.sources
+    page: settings
+  - id: main_tree_preserved
+    description: Returning from Settings preserves the main tree and selected entity.
+    control_id: main.entities
+    focus: main.entities
+    page: main
+  - id: entity_count_preserved
+    description: Inspecting and reloading configuration preserves all three entities.
+    state_min_entities: 3

@@ -333,3 +333,24 @@ func TestWorkSelectionModeLayersAndValidation(t *testing.T) {
 		t.Fatal("invalid mode saved")
 	}
 }
+
+func TestLoadIsolatedWithOverridesPreservesUserLayer(t *testing.T) {
+	root := t.TempDir()
+	writeConfig(t, filepath.Join(root, ".tasking", "config.yaml"), map[string]any{"theme": "light"})
+	base := Default()
+	user := map[string]any{"theme": "dark", "search": map[string]any{"limit": 7}}
+	loaded, err := LoadIsolatedWithOverrides(base, user, root, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.String("theme") != "light" || loaded.Source("theme") != "project" {
+		t.Fatalf("project theme = %q, source = %q", loaded.String("theme"), loaded.Source("theme"))
+	}
+	value, err := loaded.Int("search.limit")
+	if err != nil || value != 7 || loaded.Source("search.limit") != "user" {
+		t.Fatalf("user search limit = %d, source = %q, error = %v", value, loaded.Source("search.limit"), err)
+	}
+	if base.String("theme") != "default" {
+		t.Fatalf("base theme mutated to %q", base.String("theme"))
+	}
+}

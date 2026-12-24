@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"gopkg.in/yaml.v3"
 )
 
 const (
@@ -199,10 +201,16 @@ func (c SuccessCriteria) Observable() bool {
 }
 
 type Fixture struct {
-	Version   int               `json:"version" yaml:"version"`
-	Entities  []FixtureEntity   `json:"entities" yaml:"entities"`
-	Documents []FixtureDocument `json:"documents,omitempty" yaml:"documents,omitempty"`
-	Themes    []FixtureTheme    `json:"themes,omitempty" yaml:"themes,omitempty"`
+	Version       int                   `json:"version" yaml:"version"`
+	Entities      []FixtureEntity       `json:"entities" yaml:"entities"`
+	Documents     []FixtureDocument     `json:"documents,omitempty" yaml:"documents,omitempty"`
+	Themes        []FixtureTheme        `json:"themes,omitempty" yaml:"themes,omitempty"`
+	Configuration *FixtureConfiguration `json:"configuration,omitempty" yaml:"configuration,omitempty"`
+}
+
+type FixtureConfiguration struct {
+	User    string `json:"user,omitempty" yaml:"user,omitempty"`
+	Project string `json:"project,omitempty" yaml:"project,omitempty"`
 }
 
 type FixtureTheme struct {
@@ -317,6 +325,28 @@ func (f Fixture) Validate() error {
 		themeIDs[theme.ID] = struct{}{}
 		if strings.TrimSpace(theme.Content) == "" {
 			return fmt.Errorf("themes[%d].content: content is required", i)
+		}
+	}
+	if err := validateFixtureConfiguration(f.Configuration); err != nil {
+		return err
+	}
+	return nil
+}
+
+func validateFixtureConfiguration(configuration *FixtureConfiguration) error {
+	if configuration == nil {
+		return nil
+	}
+	for _, layer := range []struct {
+		name    string
+		content string
+	}{{"user", configuration.User}, {"project", configuration.Project}} {
+		if strings.TrimSpace(layer.content) == "" {
+			continue
+		}
+		var values map[string]any
+		if err := yaml.Unmarshal([]byte(layer.content), &values); err != nil || values == nil {
+			return fmt.Errorf("configuration.%s: expected a YAML mapping", layer.name)
 		}
 	}
 	return nil

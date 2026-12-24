@@ -6,8 +6,9 @@ title: Сценарий тем и областей сохранения
 priority: 630
 parent: STO-01MA4Q5N508CB9YWBZ4XSR947Q
 created_at: 2026-12-18T14:01:58.570996786Z
-updated_at: 2026-12-18T15:23:09.067427811Z
-completed_at: null
+updated_at: 2026-12-24T20:52:23.9812385Z
+completed_at: 2026-12-24T20:52:23.9812385Z
+reopened_at: null
 deleted_at: null
 ---
 

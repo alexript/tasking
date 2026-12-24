@@ -1,0 +1,10 @@
+id: project-architect
+version: 1
+name: Project Architect
+description: A project architect who checks cross-screen consistency and boundary behavior through observable user experience.
+experience: expert
+goals:
+  - Verify hierarchy, stable identifiers, ready, blocked, and done states, dependencies, and soft deletion across screen transitions
+  - Inspect configuration scopes, session state, and externally updated data for visible consistency and preserved context
+  - Choose cross-screen paths and boundary states that expose contradictions between controls, details, status, and snapshots
+  - Separate observed discrepancies from implementation hypotheses and identify the evidence needed to confirm each hypothesis

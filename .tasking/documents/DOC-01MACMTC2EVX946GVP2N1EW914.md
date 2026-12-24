@@ -4,13 +4,13 @@ id: DOC-01MACMTC2EVX946GVP2N1EW914
 title: Запись демо-GIF интерфейса с помощью vhs
 entity_id: EPI-01MACG7766XYHZZRWSDTA7T9CH
 created_at: 2026-12-21T15:51:42.414706922Z
-updated_at: 2026-12-24T10:28:31.256231191Z
+updated_at: 2026-12-24T14:43:07.237659000Z
 deleted_at: null
 ---
 
 # Запись демо-GIF интерфейса с помощью vhs
 
-README.md содержит анимированную демонстрацию интерфейса (`docs/demo.gif`), сгенерированную сценарием `docs/demo.tape` инструментом vhs. Документ описывает процесс записи, инструменты и проблемы, обнаруженные при записи (vhs 0.12 на Windows/arm64, vhs 2.0 на Linux x86_64).
+README.md содержит анимированную демонстрацию интерфейса (`docs/images/demo.gif`), сгенерированную сценарием `docs/images/demo.tape` инструментом vhs. Документ описывает процесс записи, инструменты и проблемы, обнаруженные при записи (vhs 0.12 на Windows/arm64, vhs 2.0 на Linux x86_64).
 
 ## Инструменты
 
@@ -21,7 +21,7 @@ README.md содержит анимированную демонстрацию �
 
 ## Структура demo.tape
 
-- `Output "docs/demo.gif"` — путь обязателен в кавычках.
+- `Output "docs/images/demo.gif"` — путь обязателен в кавычках.
 - Настройки: `Set Shell bash`, `FontSize 20`, `Width 1400`, `Height 940`, `LineHeight 1.2`, `Padding 24`, `TypingSpeed 30ms`, `Set CursorBlink false`.
 - Блок `Hide` … `Show`: подготовка проекта (удаление и `tasking init --root /tmp/tasking-demo`, запись `.tasking/config.yaml` с `theme: catppuccin-macchiato`, три Markdown-сущности фикстуры) не попадает в GIF. Команда `clear` перед `Show` убирает длинные команды подготовки с текущего экрана терминала.
 - Запуск: `Type "tasking --root /tmp/tasking-demo --locale en-US" Enter`, затем `Sleep 3s`.
@@ -41,7 +41,7 @@ README.md содержит анимированную демонстрацию �
 
 ## Запись на Windows/arm64 через WSL
 
-У v2 нет официальной сборки windows/arm64, но `go install charm.land/vhs/v2@latest` собирает v2 на нативном windows/arm64 из исходников. Рецепт WSL сохранён для случая, когда TUI не запускается на native Windows: сбой `ReadDirectoryChanges: Incorrect function` (BUG-01MAJDCJXPSEQ8QEWSBQDS6KGY) проверен только на vhs 0.12.2/ttyd и под v2 требует перепроверки — среда запуска TUI изменилась (встроенный эмулятор вместо ttyd). Репозиторный `docs/demo.tape` остаётся переносимым:
+У v2 нет официальной сборки windows/arm64, но `go install charm.land/vhs/v2@latest` собирает v2 на нативном windows/arm64 из исходников. Рецепт WSL сохранён для случая, когда TUI не запускается на native Windows: сбой `ReadDirectoryChanges: Incorrect function` (BUG-01MAJDCJXPSEQ8QEWSBQDS6KGY) проверен только на vhs 0.12.2/ttyd и под v2 требует перепроверки — среда запуска TUI изменилась (встроенный эмулятор вместо ttyd). Репозиторный `docs/images/demo.tape` остаётся переносимым:
 
 1. Выполните `GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o ~/bin/tasking-linux .`.
 2. Скопируйте tape во временный каталог. В первый `Hide` до подготовки проекта добавьте вход в WSL: `MSYS_NO_PATHCONV=1 wsl.exe -d Debian -- bash --noprofile --norc`.
@@ -52,9 +52,9 @@ README.md содержит анимированную демонстрацию �
 ## Проверка результата
 
 1. Файлы сущностей: `ls /tmp/tasking-demo/.tasking/entities/` — по одному файлу `EPI-/STO-/TSK-…md`; regression-план и run находятся под `.tasking/regressions/`. При записи через WSL эти пути проверяются внутри WSL.
-2. Кадры: `ffmpeg -i docs/demo.gif -vf fps=1 /tmp/f_%02d.png`. Если доступен просмотр изображений, проверьте начальный, regression summary и финальный кадры; текст и состояние экрана должны соответствовать сценарию.
+2. Кадры: `ffmpeg -i docs/images/demo.gif -vf fps=1 /tmp/f_%02d.png`. Если доступен просмотр изображений, проверьте начальный, regression summary и финальный кадры; текст и состояние экрана должны соответствовать сценарию.
 3. Цвета кадров при наличии ImageMagick: `convert /tmp/f_NN.png -colors 4 -depth 8 -format %c histogram:info:- | sort -rn | head`. Фон Macchiato Base `#24273A`: в v2-рендере GIF квантуется до `#222435` (в 0.12 давал `#202334`–`#212436`); дефолтный shell-фон `#171717` допустим в начальных и финальных кадрах вне TUI.
-4. Длительность: `ffprobe -v error -show_entries format=duration -of csv=p=0 docs/demo.gif`. Эталон записи v2.0.1 от 2026-12-24: 94.24 с, 2356 кадров, 1 817 256 байт.
+4. Длительность: `ffprobe -v error -show_entries format=duration -of csv=p=0 docs/images/demo.gif`. Эталон записи v2.0.1 от 2026-12-24: 94.24 с, 2356 кадров, 1 817 256 байт.
 
 ## Проблемы и решения
 
@@ -73,4 +73,4 @@ README.md содержит анимированную демонстрацию �
 
 ## Обязанность поддерживать актуальность
 
-При изменении пользовательского интерфейса (компоновка, клавиши, подписи, формы, темы) актуализировать `docs/demo.tape`, перезаписать `vhs docs/demo.tape` (v2, `go install charm.land/vhs/v2@latest`), пройти раздел «Проверка результата» и сохранить ссылку на GIF в README.md. Правило продублировано в AGENTS.md, раздел «Interface demo GIF».
+При изменении пользовательского интерфейса (компоновка, клавиши, подписи, формы, темы) актуализировать `docs/images/demo.tape`, перезаписать `vhs docs/images/demo.tape` (v2, `go install charm.land/vhs/v2@latest`), пройти раздел «Проверка результата» и сохранить ссылку на GIF в README.md. Правило продублировано в AGENTS.md, раздел «Interface demo GIF».

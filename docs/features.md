@@ -1,0 +1,18 @@
+# Features
+
+- Fixed hierarchy: epic → story → task → subtask or bug.
+- Stable, type-prefixed ULID identifiers that survive renames and moves.
+- Many-to-many dependencies with self-reference and cycle detection.
+- Calculated `ready`, `blocked`, and `done` states, including automatic parent completion.
+- Numeric priorities, where `0` is highest and larger values are lower.
+- Unicode fuzzy search with filtering, grouping, highlighting, and deterministic sorting.
+- Theme-aware Markdown rendering with syntax-highlighted code blocks in details, search previews, and linked documents.
+- Soft deletion and restoration without removing Markdown files.
+- Linked Markdown documents for every entity kind, with TUI viewing and typed MCP tools.
+- Atomic writes, optimistic version checks, project locking, and external-change watching.
+- Layered XDG and project configuration with source reporting.
+- Nine embedded interface locales with immediate language switching in the TUI.
+- MCP resources and typed read/write tools over stdio.
+- Deterministic next-work recommendations through `tasking_pick_work` and a ready task/bug list in the TUI.
+- External ACP agents with streaming output, cancellation, filesystem and terminal permission prompts, and Tasking MCP access.
+

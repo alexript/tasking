@@ -1,0 +1,135 @@
+# MCP server
+
+Start an MCP server over stdio:
+
+```bash
+tasking --root /absolute/path/to/project mcp
+```
+
+## Storage compatibility and MCP restart
+
+An MCP process checks storage capabilities before strict YAML decoding. Current optional entity capabilities include `entity.result` and `entity.reopened_at`. A nullable field containing `null` remains backward compatible; a stored value requires a process that understands that field. Unknown non-null fields and unsupported schema versions are reported as compatibility errors rather than as a list of unrelated parse failures.
+
+Writes are rejected without changing resources until the MCP process is restarted with a compatible Tasking version. The structured error contains one violation and no per-file path flood:
+
+```json
+{
+  "code": "storage_incompatible",
+  "storage_schema": 1,
+  "supported_schema": 1,
+  "required_capabilities": ["entity.reopened_at"],
+  "supported_capabilities": ["entity.result"],
+  "server_version": "dev",
+  "action": "Restart or update the MCP process with a Tasking version that supports the required storage capabilities."
+}
+```
+
+`tasking_validate` returns the same compact information in `compatibility`, with `valid: false`. CLI `doctor` includes the aggregate compatibility object, and TUI Diagnostics shows one incompatibility entry. Restart the MCP server after upgrading Tasking or opening storage written by a newer version; a restarted compatible server can perform the same operation normally.
+
+## Concurrent MCP processes
+
+Several Tasking processes, including independent MCP servers over the same project, serialize all writes with a project lock whose wait is bounded by `lock.project_wait_seconds`. To avoid a lost update, read the entity first and pass its `version` back as `expected_version`; a competing writer rejects the stale write with structured `version_conflict`, after which the caller reads a fresh version and retries. Updates without `expected_version` are last-write-wins. When the lock is busy longer than the configured wait, the tool returns `lock_busy` with a retry hint instead of blocking. MCP reads reload storage from disk before responding, so one process observes another process's completed writes immediately. `tasking_validate`, `tasking_tree`, and `tasking_search` stay consistent across processes because every write is atomic and the in-memory index is reconciled with the disk by file digest.
+
+A typical MCP client process configuration is:
+
+```json
+{
+  "mcpServers": {
+    "tasking": {
+      "command": "/absolute/path/to/tasking",
+      "args": ["--root", "/absolute/path/to/project", "mcp"]
+    }
+  }
+}
+```
+
+Stdout is reserved for JSON-RPC; server logs go to stderr. The server uses the official Model Context Protocol Go SDK and the same application service as the TUI.
+
+Resources:
+
+- `tasking://project` — project metadata and validation information.
+- `tasking://tree` — hierarchy with states and relations.
+- `tasking://ready` — entities ready for work.
+- `tasking://entities/{id}` — one entity with metadata, Markdown, state, and relations.
+
+Tools:
+
+- Read: `tasking_search`, `tasking_get`, `tasking_tree`, `tasking_ready`, `tasking_find_similar`, `tasking_find_parent_candidates`, `tasking_find_complex_tasks`, `tasking_plan_decomposition`, `tasking_related`, `tasking_analyze_priorities`, `tasking_validate`.
+- Write: `tasking_create`, `tasking_update`, `tasking_move`, `tasking_set_dependencies`, `tasking_link_related`, `tasking_unlink_related`, `tasking_adjust_priorities`, `tasking_decompose_task`, `tasking_complete`, `tasking_reopen`, `tasking_delete`, `tasking_restore`.
+- Documents: `tasking_document_create`, `tasking_document_list`, `tasking_document_get`, `tasking_document_update`, `tasking_document_delete`.
+- UX research: `tasking_ux_start`, `tasking_ux_action`, `tasking_ux_observe`, `tasking_ux_finish`, `tasking_ux_create_tasks`, `tasking_ux_replay`, `tasking_ux_compare`, `tasking_ux_save_baseline`.
+- Work selection: `tasking_pick_work`.
+- Regression: `tasking_regression_plan_create`, `tasking_regression_plan_list`, `tasking_regression_plan_get`, `tasking_regression_plan_update`, `tasking_regression_plan_delete`, `tasking_regression_plan_restore`, `tasking_regression_run_record`.
+
+Document tools use typed inputs and outputs with `id`, `title`, `entity_id`, `content`, timestamps, and `deleted_at`; reads and mutations also include canonical Markdown. `tasking_document_list` requires `entity_id` and returns only active documents linked to that entity, sorted by creation time and ID. Update accepts optional `title` and `content`; delete preserves the file and sets `deleted_at`.
+
+`tasking_related` lists the task, subtask, or bug entities related to the given ID regardless of which side stores the relation, each with the canonical pair IDs (`holder` is the lexicographically smaller ID, `other` the counterpart). Related entities keep their real state: a deleted counterpart is still listed as `deleted` instead of being hidden, and an entity without relations returns an empty list. Epics and stories cannot hold relations and return a structured error.
+
+`tasking_analyze_priorities` performs a read-only, deterministic priority analysis of a single entity (`id`), a branch (`ancestor_id` restricts the scope to descendants), or the whole project. Observations report hierarchy and dependency anomalies (missing parent, parent cycle, non-epic ancestor, missing or invalid dependency) with stable IDs and `critical`, `warning`, or `info` severity. Recommendations reuse the priority heuristics and carry stable IDs, current and suggested values, score, reasons, and numeric factors, sorted by score with deterministic tie-breakers. The response echoes the applied defaults for `kinds`, `min_score`, and `limit`; unknown IDs and invalid filters return structured errors.
+
+`tasking_find_parent_candidates` ranks existing entities as parents for a new `task` or `bug` draft (`kind` and `title` required, optional `description`, `ancestor_id`, `min_score`, `limit`). Task drafts are matched against active stories and bug drafts against active tasks; done and deleted entities are excluded, and epics or stories appear only as ancestor context in the full ancestor chain, never as a direct parent contrary to the hierarchy rules. Scoring reuses the local deterministic similarity service (Unicode/case/whitespace normalization, title and description with IDF weighting, kind compatibility, and branch closeness through ancestor titles) without LLM or network calls. Each candidate carries the proposed `parent_id`, a full entity view, the ancestor chain, the score, and explainable reasons; results are sorted by score with deterministic tie-breakers, the response echoes the applied defaults, and the tool never creates entities or changes parents. Unsupported kinds and empty titles return structured errors.
+
+`tasking_find_complex_tasks` ranks open tasks by the local `complexity-v1` score for decomposition recommendations, with optional `ancestor_id`, `min_score`, `limit`, and `include_done` (false by default; deleted tasks are always excluded). Every candidate reports the algorithm version, the score with weighted signals and text evidence, the text/context volume, existing active subtask and bug children with their states, unfinished dependencies, readiness, and a `suitable` flag with machine-readable reasons (`no_complexity_signals`, `already_decomposed`, `blocked`, `done`) so an agent can pick a task that is actually worth and ready for decomposition. Results are sorted by score with deterministic tie-breakers and repeat calls on unchanged data reproduce the same list; the response echoes the applied defaults, invalid filters return structured errors, and nothing is written.
+
+`tasking_plan_decomposition` drafts ordered subtask plans for an active task or childless subtask from its own description (`id` required, optional `refinement`), without writing anything. The local planner extracts independent results from Markdown list items and semicolon- or conjunction-separated outcomes, keeps their original wording as draft titles and descriptions, inherits the source priority, and never invents requirements or dependencies; drafts carry stable indexes so later creation steps can wire dependencies explicitly. Decomposing a subtask plans sibling drafts for its parent task and warns that the source subtask is completed with a decomposition result during the apply step. The output includes a stable plan fingerprint, the source entity with its version, complexity signals, existing active children, and warnings (existing children, unclear acceptance, a single outcome, or nothing extractable). Ambiguous prose returns `needs_clarification` with a question instead of a plan, and the agent can retry with `refinement` containing the outcomes as newline- or semicolon-separated items. Unknown IDs, kinds other than task and subtask, subtasks with active children, and done or deleted tasks and subtasks return structured errors.
+
+`tasking_regression_plan_list` (`entity_id`, `include_deleted`; deleted plans hidden by default) and `tasking_regression_plan_get` (`id`, optional `include_runs`) return deterministic regression plan views: cases with IDs, steps, priorities, and enabled flags, the latest run with pass/fail/blocked/skipped/not_run counts and overall status, and the plan file version; get additionally returns the canonical Markdown and, with `include_runs`, the full run history sorted by creation time and ID. Plans keep their stored data regardless of the target entity state, an unknown parent filter returns an empty list, and unknown plan IDs return structured `not_found` errors.
+
+`tasking_regression_plan_create` creates a regression plan for an active task, subtask, or bug (`entity_id`, `title`, optional `description` and `cases` with `title`, `preconditions`, `steps`, `expected`, `priority`, `enabled`; cases default to priority 0 and enabled). The response returns the created plan ID, the full plan view with the file version, the canonical Markdown, and a computed case summary (`total`/`enabled`/`disabled`). An unknown or deleted target, an unsupported target kind, an empty title, or an invalid case (enabled cases need a title, an expected result, and at least one non-empty step) rejects the whole call with structured errors and creates no plan file or index entry.
+
+`tasking_regression_plan_update` replaces plan metadata and the full ordered case list (`id`, optional `expected_version`, optional `title`, `description`, and `cases`; omitted fields stay unchanged, omitted `cases` keep the existing list). Cases passed with their existing IDs keep them across the update so run results stay addressable; cases without an ID receive fresh IDs. A repeated identical update returns `changed=false` without writing, a stale `expected_version` returns `version_conflict`, and invalid cases reject the whole write; run history is never modified. `tasking_regression_plan_delete` and `tasking_regression_plan_restore` soft-delete and restore plans with `id` and optional `expected_version`; repeats return `changed=false` and both keep the plan file and its run history intact.
+
+`tasking_regression_run_record` appends a run to a plan (`plan_id`, optional `expected_version` of the plan file, optional `started_at`/`finished_at` defaulting to the current time, per-case `results` with `case_id`, `status` (`pass`, `fail`, `blocked`, `skipped`, `not_run`), and `note`, optional Markdown `summary`). Every enabled case must appear exactly once with a valid status, disabled cases accept only `skipped` or `not_run` and default to `skipped`. The response returns the run ID, the plan digest it was recorded against, the full results, and computed pass/fail/blocked/skipped/not_run counts with the overall status. Unknown plans return `not_found`, a deleted plan, an unknown or duplicate case, a missing result for an enabled case, or an invalid status return structured errors, and a stale plan version returns `version_conflict`; failed calls write no run.
+
+`tasking_link_related` connects two task, subtask, or bug entities as related (`id`, `related_id`, optional `expected_version` of the `id` entity) and returns `created`, the canonical pair (`holder` is the lexicographically smaller ID), and fresh views with versions of both sides. The call is idempotent in both directions: an existing pair, in either direction, returns `created=false` without writing anything; self-links, epic or story sources or counterparts, deleted entities, unknown IDs, and stale versions return structured `invalid_argument`, `not_found`, or `version_conflict` errors without partial writes, and dependencies and parents are never modified.
+
+`tasking_unlink_related` removes the relation between two entities with the same inputs and returns `removed`, the canonical pair, the source view with its fresh version, and the current relation list of the source. Removing an absent pair is a safe no-op with `removed=false` in either direction, self-links are rejected with `invalid_argument`, and unknown IDs and stale versions return `not_found` and `version_conflict` without changing any Markdown; only the relation is removed, entities, dependencies, and parents stay untouched.
+
+`tasking_adjust_priorities` previews or atomically applies a batch of priority changes from explicit `{id, priority, expected_version}` items or `recommendation_ids` from `tasking_analyze_priorities`; `dry_run` defaults to true and `dry_run: false` is the explicit confirmation that applies the batch. Every entry reports per-entity before/after priority metrics, the entity view with its version, and the applied recommendation ID; the response separates preview, no-ops, and applied changes and carries the ranking impact across sibling, branch, ready-work, and pick-work orderings. The batch is revalidated under the project lock, so any stale version or invalid item rejects the whole operation without partial writes, unknown or vanished recommendations return structured errors, and repeating the same apply is an idempotent no-op.
+
+`tasking_decompose_task` creates the subtasks of a decomposition plan for an active task or splits a childless subtask into sibling subtasks of its parent task (`id`, optional `expected_version` of the parent task, or of the source subtask when decomposing a subtask, `fingerprint` from `tasking_plan_decomposition`, optional `refinement` with the same clarification text the plan was built from so the fingerprint can be reproduced, explicit `subtasks` the agent may edit, optional `source_result` overriding the default `Decomposed` result recorded on a decomposed subtask, `dry_run` true by default). An empty subtasks list with a matching fingerprint applies the planned drafts as-is; a mismatching fingerprint reports the current plan fingerprint and reminds the caller to pass the same refinement, a stale parent or source version, duplicate draft titles, an ambiguous dedup marker, a decomposed subtask with unfinished dependencies, or an empty draft list rejects the whole operation. The output names the source entity being decomposed separately from the parent task that receives the drafts. The preview reports each draft as `create`, `no_op` with an existing child ID and state when the plan was already applied, or `conflict` when a dedup marker matches several existing subtasks, plus the dependency graph by batch index, the parent metrics, and the impact: the parent leaves the pick-work leaf ranking once it has active subtasks and its projected state becomes `open`. Applying creates the whole batch in one transaction under the project lock, validates non-empty unique titles, applies `default_priority.subtask` when no explicit priority is given, resolves `depends_on` indexes into real subtask IDs with cycle detection, keeps the parent title, description, priority, and state untouched, and stamps each created subtask with a plan fingerprint marker so repeating the same plan reports the existing children as no-ops instead of creating duplicates. Decomposing a subtask completes the source with the decomposition result in the same transaction, so the parent task completes automatically when every remaining child is done; a done or deleted source and a subtask with active children return structured errors.
+
+`tasking_create` supports the follow-up workflow for closed work: creating a `subtask` or `bug` in a completed `task` reopens that task together with its completed story and epic in the same write and returns them under `reopened` as fresh entity views with new versions, so the agent can continue without preliminary `tasking_reopen` calls. Creations under an open parent have no `reopened` field, hidden parents and every other creation under a completed parent return structured `invalid_parent`, and a repeated creation on the already reopened task reports nothing extra.
+
+Every entity returned by MCP reads, resources, work selection, and mutations includes a `version` object with the SHA-256 `digest` and `exists` flag of its canonical Markdown file. To prevent a lost update, pass the version obtained from an earlier response back to `tasking_update`:
+
+```json
+{
+  "id": "TSK-01J...",
+  "title": "Updated safely",
+  "expected_version": {"digest": "SHA-256 digest from tasking_get", "exists": true}
+}
+```
+
+If another process changes the file first, the update is rejected with structured `version_conflict` and does not overwrite the newer content. Read a fresh entity and use its new `version` before retrying. When another Tasking process holds the project lock longer than `lock.project_wait_seconds`, the tool returns structured `lock_busy` with a retry hint instead of blocking; retrying the same call later succeeds without any cleanup. MCP entity and document reads reload storage from disk before responding, so a second process observes completed writes immediately without waiting for filesystem notifications.
+
+`tasking_ux_start` loads a persona and scenario from `.tasking/ux`, starts one isolated SimulationScreen session, and returns its goal, success criteria, and first snapshot. Criteria declare observable expectations over the final or any transient step snapshot: contained text in a control value or label (`control_id` plus `expected`) or in the page text (`expected`), the page name (`page`), the focused control (`focus`), cursor visibility (`cursor_visible`), the application state (`state_selected`, `state_dirty`, `state_busy`, `state_min_entities`), and the status line (`status_level` info or error, `status_contains`); a criterion is achieved when every declared expectation holds on the same snapshot, and criteria without any observable expectation, with blank matcher values, or with an unknown status level are rejected by scenario validation. This repository provides versioned `newcomer` and `experienced` personas plus `create-first-task`, `find-and-edit-task`, and `change-theme` scenarios. Their service-backed fixtures and success criteria are tested at 120×40 and 80×24. `tasking_ux_action` requires an expectation and exactly one `key`, `text`, `click`, or `resize` action. It returns the step number, snapshot, state changes, and step-limit status. Only one session can be active; it is cleaned up on timeout, cancellation, or MCP server shutdown without modifying the source project. An active session keeps the persona, scenario, skill, and baseline definitions it was started with for its whole lifetime: editing those files while a session runs neither affects the session nor invokes actions in it, and new start or replay calls use the saved versions.
+
+`tasking_ux_observe` records category, severity, expected, actual, impact, optional control and suggestion, with the current screen and action log attached as evidence. `tasking_ux_finish` accepts a summary and goal status, evaluates scenario criteria and deterministic rules, and packs the report into the deterministic ZIP archive under the Tasking XDG state directory. The response includes the report ID, paths, findings, counters, and end reason; `paths.archive` is the filesystem path of the ZIP archive and `paths.report_json`, `paths.report_markdown`, and `paths.steps_jsonl` are entry names inside it. Repeating finish returns the same report without duplicating artifacts or restarting the driver. Agent and deterministic-rule findings receive stable fingerprints based on normalized problem content, scenario, screen, and control, excluding report IDs, timestamps, and evidence paths.
+
+`tasking_ux_create_tasks` turns report findings into Markdown bug drafts. It accepts `report_id`, `parent_id`, `min_severity`, optional `priority`, and `dry_run` (true by default). The response separates planned, duplicates, created, skipped, and conflicts; creating a bug in a completed parent task reopens the task with its completed story and epic, and the response lists those views under `reopened`. Actual creation goes through the domain service and uses `default_priority.bug` unless overridden. Repeating the operation does not create duplicates; completed or deleted duplicates require explicit reopen or restore. Dry runs do not change storage, and per-entity creation errors are reported without deleting the report. Review the draft first:
+
+```json
+{"report_id":"RPT-...","parent_id":"TSK-...","min_severity":"medium","dry_run":true}
+```
+
+Repeat with `"dry_run":false` only after confirming the planned bugs and selected parent.
+
+`tasking_ux_replay` loads a saved report and repeats its key/text/click/resize actions in a new isolated session with the recorded terminal size. It validates scenario, fixture, and rules versions, compares success criteria with the baseline, and saves a new report containing `replay_of_report_id`. Invalid or unknown actions stop replay without changing the source project or baseline report.
+
+`tasking_ux_compare` accepts baseline and current report IDs and returns fixed, new, regressed, and unchanged findings in deterministic fingerprint order. A finding that reappears after disappearing is regressed when it is present in the replay history. The comparison includes goal status, action, return, deadlock, and deterministic-rule counts with deltas, plus explicit scenario/rules incompatibilities. It intentionally provides no aggregate UX score.
+
+`tasking_ux_save_baseline` saves a selected report under a stable name in `.tasking/ux/baselines` as deterministic JSON and Markdown using atomic writes. Baselines retain source and version metadata, findings, criteria, and metrics for later comparison after XDG state cleanup. Temporary snapshots are omitted unless `copy_snapshots` is explicitly true. Saving an unchanged baseline leaves its files byte-identical and creates no commit. With auto-commit enabled, both baseline artifacts and any embedded snapshots are committed together to the selected user project; UX session fixtures and XDG run artifacts remain excluded.
+
+For `subtask` and `bug`, `tasking_complete` requires a non-whitespace `result`, either already stored or supplied in the same call. Other kinds retain their existing completion rules. A missing or blank result returns a structured `invalid_argument` error with `entity_id` and `field: "result"`; neither `completed_at` nor the stored file changes. The check also applies when completing an entity again after `tasking_reopen`. Reopen responses, entity resources, and canonical Markdown include the preserved `reopened_at` timestamp; automatic ancestor reopening is included in the same service operation and Git ChangeSet.
+
+```json
+{"id": "BUG-01ARZ3NDEKTSV4RRFFQ69G5FAT", "result": "Fixed the cause and verified it with protocol tests."}
+```
+
+`tasking_search` accepts optional `created`, `updated`, and `completed` objects with inclusive `from` and `to` RFC3339 timestamps. For example, `"created": {"from": "2026-12-01T00:00:00Z", "to": "2026-12-31T23:59:59Z"}` selects entities created in December. Entities without `completed_at` do not match a completion-date filter.
+
+Every `tasking_search` response also includes a `counts` object: `total` is the number of matches before `limit` truncation, and `states` and `kinds` counter maps aggregate the same match set. Aggregated questions, such as how many open tasks exist, are therefore answerable from a limited response without fetching full entities.
+
+`tasking_pick_work` selects a ready task without active children, subtask, or bug. It accepts optional `ancestor_id`, `kinds`, `limit`, and `exclude_ids` filters. Candidates are ranked deterministically by priority, number of transitively unblocked entities, number of directly unblocked entities, creation time, and ID. The response includes the selected entity, alternatives, ranking reasons, and blocked candidates with their blocking dependencies. The operation only recommends work; it does not mutate storage.
+

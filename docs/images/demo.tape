@@ -1,4 +1,4 @@
-Output "docs/demo.gif"
+Output "docs/images/demo.gif"
 
 Set Shell bash
 Set FontSize 20

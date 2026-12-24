@@ -1,0 +1,180 @@
+# Configuration
+
+Configuration is merged from lowest to highest priority:
+
+1. Built-in defaults.
+2. System files at `tasking/config.yaml` under the directories in `XDG_CONFIG_DIRS` (normally `/etc/xdg/tasking/config.yaml`; on Windows, `%ProgramData%\tasking\config.yaml`).
+3. User configuration at `$XDG_CONFIG_HOME/tasking/config.yaml`, or `$HOME/.config/tasking/config.yaml`.
+4. Project overrides in `.tasking/config.yaml`.
+5. Command-line values for the current invocation.
+6. Temporary session values.
+
+Project configuration requires `schema_version: 1`; missing or unsupported versions are rejected, and Tasking writes the field when creating the file. Project overrides can change presentation, search, key bindings, and ACP agents for everyone using the repository. The settings screen displays effective values and their sources, saves to the user or project layer, and resets individual project keys to their inherited values. **Apply session** applies changes temporarily without writing configuration files and marks the status message as temporary.
+
+A project configuration example:
+
+```yaml
+schema_version: 1
+locale: en-US
+theme: dark
+nerdfont: auto
+scrollbars: true
+git:
+    auto_commit:
+        enabled: true
+        author:
+            name: ""
+            email: ""
+        committer:
+            name: ""
+            email: ""
+        templates:
+            create: "tasking: create {{.Kind}} {{.ID}} {{.Title}}"
+default_priority:
+    epic: 20
+    story: 20
+    task: 20
+    subtask: 20
+    bug: 20
+search:
+    group: state
+    sort: priority
+    limit: 100
+work:
+    selection_mode: default
+lock:
+    project_wait_seconds: 5
+keys:
+    entity.create: C
+    search.open:
+        - /
+        - f
+agents:
+    coding-agent:
+        command: /usr/local/bin/coding-agent
+        args:
+            - acp
+        cwd: ${HOME}/src/example
+        env:
+            LOG_LEVEL: ${LOG_LEVEL}
+        allow_read: true
+        allow_write: true
+        allow_terminal: false
+```
+
+## Automatic Git commits
+
+The built-in `git.auto_commit` defaults are:
+
+- `enabled: true`;
+- empty `author.name`, `author.email`, `committer.name`, and `committer.email`, so Git identity configuration is used;
+- an empty `templates` map, so built-in per-operation messages are used.
+
+A project override can define identities and selected message templates without changing unrelated settings:
+
+```yaml
+schema_version: 1
+git:
+  auto_commit:
+    enabled: true
+    author:
+      name: Project Automation
+      email: tasking@example.com
+    committer:
+      name: Project Automation
+      email: tasking@example.com
+    templates:
+      create: "task: {{.ID}} {{.Title}}"
+      document.update: "docs: update {{.ID}} {{.Title}}"
+      config: "chore: update Tasking project settings"
+      ux.save_baseline: "docs: save UX baseline {{.ID}}"
+```
+
+For each signature, explicit operation-request fields have highest priority, followed by Tasking overrides and Git configuration (`author.*` or `committer.*`, then `user.name` and `user.email`). Empty committer fields inherit the resolved author. Both author and committer require a non-empty name and email. A missing identity returns a Git commit error: the resource remains saved, but no commit or ref update is created. Author and committer timestamps use the same clock value, and identity overrides affect only new commits.
+
+Built-in subjects include `tasking: create task TSK-… Add storage`, `tasking: dependencies bug BUG-… Broken`, `tasking: update document DOC-… Notes`, and `tasking: update project configuration`. Other operations, including UX batches, use `tasking: <operation> <N> resources`. Built-in long subjects are truncated deterministically to 72 Unicode characters.
+
+Custom templates are available for `create`, `update`, `move`, `complete`, `reopen`, `delete`, `restore`, `dependencies`, `document.create`, `document.update`, `document.delete`, `config`, `ux.update`, `ux.save_baseline`, `ux.update_baseline`, and `batch`. They use Go `text/template` with typed fields `.Operation`, `.Kind`, `.ID`, `.Title`, `.Paths`, `.Count`, `.ChangeSummary`, `.EntityIDs`, `.DocumentIDs`, and `.Resources`. Unknown fields, invalid syntax, empty output, and custom subjects longer than 72 Unicode characters are rejected before saving. The Settings preview shows the selected operation and whether its template comes from a default, configuration layer, or editor.
+
+For example, the `create` template above produces a message like this; Tasking appends the structured body to built-in and custom messages:
+
+```text
+task: TSK-01JEXAMPLE0000000000000 Add storage
+
+Operation: create
+Entities:
+  - TSK-01JEXAMPLE0000000000000
+Changes: 1 added
+Paths:
+  - .tasking/entities/TSK-01JEXAMPLE0000000000000.md
+```
+
+When auto-commit is enabled and the project belongs to a Git worktree, each successful entity or related-document mutation creates one commit with the exact canonical Markdown paths from that service call, including automatic parent completion. Document messages include both DOC-ID and entity_id. Project Settings Save and Reset create a config commit listing changed keys without their values; user XDG configuration is excluded. Tasking-managed edits under `.tasking/ux/personas`, `.tasking/ux/scenarios`, `.tasking/ux/baselines`, and `.agents/skills/ux-researcher` use the same project-scoped write decorator. Saving a UX baseline creates one `ux.save_baseline` commit containing its JSON, Markdown, and embedded snapshots.
+
+No-op and read-only calls create no commits. CLI and temporary session overrides, user XDG configuration, XDG state, isolated UX projects, and UX run reports are never added to source-project commits. A disabling project change receives the final commit and subsequent mutations stop committing after the effective configuration reloads. Nested project paths are translated relative to the worktree, and ignored new resources are skipped by the path policy.
+
+Commits use low-level Git objects derived from HEAD. Tasking honors native `index.lock` before creating a commit and atomically synchronizes only committed paths whose stage-0 index entries matched the old HEAD and whose worktree content matches the new canonical blob. The index write is serialized across Tasking processes by the repository lock, rebuilt from the current on-disk index, and retried with a compare-and-swap check when the file moves between read and write, so entries committed by other processes are never dropped and the index never contradicts HEAD or the worktree. Staged changes to those paths, unmerged entries, other staged/unstaged/untracked files, and other linked-worktree indexes are preserved. Unsupported index versions, flags, or optional extensions remain byte-identical and produce a typed `git index update failed` error instead of a lossy rewrite. A tree no-op never infers stale state from HEAD's parent: deliberately staged parent versions are preserved, and stale post-failure state returns an explicit conflict without another commit. Tasking does not push; publishing commits remains an explicit user operation. Without a Git worktree the integration is a no-op. Effective Git values and their sources are shown in Settings and Diagnostics.
+
+## Entity and search defaults
+
+`default_priority` controls the initial priority in the entity creation form. Every kind defaults to `20` and can be changed independently in the settings dialog or in any configuration layer. Values must be non-negative integers.
+
+`lock.project_wait_seconds` bounds how long a write waits for the project lock before failing. The default is `5` seconds; `0` keeps waiting until the caller cancels. Every configuration layer accepts the key, and `--project-lock-wait <seconds>` overrides it for one invocation. When the wait expires, the operation is rejected with the structured `lock_busy` error, whose `action` field tells the agent to wait for the current holder and retry; cancelling the caller's context still cancels the wait.
+
+`search.sort`, `search.group`, and `search.limit` control the initial TUI search view. The MCP `tasking_search` tool inherits the configured limit; its optional `limit` argument overrides it, and `0` disables the limit. Sort and group values are validated in the settings dialog.
+
+## Interface language
+
+Tasking supports English (`en-US`), Russian (`ru-RU`), French (`fr-FR`), German (`de-DE`), Italian (`it-IT`), Spanish (`es-ES`), Japanese (`ja-JP`), Traditional Chinese (`zh-TW`), and Korean (`ko-KR`). Select **Language** on the settings screen and use **Save** for the user or project layer, or **Apply session** for a temporary change. The open TUI is translated immediately.
+
+Set `locale` in any configuration layer or use the current-invocation flag:
+
+```bash
+tasking --locale ru-RU
+tasking doctor --locale fr-CA
+```
+
+Without an explicit setting, Tasking checks `LC_ALL`, `LC_MESSAGES`, and `LANG`, then falls back to `en-US`. Language-only and regional forms are normalized, including `en_GB.UTF-8` → `en-US`, `ru_RU.UTF-8` → `ru-RU`, and `zh-Hant-HK` → `zh-TW`. Unsupported system locales fall back to English. An unsupported locale explicitly set in configuration or on the command line returns an error. Translation catalogs are embedded in the executable; missing catalog entries fall back to English while entity IDs, action IDs, configuration keys, and MCP error codes remain stable.
+
+## Color themes
+
+The settings screen provides a drop-down with display labels for all available themes. Built-in names are `default`, `dark`, `light`, `catppuccin-latte`, `catppuccin-frappe`, `catppuccin-macchiato`, and `catppuccin-mocha`. Selecting a theme applies its complete tview palette and semantic colors immediately; the selected name is saved in the chosen user or project configuration layer.
+
+User themes are loaded from every `tasking/themes` directory in the XDG configuration paths, including `$XDG_CONFIG_HOME/tasking/themes` and each `XDG_CONFIG_DIRS/tasking/themes`. Any number of `.yaml` and `.yml` files is supported, with one theme per file. A theme with the same `name` overrides one from a lower-priority XDG directory. Built-in names are reserved.
+
+Example `~/.config/tasking/themes/personal.yaml`:
+
+```yaml
+name: personal
+label: Personal Night
+primitive-background: "#101018"
+contrast-background: "#242438"
+more-contrast-background: "#383858"
+border: "#8080a0"
+title: "#c0a0ff"
+graphics: "#80d0f0"
+primary-text: "#e0e0f0"
+secondary-text: "#f0d080"
+tertiary-text: "#9090a8"
+inverse-text: "#101018"
+contrast-secondary-text: "#b0b0c8"
+accent: "#80d0f0"
+muted: "#9090a8"
+highlight: "#f0d080"
+error: "#f08090"
+```
+
+`name` is required and is the value saved in `theme`; `label` is optional display text. Colors accept `#rrggbb` values and color names supported by tcell. Omitted fields inherit the corresponding `default` value. The first eleven fields map to `tview.Theme`; `accent`, `muted`, `highlight`, and `error` control headings and groups, secondary dependency text, status and search highlighting, and error messages respectively.
+
+For readable custom controls, target a WCAG contrast ratio of at least 4.5:1 for text. `contrast-background` is used behind input fields, drop-downs, checkboxes, and inactive buttons; `more-contrast-background` is used for focused/editing content and the selected tree row. Check `primary-text`, `secondary-text`, `contrast-secondary-text`, `muted`, `highlight`, and `error` against the backgrounds where they appear, including the inverse foreground on an activated `highlight` button.
+
+Nerd Font modes are `auto`, `never`, and `always`; `auto` enables icons when `NERDFONT=1`. With Nerd Font enabled, Tasking uses a centralized set of icons for entity kinds, states, actions, panels, dialogs, documents, search, settings, help, and ACP, plus rounded panel corners. With `never`, the existing text markers, standard symbols, and rectangular borders are fully restored. Changes through **Apply session** or **Save** update the open interface immediately.
+
+Key overrides accept a single character, a tcell key name such as `Delete`, or a list of either. Every action must retain at least one binding, and conflicting keys are rejected. Registered hotkeys are scoped to the main screen: they react no matter which panel received a mouse click, and they stay available while scrolling the details or dependencies panels. Other screens, forms, and dialogs own their keys through their own input captures, text inputs always receive their literal characters, `Esc` closes the active screen or dialog, and `Ctrl-C` always quits. The configurable action IDs are `application.quit`, `navigation.parent`, `navigation.child`, `navigation.expand`, `navigation.collapse`, `layout.tree-narrower`, `layout.tree-wider`, `navigation.dependency`, `navigation.blocked`, `entity.create`, `entity.edit`, `entity.move`, `entity.dependencies`, `entity.toggle-complete`, `entity.delete`, `entity.trash`, `search.open`, `settings.open`, `diagnostics.open`, `document.list`, `help.open`, `agent.open`, `agent.project`, `agent.pick-work`, and `work.ready`.
+
+Do not put credentials or tokens in `.tasking/config.yaml`. Literal values under keys whose names suggest secrets are rejected, including keys ending in `_env`; recognizable credential formats are rejected under any key. Use an exact `$NAME` or `${NAME}` environment reference instead, for example `GITHUB_TOKEN: $GITHUB_TOKEN`. Ordinary non-sensitive environment values remain allowed. Command-line and session changes are not written to configuration files.
+
+The selected entity, expanded and collapsed branches, and panel proportions are stored per project under `$XDG_STATE_HOME/tasking/projects`, or `$HOME/.local/state/tasking/projects`, rather than in the repository.
+
+UX runs are stored under the same project-specific directory as deterministic ZIP archives in `ux/runs/<report-id>.zip`, built with the Go standard library `archive/zip` and `compress/flate` (BSD-licensed stdlib, no cgo and no external archivers). Each archive contains sorted entries `report.json`, `report.md`, `steps.jsonl`, `events.jsonl`, relative `screens/*.json` evidence protected by SHA-256, and a `manifest.json` (schema 1) listing every file's relative path, size, and SHA-256; entries carry fixed timestamps and mode 0644 so the same report always produces identical archive bytes. The archive is written to a temporary file, read back and verified against the manifest, then published with an atomic rename; a corrupt or incomplete archive never replaces the previous result, and re-saving an unchanged report leaves the archive untouched. Reading supports both ZIP archives and uncompressed `ux/runs/<report-id>` directories written by earlier versions: absolute paths, `..`, backslashes, directory and symlink entries (zip-slip) are rejected, entry count, entry size, and total unpacked size are limited, and an unknown manifest schema or hash mismatch returns a structured error instead of partial data. Each session uses an isolated temporary project and removes it at finish, timeout, cancellation, or server shutdown. User configuration is read-only during research; project-setting writes affect only that temporary project. Versioned baselines are stored explicitly in `.tasking/ux/baselines`, separate from XDG runs.
+

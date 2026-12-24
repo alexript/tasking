@@ -1,0 +1,32 @@
+# Quick start
+
+Run Tasking inside an existing project. Root discovery walks upward and prefers an existing `.tasking` directory, then a VCS root (`.git`, `.hg`, or `.svn`), then common project manifests.
+
+```bash
+./bin/tasking init
+./bin/tasking doctor
+./bin/tasking
+```
+
+`tasking init` creates `.tasking/entities` and an initial `.tasking/config.yaml`; a `--root` path that does not exist yet is created first, and without `--root` an unresolvable project falls back to the current working directory. Running it again preserves the existing configuration. `tasking doctor` prints a JSON validation report and exits with status 1 when storage is missing or invalid.
+
+Use an explicit project root by placing `--root` before or after the command:
+
+```bash
+tasking --root /absolute/path/to/project init
+tasking --root /absolute/path/to/project doctor
+tasking --root /absolute/path/to/project mcp
+tasking doctor --root /absolute/path/to/project
+```
+
+Running `tasking` without a command opens the TUI. The header shows the project path and active screen. Other commands are `init`, `doctor`, `mcp`, and `version`. Run `tasking --help` for the complete command and option summary; help exits with status 0.
+
+Configuration flags may appear before or after the command and override project and user settings only for the current invocation:
+
+```bash
+tasking --locale ru-RU --theme light --nerdfont never --scrollbars=false
+tasking --search-sort priority --search-limit 50 --default-priority-task 10 doctor
+```
+
+Available configuration flags are `--locale`, `--theme`, `--nerdfont`, `--scrollbars`, `--git-auto-commit`, `--git-author-name`, `--git-author-email`, `--git-committer-name`, `--git-committer-email`, `--git-template`, `--search-group`, `--search-sort`, `--search-limit`, `--work-selection-mode`, `--project-lock-wait`, and `--default-priority-{epic,story,task,subtask,bug}`. Boolean values use forms such as `--scrollbars` or `--scrollbars=false`. Repeat `--git-template operation=template` to override multiple message templates.
+

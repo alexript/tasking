@@ -7,9 +7,10 @@ priority: 640
 parent: TSK-01MA4QB9Q2EK4HZ60SSYWH5EN5
 depends_on:
     - SUB-01MAMXRAF2E7GWVD9XTFJ45JND
+result: '`settings-sources-defaults` обновлён до version 2: search group=kind (user), sort=priority и limit=12 (project), default priorities epic=1/story=2/task=30/subtask=15/bug=5. Цель проверяет создание каждого kind с configured default и ошибки invalid limit/group/sort/default priority с сохранением предыдущих значений и формы. Добавлены 12 criteria, всего 18. Актуальный StartUXDriver загружает fixture на обоих размерах; связанные CreateForm/Settings тесты и tasking_validate проходят. Код: commit 7da39b2 Cover search and default priority settings UX.'
 created_at: 2026-12-24T21:01:47.8748027Z
-updated_at: 2026-12-24T21:01:47.8748027Z
-completed_at: null
+updated_at: 2026-12-24T21:15:07.600103Z
+completed_at: 2026-12-24T21:15:07.600103Z
 reopened_at: null
 deleted_at: null
 ---

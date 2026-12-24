@@ -1,0 +1,120 @@
+id: search-group-sort
+version: 1
+title: Group, sort, and limit search results
+goal: Exercise Group none, parent, kind, state, and priority and inspect the visible group headings. Sort by relevance, priority, title, ID, created, updated, and dependency count in ascending and descending order, copying stable IDs from snapshots for tie checks. Verify deterministic tie-breakers by repeating equal-priority and equal-date queries. Set a result limit smaller than the fixture, move through the available results, and confirm that Preview always describes the selected entity after each grouping or ordering change.
+max_steps: 140
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Sort epic
+      state: open
+      created_at: 2026-01-01T00:00:00Z
+      updated_at: 2026-01-01T00:00:00Z
+    - id: story
+      kind: story
+      title: Sort story
+      parent_id: epic
+      state: open
+      created_at: 2026-01-01T00:00:00Z
+      updated_at: 2026-01-01T00:00:00Z
+    - id: alpha
+      kind: task
+      title: Alpha result
+      parent_id: story
+      state: open
+      priority: 10
+      created_at: 2026-01-02T00:00:00Z
+      updated_at: 2026-01-05T00:00:00Z
+    - id: beta
+      kind: task
+      title: Beta result
+      parent_id: story
+      state: blocked
+      priority: 20
+      depends_on: [alpha]
+      created_at: 2026-01-03T00:00:00Z
+      updated_at: 2026-01-04T00:00:00Z
+    - id: gamma
+      kind: subtask
+      title: Gamma result
+      parent_id: alpha
+      state: blocked
+      priority: 20
+      depends_on: [alpha, beta]
+      created_at: 2026-01-04T00:00:00Z
+      updated_at: 2026-01-06T00:00:00Z
+    - id: done
+      kind: task
+      title: Done result
+      parent_id: story
+      state: done
+      priority: 20
+      created_at: 2026-01-04T00:00:00Z
+      updated_at: 2026-01-07T00:00:00Z
+      completed_at: 2026-01-07T00:00:00Z
+success_criteria:
+  - id: group_parent
+    description: Grouping by parent retains Alpha result and its child relations.
+    page: search
+    expected: Alpha result
+  - id: group_kind
+    description: Grouping by kind retains Beta result under the task results.
+    page: search
+    expected: Beta result
+  - id: group_state
+    description: Grouping by state retains the blocked Gamma result.
+    page: search
+    expected: Gamma result
+  - id: group_priority
+    description: Grouping by priority retains the equal-priority Done result.
+    page: search
+    expected: Done result
+  - id: sort_relevance
+    description: Relevance sorting finds the queried Alpha result.
+    control_id: search.preview
+    expected: Alpha result
+    page: search
+  - id: sort_priority
+    description: Priority sorting and reverse order retain Beta result in the ranked results.
+    control_id: search.preview
+    expected: Beta result
+    page: search
+  - id: sort_title
+    description: Title sorting in both directions preserves Alpha result and its Preview.
+    control_id: search.preview
+    expected: Alpha result
+    page: search
+  - id: sort_id
+    description: Sorting by copied stable IDs preserves the selected result Preview.
+    control_id: search.preview
+    expected: Alpha result
+    page: search
+  - id: sort_created
+    description: Created sorting uses the deterministic fixture timestamps.
+    control_id: search.preview
+    expected: Alpha result
+    page: search
+  - id: sort_updated
+    description: Updated sorting uses the deterministic fixture timestamps.
+    control_id: search.preview
+    expected: Gamma result
+    page: search
+  - id: sort_dependency_count
+    description: Dependency-count sorting identifies Gamma result with two dependencies.
+    control_id: search.preview
+    expected: Gamma result
+    page: search
+  - id: limited_preview
+    description: A small result limit preserves a correct Preview after moving through results.
+    control_id: search.preview
+    expected: Alpha result
+    page: search
+  - id: deterministic_ties
+    description: Repeated equal-priority and equal-date queries retain Done result in a stable order.
+    page: search
+    expected: Done result
+  - id: entity_count_preserved
+    description: Grouping, sorting, and limiting preserve all six entities.
+    state_min_entities: 6

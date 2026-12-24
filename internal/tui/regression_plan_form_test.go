@@ -1,14 +1,12 @@
 package tui
 
 import (
-	"errors"
 	"strings"
 	"testing"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/service"
-	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
 )
 
@@ -170,27 +168,60 @@ func TestRegressionPlanFormDirtyConfirmAndConflict(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	saveErr := form.save()
-	if !errors.Is(saveErr, storage.ErrVersionConflict) {
-		t.Fatalf("save error = %v", saveErr)
+	if err := form.save(); err != nil {
+		t.Fatal(err)
+	}
+	if !app.Pages.HasPage("regression-plan-form-conflict") {
+		t.Fatal("stale save did not open the conflict choice")
 	}
 	if app.activeRegressionPlanForm != form {
-		t.Fatal("form closed after version conflict")
+		t.Fatal("conflict closed the form")
 	}
 	if form.title.GetText() != "Checkout regression" {
 		t.Fatalf("conflict clobbered the input: %q", form.title.GetText())
 	}
-	form.requestClose()
-	form.finishClose(true)
+	simulation := tcell.NewSimulationScreen("UTF-8")
+	if err := simulation.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer simulation.Fini()
+	simulation.SetSize(120, 40)
+	if content := drawRegressionScreen(app, simulation); !strings.Contains(content, l10n.Tr("tui.regression_plan_conflict_reload")) {
+		t.Fatalf("conflict choice is not rendered:\n%s", content)
+	}
+	form.finishConflict(false)
+	if app.Pages.HasPage("regression-plan-form-conflict") {
+		t.Fatal("conflict choice stayed open")
+	}
+	if form.title.GetText() != "Checkout regression" || !form.dirty() {
+		t.Fatalf("continue editing lost the input: %q dirty=%v", form.title.GetText(), form.dirty())
+	}
+	if err := form.save(); err != nil {
+		t.Fatal(err)
+	}
+	if !app.Pages.HasPage("regression-plan-form-conflict") {
+		t.Fatal("second stale save did not open the conflict choice")
+	}
+	form.finishConflict(true)
+	if form.title.GetText() != "Changed externally" {
+		t.Fatalf("reload did not fetch the stored plan: %q", form.title.GetText())
+	}
+	if form.dirty() {
+		t.Fatal("form stayed dirty after reload")
+	}
+	form.title.SetText("Merged title")
+	if err := form.save(); err != nil {
+		t.Fatal(err)
+	}
 	if app.activeRegressionPlanForm != nil {
-		t.Fatal("confirmed close kept the form open")
+		t.Fatal("form stayed open after save")
 	}
 	stored, err := app.Service.GetRegressionPlan(plan.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.TrimRight(stored.Description, "\n") != "Before release" || stored.Title != "Changed externally" {
-		t.Fatalf("external edit was lost: %+v", stored)
+	if stored.Title != "Merged title" || strings.TrimRight(stored.Description, "\n") != "Before release" {
+		t.Fatalf("saved plan after reload = %+v", stored)
 	}
 	if stored.Cases[0].Title != "Pay order" {
 		t.Fatalf("cases were lost: %+v", stored.Cases)

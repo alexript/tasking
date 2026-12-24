@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 	"strings"
@@ -16,9 +17,11 @@ import (
 )
 
 // RegressionPlanForm edits the regression plan header and its ordered cases.
-// Saving an existing plan passes the version captured when the form was opened,
-// so a concurrent external change fails with a conflict instead of overwriting
-// the foreign edit, and the unsaved input stays in the fields.
+// Saving an existing plan passes the version captured when the form was opened:
+// an external change keeps the unsaved input and warns the user, and a save
+// against the stale version opens a conflict choice that either reloads the
+// stored plan (losing the input) or continues editing instead of overwriting
+// the foreign edit.
 type RegressionPlanForm struct {
 	app              *App
 	Form             *tview.Form
@@ -181,6 +184,10 @@ func (f *RegressionPlanForm) save() error {
 	} else if _, err := f.app.Service.UpdateRegressionPlan(ctx, f.planID, service.UpdateRegressionPlanInput{
 		Title: &title, Description: &description, Cases: &cases, ExpectedVersion: &f.version,
 	}); err != nil {
+		if errors.Is(err, storage.ErrVersionConflict) {
+			f.showConflict()
+			return nil
+		}
 		return err
 	}
 	f.close()
@@ -191,6 +198,61 @@ func (f *RegressionPlanForm) save() error {
 	if !f.creating {
 		f.app.refreshRegressionViewer(f.planID)
 	}
+	return nil
+}
+
+// showConflict explains that the stored plan moved on while the form held a
+// stale version and offers to reload it, losing the unsaved input, or to keep
+// editing the draft.
+func (f *RegressionPlanForm) showConflict() {
+	modal := tview.NewModal().SetText(l10n.Tr("tui.regression_plan_conflict_text")).
+		AddButtons([]string{l10n.Tr("tui.regression_plan_conflict_reload"), l10n.Tr("tui.regression_plan_conflict_keep")})
+	modal.SetDoneFunc(func(buttonIndex int, _ string) {
+		f.finishConflict(buttonIndex == 0)
+	})
+	modal.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEscape {
+			f.finishConflict(false)
+			return nil
+		}
+		return event
+	})
+	f.app.Pages.AddAndSwitchToPage("regression-plan-form-conflict", modal, true)
+	f.app.Application.SetFocus(modal)
+}
+
+func (f *RegressionPlanForm) finishConflict(reload bool) {
+	f.app.Pages.RemovePage("regression-plan-form-conflict")
+	f.app.Application.SetFocus(f.Form)
+	if !reload {
+		return
+	}
+	if err := f.reloadStoredPlan(); err != nil {
+		f.app.setError(err)
+	}
+}
+
+// reloadStoredPlan replaces the draft with the stored plan and captures its
+// fresh version so the next save applies against the external edit.
+func (f *RegressionPlanForm) reloadStoredPlan() error {
+	plan, err := f.app.Service.GetRegressionPlan(f.planID)
+	if err != nil {
+		return err
+	}
+	version, err := f.app.Service.RegressionPlanVersion(f.planID)
+	if err != nil {
+		return err
+	}
+	f.version = version
+	f.originalTitle = plan.Title
+	f.originalDescription = plan.Description
+	f.cases = cloneRegressionCases(plan.Cases)
+	f.originalCases = cloneRegressionCases(plan.Cases)
+	f.title.SetText(plan.Title)
+	f.description.SetText(plan.Description, true)
+	f.refreshCases(0)
+	f.clearFieldErrors()
+	f.app.Status.SetText(l10n.Tr("tui.regression_plan_reloaded"))
 	return nil
 }
 

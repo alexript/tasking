@@ -24,6 +24,7 @@ func (a *App) handleExternal(event storage.WatchEvent) {
 				return
 			}
 			a.Service.ApplyExternal(event)
+			a.notifyExternalRegressionPlanForm(event)
 			a.refreshExternalRegressions(event)
 			return
 		}
@@ -103,6 +104,21 @@ func (a *App) handleExternalResource(event storage.WatchEvent) {
 		a.setError(event.Err)
 		return
 	}
+}
+
+// notifyExternalRegressionPlanForm warns an open editing form that the plan
+// it edits changed externally. The fields keep the unsaved input instead of
+// reloading, so the stale version surfaces later as a save conflict.
+func (a *App) notifyExternalRegressionPlanForm(event storage.WatchEvent) {
+	if !storage.IsRegressionPlanWatchEvent(event) {
+		return
+	}
+	form := a.activeRegressionPlanForm
+	if form == nil || form.creating || storage.WatchEventRegressionPlanID(event) != form.planID {
+		return
+	}
+	a.Status.SetTextColor(a.ColorTheme.Highlight)
+	a.Status.SetText(l10n.Tr("tui.regression_plan_external_change"))
 }
 
 // refreshExternalRegressions updates open regression screens after an

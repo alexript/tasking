@@ -42,16 +42,17 @@ func (p *appPages) SwitchToPage(name string) *tview.Pages {
 // screen. They keep the mode, header, and hints of the underlying screen
 // instead of switching to their own mode.
 var transientModePages = map[string]bool{
-	"agent-permission":             true,
-	"confirm-delete":               true,
-	"group-delete":                 true,
-	"persona-save-confirm":         true,
-	"regression-plan-delete":       true,
-	"regression-plan-form-confirm": true,
-	"regression-run-confirm":       true,
-	"resource-confirm":             true,
-	"scenario-save-confirm":        true,
-	"ux-baseline-save-confirm":     true,
+	"agent-permission":              true,
+	"confirm-delete":                true,
+	"group-delete":                  true,
+	"persona-save-confirm":          true,
+	"regression-plan-delete":        true,
+	"regression-plan-form-confirm":  true,
+	"regression-plan-form-conflict": true,
+	"regression-run-confirm":        true,
+	"resource-confirm":              true,
+	"scenario-save-confirm":         true,
+	"ux-baseline-save-confirm":      true,
 }
 
 // modeKey maps a page name to its localization key. Dynamic report pages

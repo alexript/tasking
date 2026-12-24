@@ -171,6 +171,93 @@ func TestExternalRegressionPlanWatcherUpdatesScreens(t *testing.T) {
 	}
 }
 
+func TestExternalRegressionPlanWatcherWarnsEditingForm(t *testing.T) {
+	app, task := newTestApp(t)
+	pumpUntil := startRegressionWatcher(t, app)
+	plan, err := app.Service.CreateRegressionPlan(t.Context(), service.CreateRegressionPlanInput{
+		EntityID: task.ID, Title: "Login regression", Description: "Stored description",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.Select(task.ID)
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'g', tcell.ModNone))
+	screen := app.activeRegressions
+	if screen == nil || len(screen.plans) != 1 {
+		t.Fatal("regression browser did not open")
+	}
+	if viewer := screen.OpenPlan(1); viewer == nil {
+		t.Fatal("viewer did not open")
+	}
+	capture := screen.viewer.TextView.GetInputCapture()
+	if capture == nil {
+		t.Fatal("viewer has no input capture")
+	} else if capture(tcell.NewEventKey(tcell.KeyRune, 'e', tcell.ModNone)) != nil {
+		t.Fatal("e was not consumed by the viewer")
+	}
+	form := app.activeRegressionPlanForm
+	if form == nil || form.creating {
+		t.Fatal("e did not open the editing form")
+	}
+	form.description.SetText("Unsaved local input", true)
+
+	external, err := service.Open(app.Service.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	externalTitle := "Externally renamed"
+	externalDescription := "Changed on disk"
+	externalVersion, err := external.RegressionPlanVersion(plan.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := external.UpdateRegressionPlan(t.Context(), plan.ID, service.UpdateRegressionPlanInput{
+		Title: &externalTitle, Description: &externalDescription, ExpectedVersion: &externalVersion,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	pumpUntil(func() bool {
+		return app.Status.GetText(true) == l10n.Tr("tui.regression_plan_external_change")
+	}, "external plan change did not warn the editing form")
+	if form.title.GetText() != "Login regression" {
+		t.Fatalf("external change reloaded the title field: %q", form.title.GetText())
+	}
+	if form.description.GetText() != "Unsaved local input" {
+		t.Fatalf("external change clobbered the input: %q", form.description.GetText())
+	}
+	if err := form.save(); err != nil {
+		t.Fatal(err)
+	}
+	if !app.Pages.HasPage("regression-plan-form-conflict") {
+		t.Fatal("stale save did not open the conflict choice")
+	}
+	form.finishConflict(true)
+	if form.title.GetText() != externalTitle || strings.TrimRight(form.description.GetText(), "\n") != externalDescription {
+		t.Fatalf("reload did not fetch the stored plan: %q / %q", form.title.GetText(), form.description.GetText())
+	}
+	if form.dirty() {
+		t.Fatal("form stayed dirty after reload")
+	}
+	if app.Status.GetText(true) != l10n.Tr("tui.regression_plan_reloaded") {
+		t.Fatalf("status after reload = %q", app.Status.GetText(true))
+	}
+	form.title.SetText("Merged title")
+	if err := form.save(); err != nil {
+		t.Fatal(err)
+	}
+	if app.activeRegressionPlanForm != nil {
+		t.Fatal("form stayed open after save")
+	}
+	stored, err := app.Service.GetRegressionPlan(plan.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stored.Title != "Merged title" || strings.TrimRight(stored.Description, "\n") != externalDescription {
+		t.Fatalf("saved plan after reload = %+v", stored)
+	}
+	screen.Close()
+}
+
 func TestExternalRegressionRunWatcherUpdatesOutcome(t *testing.T) {
 	app, task := newTestApp(t)
 	pumpUntil := startRegressionWatcher(t, app)

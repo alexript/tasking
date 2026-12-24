@@ -68,7 +68,7 @@ func (a *App) ShowRegressionRun(plan *domain.RegressionPlan) *RegressionRunScree
 		screen.results[item.ID] = domain.RegressionCaseResult{CaseID: item.ID, Status: status}
 	}
 	screen.Cases.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionRegressions), l10n.Tr("tui.regression_run_cases")))
-	screen.Cases.SetSelectable(true, false).SetFixed(0, 0)
+	screen.Cases.SetSelectable(true, true).SetFixed(0, 0)
 	screen.Cases.SetSelectionChangedFunc(func(row, _ int) { screen.selectCase(row) })
 	screen.Cases.SetMouseActivateFunc(func(row, _ int) { screen.selectCase(row) })
 
@@ -112,9 +112,12 @@ func (a *App) ShowRegressionRun(plan *domain.RegressionPlan) *RegressionRunScree
 			screen.requestClose()
 			return nil
 		case tcell.KeyTab:
-			if screen.app.Application.GetFocus() == screen.note {
+			switch screen.app.Application.GetFocus() {
+			case screen.note:
+				screen.app.Application.SetFocus(screen.Details.TextView)
+			case screen.Details.TextView:
 				screen.app.Application.SetFocus(screen.Cases)
-			} else {
+			default:
 				screen.app.Application.SetFocus(screen.note)
 			}
 			return nil
@@ -122,7 +125,7 @@ func (a *App) ShowRegressionRun(plan *domain.RegressionPlan) *RegressionRunScree
 			screen.step(-1)
 			return nil
 		}
-		if event.Key() == tcell.KeyRune && screen.app.Application.GetFocus() != screen.note {
+		if event.Key() == tcell.KeyRune && screen.app.Application.GetFocus() == screen.Cases {
 			switch event.Rune() {
 			case 'p':
 				screen.setStatus(domain.RunStatusPass)
@@ -232,7 +235,7 @@ func (s *RegressionRunScreen) refreshTable() {
 		status := tview.NewTableCell(s.statusLabel(result.Status, item.Enabled)).
 			SetTextColor(s.app.regressionStatusColor(result.Status, item.Enabled))
 		s.Cases.SetCell(index, 0, status)
-		s.Cases.SetCellSimple(index, 1, title)
+		s.Cases.SetCell(index, 1, tview.NewTableCell(title).SetMaxWidth(regressionTitleMaxWidth))
 	}
 }
 

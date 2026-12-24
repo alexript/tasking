@@ -14,6 +14,10 @@ import (
 
 const ActionRegressions ActionID = "regression.list"
 
+// regressionTitleMaxWidth caps plan and case title cells so narrow panels keep
+// all columns visible; full titles remain readable in the preview and viewer.
+const regressionTitleMaxWidth = 30
+
 type RegressionPlansScreen struct {
 	app            *App
 	entityID       domain.ID
@@ -54,7 +58,7 @@ func (a *App) ShowRegressionPlans(entityID domain.ID) *RegressionPlansScreen {
 		}
 	}
 	screen.Table.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionRegressions), l10n.Tr("tui.regressions")))
-	screen.Table.SetSelectable(true, false).SetFixed(1, 0)
+	screen.Table.SetSelectable(true, true).SetFixed(1, 0)
 	screen.Table.SetSelectionChangedFunc(func(row, _ int) { screen.preview(row) })
 	screen.Table.SetSelectedFunc(func(row, _ int) { screen.OpenPlan(row) })
 	screen.Table.SetMouseActivateFunc(func(row, _ int) { screen.preview(row) })
@@ -67,6 +71,13 @@ func (a *App) ShowRegressionPlans(entityID domain.ID) *RegressionPlansScreen {
 			return nil
 		case tcell.KeyInsert:
 			screen.CreatePlan()
+			return nil
+		case tcell.KeyTab, tcell.KeyBacktab:
+			if screen.app.Application.GetFocus() == screen.Preview.TextView {
+				screen.app.Application.SetFocus(screen.Table)
+			} else {
+				screen.app.Application.SetFocus(screen.Preview.TextView)
+			}
 			return nil
 		case tcell.KeyDelete:
 			if plan := screen.selectedPlan(); plan != nil {
@@ -110,7 +121,7 @@ func (s *RegressionPlansScreen) Refresh() {
 		if plan.DeletedAt != nil {
 			title += " " + semanticText("["+l10n.Tr("tui.regression_plan_deleted")+"]", s.app.ColorTheme.Muted)
 		}
-		s.Table.SetCell(row, 0, tview.NewTableCell(title))
+		s.Table.SetCell(row, 0, tview.NewTableCell(title).SetMaxWidth(regressionTitleMaxWidth))
 		s.Table.SetCellSimple(row, 1, fmt.Sprintf("%d", len(plan.Cases)))
 		s.Table.SetCellSimple(row, 2, s.outcome(plan))
 		s.Table.SetCellSimple(row, 3, plan.UpdatedAt.UTC().Format("2006-01-02 15:04"))
@@ -279,7 +290,7 @@ func (s *RegressionPlansScreen) OpenPlan(row int) *detailsPanel {
 	s.viewerHint = tview.NewTextView().SetText(l10n.Tr("tui.regression_plan_viewer_hint"))
 	s.viewerPlan = plan
 	s.app.activeRegression = panel
-	body := tview.NewFlex().AddItem(panel, 0, 1, true).
+	body := tview.NewFlex().SetDirection(tview.FlexRow).AddItem(panel, 0, 1, true).
 		AddItem(s.viewerHint, 1, 0, false)
 	s.app.Pages.AddAndSwitchToPage("regression-plan", body, true)
 	s.app.Application.SetFocus(view)

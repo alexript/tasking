@@ -246,3 +246,43 @@ func TestApplyPriorityChangesConcurrentAndByteIdenticalNoOp(t *testing.T) {
 		t.Fatalf("validation after concurrent apply = %#v, %v", issues, err)
 	}
 }
+
+func TestApplyPriorityChangesPreservesReadinessDependenciesAndCompletion(t *testing.T) {
+	base, first, second, third := priorityApplyFixture(t)
+	if err := base.SetDependencies(t.Context(), second, []domain.ID{first}); err != nil {
+		t.Fatal(err)
+	}
+	if err := base.Complete(t.Context(), first); err != nil {
+		t.Fatal(err)
+	}
+	completed, err := base.Get(first)
+	if err != nil || completed.CompletedAt == nil {
+		t.Fatalf("completed dependency = %#v, %v", completed, err)
+	}
+	completedAt := *completed.CompletedAt
+	result, err := base.ApplyPriorityChanges(t.Context(), PriorityChangePlanInput{Changes: []PriorityChange{
+		{ID: second, Priority: priorityValue(90)}, {ID: third, Priority: priorityValue(80)},
+	}})
+	if err != nil || len(result.Applied) != 2 {
+		t.Fatalf("apply = %#v, %v", result, err)
+	}
+	completed, _ = base.Get(first)
+	dependent, _ := base.Get(second)
+	if !completed.CompletedAt.Equal(completedAt) || len(dependent.DependsOn) != 1 || dependent.DependsOn[0] != first || domain.EntityState(base.Entities(), second) != domain.StateReady {
+		t.Fatalf("priority apply changed lifecycle: completed=%#v dependent=%#v", completed, dependent)
+	}
+	selection, err := base.PickWork(PickWorkInput{})
+	if err != nil || selection.Selected == nil || selection.Selected.ID != third {
+		t.Fatalf("PickWork after priority apply = %#v, %v", selection.Selected, err)
+	}
+	if err := base.Reopen(t.Context(), first); err != nil {
+		t.Fatal(err)
+	}
+	if domain.EntityState(base.Entities(), second) != domain.StateBlocked {
+		t.Fatal("reopened dependency did not restore blocked state")
+	}
+	selection, err = base.PickWork(PickWorkInput{})
+	if err != nil || selection.Selected == nil || selection.Selected.ID != first {
+		t.Fatalf("PickWork after reopen = %#v, %v", selection.Selected, err)
+	}
+}

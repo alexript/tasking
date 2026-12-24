@@ -1,8 +1,8 @@
 id: change-theme
-version: 1
+version: 2
 title: Apply and save a color theme
-goal: Select Catppuccin Mocha, apply it to the current session, and save it to project configuration.
-max_steps: 30
+goal: Select Tasking Default, Dark, Light, and every Catppuccin flavor (Latte, Frappe, Macchiato, and Mocha) in turn. Apply each selection to the current session and inspect immediate semantic color changes on main panels, focus, controls, and dialogs at 120x40 and 80x24. Finish with Catppuccin Mocha and save it to project configuration without changing entity data.
+max_steps: 100
 fixture:
   version: 1
   entities:
@@ -10,6 +10,41 @@ fixture:
       kind: epic
       title: Theme fixture
 success_criteria:
+  - id: default_theme
+    description: Tasking Default is available in the theme selector.
+    control_id: settings.theme
+    expected: Tasking Default
+  - id: dark_theme
+    description: Dark is available and can be applied immediately.
+    control_id: settings.theme
+    expected: Dark
+  - id: light_theme
+    description: Light is available and can be applied immediately.
+    control_id: settings.theme
+    expected: Light
+  - id: latte_theme
+    description: Catppuccin Latte is available in the theme selector.
+    control_id: settings.theme
+    expected: Catppuccin Latte
+  - id: frappe_theme
+    description: Catppuccin Frappe is available in the theme selector.
+    control_id: settings.theme
+    expected: Catppuccin Frappe
+  - id: macchiato_theme
+    description: Catppuccin Macchiato is available in the theme selector.
+    control_id: settings.theme
+    expected: Catppuccin Macchiato
+  - id: apply_session
+    description: Apply session immediately changes the current theme without saving entity data.
+    control_id: settings.apply-session
+    page: settings
+  - id: main_tree_after_apply
+    description: Applying a theme preserves access to the main tree at both supported sizes.
+    control_id: main.entities
+    page: main
+  - id: entity_count_preserved
+    description: Theme changes preserve the fixture entity.
+    state_min_entities: 1
   - id: theme_selected
     description: Catppuccin Mocha is selected in the theme dropdown.
     control_id: settings.theme

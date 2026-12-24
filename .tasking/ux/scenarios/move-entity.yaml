@@ -1,0 +1,137 @@
+id: move-entity
+version: 1
+title: Move entities between valid parents
+goal: Move Movable task from Source story to Target story, then move Movable subtask and Movable bug from Source task to Target task using m. Verify their new positions in the tree and unchanged TSK-, SUB-, and BUG- identifiers. Separately cancel a move with Esc and confirm that the original parent and tree remain unchanged. Inspect the parent options and verify that invalid, done, and deleted parents are unavailable; never overwrite the existing titles or lose entity data.
+max_steps: 100
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Move epic
+      state: open
+    - id: source-story
+      kind: story
+      title: Source story
+      parent_id: epic
+      state: open
+    - id: target-story
+      kind: story
+      title: Target story
+      parent_id: epic
+      state: open
+    - id: source-task
+      kind: task
+      title: Source task
+      parent_id: source-story
+      state: open
+    - id: movable-task
+      kind: task
+      title: Movable task
+      parent_id: source-story
+      state: ready
+      priority: 20
+    - id: target-task
+      kind: task
+      title: Target task
+      parent_id: target-story
+      state: ready
+      priority: 20
+    - id: movable-subtask
+      kind: subtask
+      title: Movable subtask
+      parent_id: source-task
+      state: ready
+      priority: 20
+    - id: movable-bug
+      kind: bug
+      title: Movable bug
+      parent_id: source-task
+      state: ready
+      priority: 20
+    - id: done-task
+      kind: task
+      title: Done task
+      parent_id: target-story
+      state: done
+    - id: deleted-task
+      kind: task
+      title: Deleted task
+      parent_id: target-story
+      state: deleted
+    - id: done-story
+      kind: story
+      title: Done story
+      parent_id: epic
+      state: done
+    - id: done-story-task
+      kind: task
+      title: Done story task
+      parent_id: done-story
+      state: done
+    - id: deleted-story
+      kind: story
+      title: Deleted story
+      parent_id: epic
+      state: deleted
+    - id: deleted-story-task
+      kind: task
+      title: Deleted story task
+      parent_id: deleted-story
+      state: deleted
+success_criteria:
+  - id: move_task_form
+    description: The task move form shows its current Source story parent.
+    control_id: entity-form.parent
+    expected: Source story
+  - id: target_story_option
+    description: Target story is available as the new task parent.
+    control_id: entity-form.parent
+    expected: Target story
+  - id: cancel_keeps_source
+    description: Cancelling a task move leaves Source story selected as its parent when the form is reopened.
+    control_id: entity-form.parent
+    expected: Source story
+  - id: task_moved
+    description: Movable task is visible in the tree after moving to Target story.
+    control_id: main.entities
+    expected: Movable task
+  - id: task_id_preserved
+    description: The moved task details retain a stable TSK- identifier.
+    control_id: main.details
+    expected: TSK-
+  - id: move_subtask_form
+    description: The subtask move form shows its current Source task parent.
+    control_id: entity-form.parent
+    expected: Source task
+  - id: move_bug_form
+    description: The bug move form shows its current Source task parent.
+    control_id: entity-form.parent
+    expected: Source task
+  - id: target_task_option
+    description: Target task is available as the new subtask and bug parent.
+    control_id: entity-form.parent
+    expected: Target task
+  - id: subtask_moved
+    description: Movable subtask is visible in the tree after moving to Target task.
+    control_id: main.entities
+    expected: Movable subtask
+  - id: subtask_id_preserved
+    description: The moved subtask details retain a stable SUB- identifier.
+    control_id: main.details
+    expected: SUB-
+  - id: bug_moved
+    description: Movable bug is visible in the tree after moving to Target task.
+    control_id: main.entities
+    expected: Movable bug
+  - id: bug_id_preserved
+    description: The moved bug details retain a stable BUG- identifier.
+    control_id: main.details
+    expected: BUG-
+  - id: entity_count_preserved
+    description: Moves, cancellation, and rejected parents preserve all fixture entities.
+    state_min_entities: 14
+  - id: main_tree_restored
+    description: The main tree remains available after every completed or cancelled move.
+    control_id: main.entities
+    page: main

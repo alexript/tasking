@@ -3,6 +3,7 @@ package tui
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/gdamore/tcell/v2"
@@ -47,9 +48,18 @@ func TestDropDownViewIndicatorAndBehavior(t *testing.T) {
 	}
 
 	handler := item.InputHandler()
-	setFocus := func(tview.Primitive) {}
+	setFocus := func(primitive tview.Primitive) { app.Application.SetFocus(primitive) }
 	handler(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone), setFocus)
+	item.Draw(screen)
+	if content := simulationText(screen, 30, 4); !strings.Contains(content, "> A very long") {
+		t.Fatalf("initial option is not marked:\n%s", content)
+	}
 	handler(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone), setFocus)
+	screen.Clear()
+	item.Draw(screen)
+	if content := simulationText(screen, 30, 4); !strings.Contains(content, "> second") {
+		t.Fatalf("highlighted option is not marked:\n%s", content)
+	}
 	handler(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone), setFocus)
 	if index, value := dropDown.GetCurrentOption(); index != 1 || value != "second" {
 		t.Fatalf("keyboard selection = %d %q", index, value)
@@ -108,4 +118,75 @@ func TestDropDownIndicatorsOnAllScreens(t *testing.T) {
 		search.Close()
 		screen.Fini()
 	}
+}
+
+func TestDropDownSelectionMarkerRealEventLoop(t *testing.T) {
+	app, task := newTestApp(t)
+	app.Config.Values["nerdfont"] = "never"
+	app.ApplyPreferences()
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	screen.SetSize(120, 40)
+	app.Application.SetScreen(screen)
+	runDone := make(chan error, 1)
+	go func() { runDone <- app.Run() }()
+	defer func() {
+		app.Application.Stop()
+		select {
+		case err := <-runDone:
+			if err != nil {
+				t.Fatal(err)
+			}
+		case <-time.After(3 * time.Second):
+			t.Error("application did not stop")
+		}
+		screen.Fini()
+	}()
+
+	var form *EntityForm
+	app.Application.QueueUpdateDraw(func() {
+		form = app.ShowCreate(domain.KindSubtask, task.ID)
+		app.Application.SetFocus(form.kind)
+	})
+	waitForMarker := func(wanted string) {
+		t.Helper()
+		deadline := time.Now().Add(3 * time.Second)
+		for time.Now().Before(deadline) {
+			content := uiValue(app, func() string { return simulationText(screen, 120, 40) })
+			if strings.Contains(content, wanted) {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		content := uiValue(app, func() string { return simulationText(screen, 120, 40) })
+		t.Fatalf("screen does not contain %q:\n%s", wanted, content)
+	}
+
+	screen.InjectKey(tcell.KeyDown, 0, tcell.ModNone)
+	waitForMarker("> bug")
+	screen.InjectKey(tcell.KeyDown, 0, tcell.ModNone)
+	waitForMarker("> epic")
+	screen.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
+	type currentOption struct {
+		index int
+		value string
+	}
+	current := func() currentOption {
+		return uiValue(app, func() currentOption {
+			index, value := form.kind.GetCurrentOption()
+			return currentOption{index: index, value: value}
+		})
+	}
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		option := current()
+		if option.index == 0 && option.value == "epic" {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	option := current()
+	t.Fatalf("confirmed option = %d %q, want epic", option.index, option.value)
 }

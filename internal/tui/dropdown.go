@@ -21,13 +21,24 @@ func baseFormPrimitive(primitive tview.Primitive) tview.Primitive {
 
 func (a *App) formItem(item tview.FormItem) tview.FormItem {
 	if dropDown, ok := item.(*tview.DropDown); ok {
+		dropDown.SetTextOptions("  ", "", "", "", "")
 		return &dropDownView{DropDown: dropDown, app: a}
 	}
 	return item
 }
 
 func (v *dropDownView) Draw(screen tcell.Screen) {
+	selectedStyle := tcell.StyleDefault.
+		Foreground(v.app.ColorTheme.Styles.PrimitiveBackgroundColor).
+		Background(v.app.ColorTheme.Highlight)
+	v.DropDown.SetListStyles(
+		tcell.StyleDefault.
+			Foreground(v.app.ColorTheme.Styles.PrimaryTextColor).
+			Background(v.app.ColorTheme.Styles.MoreContrastBackgroundColor),
+		selectedStyle,
+	)
 	v.DropDown.Draw(screen)
+	v.drawSelectionMarker(screen, selectedStyle)
 	x, y, width, height := v.GetRect()
 	if width <= 0 || height <= 0 {
 		return
@@ -42,4 +53,26 @@ func (v *dropDownView) Draw(screen tcell.Screen) {
 		symbol = dropDownNerdFontIcon
 	}
 	screen.SetContent(x+width-1, y, symbol, nil, style.Foreground(color))
+}
+
+func (v *dropDownView) drawSelectionMarker(screen tcell.Screen, selectedStyle tcell.Style) {
+	if !v.IsOpen() {
+		return
+	}
+	_, y, _, _ := v.GetInnerRect()
+	width, height := screen.Size()
+	minY := max(0, y-v.GetOptionCount())
+	maxY := min(height, y+v.GetOptionCount()+1)
+	for row := minY; row < maxY; row++ {
+		if row == y {
+			continue
+		}
+		for column := 0; column < width; column++ {
+			_, _, style, _ := screen.GetContent(column, row)
+			if style == selectedStyle {
+				screen.SetContent(column, row, '>', nil, style)
+				return
+			}
+		}
+	}
 }

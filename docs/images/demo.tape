@@ -63,6 +63,7 @@ Sleep 500ms
 Type "M"
 Sleep 800ms
 Down
+Sleep 800ms
 Enter
 Tab
 Enter
@@ -70,6 +71,7 @@ Sleep 1500ms
 Type "M"
 Sleep 800ms
 Up
+Sleep 800ms
 Enter
 Tab
 Enter

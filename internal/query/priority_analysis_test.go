@@ -5,6 +5,7 @@ import (
 	"errors"
 	"reflect"
 	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -338,4 +339,39 @@ func analysisFind(t *testing.T, entities map[domain.ID]*domain.Entity, kind doma
 	}
 	t.Fatalf("entity %s %q not found", kind, title)
 	return nil
+}
+
+func TestAnalyzePrioritiesEmptyProject(t *testing.T) {
+	analysis, err := AnalyzePriorities(NewIndex(map[domain.ID]*domain.Entity{}), PriorityAnalysisOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if analysis.Entities != 0 || len(analysis.Observations) != 0 || len(analysis.Recommendations) != 0 {
+		t.Fatalf("empty analysis = %#v", analysis)
+	}
+}
+
+func TestAnalyzePrioritiesPreservesUnicodeReasons(t *testing.T) {
+	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	entities := map[domain.ID]*domain.Entity{}
+	epic := priorityTestEntity(t, entities, domain.KindEpic, "Корневой эпик 🚀", "", 10, now)
+	story := priorityTestEntity(t, entities, domain.KindStory, "История с высоким приоритетом 世界", epic.ID, 80, now)
+	parent := priorityTestEntity(t, entities, domain.KindTask, "Задача с наибольшим приоритетом", story.ID, 90, now)
+	priorityTestEntity(t, entities, domain.KindBug, "Несрочная ошибка", parent.ID, 10, now)
+	analysis, err := AnalyzePriorities(NewIndex(entities), PriorityAnalysisOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(analysis.Recommendations) == 0 {
+		t.Fatal("Unicode mismatch did not produce a recommendation")
+	}
+	found := false
+	for _, recommendation := range analysis.Recommendations {
+		for _, reason := range recommendation.Reasons {
+			found = found || strings.Contains(reason, "Корневой эпик 🚀") || strings.Contains(reason, "История с высоким приоритетом 世界") || strings.Contains(reason, "Задача с наибольшим приоритетом")
+		}
+	}
+	if !found {
+		t.Fatalf("Unicode titles missing from reasons: %#v", analysis.Recommendations)
+	}
 }

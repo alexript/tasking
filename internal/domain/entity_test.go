@@ -129,3 +129,16 @@ func TestCloneIsIndependent(t *testing.T) {
 		t.Fatal("clone shares mutable data")
 	}
 }
+
+func TestEntityPriorityAllowsZeroAndLargeValues(t *testing.T) {
+	for _, priority := range []int64{0, 1, int64(^uint64(0) >> 1)} {
+		entity, err := NewEntity(KindTask, "Boundary", "STO-01ARZ3NDEKTSV4RRFFQ69G5FAV", time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		entity.Priority = priority
+		if err := entity.Validate(); err != nil {
+			t.Errorf("priority %d was rejected: %v", priority, err)
+		}
+	}
+}

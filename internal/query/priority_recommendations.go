@@ -111,7 +111,7 @@ func parentChildRecommendations(active []*domain.Entity, targets map[domain.ID]b
 		}
 		gap := parent.Priority - childPriority
 		result = append(result, newPriorityRecommendation(parent, PriorityRuleParentChildMismatch, childPriority,
-			[]string{fmt.Sprintf("The parent priority %d is lower urgency than its most urgent active child priority %d.", parent.Priority, childPriority)},
+			[]string{fmt.Sprintf("The parent %q priority %d is lower urgency than its most urgent active child priority %d.", parent.Title, parent.Priority, childPriority)},
 			[]PriorityFactor{
 				newPriorityFactor("priority_gap", priorityGapScore(gap), 0.7),
 				newPriorityFactor("active_children", cappedScore(int64(len(children[parent.ID])), 3), 0.3),

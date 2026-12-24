@@ -653,3 +653,6 @@ tui.ux_compare_delta: ' 差異: 步驟 %+d · 返回 %+d · 死鎖 %+d · 規則
 tui.ux_compare_regressed: ' 回歸 (%d)'
 tui.ux_compare_incompatibilities: ' 不相容 (%d)'
 tui.ux_compare_no_incompatibilities: ' 不相容: 無'
+tui.regression_case_untitled: '未命名案例'
+tui.regression_enabled: '已啟用'
+tui.regression_case_list_hint: ' n 新增 · Ctrl+D 複製 · Del 刪除 · Ctrl+Up/Down 重新排序 · Tab 欄位 · Ctrl+P 預覽 · Esc 關閉 '

@@ -653,3 +653,6 @@ tui.ux_compare_delta: ' 변경량: 단계 %+d · 복귀 %+d · 교착 %+d · 규
 tui.ux_compare_regressed: ' 회귀 (%d)'
 tui.ux_compare_incompatibilities: ' 비호환성 (%d)'
 tui.ux_compare_no_incompatibilities: ' 비호환성: 없음'
+tui.regression_case_untitled: '제목 없는 케이스'
+tui.regression_enabled: '활성화됨'
+tui.regression_case_list_hint: ' n 추가 · Ctrl+D 복제 · Del 삭제 · Ctrl+Up/Down 순서 변경 · Tab 필드 · Ctrl+P 미리보기 · Esc 닫기 '

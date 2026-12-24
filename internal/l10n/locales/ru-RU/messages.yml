@@ -653,3 +653,6 @@ tui.ux_compare_delta: ' Изменение: шагов %+d · возвратов
 tui.ux_compare_regressed: ' Регрессии (%d)'
 tui.ux_compare_incompatibilities: ' Несовместимости (%d)'
 tui.ux_compare_no_incompatibilities: ' Несовместимости: нет'
+tui.regression_case_untitled: 'Кейс без названия'
+tui.regression_enabled: 'включён'
+tui.regression_case_list_hint: ' n добавить · Ctrl+D дублировать · Del удалить · Ctrl+Up/Down порядок · Tab поля · Ctrl+P preview · Esc закрыть '

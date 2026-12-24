@@ -653,3 +653,6 @@ tui.ux_compare_delta: ' 差分: ステップ %+d · 戻り %+d · デッドロ�
 tui.ux_compare_regressed: ' リグレッション (%d)'
 tui.ux_compare_incompatibilities: ' 非互換性 (%d)'
 tui.ux_compare_no_incompatibilities: ' 非互換性: なし'
+tui.regression_case_untitled: '無題のケース'
+tui.regression_enabled: '有効'
+tui.regression_case_list_hint: ' n 追加 · Ctrl+D 複製 · Del 削除 · Ctrl+Up/Down 並べ替え · Tab フィールド · Ctrl+P プレビュー · Esc 閉じる '

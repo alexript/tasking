@@ -193,3 +193,47 @@ Type "?"
 Sleep 2000ms
 Type "q"
 Sleep 1500ms
+
+Hide
+Type "clear" Enter
+Show
+Type "tasking --root /tmp/tasking-demo --locale en-US" Enter
+Sleep 3s
+Type "g"
+Sleep 1200ms
+Insert
+Sleep 1200ms
+Type "Checkout regression"
+Sleep 500ms
+Tab
+Sleep 300ms
+Type "Release checks"
+Sleep 500ms
+Tab
+Sleep 300ms
+Tab
+Sleep 300ms
+Tab
+Sleep 800ms
+Type "n"
+Sleep 1000ms
+Ctrl+D
+Sleep 1000ms
+Ctrl+Up
+Sleep 1500ms
+Ctrl+P
+Sleep 1800ms
+Escape
+Sleep 800ms
+Tab
+Sleep 300ms
+Tab
+Sleep 300ms
+Tab
+Sleep 300ms
+Enter
+Sleep 1800ms
+Escape
+Sleep 800ms
+Type "q"
+Sleep 1200ms

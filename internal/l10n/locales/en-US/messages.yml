@@ -653,3 +653,6 @@ tui.ux_compare_delta: ' Delta: steps %+d · returns %+d · deadlocks %+d · rule
 tui.ux_compare_regressed: ' Regressed (%d)'
 tui.ux_compare_incompatibilities: ' Incompatibilities (%d)'
 tui.ux_compare_no_incompatibilities: ' Incompatibilities: none'
+tui.regression_case_untitled: 'Untitled case'
+tui.regression_enabled: 'enabled'
+tui.regression_case_list_hint: ' n add · Ctrl+D duplicate · Del delete · Ctrl+Up/Down reorder · Tab fields · Ctrl+P preview · Esc close '

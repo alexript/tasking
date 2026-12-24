@@ -268,3 +268,127 @@ func TestRegressionPlanFormPreviewAndViewerRefresh(t *testing.T) {
 	}
 	screen.Close()
 }
+
+func TestRegressionPlanFormCaseListOperationsAndCreate(t *testing.T) {
+	app, task := newTestApp(t)
+	form := app.ShowRegressionPlanCreate(task.ID)
+	form.title.SetText("Draft regression")
+	simulation := tcell.NewSimulationScreen("UTF-8")
+	if err := simulation.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer simulation.Fini()
+	simulation.SetSize(120, 40)
+	content := drawRegressionScreen(app, simulation)
+	if !strings.Contains(content, l10n.Tr("tui.regression_case_list_hint")) {
+		t.Fatalf("case shortcuts are not rendered:\n%s", content)
+	}
+
+	app.Application.SetFocus(form.Cases)
+	form.Form.SetFocus(form.Form.GetFormItemCount() + form.Form.GetButtonCount() - 1)
+	app.Application.SetFocus(form.Form)
+	form.inputCapture(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	if app.Application.GetFocus() != form.Cases {
+		_, button := form.Form.GetFocusedItemIndex()
+		t.Fatalf("Tab on Cancel did not focus the case list: focus %T, button %d", app.Application.GetFocus(), button)
+	}
+	if event := form.inputCapture(tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModNone)); event != nil {
+		t.Fatal("n was not consumed by the case list")
+	}
+	if len(form.cases) != 1 || form.cases[0].ID == "" || form.cases[0].Enabled {
+		t.Fatalf("added case = %#v", form.cases)
+	}
+	firstID := form.cases[0].ID
+	if label, secondary := form.Cases.GetItemText(0); !strings.Contains(label, l10n.Tr("tui.regression_case_untitled")) ||
+		!strings.Contains(label, l10n.Tr("tui.priority_label")) || !strings.Contains(label, l10n.Tr("tui.regression_disabled")) || secondary != string(firstID) {
+		t.Fatalf("added case row = %q / %q", label, secondary)
+	}
+
+	if event := form.inputCapture(tcell.NewEventKey(tcell.KeyCtrlD, 'd', tcell.ModNone)); event != nil {
+		t.Fatal("Ctrl+D was not consumed by the case list")
+	}
+	if len(form.cases) != 2 || form.cases[1].ID == "" || form.cases[1].ID == firstID {
+		t.Fatalf("duplicated cases = %#v", form.cases)
+	}
+	duplicateID := form.cases[1].ID
+	form.inputCapture(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModCtrl))
+	if form.cases[0].ID != duplicateID || form.cases[1].ID != firstID || form.Cases.GetCurrentItem() != 0 {
+		t.Fatalf("cases after reorder = %#v, selected %d", form.cases, form.Cases.GetCurrentItem())
+	}
+	form.inputCapture(tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModNone))
+	removedID := form.cases[2].ID
+	form.inputCapture(tcell.NewEventKey(tcell.KeyDelete, 0, tcell.ModNone))
+	if len(form.cases) != 2 || form.cases[0].ID != duplicateID || form.cases[1].ID != firstID {
+		t.Fatalf("cases after delete = %#v", form.cases)
+	}
+	if !form.dirty() {
+		t.Fatal("case operations did not mark the form dirty")
+	}
+	form.showPreview()
+	form.closePreview()
+	if app.Application.GetFocus() != form.Cases {
+		t.Fatal("preview did not restore focus to the case list")
+	}
+	form.inputCapture(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	if app.Application.GetFocus() != form.title {
+		t.Fatalf("Tab on the case list returned to %T", app.Application.GetFocus())
+	}
+	if item, _ := form.Form.GetFocusedItemIndex(); item != 0 {
+		t.Fatalf("form focus after case list = %d", item)
+	}
+	if err := form.save(); err != nil {
+		t.Fatal(err)
+	}
+	plans := app.Service.ListRegressionPlans(task.ID, false)
+	if len(plans) != 1 || len(plans[0].Cases) != 2 {
+		t.Fatalf("saved plans = %#v", plans)
+	}
+	if plans[0].Cases[0].ID != duplicateID || plans[0].Cases[1].ID != firstID {
+		t.Fatalf("saved case order = %#v", plans[0].Cases)
+	}
+	for _, item := range plans[0].Cases {
+		if item.ID == removedID || item.Enabled {
+			t.Fatalf("unexpected saved case = %#v", item)
+		}
+	}
+}
+
+func TestRegressionPlanFormCaseReorderPreservesExistingCases(t *testing.T) {
+	app, task := newTestApp(t)
+	plan, err := app.Service.CreateRegressionPlan(t.Context(), service.CreateRegressionPlanInput{
+		EntityID: task.ID, Title: "Checkout",
+		Cases: []domain.RegressionCase{
+			{Title: "Pay order", Preconditions: "Cart is full", Steps: []string{"Pay"}, Expected: "Paid", Priority: 20, Enabled: true},
+			{Title: "Empty cart", Steps: []string{"Open cart"}, Expected: "Empty state", Priority: 10, Enabled: false},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	form, err := app.ShowRegressionPlanEdit(plan.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	firstID, secondID := plan.Cases[0].ID, plan.Cases[1].ID
+	if label, _ := form.Cases.GetItemText(0); !strings.Contains(label, "Pay order") ||
+		!strings.Contains(label, "20") || !strings.Contains(label, l10n.Tr("tui.regression_enabled")) {
+		t.Fatalf("existing case row = %q", label)
+	}
+	form.Cases.SetCurrentItem(1)
+	app.Application.SetFocus(form.Cases)
+	form.inputCapture(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModCtrl))
+	if err := form.save(); err != nil {
+		t.Fatal(err)
+	}
+	stored, err := app.Service.GetRegressionPlan(plan.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stored.Cases) != 2 || stored.Cases[0].ID != secondID || stored.Cases[1].ID != firstID {
+		t.Fatalf("stored order = %#v", stored.Cases)
+	}
+	if stored.Cases[1].Title != "Pay order" || stored.Cases[1].Preconditions != "Cart is full" ||
+		stored.Cases[1].Steps[0] != "Pay" || stored.Cases[1].Expected != "Paid" || stored.Cases[1].Priority != 20 || !stored.Cases[1].Enabled {
+		t.Fatalf("existing case changed = %#v", stored.Cases[1])
+	}
+}

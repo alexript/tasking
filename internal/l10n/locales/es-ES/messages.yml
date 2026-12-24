@@ -653,3 +653,6 @@ tui.ux_compare_delta: ' Delta: pasos %+d · retornos %+d · bloqueos %+d · hall
 tui.ux_compare_regressed: ' Regresiones (%d)'
 tui.ux_compare_incompatibilities: ' Incompatibilidades (%d)'
 tui.ux_compare_no_incompatibilities: ' Incompatibilidades: ninguna'
+tui.regression_case_untitled: 'Caso sin título'
+tui.regression_enabled: 'activado'
+tui.regression_case_list_hint: ' n añadir · Ctrl+D duplicar · Del eliminar · Ctrl+Up/Down reordenar · Tab campos · Ctrl+P vista previa · Esc cerrar '

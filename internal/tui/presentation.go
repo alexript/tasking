@@ -132,6 +132,14 @@ func (a *App) ApplyPreferences() {
 	if a.activeSearch != nil {
 		a.styleForm(a.activeSearch.Controls)
 	}
+	if form := a.activeRegressionPlanForm; form != nil {
+		a.styleForm(form.Form)
+		form.Cases.SetMainTextColor(selected.Styles.PrimaryTextColor).
+			SetSelectedTextColor(selected.Highlight).
+			SetBackgroundColor(selected.Styles.PrimitiveBackgroundColor)
+		form.Cases.SetBorderColor(selected.Styles.BorderColor).SetTitleColor(selected.Styles.TitleColor)
+		form.caseHint.SetTextColor(selected.Muted)
+	}
 	a.Tree.SetScrollbars(a.Config.Bool("scrollbars"))
 	a.Refresh()
 }

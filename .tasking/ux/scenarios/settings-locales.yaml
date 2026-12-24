@@ -1,0 +1,86 @@
+id: settings-locales
+version: 1
+title: Switch all supported locales
+goal: Open Settings and select en-US, ru-RU, fr-FR, es-ES, de-DE, ko-KR, ja-JP, it-IT, and zh-TW in turn. Apply each locale to the current session and inspect immediate translations on Settings and other open screens at 120x40 and 80x24, including readable CJK and Unicode text. Verify stable entity IDs, action IDs, and configuration keys. Attempt Save with user scope to confirm write protection, save the project locale inside the isolated fixture, return to English, and verify English fallback if a translation is unavailable. No entity or session data may change as a side effect.
+max_steps: 140
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Locale epic 🌍
+      state: open
+    - id: story
+      kind: story
+      title: Локализация и多言語 story
+      parent_id: epic
+      state: open
+    - id: task
+      kind: task
+      title: 多语言 task с Unicode
+      parent_id: story
+      state: ready
+      priority: 20
+success_criteria:
+  - id: locale_en
+    description: English en-US is available.
+    control_id: settings.locale
+    expected: en-US
+  - id: locale_ru
+    description: Russian ru-RU is available and applies immediately.
+    control_id: settings.locale
+    expected: ru-RU
+  - id: locale_fr
+    description: French fr-FR is available.
+    control_id: settings.locale
+    expected: fr-FR
+  - id: locale_es
+    description: Spanish es-ES is available.
+    control_id: settings.locale
+    expected: es-ES
+  - id: locale_de
+    description: German de-DE is available.
+    control_id: settings.locale
+    expected: de-DE
+  - id: locale_ko
+    description: Korean ko-KR is available with readable CJK text.
+    control_id: settings.locale
+    expected: ko-KR
+  - id: locale_ja
+    description: Japanese ja-JP is available with readable CJK text.
+    control_id: settings.locale
+    expected: ja-JP
+  - id: locale_it
+    description: Italian it-IT is available.
+    control_id: settings.locale
+    expected: it-IT
+  - id: locale_zh
+    description: Traditional Chinese zh-TW is available at 80x24.
+    control_id: settings.locale
+    expected: zh-TW
+  - id: apply_locale
+    description: Apply session immediately translates the open interface.
+    control_id: settings.apply-session
+    page: settings
+  - id: user_locale_protected
+    description: Save with user scope reports write protection instead of changing real user data.
+    control_id: settings.save
+    page: settings
+    status_level: error
+  - id: project_locale_saved
+    description: Save persists the selected locale only inside the isolated project.
+    control_id: settings.save
+    page: settings
+    status_level: info
+  - id: english_restored
+    description: Returning to en-US restores English labels and preserves stable controls.
+    control_id: settings.locale
+    expected: en-US
+  - id: fallback_keeps_tree
+    description: English fallback and locale changes preserve the Unicode entity tree.
+    control_id: main.entities
+    expected: 多语言 task с Unicode
+    page: main
+  - id: entity_count_preserved
+    description: Locale changes and save attempts preserve all three entities.
+    state_min_entities: 3

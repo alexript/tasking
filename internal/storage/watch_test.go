@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -180,6 +181,49 @@ func TestWatchEventIDFromPath(t *testing.T) {
 	event := WatchEvent{Path: EntityPath("/project", id)}
 	if got := WatchEventID(event); got != id {
 		t.Fatalf("WatchEventID() = %s, want %s", got, id)
+	}
+}
+
+func TestWatcherCloseWaitsForRunBeforeClosingFilesystem(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	filesystemClosed := make(chan struct{})
+	watcher := &Watcher{
+		cancel: cancel,
+		done:   done,
+		close: func() error {
+			close(filesystemClosed)
+			return nil
+		},
+	}
+	started := make(chan struct{})
+	result := make(chan error, 1)
+	go func() {
+		close(started)
+		result <- watcher.Close()
+	}()
+	<-started
+	select {
+	case <-filesystemClosed:
+		t.Fatal("filesystem closed before watcher loop stopped")
+	case <-time.After(100 * time.Millisecond):
+	}
+	close(done)
+	select {
+	case err := <-result:
+		if err != nil {
+			t.Fatalf("close watcher: %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("watcher close did not finish")
+	}
+	select {
+	case <-filesystemClosed:
+	default:
+		t.Fatal("filesystem was not closed")
+	}
+	if err := ctx.Err(); err == nil {
+		t.Fatal("watcher context was not canceled")
 	}
 }
 

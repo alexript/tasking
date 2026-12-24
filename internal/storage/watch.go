@@ -93,8 +93,8 @@ func (w *Watcher) Close() error {
 	var err error
 	w.once.Do(func() {
 		w.cancel()
-		err = w.close()
 		<-w.done
+		err = w.close()
 	})
 	return err
 }

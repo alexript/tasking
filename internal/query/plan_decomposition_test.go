@@ -1,6 +1,7 @@
 package query
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -300,5 +301,37 @@ func TestPlanDecompositionSubtaskValidation(t *testing.T) {
 	index.Apply(child)
 	if _, err := PlanDecomposition(index, subtask.ID, DecompositionOptions{}); err == nil || !strings.Contains(err.Error(), "has active children") {
 		t.Fatalf("childful subtask error = %v", err)
+	}
+}
+
+func TestPlanDecompositionMixedUnicodeContent(t *testing.T) {
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	entities := map[domain.ID]*domain.Entity{}
+	task := decompositionTask(t, entities, "Улучшить интерфейс 世界", "Контекст с пояснением, который не является отдельной работой.\n\n- Обновить parser для Unicode 🚀\n- Добавить CLI подсказку\n\nДополнительный свободный текст.", now)
+	index := NewIndex(entities)
+	plan, err := PlanDecomposition(index, task.ID, DecompositionOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.Drafts) != 2 || plan.Drafts[0].Title != "Обновить parser для Unicode 🚀" || plan.Drafts[1].Title != "Добавить CLI подсказку" {
+		t.Fatalf("mixed Unicode drafts = %#v", plan.Drafts)
+	}
+}
+
+func TestPlanDecompositionWithDependencyCycleIsReadOnly(t *testing.T) {
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	entities := map[domain.ID]*domain.Entity{}
+	task := decompositionTask(t, entities, "Break the cycle", "- Проверить первый цикл\n- Проверить второй цикл", now)
+	other := priorityTestEntity(t, entities, domain.KindTask, "Other", task.ParentID, 20, now)
+	task.DependsOn = []domain.ID{other.ID}
+	other.DependsOn = []domain.ID{task.ID}
+	index := NewIndex(entities)
+	before := index.Snapshot()
+	plan, err := PlanDecomposition(index, task.ID, DecompositionOptions{})
+	if err != nil || len(plan.Drafts) != 2 {
+		t.Fatalf("cycle plan = %#v, %v", plan, err)
+	}
+	if !reflect.DeepEqual(index.Snapshot(), before) {
+		t.Fatal("planning changed the cyclic index")
 	}
 }

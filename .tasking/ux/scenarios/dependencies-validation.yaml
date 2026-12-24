@@ -1,0 +1,101 @@
+id: dependencies-validation
+version: 1
+title: Reject invalid dependencies without losing relations
+goal: Open Work task with D and attempt to add Work task to itself; verify a visible Error and that the editor remains usable. Add Direct task to Work task, then open Direct task and attempt to add Work task to create a direct cycle. After adding Chain task to Direct task, open Chain task and attempt to add Work task to create a transitive cycle. Confirm that every rejected operation preserves Existing dependency and all prior valid links. Attempt dependency edits for the epic and story and verify the same clear error and recovery path. Filter done and deleted candidates and verify that they are excluded according to the UI candidate policy.
+max_steps: 120
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Validation epic
+      state: open
+    - id: story
+      kind: story
+      title: Validation story
+      parent_id: epic
+      state: open
+    - id: work
+      kind: task
+      title: Work task
+      parent_id: story
+      state: blocked
+      priority: 20
+      depends_on:
+        - existing
+    - id: existing
+      kind: task
+      title: Existing dependency
+      parent_id: story
+      state: ready
+      priority: 20
+    - id: direct
+      kind: task
+      title: Direct task
+      parent_id: story
+      state: open
+      priority: 20
+    - id: chain
+      kind: bug
+      title: Chain task
+      parent_id: direct
+      state: ready
+      priority: 20
+    - id: done
+      kind: task
+      title: Done candidate
+      parent_id: story
+      state: done
+      priority: 20
+    - id: deleted
+      kind: task
+      title: Deleted candidate
+      parent_id: story
+      state: deleted
+      priority: 20
+success_criteria:
+  - id: self_reference_error
+    description: Self-reference produces an error without closing the dependency editor.
+    page: dependencies
+    status_level: error
+  - id: direct_cycle_error
+    description: Adding Work task back to Direct task reports a direct-cycle error.
+    page: dependencies
+    status_level: error
+    status_contains: "Error:"
+  - id: transitive_cycle_error
+    description: Adding Work task to Chain task reports a transitive-cycle error.
+    page: dependencies
+    status_level: error
+    status_contains: "Error:"
+  - id: container_dependency_error
+    description: Dependency changes for an epic or story show a clear error and remain recoverable.
+    page: dependencies
+    status_level: error
+  - id: editor_recovers
+    description: Candidates remain visible after every rejected operation.
+    page: dependencies
+    expected: Existing dependency
+  - id: previous_dependency_preserved
+    description: Existing dependency remains in Work task Depends on after rejected operations.
+    control_id: main.dependencies
+    expected: Existing dependency
+    page: main
+  - id: direct_dependency_preserved
+    description: The valid Direct task dependency survives the later cycle rejection.
+    control_id: main.dependencies
+    expected: Direct task
+    page: main
+  - id: chain_dependency_preserved
+    description: The valid Chain task dependency survives the transitive-cycle rejection.
+    control_id: main.dependencies
+    expected: Chain task
+    page: main
+  - id: main_tree_recovered
+    description: Closing the editor after an error returns to the main tree.
+    control_id: main.entities
+    focus: main.entities
+    page: main
+  - id: entity_count_preserved
+    description: Invalid dependency attempts preserve all eight entities.
+    state_min_entities: 8

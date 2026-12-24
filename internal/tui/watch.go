@@ -179,16 +179,23 @@ func (a *App) refreshExternalRegressionPlan(event storage.WatchEvent) {
 }
 
 // refreshExternalRegressionRun refreshes the open regression browser after a
-// run write so the outcome column and preview reflect the latest run.
+// run write so the outcome column and preview reflect the latest run; the open
+// run history follows the new append-only record.
 func (a *App) refreshExternalRegressionRun(event storage.WatchEvent) {
 	screen := a.activeRegressions
 	if screen == nil {
 		return
 	}
-	if run := event.RegressionRun; run != nil && screen.planIndex(run.PlanID) < 0 {
+	run := event.RegressionRun
+	if run != nil && screen.planIndex(run.PlanID) < 0 {
 		return
 	}
 	screen.Refresh()
+	if run != nil {
+		if history := a.activeRegressionHistory; history != nil && history.plan.ID == run.PlanID {
+			history.Refresh()
+		}
+	}
 }
 
 func (a *App) runWatcher() (*storage.Watcher, error) {

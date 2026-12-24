@@ -245,6 +245,14 @@ Type "n"
 Sleep 1500ms
 Ctrl+S
 Sleep 1800ms
+Type "h"
+Sleep 1500ms
+Enter
+Sleep 2000ms
+Escape
+Sleep 800ms
+Escape
+Sleep 800ms
 Escape
 Sleep 800ms
 Escape

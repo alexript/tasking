@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/alexript/tasking/internal/domain"
@@ -24,6 +25,7 @@ const (
 	ActionRegressionPlanRestore   ActionID = "regression.plan.restore"
 	ActionRegressionPlanEdit      ActionID = "regression.plan.edit"
 	ActionRegressionPlanRun       ActionID = "regression.plan.run"
+	ActionRegressionPlanHistory   ActionID = "regression.plan.history"
 	ActionRegressionPlanPreview   ActionID = "regression.plan.preview"
 	ActionRegressionIncludeDelete ActionID = "regression.plan.include-deleted"
 	ActionRegressionScreenClose   ActionID = "regression.screen.close"
@@ -84,6 +86,7 @@ func regressionScreenBindings(a *App) []ScreenBinding {
 	browser := func() bool { return a.mode == "regressions" }
 	viewer := func() bool { return a.mode == "regression-plan" && !a.regressionViewerDeleted() }
 	deletedViewer := func() bool { return a.mode == "regression-plan" && a.regressionViewerDeleted() }
+	historyViewer := func() bool { return a.mode == "regression-plan" }
 	run := func() bool { return a.mode == "regression-run" }
 	editableRun := func() bool { return a.mode == "regression-run" && !a.regressionRunReadOnly() }
 	summary := func() bool { return a.mode == "regression-run-summary" }
@@ -105,6 +108,7 @@ func regressionScreenBindings(a *App) []ScreenBinding {
 		{ID: ActionRegressionPlanRestore, Label: l10n.Tr("action.restore"), Keys: []KeyBinding{runeBinding('u')}, Available: func() bool { return browser() || deletedViewer() }},
 		{ID: ActionRegressionPlanEdit, Label: l10n.Tr("action.edit"), Keys: []KeyBinding{runeBinding('e')}, Available: viewer},
 		{ID: ActionRegressionPlanRun, Label: l10n.Tr("action.regression_run"), Keys: []KeyBinding{runeBinding('r')}, Available: viewer},
+		{ID: ActionRegressionPlanHistory, Label: l10n.Tr("action.regression_plan_history"), Keys: []KeyBinding{runeBinding('h')}, Available: historyViewer},
 		{ID: ActionRegressionRunStatus, Label: l10n.Tr("action.regression_run_status"), Keys: []KeyBinding{runeBinding('p'), runeBinding('f'), runeBinding('b'), runeBinding('s')}, Available: editableRun},
 		{ID: ActionRegressionRunNext, Label: l10n.Tr("action.regression_run_next"), Keys: []KeyBinding{runeBinding('n')}, Available: run},
 		{ID: ActionRegressionRunBack, Label: l10n.Tr("action.back"), Keys: []KeyBinding{{Key: tcell.KeyEscape}}, Available: backScreens},
@@ -357,6 +361,9 @@ func (s *RegressionPlansScreen) OpenPlan(row int) *detailsPanel {
 				}
 				s.app.ShowRegressionRun(s.viewerPlan)
 				return nil
+			case 'h':
+				s.app.ShowRegressionRunHistory(s.viewerPlan)
+				return nil
 			case 'u':
 				s.requestRestorePlan()
 				return nil
@@ -418,11 +425,20 @@ func (a *App) closeRegressionPlan() {
 		screen.viewer = nil
 		screen.viewerPlan = nil
 	}
+	a.closeRegressionHistoryViews()
 	a.Pages.RemovePage("regression-plan")
 	a.Pages.SwitchToPage("regressions")
 	if a.activeRegressions != nil {
 		a.Application.SetFocus(a.activeRegressions.Table)
 	}
+}
+
+// closeRegressionHistoryViews removes the run history and run detail pages
+// that hang off the plan viewer.
+func (a *App) closeRegressionHistoryViews() {
+	a.activeRegressionHistory = nil
+	a.Pages.RemovePage("regression-run-history")
+	a.Pages.RemovePage("regression-run-detail")
 }
 
 // refreshRegressionViewer re-renders the open plan viewer after a save so the
@@ -451,19 +467,46 @@ func (a *App) regressionViewerDeleted() bool {
 	return a.activeRegressions != nil && a.activeRegressions.viewerDeleted()
 }
 
-// regressionViewerText renders the plan body with a deletion notice when the
-// plan is soft-deleted.
+// regressionViewerText renders the plan body with the run history and a
+// deletion notice when the plan is soft-deleted.
 func (a *App) regressionViewerText(plan *domain.RegressionPlan, width int) string {
 	body := renderMarkdown(regressionPlanMarkdown(plan), width, a.ColorTheme)
-	if run, ok := a.Service.LatestRegressionRun(plan.ID); ok {
-		_, status := service.SummarizeRegressionRun(run)
-		outcome := fmt.Sprintf("%s %s", l10n.Tr("tui.regression_outcome"), regressionStatusLabel(status))
-		body = semanticText(outcome, a.regressionStatusColor(status, true)) + "\n\n" + body
-	}
+	head := a.regressionViewerHistory(plan)
 	if plan.DeletedAt == nil {
-		return body
+		return head + body
 	}
-	return semanticText(l10n.Tr("tui.regression_plan_deleted_banner"), a.ColorTheme.Error) + "\n\n" + body
+	banner := semanticText(l10n.Tr("tui.regression_plan_deleted_banner"), a.ColorTheme.Error) + "\n\n"
+	return banner + head + body
+}
+
+// regressionViewerHistory renders the latest outcome followed by the run
+// history: date, overall status, and counts for every recorded run, newest
+// first. Runs are append-only, so each line is immutable stored data.
+func (a *App) regressionViewerHistory(plan *domain.RegressionPlan) string {
+	runs := a.Service.ListRegressionRuns(plan.ID)
+	if len(runs) == 0 {
+		return ""
+	}
+	_, status := service.SummarizeRegressionRun(runs[len(runs)-1])
+	outcome := fmt.Sprintf("%s %s", l10n.Tr("tui.regression_outcome"), regressionStatusLabel(status))
+	var history strings.Builder
+	history.WriteString(semanticText(outcome, a.regressionStatusColor(status, true)))
+	history.WriteString("\n")
+	history.WriteString(semanticText(l10n.Tr("tui.regression_history"), a.ColorTheme.Highlight))
+	history.WriteString("\n")
+	for _, run := range slices.Backward(runs) {
+		runCounts, runStatus := service.SummarizeRegressionRun(run)
+		fmt.Fprintf(&history, "%s · %s · %s %d · %s %d · %s %d · %s %d · %s %d\n",
+			run.FinishedAt.UTC().Format("2006-01-02 15:04"),
+			regressionStatusLabel(runStatus),
+			l10n.Tr("tui.regression_status_pass"), runCounts.Pass,
+			l10n.Tr("tui.regression_status_fail"), runCounts.Fail,
+			l10n.Tr("tui.regression_status_blocked"), runCounts.Blocked,
+			l10n.Tr("tui.regression_status_skipped"), runCounts.Skipped,
+			l10n.Tr("tui.regression_not_run"), runCounts.NotRun)
+	}
+	history.WriteString("\n")
+	return history.String()
 }
 
 // applyRegressionViewerChrome aligns the viewer title, hint, and body with the
@@ -613,6 +656,7 @@ func (s *RegressionPlansScreen) EditPlan(plan *domain.RegressionPlan) *Regressio
 
 func (s *RegressionPlansScreen) Close() {
 	s.app.activeRegressions = nil
+	s.app.closeRegressionHistoryViews()
 	s.app.Pages.RemovePage("regressions")
 	s.app.Pages.SwitchToPage("main")
 	if s.entityID != "" {

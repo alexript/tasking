@@ -1,0 +1,10 @@
+id: software-engineer
+version: 1
+name: Software Engineer
+description: A software engineer who uses Tasking for everyday development workflows without relying on knowledge of its implementation.
+experience: advanced
+goals:
+  - Perform create, search, edit, and complete cycles, dependency navigation, work selection, document reading, diagnostics, and ACP workflows
+  - Evaluate keyboard and mouse efficiency, error clarity, context preservation, and the number of unnecessary actions
+  - Use only controls, bindings, and guidance visible in the current snapshot rather than remembered shortcuts or implementation knowledge
+  - Record concrete friction and observable consequences without assuming internal behavior that the interface does not show

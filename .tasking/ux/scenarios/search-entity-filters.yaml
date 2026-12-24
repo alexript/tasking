@@ -1,0 +1,125 @@
+id: search-entity-filters
+version: 1
+title: Search with entity filters
+goal: Apply kind filters for epic, story, task, subtask, and bug, then state filters for open, ready, blocked, and done. Copy a parent ID from the current snapshot and filter its direct children. Exercise minimum and maximum priority at the boundary values 0, 5, 10, and 20, then combine kind, state, parent, and priority filters and inspect every remaining result and Preview. Reset each filter to its empty or any value and verify that the complete fixture is searchable again.
+max_steps: 110
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Filter epic
+      state: open
+      priority: 0
+    - id: story
+      kind: story
+      title: Filter story
+      parent_id: epic
+      state: open
+      priority: 0
+    - id: open-task
+      kind: task
+      title: Open task
+      parent_id: story
+      state: open
+      priority: 10
+    - id: child-subtask
+      kind: subtask
+      title: Child subtask
+      parent_id: open-task
+      state: ready
+      priority: 5
+    - id: ready-task
+      kind: task
+      title: Ready task
+      parent_id: story
+      state: ready
+      priority: 0
+    - id: blocked-task
+      kind: task
+      title: Blocked task
+      parent_id: story
+      state: blocked
+      priority: 10
+      depends_on:
+        - ready-task
+    - id: done-task
+      kind: task
+      title: Done task
+      parent_id: story
+      state: done
+      priority: 20
+    - id: blocked-bug
+      kind: bug
+      title: Blocked bug
+      parent_id: open-task
+      state: blocked
+      priority: 20
+      depends_on:
+        - ready-task
+success_criteria:
+  - id: filters_available
+    description: The filters form remains visible while criteria are changed.
+    control_id: search.filters
+    page: search
+  - id: kind_epic
+    description: The epic kind filter finds Filter epic.
+    page: search
+    expected: Filter epic
+  - id: kind_story
+    description: The story kind filter finds Filter story.
+    page: search
+    expected: Filter story
+  - id: kind_task
+    description: The task kind filter finds Ready task.
+    page: search
+    expected: Ready task
+  - id: kind_subtask
+    description: The subtask kind filter finds Child subtask.
+    page: search
+    expected: Child subtask
+  - id: kind_bug
+    description: The bug kind filter finds Blocked bug.
+    page: search
+    expected: Blocked bug
+  - id: state_open
+    description: The open state filter finds Open task.
+    page: search
+    expected: Open task
+  - id: state_ready
+    description: The ready state filter finds Ready task.
+    page: search
+    expected: Ready task
+  - id: state_blocked
+    description: The blocked state filter finds Blocked task and Blocked bug.
+    page: search
+    expected: Blocked task
+  - id: state_done
+    description: The done state filter finds Done task.
+    page: search
+    expected: Done task
+  - id: parent_filter
+    description: A copied parent ID finds its direct Child subtask.
+    control_id: search.preview
+    expected: Child subtask
+    page: search
+  - id: min_priority_boundary
+    description: Minimum priority 10 retains Blocked task at the inclusive boundary.
+    page: search
+    expected: Blocked task
+  - id: max_priority_boundary
+    description: Maximum priority 0 retains Ready task at the inclusive boundary.
+    page: search
+    expected: Ready task
+  - id: combined_filters
+    description: Combined kind, state, parent, and priority filters retain the matching Blocked bug.
+    control_id: search.preview
+    expected: Blocked bug
+    page: search
+  - id: filters_reset
+    description: Resetting filters makes Filter epic visible again.
+    page: search
+    expected: Filter epic
+  - id: entity_count_preserved
+    description: Filtering and resetting preserve all eight entities.
+    state_min_entities: 8

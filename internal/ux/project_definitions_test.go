@@ -19,14 +19,14 @@ func TestProjectPersonasAndScenarios(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := personaIDs(personas), []string{"experienced", "newcomer"}; !reflect.DeepEqual(got, want) {
+	if got, want := personaIDs(personas), []string{"customer-relations-analyst", "engineering-manager", "experienced", "newcomer", "project-architect", "software-engineer", "ui-designer"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("persona IDs = %#v, want %#v", got, want)
 	}
 	scenarios, err := ux.LoadScenarios(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := scenarioIDs(scenarios), []string{"change-theme", "create-first-task", "find-and-edit-task"}; !reflect.DeepEqual(got, want) {
+	if got, want := scenarioIDs(scenarios), []string{"change-theme", "complete-reopen-hierarchy", "create-first-task", "find-and-edit-task", "move-entity"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("scenario IDs = %#v, want %#v", got, want)
 	}
 	for _, persona := range personas {

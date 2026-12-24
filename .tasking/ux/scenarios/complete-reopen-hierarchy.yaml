@@ -1,0 +1,92 @@
+id: complete-reopen-hierarchy
+version: 1
+title: Complete and reopen a hierarchy
+goal: Use x to complete and reopen Standalone task. For Ready subtask and Ready bug, first press x with an empty result and verify a visible required-result error with unchanged ready state. Open the edit form with Enter, set Result to Subtask completed or Bug fixed, save, and complete with x. After the last active child is complete, verify that Parent task, Parent story, and Root epic are done. Reopen Parent task with x and verify that its ancestors are restored while completed children keep their results. Complete the reopened hierarchy again through the available UI controls without losing any titles or identifiers.
+max_steps: 120
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Root epic
+      state: open
+    - id: story
+      kind: story
+      title: Parent story
+      parent_id: epic
+      state: open
+    - id: task
+      kind: task
+      title: Parent task
+      parent_id: story
+      state: open
+    - id: subtask
+      kind: subtask
+      title: Ready subtask
+      parent_id: task
+      state: ready
+      priority: 20
+    - id: bug
+      kind: bug
+      title: Ready bug
+      parent_id: task
+      state: ready
+      priority: 20
+    - id: standalone
+      kind: task
+      title: Standalone task
+      parent_id: story
+      state: ready
+      priority: 20
+success_criteria:
+  - id: subtask_result_error
+    description: Completing Ready subtask without a result shows an error and preserves its ready state.
+    control_id: main.details
+    expected: ready
+    status_level: error
+  - id: bug_result_error
+    description: Completing Ready bug without a result shows an error and preserves its ready state.
+    control_id: main.details
+    expected: ready
+    status_level: error
+  - id: subtask_result_editor
+    description: The subtask edit form exposes Result for recovery.
+    control_id: entity-form.result
+  - id: bug_result_editor
+    description: The bug edit form exposes Result for recovery.
+    control_id: entity-form.result
+  - id: subtask_result_saved
+    description: The subtask result is preserved in the edit form.
+    control_id: entity-form.result
+    expected: Subtask completed
+  - id: bug_result_saved
+    description: The bug result is preserved in the edit form.
+    control_id: entity-form.result
+    expected: Bug fixed
+  - id: standalone_done
+    description: Standalone task reaches done through x.
+    control_id: main.details
+    expected: done
+  - id: subtask_done
+    description: Ready subtask reaches done after its result is saved.
+    control_id: main.details
+    expected: done
+  - id: bug_done
+    description: Ready bug reaches done after its result is saved.
+    control_id: main.details
+    expected: done
+  - id: hierarchy_done
+    description: The last completed child leaves the parent hierarchy done.
+    control_id: main.details
+    expected: done
+  - id: parent_reopened
+    description: Reopening Parent task restores the reopen timestamp and ancestor state.
+    control_id: main.details
+    expected: "Reopened at:"
+  - id: entity_count_preserved
+    description: Completion and reopen preserve every fixture entity.
+    state_min_entities: 6
+  - id: main_tree_available
+    description: The main tree remains available throughout completion and reopen.
+    control_id: main.entities
+    page: main

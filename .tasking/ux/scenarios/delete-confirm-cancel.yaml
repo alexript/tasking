@@ -1,0 +1,79 @@
+id: delete-confirm-cancel
+version: 1
+title: Confirm, cancel, and restore soft deletion
+goal: Select Delete task and press Delete to open its confirmation. Cancel once with the Cancel button and once with Esc, verifying that the task and its child remain active with unchanged Details. Confirm deletion and verify that the whole branch leaves the tree, a neighboring entity receives a valid selection, and Details updates accordingly. Open the trash with t and verify that Delete task and its child are retained as soft-deleted records. Attempt another deletion of the already deleted branch and confirm that it creates no duplicate or physical loss. Restore Delete task with Enter or r and verify its stable TSK- ID, child, and original parent in the main tree.
+max_steps: 90
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Deletion epic
+      state: open
+    - id: story
+      kind: story
+      title: Deletion story
+      parent_id: epic
+      state: open
+    - id: target
+      kind: task
+      title: Delete task
+      parent_id: story
+      state: open
+      priority: 20
+    - id: child
+      kind: subtask
+      title: Delete child
+      parent_id: target
+      state: ready
+      priority: 20
+    - id: neighbor
+      kind: task
+      title: Neighbor task
+      parent_id: story
+      state: ready
+      priority: 20
+success_criteria:
+  - id: confirmation_opens
+    description: Delete opens the confirmation modal for Delete task.
+    page: confirm-delete
+  - id: cancel_preserves_task
+    description: Cancel leaves Delete task active and visible in Details.
+    control_id: main.details
+    expected: Delete task
+    page: main
+  - id: escape_preserves_child
+    description: Esc leaves Delete child active in the tree.
+    control_id: main.entities
+    expected: Delete child
+    page: main
+  - id: neighbor_selected_after_delete
+    description: Confirming deletion moves selection to a valid neighboring or parent entity.
+    control_id: main.details
+    expected: Neighbor task
+    page: main
+  - id: trash_preserves_task
+    description: Trash lists Delete task as a retained soft-deleted record.
+    page: trash
+    expected: Delete task
+  - id: trash_preserves_child
+    description: Trash also retains the deleted child without physical deletion.
+    page: trash
+    expected: Delete child
+  - id: repeat_delete_harmless
+    description: A repeated attempt on the deleted branch leaves its trash records available.
+    page: trash
+    expected: Delete task
+  - id: restore_returns_task
+    description: Restoring returns Delete task and its stable TSK- identifier to Details.
+    control_id: main.details
+    expected: TSK-
+    page: main
+  - id: restore_returns_child
+    description: The restored branch contains Delete child under its original parent.
+    control_id: main.entities
+    expected: Delete child
+    page: main
+  - id: entity_count_preserved
+    description: Cancel, delete, repeated delete, and restore preserve all five entity records.
+    state_min_entities: 5

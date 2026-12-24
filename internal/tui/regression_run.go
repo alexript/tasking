@@ -125,6 +125,10 @@ func (a *App) ShowRegressionRun(plan *domain.RegressionPlan) *RegressionRunScree
 			screen.step(-1)
 			return nil
 		}
+		if event.Key() == tcell.KeyRune && event.Rune() == '?' && !acceptsRuneInput(screen.app.Application.GetFocus()) {
+			screen.app.ShowHelp()
+			return nil
+		}
 		if event.Key() == tcell.KeyRune && screen.app.Application.GetFocus() == screen.Cases {
 			switch event.Rune() {
 			case 'p':
@@ -297,6 +301,12 @@ func (s *RegressionRunScreen) syncPlanState(deleted bool) {
 		return
 	}
 	s.markEditable()
+}
+
+// regressionRunReadOnly reports whether the open run screen is in read-only
+// mode, so status bindings stay hidden.
+func (a *App) regressionRunReadOnly() bool {
+	return a.activeRegressionRun != nil && a.activeRegressionRun.readOnly
 }
 
 func (s *RegressionRunScreen) detailText(item domain.RegressionCase) string {

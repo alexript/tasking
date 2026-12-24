@@ -39,10 +39,21 @@ type Action struct {
 	Available func() bool
 }
 
+// ScreenBinding describes key bindings owned by an overlay screen: the screen
+// consumes the keys through its own input capture, while the registry only
+// surfaces them in Hints and help while Available reports the screen front.
+type ScreenBinding struct {
+	ID        ActionID
+	Label     string
+	Keys      []KeyBinding
+	Available func() bool
+}
+
 type ActionRegistry struct {
 	mu        sync.RWMutex
 	actions   map[ActionID]Action
 	byKey     map[KeyBinding]ActionID
+	screens   []ScreenBinding
 	showIcons bool
 }
 
@@ -70,6 +81,32 @@ func (r *ActionRegistry) Register(action Action) error {
 	r.actions[action.ID] = action
 	for _, key := range action.Keys {
 		r.byKey[key] = action.ID
+	}
+	return nil
+}
+
+// RegisterScreenBindings records the contextual bindings of overlay screens.
+// They are never routed through Handle: the owning screens keep consuming the
+// keys, the registry only reports them while the screen page is front.
+func (r *ActionRegistry) RegisterScreenBindings(bindings []ScreenBinding) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	known := make(map[ActionID]bool, len(r.actions)+len(r.screens)+len(bindings))
+	for id := range r.actions {
+		known[id] = true
+	}
+	for _, existing := range r.screens {
+		known[existing.ID] = true
+	}
+	for _, binding := range bindings {
+		if binding.ID == "" || binding.Label == "" || len(binding.Keys) == 0 || binding.Available == nil {
+			return fmt.Errorf("%s", l10n.Tr("error.action_incomplete", binding.ID))
+		}
+		if known[binding.ID] {
+			return fmt.Errorf("%s", l10n.Tr("error.action_registered", binding.ID))
+		}
+		known[binding.ID] = true
+		r.screens = append(r.screens, binding)
 	}
 	return nil
 }
@@ -143,26 +180,37 @@ func (r *ActionRegistry) Hints() string {
 		ids = append(ids, string(id))
 		snapshot[id] = action
 	}
+	screens := make([]ScreenBinding, len(r.screens))
+	copy(screens, r.screens)
 	showIcons := r.showIcons
 	r.mu.RUnlock()
 	sort.Strings(ids)
-	parts := make([]string, 0, len(ids))
+	parts := make([]string, 0, len(ids)+len(screens))
 	for _, id := range ids {
 		action := snapshot[ActionID(id)]
 		if action.Available != nil && !action.Available() {
 			continue
 		}
-		keys := make([]string, len(action.Keys))
-		for index, key := range action.Keys {
-			keys[index] = keyBindingName(key)
+		parts = append(parts, bindingHint(action.Keys, action.Label, action.Icon, showIcons))
+	}
+	for _, binding := range screens {
+		if !binding.Available() {
+			continue
 		}
-		label := action.Label
-		if showIcons && action.Icon != "" {
-			label = action.Icon + " " + label
-		}
-		parts = append(parts, strings.Join(keys, "/")+" "+label)
+		parts = append(parts, bindingHint(binding.Keys, binding.Label, "", false))
 	}
 	return strings.Join(parts, " · ")
+}
+
+func bindingHint(keys []KeyBinding, label, icon string, showIcons bool) string {
+	names := make([]string, len(keys))
+	for index, key := range keys {
+		names[index] = keyBindingName(key)
+	}
+	if showIcons && icon != "" {
+		label = icon + " " + label
+	}
+	return strings.Join(names, "/") + " " + label
 }
 
 func keyBindingName(binding KeyBinding) string {

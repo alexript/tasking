@@ -303,6 +303,10 @@ func (f *RegressionPlanForm) inputCapture(event *tcell.EventKey) *tcell.EventKey
 			return nil
 		}
 	}
+	if event.Key() == tcell.KeyRune && event.Rune() == '?' && !acceptsRuneInput(focus) {
+		f.app.ShowHelp()
+		return nil
+	}
 	if focus != f.Cases {
 		return event
 	}

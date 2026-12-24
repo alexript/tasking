@@ -14,6 +14,29 @@ import (
 
 const ActionRegressions ActionID = "regression.list"
 
+// Screen binding IDs of the regression screens. The screens consume these
+// keys through their own input captures; the registry only surfaces them in
+// hints and help while the owning page is front.
+const (
+	ActionRegressionPlanNew       ActionID = "regression.plan.new"
+	ActionRegressionPlanOpen      ActionID = "regression.plan.open"
+	ActionRegressionPlanDelete    ActionID = "regression.plan.delete"
+	ActionRegressionPlanRestore   ActionID = "regression.plan.restore"
+	ActionRegressionPlanEdit      ActionID = "regression.plan.edit"
+	ActionRegressionPlanRun       ActionID = "regression.plan.run"
+	ActionRegressionPlanPreview   ActionID = "regression.plan.preview"
+	ActionRegressionIncludeDelete ActionID = "regression.plan.include-deleted"
+	ActionRegressionScreenClose   ActionID = "regression.screen.close"
+	ActionRegressionRunStatus     ActionID = "regression.run.status"
+	ActionRegressionRunNext       ActionID = "regression.run.next"
+	ActionRegressionRunBack       ActionID = "regression.run.back"
+	ActionRegressionRunRecord     ActionID = "regression.run.record"
+	ActionRegressionCaseAdd       ActionID = "regression.case.add"
+	ActionRegressionCaseDuplicate ActionID = "regression.case.duplicate"
+	ActionRegressionCaseDelete    ActionID = "regression.case.delete"
+	ActionRegressionCaseReorder   ActionID = "regression.case.reorder"
+)
+
 // regressionTitleMaxWidth caps plan and case title cells so narrow panels keep
 // all columns visible; full titles remain readable in the preview and viewer.
 const regressionTitleMaxWidth = 30
@@ -40,6 +63,50 @@ func (a *App) registerRegressionsAction() {
 		}
 	}}); err != nil {
 		panic(err)
+	}
+	if err := a.Actions.RegisterScreenBindings(regressionScreenBindings(a)); err != nil {
+		panic(err)
+	}
+}
+
+// regressionScreenBindings describes the keys each regression screen owns.
+// Availability follows the front page, and the viewer and run bindings hide
+// themselves while the shown plan is soft-deleted, matching the footer hints
+// of those states.
+func regressionScreenBindings(a *App) []ScreenBinding {
+	browser := func() bool { return a.mode == "regressions" }
+	viewer := func() bool { return a.mode == "regression-plan" && !a.regressionViewerDeleted() }
+	deletedViewer := func() bool { return a.mode == "regression-plan" && a.regressionViewerDeleted() }
+	run := func() bool { return a.mode == "regression-run" }
+	editableRun := func() bool { return a.mode == "regression-run" && !a.regressionRunReadOnly() }
+	summary := func() bool { return a.mode == "regression-run-summary" }
+	form := func() bool { return a.mode == "regression-plan-form" }
+	closeScreens := func() bool {
+		switch a.mode {
+		case "regressions", "regression-plan", "regression-plan-form":
+			return true
+		}
+		return false
+	}
+	backScreens := func() bool { return a.mode == "regression-run" || a.mode == "regression-run-summary" }
+	return []ScreenBinding{
+		{ID: ActionRegressionPlanNew, Label: l10n.Tr("action.regression_plan_new"), Keys: []KeyBinding{{Key: tcell.KeyInsert}}, Available: browser},
+		{ID: ActionRegressionPlanOpen, Label: l10n.Tr("action.open"), Keys: []KeyBinding{{Key: tcell.KeyEnter}}, Available: browser},
+		{ID: ActionRegressionIncludeDelete, Label: l10n.Tr("action.regression_include_deleted"), Keys: []KeyBinding{runeBinding('v')}, Available: browser},
+		{ID: ActionRegressionScreenClose, Label: l10n.Tr("action.close"), Keys: []KeyBinding{{Key: tcell.KeyEscape}}, Available: closeScreens},
+		{ID: ActionRegressionPlanDelete, Label: l10n.Tr("action.regression_plan_delete"), Keys: []KeyBinding{{Key: tcell.KeyDelete}}, Available: func() bool { return browser() || viewer() }},
+		{ID: ActionRegressionPlanRestore, Label: l10n.Tr("action.restore"), Keys: []KeyBinding{runeBinding('u')}, Available: func() bool { return browser() || deletedViewer() }},
+		{ID: ActionRegressionPlanEdit, Label: l10n.Tr("action.edit"), Keys: []KeyBinding{runeBinding('e')}, Available: viewer},
+		{ID: ActionRegressionPlanRun, Label: l10n.Tr("action.regression_run"), Keys: []KeyBinding{runeBinding('r')}, Available: viewer},
+		{ID: ActionRegressionRunStatus, Label: l10n.Tr("action.regression_run_status"), Keys: []KeyBinding{runeBinding('p'), runeBinding('f'), runeBinding('b'), runeBinding('s')}, Available: editableRun},
+		{ID: ActionRegressionRunNext, Label: l10n.Tr("action.regression_run_next"), Keys: []KeyBinding{runeBinding('n')}, Available: run},
+		{ID: ActionRegressionRunBack, Label: l10n.Tr("action.back"), Keys: []KeyBinding{{Key: tcell.KeyEscape}}, Available: backScreens},
+		{ID: ActionRegressionRunRecord, Label: l10n.Tr("action.regression_run_record"), Keys: []KeyBinding{{Key: tcell.KeyCtrlS}}, Available: summary},
+		{ID: ActionRegressionCaseAdd, Label: l10n.Tr("action.regression_case_add"), Keys: []KeyBinding{runeBinding('n')}, Available: form},
+		{ID: ActionRegressionCaseDuplicate, Label: l10n.Tr("action.regression_case_duplicate"), Keys: []KeyBinding{{Key: tcell.KeyCtrlD}}, Available: form},
+		{ID: ActionRegressionCaseDelete, Label: l10n.Tr("action.regression_case_delete"), Keys: []KeyBinding{{Key: tcell.KeyDelete}}, Available: form},
+		{ID: ActionRegressionCaseReorder, Label: l10n.Tr("action.regression_case_reorder"), Keys: []KeyBinding{{Key: tcell.KeyUp, Mod: tcell.ModCtrl}, {Key: tcell.KeyDown, Mod: tcell.ModCtrl}}, Available: form},
+		{ID: ActionRegressionPlanPreview, Label: l10n.Tr("action.regression_plan_preview"), Keys: []KeyBinding{{Key: tcell.KeyCtrlP}}, Available: form},
 	}
 }
 
@@ -91,6 +158,9 @@ func (a *App) ShowRegressionPlans(entityID domain.ID) *RegressionPlansScreen {
 				return nil
 			case 'u':
 				screen.restoreSelectedPlan()
+				return nil
+			case '?':
+				screen.app.ShowHelp()
 				return nil
 			}
 		}
@@ -282,6 +352,9 @@ func (s *RegressionPlansScreen) OpenPlan(row int) *detailsPanel {
 			case 'u':
 				s.requestRestorePlan()
 				return nil
+			case '?':
+				s.app.ShowHelp()
+				return nil
 			}
 		}
 		return event
@@ -358,6 +431,12 @@ func (a *App) refreshRegressionViewer(planID domain.RegressionPlanID) {
 // viewerDeleted reports whether the plan shown in the viewer is soft-deleted.
 func (s *RegressionPlansScreen) viewerDeleted() bool {
 	return s.viewerPlan != nil && s.viewerPlan.DeletedAt != nil
+}
+
+// regressionViewerDeleted reports whether the front plan viewer shows a
+// soft-deleted plan, so edit and run bindings stay hidden.
+func (a *App) regressionViewerDeleted() bool {
+	return a.activeRegressions != nil && a.activeRegressions.viewerDeleted()
 }
 
 // regressionViewerText renders the plan body with a deletion notice when the

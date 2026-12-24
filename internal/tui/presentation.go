@@ -41,6 +41,11 @@ func (p *appPages) SwitchToPage(name string) *tview.Pages {
 func (a *App) setMode(mode string) {
 	a.mode = mode
 	a.Header.SetText("tasking · " + a.Service.Root() + " · " + l10n.Tr("mode."+mode))
+	// A pending status message or error survives the page switch; hints are
+	// recomputed for the new mode on the next keypress.
+	if a.Status.hints {
+		a.Status.SetHints(a.Actions.Hints())
+	}
 }
 
 func kindLabel(kind domain.Kind) string {
@@ -190,6 +195,7 @@ func (a *App) registerHelpAction() {
 }
 
 func (a *App) ShowHelp() *tview.TextView {
+	page, _ := a.Pages.GetFrontPage()
 	help := tview.NewTextView().SetDynamicColors(true).SetWrap(true)
 	help.SetBorder(true)
 	help.SetTitle(a.symbolTitle(iconForAction(ActionHelp), l10n.Tr("tui.help")))
@@ -208,9 +214,7 @@ func (a *App) ShowHelp() *tview.TextView {
 	help.SetText(text.String())
 	help.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape || event.Rune() == '?' {
-			a.Pages.RemovePage("help")
-			a.Pages.SwitchToPage("main")
-			a.Application.SetFocus(a.Tree)
+			a.closeHelp(page)
 			return nil
 		}
 		return event
@@ -218,4 +222,46 @@ func (a *App) ShowHelp() *tview.TextView {
 	a.Pages.AddAndSwitchToPage("help", help, true)
 	a.Application.SetFocus(help)
 	return help
+}
+
+// closeHelp removes the help overlay and returns to the page it was opened
+// from, restoring that screen's focus; the main page refocuses the tree.
+func (a *App) closeHelp(page string) {
+	a.Pages.RemovePage("help")
+	if page == "main" || !a.Pages.HasPage(page) {
+		a.Pages.SwitchToPage("main")
+		a.Application.SetFocus(a.Tree)
+		return
+	}
+	a.Pages.SwitchToPage(page)
+	a.focusHelpReturn(page)
+}
+
+// focusHelpReturn restores focus behind a help overlay opened from a
+// regression screen.
+func (a *App) focusHelpReturn(page string) {
+	switch page {
+	case "regressions":
+		if screen := a.activeRegressions; screen != nil {
+			a.Application.SetFocus(screen.Table)
+		}
+	case "regression-plan":
+		if screen := a.activeRegressions; screen != nil && screen.viewer != nil {
+			a.Application.SetFocus(screen.viewer.TextView)
+		}
+	case "regression-run":
+		if run := a.activeRegressionRun; run != nil {
+			a.Application.SetFocus(run.Cases)
+		}
+	case "regression-run-summary":
+		if run := a.activeRegressionRun; run != nil && run.summaryScreen != nil {
+			a.Application.SetFocus(run.summaryScreen.Editor)
+		}
+	case "regression-plan-form":
+		if form := a.activeRegressionPlanForm; form != nil {
+			a.Application.SetFocus(form.Form)
+		}
+	default:
+		a.Application.SetFocus(a.Tree)
+	}
 }

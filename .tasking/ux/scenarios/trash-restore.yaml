@@ -1,0 +1,76 @@
+id: trash-restore
+version: 1
+title: Restore a branch from trash
+goal: Open trash with t and distinguish Deleted parent from Independent child using Up/Down, stable IDs, and the visible record text. Restore Deleted parent with Enter and verify that Inherited child returns with it while Independent child remains deleted in trash. Restore Independent child separately with r and verify its original parent and stable TSK- ID. Open the now-empty trash, confirm its empty state, and close it with Esc without losing the restored tree selection or focus.
+max_steps: 70
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Trash epic
+      state: ready
+    - id: parent
+      kind: story
+      title: Deleted parent
+      parent_id: epic
+      state: deleted
+    - id: independent-child
+      kind: task
+      title: Independent child
+      parent_id: parent
+      state: deleted
+      priority: 20
+    - id: inherited-child
+      kind: task
+      title: Inherited child
+      parent_id: parent
+      state: ready
+      priority: 20
+success_criteria:
+  - id: trash_lists_parent
+    description: Trash lists the independently deleted parent.
+    page: trash
+    expected: Deleted parent
+  - id: trash_lists_independent_child
+    description: Trash distinguishes the independently deleted child.
+    page: trash
+    expected: Independent child
+  - id: trash_navigation
+    description: Up and Down change the selected trash record without closing the screen.
+    page: trash
+  - id: parent_restored
+    description: Enter restores Deleted parent and shows it in Details.
+    control_id: main.details
+    expected: Deleted parent
+    page: main
+  - id: inherited_child_restored
+    description: Restoring the parent returns the child that was only hidden by inheritance.
+    control_id: main.entities
+    expected: Inherited child
+    page: main
+  - id: independent_child_still_deleted
+    description: The independently deleted child remains in trash after its parent is restored.
+    page: trash
+    expected: Independent child
+  - id: independent_child_restored
+    description: r restores Independent child and its stable TSK- identifier.
+    control_id: main.details
+    expected: TSK-
+    page: main
+  - id: original_parent_restored
+    description: The independently restored child returns under Deleted parent.
+    control_id: main.entities
+    expected: Deleted parent
+    page: main
+  - id: empty_trash
+    description: Restoring both independent records leaves an empty trash screen.
+    page: trash
+  - id: escape_returns_focus
+    description: Esc returns from empty trash to the focused main tree.
+    control_id: main.entities
+    focus: main.entities
+    page: main
+  - id: entity_count_preserved
+    description: Trash navigation and both restores preserve all four records.
+    state_min_entities: 4

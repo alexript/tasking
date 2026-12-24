@@ -1,0 +1,100 @@
+id: ready-work-empty-refresh
+version: 1
+title: Ready Work exclusions, empty state, and refresh
+goal: Open Ready Work with r on a fixture whose parents, ready subtask, blocked Dependent task, done task, deleted parent, and child hidden by a deleted ancestor are all ineligible. Verify the explicit empty state without stale details or selection. Complete Blocking subtask with a managed external change after supplying its required result and verify that Dependent task appears as ready while its parent completes automatically. Change priority through a local UI edit and a managed external update, checking refreshed ordering and explanations each time. Open the candidate with Enter, then complete it and verify that the empty state returns. Repeated refreshes must not change entity data.
+max_steps: 120
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Empty ready epic
+      state: open
+      created_at: 2026-01-01T00:00:00Z
+      updated_at: 2026-01-01T00:00:00Z
+    - id: story
+      kind: story
+      title: Empty ready story
+      parent_id: epic
+      state: open
+      created_at: 2026-01-01T00:00:00Z
+      updated_at: 2026-01-01T00:00:00Z
+    - id: parent
+      kind: task
+      title: Parent task
+      parent_id: story
+      state: open
+      created_at: 2026-01-02T00:00:00Z
+      updated_at: 2026-01-02T00:00:00Z
+    - id: blocker
+      kind: subtask
+      title: Blocking subtask
+      parent_id: parent
+      state: ready
+      priority: 20
+      created_at: 2026-01-03T00:00:00Z
+      updated_at: 2026-01-03T00:00:00Z
+    - id: dependent
+      kind: task
+      title: Dependent task
+      parent_id: story
+      state: blocked
+      priority: 20
+      depends_on: [blocker]
+      created_at: 2026-01-04T00:00:00Z
+      updated_at: 2026-01-04T00:00:00Z
+    - id: done
+      kind: task
+      title: Done task
+      parent_id: story
+      state: done
+      created_at: 2026-01-05T00:00:00Z
+      updated_at: 2026-01-05T00:00:00Z
+      completed_at: 2026-01-05T00:00:00Z
+    - id: deleted-parent
+      kind: task
+      title: Deleted parent
+      parent_id: story
+      state: deleted
+      created_at: 2026-01-06T00:00:00Z
+      updated_at: 2026-01-06T00:00:00Z
+    - id: hidden-child
+      kind: bug
+      title: Hidden child
+      parent_id: deleted-parent
+      state: ready
+      priority: 100
+      created_at: 2026-01-07T00:00:00Z
+      updated_at: 2026-01-07T00:00:00Z
+success_criteria:
+  - id: empty_initial
+    description: The initial Ready Work screen is available with no eligible candidates.
+    page: ready
+  - id: work_appears_after_unblock
+    description: Completing Blocking subtask externally makes Dependent task appear as ready.
+    page: ready
+    expected: Dependent task
+  - id: local_priority_refresh
+    description: A local priority edit refreshes the Dependent task explanation.
+    page: ready
+    expected: Dependent task
+  - id: external_priority_refresh
+    description: A managed external priority update refreshes the same candidate without stale details.
+    page: ready
+    expected: Dependent task
+  - id: enter_opens_unblocked_work
+    description: Enter opens Dependent task with its stable ID in Details.
+    control_id: main.details
+    expected: Dependent task
+    page: main
+  - id: empty_after_completion
+    description: Completing the only eligible candidate restores the empty Ready Work screen.
+    page: ready
+  - id: refresh_returns_to_tree
+    description: Esc returns from Ready Work to the focused main tree.
+    control_id: main.entities
+    focus: main.entities
+    page: main
+  - id: entity_count_preserved
+    description: Empty states and local or external refreshes preserve all eight entities.
+    state_min_entities: 8

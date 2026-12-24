@@ -69,6 +69,11 @@ func TestUXAppMaterializesFixtureInIsolation(t *testing.T) {
 			{ID: "story", Kind: "story", Title: "Story", ParentID: "epic", Priority: 10, State: "open"},
 			{ID: "epic", Kind: "epic", Title: "Epic", Priority: 5, State: "open"},
 		},
+		Documents: []ux.FixtureDocument{
+			{ID: "research", Title: "Research 🚀", EntityID: "task", Content: "# Findings\n\nUnicode 世界"},
+			{ID: "specification", Title: "Specification", EntityID: "task", Content: "Second document"},
+			{ID: "epic-notes", Title: "Epic notes", EntityID: "epic", Content: "# Epic"},
+		},
 	}
 	tempParent := filepath.Join(root, "temporary")
 	if err := os.MkdirAll(tempParent, 0o755); err != nil {
@@ -127,6 +132,32 @@ func TestUXAppMaterializesFixtureInIsolation(t *testing.T) {
 		if actual := domain.EntityState(entities, ids[fixtureID]); actual != expected {
 			t.Errorf("state %s = %s, want %s", fixtureID, actual, expected)
 		}
+	}
+
+	documents := app.Service.ListDocuments(ids["task"])
+	if len(documents) != 2 {
+		t.Fatalf("fixture task documents = %#v", documents)
+	}
+	titles := map[domain.DocumentID]string{}
+	for _, document := range documents {
+		titles[document.ID] = document.Title
+		if document.EntityID != ids["task"] {
+			t.Fatalf("document entity = %s, want %s", document.EntityID, ids["task"])
+		}
+	}
+	foundResearch := false
+	for id, title := range titles {
+		if title != "Research 🚀" {
+			continue
+		}
+		foundResearch = true
+		document, err := app.Service.GetDocument(id)
+		if err != nil || document.Content != "# Findings\n\nUnicode 世界" {
+			t.Fatalf("fixture research document = %#v, %v", document, err)
+		}
+	}
+	if !foundResearch || len(app.Service.ListDocuments(ids["epic"])) != 1 {
+		t.Fatalf("fixture document links = %#v", titles)
 	}
 
 	app.Select(ids["task"])

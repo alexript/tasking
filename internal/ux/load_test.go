@@ -52,6 +52,11 @@ fixture:
       state: ready
       priority: 30
       depends_on: [other-task]
+  documents:
+    - id: research
+      title: Research notes
+      entity_id: task
+      content: '# Findings'
 success_criteria:
   - id: task-created
     description: The new task is visible
@@ -102,6 +107,9 @@ func TestLoadDefinitions(t *testing.T) {
 	}
 	if created := scenario.Fixture.Entities[0].CreatedAt; created == nil || created.Format(time.RFC3339) != "2026-01-02T03:04:05Z" {
 		t.Fatalf("scenario created_at = %v", created)
+	}
+	if len(scenario.Fixture.Documents) != 1 || scenario.Fixture.Documents[0].EntityID != "task" || scenario.Fixture.Documents[0].Content != "# Findings" {
+		t.Fatalf("scenario documents = %#v", scenario.Fixture.Documents)
 	}
 	loaded, err := LoadScenario(root, scenario.ID)
 	if err != nil || !reflect.DeepEqual(loaded, scenario) {
@@ -173,6 +181,12 @@ func TestLoadScenarioErrors(t *testing.T) {
 		{name: "invalid entity timestamp", mutate: func(s string) string {
 			return strings.Replace(s, "created_at: 2026-01-02T03:04:05Z", "created_at: yesterday", 1)
 		}, wantField: "fixture.entities[0].created_at", wantError: "expected RFC3339 timestamp"},
+		{name: "unknown document entity", mutate: func(s string) string {
+			return strings.Replace(s, "entity_id: task", "entity_id: missing", 1)
+		}, wantField: "fixture.documents[0].entity_id", wantError: "unknown entity"},
+		{name: "duplicate document id", mutate: func(s string) string {
+			return strings.Replace(s, "content: '# Findings'", "content: '# Findings'\n    - id: research\n      title: Duplicate\n      entity_id: task", 1)
+		}, wantField: "fixture.documents[1].id", wantError: "duplicate id"},
 		{name: "multiple documents", mutate: func(s string) string { return s + "---\n" + s }, wantField: "document", wantError: "multiple YAML documents"},
 		{name: "unknown root field", mutate: func(s string) string { return s + "unknown: value\n" }, wantField: "unknown", wantError: "unknown field"},
 		{name: "unknown nested field", mutate: func(s string) string {

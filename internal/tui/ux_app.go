@@ -209,6 +209,13 @@ func materializeUXFixture(ctx context.Context, researchService *service.Service,
 			return nil, fmt.Errorf("reload fixture timestamps: %w", err)
 		}
 	}
+	for _, definition := range fixture.Documents {
+		if _, err := researchService.CreateDocument(ctx, service.DocumentCreateInput{
+			EntityID: ids[definition.EntityID], Title: definition.Title, Content: definition.Content,
+		}); err != nil {
+			return nil, fmt.Errorf("create fixture document %q: %w", definition.ID, err)
+		}
+	}
 	return ids, nil
 }
 

@@ -199,8 +199,16 @@ func (c SuccessCriteria) Observable() bool {
 }
 
 type Fixture struct {
-	Version  int             `json:"version" yaml:"version"`
-	Entities []FixtureEntity `json:"entities" yaml:"entities"`
+	Version   int               `json:"version" yaml:"version"`
+	Entities  []FixtureEntity   `json:"entities" yaml:"entities"`
+	Documents []FixtureDocument `json:"documents,omitempty" yaml:"documents,omitempty"`
+}
+
+type FixtureDocument struct {
+	ID       string `json:"id" yaml:"id"`
+	Title    string `json:"title" yaml:"title"`
+	EntityID string `json:"entity_id" yaml:"entity_id"`
+	Content  string `json:"content,omitempty" yaml:"content,omitempty"`
 }
 
 func (f Fixture) Validate() error {
@@ -274,6 +282,22 @@ func (f Fixture) Validate() error {
 		derived := fixtureEntityState(entity.ID, f.Entities, entityIndexes)
 		if entity.State != derived {
 			return fmt.Errorf("entities[%d].state: declared %s, derived %s", i, entity.State, derived)
+		}
+	}
+	documentIDs := make(map[string]struct{}, len(f.Documents))
+	for i, document := range f.Documents {
+		if strings.TrimSpace(document.ID) == "" {
+			return fmt.Errorf("documents[%d].id: id is required", i)
+		}
+		if _, ok := documentIDs[document.ID]; ok {
+			return fmt.Errorf("documents[%d].id: duplicate id %q", i, document.ID)
+		}
+		documentIDs[document.ID] = struct{}{}
+		if strings.TrimSpace(document.Title) == "" {
+			return fmt.Errorf("documents[%d].title: title is required", i)
+		}
+		if _, ok := entityIndexes[document.EntityID]; !ok {
+			return fmt.Errorf("documents[%d].entity_id: unknown entity %q", i, document.EntityID)
 		}
 	}
 	return nil

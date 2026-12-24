@@ -1,0 +1,87 @@
+id: tree-layout-scrolling
+version: 1
+title: Tree layout and scrolling with long Unicode labels
+goal: Explore the expanded hierarchy at 120x40 and 80x24. Select every long nested title and verify that its Details and Depends on or Blocks remain readable. Use Left and Right to scroll the tree horizontally and inspect the position shown by its bottom scrollbar. Use [ and ] to change the tree panel proportions, keep the selected row available, and verify that the proportions survive in session state. Resize between both supported dimensions and confirm that no selected title, dependency, or detail text is lost.
+max_steps: 90
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Root epic with an intentionally long English title for horizontal scrolling
+      state: open
+    - id: story
+      kind: story
+      title: Родительская история с длинным русским названием для проверки читабельности
+      parent_id: epic
+      state: open
+    - id: task
+      kind: task
+      title: Parent task with Unicode 🚀 and a long nested title that exceeds the tree viewport
+      parent_id: story
+      state: open
+    - id: subtask
+      kind: subtask
+      title: Дочерняя подзадача с очень длинным названием и уникальным окончанием для прокрутки
+      parent_id: task
+      state: blocked
+      priority: 20
+      depends_on:
+        - dependency
+    - id: bug
+      kind: bug
+      title: Child bug with a descriptive suffix that must remain selectable after resize
+      parent_id: task
+      state: ready
+      priority: 20
+    - id: dependency
+      kind: task
+      title: Dependency target with a long title and readable blocked-work relation
+      parent_id: story
+      state: ready
+      priority: 20
+success_criteria:
+  - id: long_epic_details
+    description: Details preserves the long English epic title.
+    control_id: main.details
+    expected: intentionally long English title for horizontal scrolling
+  - id: unicode_story_details
+    description: Details preserves the long Russian story title.
+    control_id: main.details
+    expected: длинным русским названием для проверки читабельности
+  - id: nested_task_details
+    description: Details preserves Unicode and the nested task title.
+    control_id: main.details
+    expected: Parent task with Unicode 🚀
+  - id: subtask_details
+    description: Details preserves the unique ending of the long subtask title.
+    control_id: main.details
+    expected: уникальным окончанием для прокрутки
+  - id: bug_details
+    description: The long bug title remains selectable after resize.
+    control_id: main.details
+    expected: must remain selectable after resize
+  - id: dependency_details
+    description: Dependency target remains readable in Details.
+    control_id: main.details
+    expected: readable blocked-work relation
+  - id: depends_on_readable
+    description: The subtask dependency panel retains the long target title.
+    control_id: main.dependencies
+    expected: Dependency target with a long title
+  - id: blocks_readable
+    description: The target dependency panel retains the blocked subtask title.
+    control_id: main.dependencies
+    expected: Дочерняя подзадача с очень длинным названием
+  - id: tree_focus_preserved
+    description: The selected tree row retains focus at both supported dimensions.
+    control_id: main.entities
+    focus: main.entities
+    page: main
+  - id: details_readable
+    description: Details remains visible throughout scrolling and proportional layout changes.
+    control_id: main.details
+    page: main
+  - id: entity_count_preserved
+    description: Layout, scrolling, and resize preserve all six entities.
+    state_min_entities: 6

@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 const validPersonaYAML = `id: newcomer
@@ -31,6 +32,7 @@ fixture:
       title: Delivery
       state: open
       priority: 10
+      created_at: 2026-01-02T03:04:05Z
     - id: story
       kind: story
       title: First release
@@ -97,6 +99,9 @@ func TestLoadDefinitions(t *testing.T) {
 	}
 	if scenario.Fixture.Entities[3].DependsOn[0] != "other-task" || scenario.SuccessCriteria[0].ControlID != "main.entities" {
 		t.Fatalf("scenario references = %#v", scenario)
+	}
+	if created := scenario.Fixture.Entities[0].CreatedAt; created == nil || created.Format(time.RFC3339) != "2026-01-02T03:04:05Z" {
+		t.Fatalf("scenario created_at = %v", created)
 	}
 	loaded, err := LoadScenario(root, scenario.ID)
 	if err != nil || !reflect.DeepEqual(loaded, scenario) {
@@ -165,6 +170,9 @@ func TestLoadScenarioErrors(t *testing.T) {
 		wantError string
 	}{
 		{name: "malformed YAML", mutate: func(string) string { return "fixture: [" }, wantField: "document", wantError: "decode YAML"},
+		{name: "invalid entity timestamp", mutate: func(s string) string {
+			return strings.Replace(s, "created_at: 2026-01-02T03:04:05Z", "created_at: yesterday", 1)
+		}, wantField: "fixture.entities[0].created_at", wantError: "expected RFC3339 timestamp"},
 		{name: "multiple documents", mutate: func(s string) string { return s + "---\n" + s }, wantField: "document", wantError: "multiple YAML documents"},
 		{name: "unknown root field", mutate: func(s string) string { return s + "unknown: value\n" }, wantField: "unknown", wantError: "unknown field"},
 		{name: "unknown nested field", mutate: func(s string) string {

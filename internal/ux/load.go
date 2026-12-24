@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"sort"
 	"strings"
+	"time"
 
 	"gopkg.in/yaml.v3"
 )
@@ -237,6 +238,12 @@ func validateYAMLNodeIssues(path, field string, node *yaml.Node, target reflect.
 		for i, child := range node.Content {
 			validateYAMLNodeIssues(path, fmt.Sprintf("%s[%d]", field, i), child, target.Elem(), issues)
 		}
+	case reflect.Pointer:
+		if target.Elem() == reflect.TypeFor[time.Time]() {
+			validateTimestampNodeIssues(path, field, node, issues)
+		} else {
+			validateYAMLNodeIssues(path, field, node, target.Elem(), issues)
+		}
 	case reflect.String:
 		validateScalarNodeIssues(path, field, node, target, "!!str", "string", issues)
 	case reflect.Int, reflect.Int64:
@@ -245,6 +252,16 @@ func validateYAMLNodeIssues(path, field string, node *yaml.Node, target reflect.
 		validateScalarNodeIssues(path, field, node, target, "!!bool", "boolean", issues)
 	default:
 		appendResourceIssue(issues, path, displayField(field), node.Line, fmt.Sprintf("unsupported field type %s", target))
+	}
+}
+
+func validateTimestampNodeIssues(path, field string, node *yaml.Node, issues *[]ResourceIssue) {
+	if node.Kind != yaml.ScalarNode || node.Tag != "!!timestamp" {
+		appendResourceIssue(issues, path, displayField(field), node.Line, "expected RFC3339 timestamp")
+		return
+	}
+	if _, err := time.Parse(time.RFC3339, node.Value); err != nil {
+		appendResourceIssue(issues, path, displayField(field), node.Line, "expected RFC3339 timestamp")
 	}
 }
 

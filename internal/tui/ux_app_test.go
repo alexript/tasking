@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
@@ -56,12 +57,15 @@ func TestUXAppMaterializesFixtureInIsolation(t *testing.T) {
 	baseConfig := config.Default()
 	baseConfig.Values["theme"] = "dark"
 	themes := theme.Builtins()
+	createdAt := time.Date(2026, 1, 2, 3, 4, 5, 0, time.FixedZone("fixture", 3*60*60))
+	updatedAt := createdAt.Add(2 * time.Hour)
+	completedAt := createdAt.Add(4 * time.Hour)
 	fixture := ux.Fixture{
 		Version: ux.CurrentFixtureVersion,
 		Entities: []ux.FixtureEntity{
-			{ID: "task", Kind: "task", Title: "Task", Description: "Fixture description", ParentID: "story", Priority: 30, State: "ready", DependsOn: []string{"other"}},
+			{ID: "task", Kind: "task", Title: "Task", Description: "Fixture description", ParentID: "story", Priority: 30, State: "ready", DependsOn: []string{"other"}, CreatedAt: &createdAt, UpdatedAt: &updatedAt},
 			{ID: "deleted-bug", Kind: "bug", Title: "Deleted bug", ParentID: "task", Priority: 40, State: "deleted"},
-			{ID: "other", Kind: "task", Title: "Other", ParentID: "story", Priority: 20, State: "done"},
+			{ID: "other", Kind: "task", Title: "Other", ParentID: "story", Priority: 20, State: "done", CompletedAt: &completedAt},
 			{ID: "story", Kind: "story", Title: "Story", ParentID: "epic", Priority: 10, State: "open"},
 			{ID: "epic", Kind: "epic", Title: "Epic", Priority: 5, State: "open"},
 		},
@@ -106,6 +110,15 @@ func TestUXAppMaterializesFixtureInIsolation(t *testing.T) {
 	}
 	if len(entities[ids["task"]].DependsOn) != 1 || entities[ids["task"]].DependsOn[0] != ids["other"] {
 		t.Fatalf("fixture dependencies = %#v", entities[ids["task"]].DependsOn)
+	}
+	if !entities[ids["task"]].CreatedAt.Equal(createdAt) || !entities[ids["task"]].UpdatedAt.Equal(updatedAt) {
+		t.Fatalf("fixture task timestamps = %#v", entities[ids["task"]])
+	}
+	if entities[ids["task"]].CompletedAt != nil {
+		t.Fatal("active fixture task received completed_at")
+	}
+	if other := entities[ids["other"]]; other.CompletedAt == nil || !other.CompletedAt.Equal(completedAt) {
+		t.Fatalf("fixture completion timestamp = %#v", other.CompletedAt)
 	}
 	for fixtureID, expected := range map[string]domain.State{
 		"epic": domain.StateOpen, "story": domain.StateOpen, "task": domain.StateReady,

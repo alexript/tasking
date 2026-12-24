@@ -180,6 +180,35 @@ func materializeUXFixture(ctx context.Context, researchService *service.Service,
 			return nil, fmt.Errorf("fixture entity %q state = %s, want %s", definition.ID, actual, definition.State)
 		}
 	}
+	timestampsChanged := false
+	for _, definition := range fixture.Entities {
+		if definition.CreatedAt == nil && definition.UpdatedAt == nil && definition.CompletedAt == nil {
+			continue
+		}
+		entity, err := researchService.Get(ids[definition.ID])
+		if err != nil {
+			return nil, fmt.Errorf("load fixture entity %q timestamps: %w", definition.ID, err)
+		}
+		if definition.CreatedAt != nil {
+			entity.CreatedAt = definition.CreatedAt.UTC()
+		}
+		if definition.UpdatedAt != nil {
+			entity.UpdatedAt = definition.UpdatedAt.UTC()
+		}
+		if definition.CompletedAt != nil {
+			completedAt := definition.CompletedAt.UTC()
+			entity.CompletedAt = &completedAt
+		}
+		if _, err := storage.WriteEntityAtomic(researchService.Root(), entity, nil); err != nil {
+			return nil, fmt.Errorf("write fixture entity %q timestamps: %w", definition.ID, err)
+		}
+		timestampsChanged = true
+	}
+	if timestampsChanged {
+		if err := researchService.Reload(); err != nil {
+			return nil, fmt.Errorf("reload fixture timestamps: %w", err)
+		}
+	}
 	return ids, nil
 }
 

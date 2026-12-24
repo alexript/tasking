@@ -352,14 +352,17 @@ func fixtureActiveChildren(id string, entities []FixtureEntity) []string {
 }
 
 type FixtureEntity struct {
-	ID          string   `json:"id" yaml:"id"`
-	Kind        string   `json:"kind" yaml:"kind"`
-	Title       string   `json:"title" yaml:"title"`
-	Description string   `json:"description,omitempty" yaml:"description,omitempty"`
-	ParentID    string   `json:"parent_id,omitempty" yaml:"parent_id,omitempty"`
-	Priority    int      `json:"priority,omitempty" yaml:"priority,omitempty"`
-	State       string   `json:"state,omitempty" yaml:"state,omitempty"`
-	DependsOn   []string `json:"depends_on,omitempty" yaml:"depends_on,omitempty"`
+	ID          string     `json:"id" yaml:"id"`
+	Kind        string     `json:"kind" yaml:"kind"`
+	Title       string     `json:"title" yaml:"title"`
+	Description string     `json:"description,omitempty" yaml:"description,omitempty"`
+	ParentID    string     `json:"parent_id,omitempty" yaml:"parent_id,omitempty"`
+	Priority    int        `json:"priority,omitempty" yaml:"priority,omitempty"`
+	State       string     `json:"state,omitempty" yaml:"state,omitempty"`
+	DependsOn   []string   `json:"depends_on,omitempty" yaml:"depends_on,omitempty"`
+	CreatedAt   *time.Time `json:"created_at,omitempty" yaml:"created_at,omitempty"`
+	UpdatedAt   *time.Time `json:"updated_at,omitempty" yaml:"updated_at,omitempty"`
+	CompletedAt *time.Time `json:"completed_at,omitempty" yaml:"completed_at,omitempty"`
 }
 
 func (e FixtureEntity) Validate() error {

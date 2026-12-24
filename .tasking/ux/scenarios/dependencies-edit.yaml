@@ -1,0 +1,97 @@
+id: dependencies-edit
+version: 1
+title: Edit dependencies through the TUI
+goal: Select Work task and open its dependency editor with D. Filter candidates to Enter candidate and add it with Enter, then filter to Shortcut candidate and add it with a. Navigate to Current dependencies and remove Removable dependency with r. Verify Depends on, Blocks, and the blocked state after each applied change and after closing with Esc. Reopen the editor and close it without another change to confirm that existing relations remain intact. Return to the main tree and use d to jump to Existing dependency and b from that dependency to return to Work task.
+max_steps: 90
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Dependencies epic
+      state: open
+    - id: story
+      kind: story
+      title: Dependencies story
+      parent_id: epic
+      state: open
+    - id: work
+      kind: task
+      title: Work task
+      parent_id: story
+      state: blocked
+      priority: 20
+      depends_on:
+        - existing
+        - removable
+    - id: existing
+      kind: task
+      title: Existing dependency
+      parent_id: story
+      state: open
+      priority: 20
+    - id: removable
+      kind: task
+      title: Removable dependency
+      parent_id: story
+      state: ready
+      priority: 20
+    - id: enter-candidate
+      kind: task
+      title: Enter candidate
+      parent_id: story
+      state: ready
+      priority: 20
+    - id: shortcut-candidate
+      kind: bug
+      title: Shortcut candidate
+      parent_id: existing
+      state: ready
+      priority: 20
+success_criteria:
+  - id: editor_opens
+    description: D opens the dependency editor with candidate and current lists.
+    page: dependencies
+  - id: enter_candidate_filtered
+    description: Fuzzy filtering exposes Enter candidate in Candidates.
+    page: dependencies
+    expected: Enter candidate
+  - id: shortcut_candidate_filtered
+    description: Fuzzy filtering exposes Shortcut candidate in Candidates.
+    page: dependencies
+    expected: Shortcut candidate
+  - id: enter_candidate_added
+    description: Enter adds Enter candidate to Depends on.
+    control_id: main.dependencies
+    expected: Enter candidate
+  - id: shortcut_candidate_added
+    description: The a shortcut adds Shortcut candidate to Depends on.
+    control_id: main.dependencies
+    expected: Shortcut candidate
+  - id: existing_dependency_preserved
+    description: Removing another relation keeps Existing dependency in Depends on.
+    control_id: main.dependencies
+    expected: Existing dependency
+  - id: blocked_state_visible
+    description: The remaining active dependency keeps Work task blocked after the editor closes.
+    control_id: main.details
+    expected: blocked
+    page: main
+  - id: dependency_jump
+    description: d selects Existing dependency and synchronizes Details.
+    control_id: main.details
+    expected: Existing dependency
+    page: main
+  - id: blocked_jump
+    description: b from Existing dependency selects Work task.
+    control_id: main.details
+    expected: Work task
+    page: main
+  - id: close_preserves_relations
+    description: Closing and reopening without another edit preserves the added candidate.
+    control_id: main.dependencies
+    expected: Enter candidate
+    page: main
+  - id: entity_count_preserved
+    description: Dependency editing preserves all seven entities.
+    state_min_entities: 7

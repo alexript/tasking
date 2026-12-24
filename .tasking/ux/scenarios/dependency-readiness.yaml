@@ -1,0 +1,91 @@
+id: dependency-readiness
+version: 1
+title: Dependency readiness from blocked to done
+goal: Dependent task starts blocked by Subtask dependency and Bug dependency of different kinds. Attempt to complete it with x while both dependencies are active and verify the visible entity_blocked error without a state change. Complete Subtask dependency through the UI after entering Subtask finished as its required Result and verify that Dependent task remains blocked. Complete Bug dependency after entering Bug fixed, then verify that Dependent task becomes ready. Complete Dependent task with x and reopen it with x, confirming ready state, preserved dependencies, stable IDs, and a visible reopen timestamp.
+max_steps: 110
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Readiness epic
+      state: open
+    - id: story
+      kind: story
+      title: Readiness story
+      parent_id: epic
+      state: open
+    - id: dependent
+      kind: task
+      title: Dependent task
+      parent_id: story
+      state: blocked
+      priority: 20
+      depends_on:
+        - subtask-dependency
+        - bug-dependency
+    - id: parent
+      kind: task
+      title: Dependency parent
+      parent_id: story
+      state: open
+    - id: subtask-dependency
+      kind: subtask
+      title: Subtask dependency
+      parent_id: parent
+      state: ready
+      priority: 20
+    - id: bug-dependency
+      kind: bug
+      title: Bug dependency
+      parent_id: parent
+      state: ready
+      priority: 20
+success_criteria:
+  - id: both_dependencies_visible
+    description: Depends on shows both dependency kinds for Dependent task.
+    control_id: main.dependencies
+    expected: Subtask dependency
+    page: main
+  - id: bug_dependency_visible
+    description: Bug dependency is visible alongside Subtask dependency.
+    control_id: main.dependencies
+    expected: Bug dependency
+    page: main
+  - id: blocked_completion_rejected
+    description: Completing with active dependencies shows entity_blocked and leaves Dependent task selected.
+    control_id: main.details
+    expected: Dependent task
+    status_level: error
+    page: main
+  - id: partial_completion_stays_blocked
+    description: Dependent task remains blocked after only Subtask dependency completes.
+    control_id: main.details
+    expected: blocked
+    page: main
+  - id: subtask_result_saved
+    description: Subtask dependency retains its required result.
+    control_id: entity-form.result
+    expected: Subtask finished
+  - id: bug_result_saved
+    description: Bug dependency retains its required result.
+    control_id: entity-form.result
+    expected: Bug fixed
+  - id: ready_after_all_dependencies
+    description: Dependent task becomes ready after both dependencies complete.
+    control_id: main.details
+    expected: ready
+    page: main
+  - id: dependent_done
+    description: Dependent task reaches done after its dependencies are complete.
+    control_id: main.details
+    expected: done
+    page: main
+  - id: dependent_reopened
+    description: Reopening Dependent task restores a visible reopen timestamp.
+    control_id: main.details
+    expected: "Reopened at:"
+    page: main
+  - id: entity_count_preserved
+    description: Completion and reopen preserve all six entities and their identifiers.
+    state_min_entities: 6

@@ -26,7 +26,7 @@ func TestProjectPersonasAndScenarios(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := scenarioIDs(scenarios), []string{"change-theme", "complete-reopen-hierarchy", "create-first-task", "dependencies-edit", "dependencies-validation", "details-markdown", "find-and-edit-task", "move-entity", "search-entity-filters", "search-fuzzy-unicode", "tree-layout-scrolling", "tree-navigation"}; !reflect.DeepEqual(got, want) {
+	if got, want := scenarioIDs(scenarios), []string{"change-theme", "complete-reopen-hierarchy", "create-first-task", "dependencies-edit", "dependencies-validation", "dependency-readiness", "details-markdown", "find-and-edit-task", "move-entity", "search-entity-filters", "search-fuzzy-unicode", "tree-layout-scrolling", "tree-navigation"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("scenario IDs = %#v, want %#v", got, want)
 	}
 	for _, persona := range personas {

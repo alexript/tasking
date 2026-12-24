@@ -6,8 +6,9 @@ title: Concurrency и регрессионные тесты связей
 priority: 800
 parent: STO-01MA4RJVAM2KD4FRC6PYYXWC3D
 created_at: 2026-12-18T14:25:34.364570124Z
-updated_at: 2026-12-18T15:19:36.721145228Z
-completed_at: null
+updated_at: 2026-12-24T23:07:34.1716221Z
+completed_at: 2026-12-24T23:07:34.1716221Z
+reopened_at: null
 deleted_at: null
 ---
 

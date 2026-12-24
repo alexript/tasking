@@ -202,6 +202,12 @@ type Fixture struct {
 	Version   int               `json:"version" yaml:"version"`
 	Entities  []FixtureEntity   `json:"entities" yaml:"entities"`
 	Documents []FixtureDocument `json:"documents,omitempty" yaml:"documents,omitempty"`
+	Themes    []FixtureTheme    `json:"themes,omitempty" yaml:"themes,omitempty"`
+}
+
+type FixtureTheme struct {
+	ID      string `json:"id" yaml:"id"`
+	Content string `json:"content" yaml:"content"`
 }
 
 type FixtureDocument struct {
@@ -298,6 +304,19 @@ func (f Fixture) Validate() error {
 		}
 		if _, ok := entityIndexes[document.EntityID]; !ok {
 			return fmt.Errorf("documents[%d].entity_id: unknown entity %q", i, document.EntityID)
+		}
+	}
+	themeIDs := make(map[string]struct{}, len(f.Themes))
+	for i, theme := range f.Themes {
+		if !safePathComponent(theme.ID) {
+			return fmt.Errorf("themes[%d].id: invalid id %q", i, theme.ID)
+		}
+		if _, ok := themeIDs[theme.ID]; ok {
+			return fmt.Errorf("themes[%d].id: duplicate id %q", i, theme.ID)
+		}
+		themeIDs[theme.ID] = struct{}{}
+		if strings.TrimSpace(theme.Content) == "" {
+			return fmt.Errorf("themes[%d].content: content is required", i)
 		}
 	}
 	return nil

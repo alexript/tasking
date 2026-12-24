@@ -35,11 +35,15 @@ type fileTheme struct {
 }
 
 func Load() (*Registry, error) {
-	registry := Builtins()
 	paths, err := customFiles()
 	if err != nil {
 		return nil, err
 	}
+	return LoadCustom(paths)
+}
+
+func LoadCustom(paths []string) (*Registry, error) {
+	registry := Builtins()
 	for _, path := range paths {
 		custom, err := loadFile(path)
 		if err != nil {

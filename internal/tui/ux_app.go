@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
@@ -52,7 +53,14 @@ func NewUXApp(ctx context.Context, fixture ux.Fixture, options UXAppOptions) (*A
 	}
 	themes := options.Themes
 	if themes == nil {
-		themes = theme.Builtins()
+		paths, err := writeUXFixtureThemes(temporaryRoot, fixture.Themes)
+		if err != nil {
+			return nil, err
+		}
+		themes, err = theme.LoadCustom(paths)
+		if err != nil {
+			return nil, fmt.Errorf("load UX fixture themes: %w", err)
+		}
 	}
 	session := options.Session
 	if session.TreeProportion <= 0 {
@@ -82,6 +90,25 @@ func NewUXApp(ctx context.Context, fixture ux.Fixture, options UXAppOptions) (*A
 	})
 	initialized = true
 	return app, nil
+}
+
+func writeUXFixtureThemes(root string, definitions []ux.FixtureTheme) ([]string, error) {
+	if len(definitions) == 0 {
+		return nil, nil
+	}
+	directory := filepath.Join(root, ".tasking", "theme-fixtures")
+	if err := os.MkdirAll(directory, 0o755); err != nil {
+		return nil, fmt.Errorf("create UX theme fixture directory: %w", err)
+	}
+	paths := make([]string, 0, len(definitions))
+	for _, definition := range definitions {
+		path := filepath.Join(directory, definition.ID+".yaml")
+		if err := os.WriteFile(path, []byte(definition.Content), 0o600); err != nil {
+			return nil, fmt.Errorf("write UX theme fixture %q: %w", definition.ID, err)
+		}
+		paths = append(paths, path)
+	}
+	return paths, nil
 }
 
 func (a *App) UXEntityID(fixtureID string) (domain.ID, bool) {

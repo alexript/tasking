@@ -57,6 +57,12 @@ fixture:
       title: Research notes
       entity_id: task
       content: '# Findings'
+  themes:
+    - id: ocean
+      content: |
+        name: ocean
+        label: Ocean
+        accent: '#010203'
 success_criteria:
   - id: task-created
     description: The new task is visible
@@ -110,6 +116,9 @@ func TestLoadDefinitions(t *testing.T) {
 	}
 	if len(scenario.Fixture.Documents) != 1 || scenario.Fixture.Documents[0].EntityID != "task" || scenario.Fixture.Documents[0].Content != "# Findings" {
 		t.Fatalf("scenario documents = %#v", scenario.Fixture.Documents)
+	}
+	if len(scenario.Fixture.Themes) != 1 || !strings.Contains(scenario.Fixture.Themes[0].Content, "label: Ocean") {
+		t.Fatalf("scenario themes = %#v", scenario.Fixture.Themes)
 	}
 	loaded, err := LoadScenario(root, scenario.ID)
 	if err != nil || !reflect.DeepEqual(loaded, scenario) {
@@ -187,6 +196,9 @@ func TestLoadScenarioErrors(t *testing.T) {
 		{name: "duplicate document id", mutate: func(s string) string {
 			return strings.Replace(s, "content: '# Findings'", "content: '# Findings'\n    - id: research\n      title: Duplicate\n      entity_id: task", 1)
 		}, wantField: "fixture.documents[1].id", wantError: "duplicate id"},
+		{name: "unsafe theme id", mutate: func(s string) string {
+			return strings.Replace(s, "id: ocean", "id: ../ocean", 1)
+		}, wantField: "fixture.themes[0].id", wantError: "invalid id"},
 		{name: "multiple documents", mutate: func(s string) string { return s + "---\n" + s }, wantField: "document", wantError: "multiple YAML documents"},
 		{name: "unknown root field", mutate: func(s string) string { return s + "unknown: value\n" }, wantField: "unknown", wantError: "unknown field"},
 		{name: "unknown nested field", mutate: func(s string) string {

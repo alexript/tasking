@@ -1,7 +1,7 @@
 id: change-theme
-version: 2
+version: 3
 title: Apply and save a color theme
-goal: Select Tasking Default, Dark, Light, and every Catppuccin flavor (Latte, Frappe, Macchiato, and Mocha) in turn. Apply each selection to the current session and inspect immediate semantic color changes on main panels, focus, controls, and dialogs at 120x40 and 80x24. Finish with Catppuccin Mocha and save it to project configuration without changing entity data.
+goal: Select Tasking Default, Dark, Light, and every Catppuccin flavor (Latte, Frappe, Macchiato, and Mocha) in turn. Select the custom YAML theme by its Ocean label, verify its stable ocean name, and apply its semantic colors immediately. Inspect main panels, focus, controls, and dialogs at 120x40 and 80x24. Finish with Catppuccin Mocha and save it to project configuration without changing entity data or writing the custom theme outside the isolated fixture.
 max_steps: 100
 fixture:
   version: 1
@@ -9,6 +9,17 @@ fixture:
     - id: epic
       kind: epic
       title: Theme fixture
+  themes:
+    - id: ocean
+      content: |
+        name: ocean
+        label: Ocean
+        primitive-background: '#102030'
+        contrast-background: '#182838'
+        border: '#587890'
+        primary-text: '#e0f0ff'
+        accent: '#40c0d0'
+        highlight: '#f0c060'
 success_criteria:
   - id: default_theme
     description: Tasking Default is available in the theme selector.
@@ -45,6 +56,14 @@ success_criteria:
   - id: entity_count_preserved
     description: Theme changes preserve the fixture entity.
     state_min_entities: 1
+  - id: custom_theme
+    description: The custom YAML theme is selectable by its Ocean label.
+    control_id: settings.theme
+    expected: Ocean
+  - id: custom_theme_applied
+    description: Applying Ocean preserves the main interface and the stable ocean theme name.
+    control_id: main.entities
+    page: main
   - id: theme_selected
     description: Catppuccin Mocha is selected in the theme dropdown.
     control_id: settings.theme

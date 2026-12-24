@@ -15,6 +15,7 @@ import (
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/alexript/tasking/internal/theme"
 	"github.com/alexript/tasking/internal/ux"
+	"github.com/gdamore/tcell/v2"
 )
 
 func TestUXAppMaterializesFixtureInIsolation(t *testing.T) {
@@ -288,5 +289,45 @@ func TestUXAppRejectsInvalidFixtureWithoutTemporaryArtifacts(t *testing.T) {
 	entries, readErr := os.ReadDir(root)
 	if readErr != nil || len(entries) != 0 {
 		t.Fatalf("temporary artifacts = %#v, %v", entries, readErr)
+	}
+}
+
+func TestUXAppLoadsCustomThemeFixture(t *testing.T) {
+	fixture := ux.Fixture{
+		Version:  ux.CurrentFixtureVersion,
+		Entities: []ux.FixtureEntity{{ID: "epic", Kind: "epic", Title: "Theme fixture"}},
+		Themes: []ux.FixtureTheme{{
+			ID: "ocean", Content: "name: ocean\nlabel: Ocean\nprimitive-background: \"#010203\"\naccent: \"#040506\"\n",
+		}},
+	}
+	app, err := NewUXApp(context.Background(), fixture, UXAppOptions{TempParent: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = app.CloseUX() })
+	custom, ok := app.Themes.Get("ocean")
+	if !ok || custom.DisplayName() != "Ocean" || custom.Styles.PrimitiveBackgroundColor != tcell.GetColor("#010203") {
+		t.Fatalf("custom fixture theme = %#v, %v", custom, ok)
+	}
+	if !strings.HasPrefix(custom.Source, app.Service.Root()) {
+		t.Fatalf("custom theme source = %q, root = %q", custom.Source, app.Service.Root())
+	}
+	settings := app.ShowSettings()
+	selected := false
+	for index, available := range settings.themes {
+		if available.DisplayName() == "Ocean" {
+			settings.Theme.SetCurrentOption(index)
+			selected = true
+			break
+		}
+	}
+	if !selected {
+		t.Fatal("custom theme label is not selectable")
+	}
+	if err := settings.ApplySession(); err != nil {
+		t.Fatal(err)
+	}
+	if app.ColorTheme.Name != "ocean" || app.Config.String("theme") != "ocean" {
+		t.Fatalf("applied custom theme = %#v", app.ColorTheme)
 	}
 }

@@ -3,10 +3,10 @@ schema: 1
 id: TSK-01MAKSPK5KM8WJPYZ9CZM4PWFN
 kind: task
 title: Проанализировать необходимость сжатия простоев в demo.tape
-priority: 1
+priority: 2000
 parent: STO-01MA4V97EERJZDBM5C9K2D9069
 created_at: 2026-12-24T10:31:42.515739954Z
-updated_at: 2026-12-24T10:31:42.515739954Z
+updated_at: 2026-12-24T10:33:34.466951014Z
 completed_at: null
 reopened_at: null
 deleted_at: null

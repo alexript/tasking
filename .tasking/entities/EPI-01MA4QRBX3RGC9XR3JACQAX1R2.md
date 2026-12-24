@@ -5,8 +5,9 @@ kind: epic
 title: Персоны UX-тестирования Tasking
 priority: 10
 created_at: 2026-12-18T14:09:06.979002719Z
-updated_at: 2026-12-18T14:09:06.979002719Z
-completed_at: null
+updated_at: 2026-12-24T18:44:23.4267482Z
+completed_at: 2026-12-24T18:44:23.4267482Z
+reopened_at: null
 deleted_at: null
 ---
 

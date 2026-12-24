@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"sync"
 	"testing"
 
 	"github.com/alexript/tasking/internal/domain"
@@ -192,4 +193,93 @@ func TestServiceRelationsSurviveLifecycle(t *testing.T) {
 
 func pointer(value string) *string {
 	return &value
+}
+
+func TestServiceRelatedConcurrentBidirectionalWrites(t *testing.T) {
+	service, _, first, second := relationFixture(t)
+	other, err := Open(service.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, unlink := range []bool{false, true} {
+		start := make(chan struct{})
+		errorsCh := make(chan error, 16)
+		var wg sync.WaitGroup
+		for range 8 {
+			wg.Add(2)
+			go func() {
+				defer wg.Done()
+				<-start
+				var operationErr error
+				if unlink {
+					_, operationErr = service.UnlinkRelated(context.Background(), first, second)
+				} else {
+					_, operationErr = service.LinkRelated(context.Background(), first, second)
+				}
+				errorsCh <- operationErr
+			}()
+			go func() {
+				defer wg.Done()
+				<-start
+				var operationErr error
+				if unlink {
+					_, operationErr = other.UnlinkRelated(context.Background(), second, first)
+				} else {
+					_, operationErr = other.LinkRelated(context.Background(), second, first)
+				}
+				errorsCh <- operationErr
+			}()
+		}
+		close(start)
+		wg.Wait()
+		close(errorsCh)
+		for err := range errorsCh {
+			if err != nil {
+				t.Fatalf("concurrent operation (unlink=%v): %v", unlink, err)
+			}
+		}
+		for _, relation := range []struct {
+			service *Service
+			id      domain.ID
+			related domain.ID
+		}{{service, first, second}, {other, second, first}} {
+			if err := relation.service.Reload(); err != nil {
+				t.Fatal(err)
+			}
+			related, err := relation.service.Related(relation.id)
+			want := 1
+			if unlink {
+				want = 0
+			}
+			if err != nil || len(related) != want || want == 1 && related[0] != relation.related {
+				t.Fatalf("related after concurrent unlink=%v: %#v, %v", unlink, related, err)
+			}
+		}
+		issues, err := service.Validate()
+		if err != nil || len(issues) != 0 {
+			t.Fatalf("storage after concurrent unlink=%v: %#v, %v", unlink, issues, err)
+		}
+	}
+}
+
+func TestServiceUnlinkRelatedVersionConflictPreservesRelation(t *testing.T) {
+	service, _, first, second := relationFixture(t)
+	if _, err := service.LinkRelated(context.Background(), first, second); err != nil {
+		t.Fatal(err)
+	}
+	version, err := service.Version(first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := service.Update(context.Background(), first, UpdateInput{Title: pointer("Externally changed")}); err != nil {
+		t.Fatal(err)
+	}
+	removed, err := service.UnlinkRelatedWithVersion(context.Background(), first, second, &version)
+	if removed || !errors.Is(err, storage.ErrVersionConflict) {
+		t.Fatalf("stale unlink = %v, %v", removed, err)
+	}
+	related, err := service.Related(first)
+	if err != nil || !reflect.DeepEqual(related, []domain.ID{second}) {
+		t.Fatalf("related after rejected unlink = %#v, %v", related, err)
+	}
 }

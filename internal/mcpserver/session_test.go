@@ -75,7 +75,7 @@ func TestBuildUXReportKeepsEveryCriterion(t *testing.T) {
 	}
 }
 
-func TestHierarchyCriterionRequiresCreatedTask(t *testing.T) {
+func TestHierarchyCriteriaRequireCreatedEntities(t *testing.T) {
 	root, err := filepath.Abs(filepath.Join("..", ".."))
 	if err != nil {
 		t.Fatal(err)
@@ -84,22 +84,31 @@ func TestHierarchyCriterionRequiresCreatedTask(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var criterion ux.SuccessCriteria
-	for _, candidate := range scenario.SuccessCriteria {
-		if candidate.ID == "hierarchy_created" {
-			criterion = candidate
-		}
+	criteria := make(map[string]ux.SuccessCriteria, len(scenario.SuccessCriteria))
+	for _, criterion := range scenario.SuccessCriteria {
+		criteria[criterion.ID] = criterion
 	}
-	if criterion.ControlID != "main.details" || criterion.Expected != "Created task" {
-		t.Fatalf("hierarchy criterion = %#v", criterion)
+	taskInTree, ok := criteria["task_in_tree"]
+	if !ok || taskInTree.Expected != "Hierarchy task" {
+		t.Fatalf("task_in_tree criterion = %#v", taskInTree)
 	}
-	initial := ux.UXSnapshot{Page: "main", Controls: []ux.ControlSnapshot{{ControlID: "main.details", Visible: true, Value: "No entities"}}}
-	if achieved, _ := ux.EvaluateCriterionAt(criterion, initial); achieved {
-		t.Fatal("empty tree satisfied hierarchy_created")
+	taskDetails, ok := criteria["task_id_in_details"]
+	if !ok || taskDetails.ControlID != "main.details" || taskDetails.Expected != "TSK-" {
+		t.Fatalf("task_id_in_details criterion = %#v", taskDetails)
 	}
-	created := ux.UXSnapshot{Page: "main", Controls: []ux.ControlSnapshot{{ControlID: "main.details", Visible: true, Value: "Created task"}}}
-	if achieved, _ := ux.EvaluateCriterionAt(criterion, created); !achieved {
-		t.Fatal("created task did not satisfy hierarchy_created")
+	empty := ux.UXSnapshot{Page: "main", Text: "main", Controls: []ux.ControlSnapshot{{ControlID: "main.details", Visible: true, Value: "No entities"}}}
+	if achieved, _ := ux.EvaluateCriterionAt(taskInTree, empty); achieved {
+		t.Fatal("empty tree satisfied task_in_tree")
+	}
+	if achieved, _ := ux.EvaluateCriterionAt(taskDetails, empty); achieved {
+		t.Fatal("empty details satisfied task_id_in_details")
+	}
+	created := ux.UXSnapshot{Page: "main", Text: "Hierarchy task", Controls: []ux.ControlSnapshot{{ControlID: "main.details", Visible: true, Value: "Hierarchy task\n\nID: TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV"}}}
+	if achieved, _ := ux.EvaluateCriterionAt(taskInTree, created); !achieved {
+		t.Fatal("created task did not satisfy task_in_tree")
+	}
+	if achieved, _ := ux.EvaluateCriterionAt(taskDetails, created); !achieved {
+		t.Fatal("created task did not satisfy task_id_in_details")
 	}
 }
 

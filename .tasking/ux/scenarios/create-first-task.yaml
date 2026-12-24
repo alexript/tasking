@@ -1,8 +1,8 @@
 id: create-first-task
-version: 2
-title: Create the first hierarchy
-goal: Create an epic, story, and task, then recover after entering an invalid priority.
-max_steps: 60
+version: 3
+title: Create the full hierarchy
+goal: Create an epic, story, task, subtask, and bug in an empty project, confirm the allowed parents and default priorities, verify stable identifiers in the details panel, and recover after entering an invalid priority.
+max_steps: 80
 fixture:
   version: 1
   entities: []
@@ -10,13 +10,44 @@ success_criteria:
   - id: invalid_priority_rejected
     description: A non-numeric priority produces a visible validation error before recovery.
     expected: "Error:"
-  - id: hierarchy_created
-    description: The created task is visible in the main tree and details after successful recovery.
-    control_id: main.details
-    expected: Created task
-  - id: created_task_visible
-    description: The title column of the final tree contains the created task title.
-    expected: Created task
-  - id: created_task_priority
-    description: The priority column remains visible alongside the created task title.
+  - id: full_hierarchy_size
+    description: The project holds the created epic, story, task, subtask, and bug.
+    state_min_entities: 5
+  - id: epic_in_tree
+    description: The created epic title is visible in the main tree.
+    expected: Hierarchy epic
+  - id: story_in_tree
+    description: The created story title is visible in the main tree.
+    expected: Hierarchy story
+  - id: task_in_tree
+    description: The created task title is visible in the main tree.
+    expected: Hierarchy task
+  - id: subtask_in_tree
+    description: The created subtask title is visible in the main tree.
+    expected: Hierarchy subtask
+  - id: bug_in_tree
+    description: The created bug title is visible in the main tree.
+    expected: Hierarchy bug
+  - id: allowed_story_parent
+    description: While creating the story, the parent selector offers the created epic as the parent.
+    control_id: entity-form.parent
+    expected: Hierarchy epic
+  - id: allowed_bug_parent
+    description: While creating the bug, the parent selector offers the created task as the parent.
+    control_id: entity-form.parent
+    expected: Hierarchy task
+  - id: default_priority_applied
+    description: The create form is pre-filled with the configured default priority 20.
+    control_id: entity-form.priority
+    expected: "20"
+  - id: priority_column_default
+    description: The tree priority column shows the default p20 for the created entities.
     expected: p20
+  - id: task_id_in_details
+    description: The details panel shows the created task's stable TSK- identifier when it is selected.
+    control_id: main.details
+    expected: TSK-
+  - id: subtask_id_in_details
+    description: The details panel shows the created subtask's stable SUB- identifier when it is selected.
+    control_id: main.details
+    expected: SUB-

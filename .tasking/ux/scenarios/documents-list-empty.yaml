@@ -1,0 +1,111 @@
+id: documents-list-empty
+version: 1
+title: List linked documents and handle an empty list
+goal: Select the epic, story, task, subtask, and bug in turn and open their documents with o. Verify that each list contains only documents linked to the selected entity, with stable DOC- IDs and deterministic ordering. Compare Research and Specification on the task, inspect their Markdown Preview, and open each with Enter. Open Empty task and verify the explicit no-documents state. Use Esc to return from document to its list and then to the tree with the original entity selected.
+max_steps: 120
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Document epic
+      state: open
+    - id: story
+      kind: story
+      title: Document story
+      parent_id: epic
+      state: open
+    - id: task
+      kind: task
+      title: Document task
+      parent_id: story
+      state: open
+    - id: subtask
+      kind: subtask
+      title: Document subtask
+      parent_id: task
+      state: ready
+    - id: bug
+      kind: bug
+      title: Document bug
+      parent_id: task
+      state: ready
+    - id: empty
+      kind: task
+      title: Empty task
+      parent_id: story
+      state: ready
+  documents:
+    - id: epic-notes
+      title: Epic notes
+      entity_id: epic
+      content: '# Epic overview'
+    - id: story-notes
+      title: Story notes
+      entity_id: story
+      content: '# Story overview'
+    - id: research
+      title: Research
+      entity_id: task
+      content: '# Research findings\n\nUnicode 世界 and a stable task document.'
+    - id: specification
+      title: Specification
+      entity_id: task
+      content: '# Specification\n\nSecond document for deterministic ordering.'
+    - id: subtask-notes
+      title: Subtask notes
+      entity_id: subtask
+      content: '# Subtask details'
+    - id: bug-notes
+      title: Bug notes
+      entity_id: bug
+      content: '# Bug investigation'
+success_criteria:
+  - id: epic_documents
+    description: The epic list contains Epic notes.
+    page: documents
+    expected: Epic notes
+  - id: story_documents
+    description: The story list contains Story notes.
+    page: documents
+    expected: Story notes
+  - id: task_research_document
+    description: The task list contains Research.
+    page: documents
+    expected: Research
+  - id: task_specification_document
+    description: The task list also contains Specification in stable order.
+    page: documents
+    expected: Specification
+  - id: subtask_documents
+    description: The subtask list contains Subtask notes.
+    page: documents
+    expected: Subtask notes
+  - id: bug_documents
+    description: The bug list contains Bug notes.
+    page: documents
+    expected: Bug notes
+  - id: markdown_preview
+    description: Preview renders the selected task document with Unicode content.
+    page: documents
+    expected: Unicode 世界
+  - id: open_document
+    description: Enter opens the selected Markdown document in the document page.
+    page: document
+    expected: Research findings
+  - id: empty_documents
+    description: Empty task shows the explicit no-documents state.
+    page: documents
+    expected: No documents
+  - id: esc_returns_to_list
+    description: Esc from an open document returns to its linked-document list.
+    page: documents
+    expected: Research
+  - id: esc_returns_to_tree
+    description: Esc from the list restores the original task selection in the tree.
+    control_id: main.details
+    expected: Document task
+    page: main
+  - id: entity_count_preserved
+    description: Document navigation preserves all six entities and their linked documents.
+    state_min_entities: 6

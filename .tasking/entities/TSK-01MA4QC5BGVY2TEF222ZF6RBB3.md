@@ -6,8 +6,9 @@ title: Сценарий запуска агента для проекта
 priority: 700
 parent: STO-01MA4Q5N7Z7AXSJDA16RV0H83M
 created_at: 2026-12-18T14:02:27.056299463Z
-updated_at: 2026-12-18T15:23:09.470514487Z
-completed_at: null
+updated_at: 2026-12-24T21:52:21.4113595Z
+completed_at: 2026-12-24T21:52:21.4113595Z
+reopened_at: null
 deleted_at: null
 ---
 

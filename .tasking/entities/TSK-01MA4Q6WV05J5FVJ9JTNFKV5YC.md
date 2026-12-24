@@ -6,8 +6,9 @@ title: Сценарий завершения и повторного откры�
 priority: 610
 parent: STO-01MA4Q5MDWXC8THM1SES1WCCV4
 created_at: 2026-12-18T13:59:34.496744359Z
-updated_at: 2026-12-18T15:22:11.481589817Z
-completed_at: null
+updated_at: 2026-12-24T19:27:01.3211804Z
+completed_at: 2026-12-24T19:27:01.3211804Z
+reopened_at: null
 deleted_at: null
 ---
 

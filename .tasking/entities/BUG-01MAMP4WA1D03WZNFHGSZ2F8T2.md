@@ -5,9 +5,10 @@ kind: bug
 title: TUI completes leaf work without required result
 priority: 20
 parent: TSK-01MA4Q6WV05J5FVJ9JTNFKV5YC
+result: 'Исправлены обе части: `domain.Complete` теперь всегда вызывает `ValidateCompletionResult`, поэтому `CompleteWithVersion` и TUI больше не завершают subtask/bug с пустым результатом. Форма редактирования subtask/bug получила Result с сохранением через `Service.Update`, UX control `entity-form.result` и локализацию во всех 9 локалях через localetl. Регрессионный тест реального event loop проходит InjectKey x → видимая ошибка и ready → Enter → Tab до Result → ввод → Save → повторный x → done; добавлены доменные и форменные проверки для subtask/bug. Устаревшие fixtures переведены на CompleteWithResult или непустой Result. Пройдены gofmt, localetl validate, go test ./..., go vet ./..., go build; demo.gif перезаписан и визуально проверен (99.36 с, маркер и regression detail). `go test -race ./...` недоступен на windows/arm64. Код: commit c01ef71 fix: require and edit leaf completion results.'
 created_at: 2026-12-24T18:48:50.7537257Z
-updated_at: 2026-12-24T19:00:14.1437658Z
-completed_at: null
+updated_at: 2026-12-24T19:27:01.3211804Z
+completed_at: 2026-12-24T19:27:01.3211804Z
 reopened_at: null
 deleted_at: null
 ---

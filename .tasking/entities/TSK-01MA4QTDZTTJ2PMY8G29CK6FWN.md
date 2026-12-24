@@ -5,9 +5,11 @@ kind: task
 title: Персона дизайнера пользовательских интерфейсов
 priority: 600
 parent: STO-01MA4QRQ9B518MNB80GQ8XPBQV
+result: 'Добавлена `.tasking/ux/personas/ui-designer.yaml` (id ui-designer, version 1): визуальная иерархия, типографика, иконки, контраст, consistency controls/dialogs, видимость focus/selection/highlight, равнодоступность клавиатуры и мыши, сравнение 120x40 и 80x24 на clipping/truncation/overflow/lost context, выбор действий по текущему экрану и находки только со snapshot/control/observable visual consequence. Smoke `UXS-01MAMNF2Z7C2FNA7Y3RWXN3FN7`: персона успешно загружена для существующего change-theme при 120x40, получены initial snapshot и 4 criteria, корректный finish сохранил `RPT-01MAMNF2Z7C2FNA7Y3RWXN3FN7` без действий и находок (goal_achieved=false намеренно для smoke). `tasking_validate`: valid=true. Код: commit c4e679e Add UI designer UX persona.'
 created_at: 2026-12-18T14:10:14.65008691Z
-updated_at: 2026-12-18T15:22:10.742036658Z
-completed_at: null
+updated_at: 2026-12-24T18:37:44.8662495Z
+completed_at: 2026-12-24T18:37:44.8662495Z
+reopened_at: null
 deleted_at: null
 ---
 

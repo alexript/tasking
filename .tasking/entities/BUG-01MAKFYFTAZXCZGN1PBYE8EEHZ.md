@@ -5,9 +5,15 @@ kind: bug
 title: Watcher теряет события создания каталогов ресурсов (race регистрации watch)
 priority: 520
 parent: TSK-01MA4VC5KN3QS3BFGK8TB3R00V
+result: |-
+    Исправлено в internal/storage/watch.go. Create/Rename-события каталогов под корнями ресурсов ставятся в pending с debounce; при срабатывании таймера rescanResourceDir выполняет filesystem.Add, рекурсивно регистрирует watch всех подкаталогов и emits все найденные файлы — окно между Create-событием и регистрацией watch закрыто, mkdir runs + запись run-файла до регистрации regressions больше не теряются. Быстрый путь (немедленный Add/addResourceTree/emitExisting) сохранён; повторные события идемпотентны для service.ApplyExternal (совпадающая версия пропускается).
+
+    Добавлен storage-тест TestWatchProjectRescansResourceDirectoriesCreatedAfterStart на точный порядок из бага: watcher стартует до создания каталогов regressions, план и run пишутся сразу после mkdir. Без исправления тест детерминированно теряет события (зафиксировано на исходном коде: FAIL через таймаут), с исправлением проходит стабильно (-count=4 и -count=12 в фоне).
+
+    Проверки: gofmt, go test ./..., go test -race ./internal/storage, go vet ./..., go build . — зелёные. Временное смягчение в TUI-тестах (предварительное создание plans/runs) оставлено как есть.
 created_at: 2026-12-24T07:41:15.466441835Z
-updated_at: 2026-12-24T07:47:07.650511837Z
-completed_at: null
+updated_at: 2026-12-24T13:33:20.877083904Z
+completed_at: 2026-12-24T13:33:20.877083904Z
 reopened_at: null
 deleted_at: null
 ---

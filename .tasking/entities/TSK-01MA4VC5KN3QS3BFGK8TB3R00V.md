@@ -6,8 +6,9 @@ title: Интеграция регрессий в общий TUI
 priority: 500
 parent: STO-01MA4V97EERJZDBM5C9K2D9069
 created_at: 2026-12-18T15:12:21.621914537Z
-updated_at: 2026-12-18T15:20:31.336681296Z
-completed_at: null
+updated_at: 2026-12-24T13:33:20.877095904Z
+completed_at: 2026-12-24T13:33:20.877095904Z
+reopened_at: null
 deleted_at: null
 ---
 

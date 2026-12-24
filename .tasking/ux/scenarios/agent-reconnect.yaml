@@ -1,0 +1,60 @@
+id: agent-reconnect
+version: 1
+title: Recover an agent after startup and prompt failures
+goal: Open the selected task with A and let the fail-start fixture report its startup error. Verify a clear failure and stopped spinner, then reconnect with Ctrl-R while preserving the entered prompt and entity context. Send disconnect to produce a prompt error, reconnect again, and verify that after reconnect receives a response with the same stable entity ID. Confirm that no duplicate process accumulates and that Esc remains available in both error and connected states.
+max_steps: 120
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Reconnect epic
+      state: open
+    - id: story
+      kind: story
+      title: Reconnect story
+      parent_id: epic
+      state: open
+    - id: task
+      kind: task
+      title: Reconnect task
+      parent_id: story
+      state: ready
+  configuration:
+    user: |
+      agents:
+        reconnect:
+          command: fail-start
+success_criteria:
+  - id: startup_error
+    description: Startup failure is visible in the agent screen.
+    page: agent
+    expected: startup failed
+  - id: startup_not_busy
+    description: The spinner stops after startup failure.
+    page: agent
+    state_busy: false
+  - id: reconnect_after_startup
+    description: Ctrl-R starts the same fixture successfully after its first failure.
+    page: agent
+    expected: after reconnect
+  - id: prompt_error
+    description: The disconnect prompt reports a clear connection error.
+    page: agent
+    expected: disconnected
+  - id: reconnect_after_prompt
+    description: A second Ctrl-R accepts another prompt with the same entity context.
+    page: agent
+    expected: second reconnect
+  - id: stable_entity_context
+    description: Reconnected prompts retain Reconnect task and its stable ID.
+    page: agent
+    expected: Reconnect task
+  - id: esc_after_error
+    description: Esc closes the agent from an error state and returns to the main tree.
+    control_id: main.entities
+    focus: main.entities
+    page: main
+  - id: entity_count_preserved
+    description: Startup failures, prompt errors, and reconnects preserve all three entities.
+    state_min_entities: 3

@@ -52,8 +52,13 @@ func (a *App) installUXAgentFixture() {
 	if err != nil || len(agents) == 0 {
 		return
 	}
-	a.agentFactory = func(_ acpclient.AgentConfig, id domain.ID) agentStart {
+	a.agentFactory = func(config acpclient.AgentConfig, id domain.ID) agentStart {
+		failed := false
 		return func(context.Context) (promptSession, <-chan acp.SessionNotification, func() error, error) {
+			if config.Command == "fail-start" && !failed {
+				failed = true
+				return nil, nil, nil, fmt.Errorf("fixture agent startup failed")
+			}
 			session := &uxAgentSession{updates: make(chan acp.SessionNotification, 16), cancelled: make(chan struct{})}
 			contextText := ""
 			if id != "" {

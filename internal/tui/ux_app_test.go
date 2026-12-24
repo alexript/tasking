@@ -444,3 +444,34 @@ func TestUXAppAgentFixtureUsesContextAndCloses(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestUXAgentFixtureReconnectsAfterStartupFailure(t *testing.T) {
+	fixture := ux.Fixture{
+		Version:       ux.CurrentFixtureVersion,
+		Entities:      []ux.FixtureEntity{{ID: "epic", Kind: "epic", Title: "Reconnect fixture"}},
+		Configuration: &ux.FixtureConfiguration{User: "agents:\n  reconnect:\n    command: fail-start\n"},
+	}
+	app, err := NewUXApp(context.Background(), fixture, UXAppOptions{TempParent: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = app.CloseUX() })
+	agents, _ := acpclient.AgentsFromConfig(app.Config)
+	start := app.agentFactory(agents["reconnect"], "")
+	if _, _, _, err := start(context.Background()); err == nil {
+		t.Fatal("startup failure was not reported")
+	}
+	session, updates, closeSession, err := start(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := session.Prompt(context.Background(), "after reconnect"); err != nil {
+		t.Fatal(err)
+	}
+	if update := <-updates; !strings.Contains(update.Update.AgentMessageChunk.Content.Text.Text, "after reconnect") {
+		t.Fatalf("reconnect update = %#v", update)
+	}
+	if err := closeSession(); err != nil {
+		t.Fatal(err)
+	}
+}

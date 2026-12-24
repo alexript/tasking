@@ -6,8 +6,9 @@ title: Сценарий ошибок и восстановления диагн�
 priority: 700
 parent: STO-01MA4Q5N0KHTZHPJ2H5GPNNJ63
 created_at: 2026-12-18T14:01:32.794523502Z
-updated_at: 2026-12-18T15:22:39.348572382Z
-completed_at: null
+updated_at: 2026-12-24T21:40:16.0176741Z
+completed_at: 2026-12-24T21:40:16.0176741Z
+reopened_at: null
 deleted_at: null
 ---
 

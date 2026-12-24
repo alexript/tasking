@@ -5,9 +5,10 @@ kind: bug
 title: Заголовок TUI показывает сырые mode.* ключи на экранах без локализации режима
 priority: 400
 parent: TSK-01MA4VC5KN3QS3BFGK8TB3R00V
+result: 'Исправлено: заголовок TUI показывает локализованные названия режимов вместо сырых mode.* ключей. Добавлены 29 ключей mode.* для всех полноэкранных страниц (regressions, regression-plan(+form/preview), regression-run(+summary), resource(+preview/conflict/save), scenario/criteria/fixture/persona формы и preview/smoke-панели, ux-resources/relations/replay/compare/baseline/baseline-save, общий mode.ux-report для динамических страниц «ux-report-<id>») во все 9 локалей через localetl (validate OK, 715 ключей в каждой). setMode в internal/tui/presentation.go: 10 транзиентных оверлеев-модалок (confirm-delete, group-delete, agent-permission, regression-plan-delete/-form-confirm, regression-run-confirm, resource-confirm, persona/scenario-save-confirm, ux-baseline-save-confirm) сохраняют режим, заголовок и подсказки нижнего экрана; страницы без ключа не переключают режим; modeKey маппит префикс ux-report- на mode.ux-report. Добавлены l10n.Has/HasIn (internal/l10n/l10n.go). Контракт-тест internal/tui/presentation_mode_test.go сканирует литералы AddAndSwitchToPage/SwitchToPage/AddPage/showSaveWarningsConfirm в исходниках пакета и требует ключ во всех локалях либо регистрацию в transientModePages; SimulationScreen-тест проверяет заголовки regressions/regression-plan и сохранение режима под модалкой. Проверки: go test ./..., go test -race ./..., go vet, go build, coverage 83.6% (минимум 60%). Ограничение: перезапись docs/demo.gif пропущена по явному разрешению пользователя после двух OOM-прерываний записи (vhs поднимает headless Chromium); GIF восстановлен из HEAD, фикс без GIF, перезапись отслеживается в TSK-01MAKQGE4N1EHJZRRH74VC00AV.'
 created_at: 2026-12-24T09:13:45.267475581Z
-updated_at: 2026-12-24T09:13:45.267475581Z
-completed_at: null
+updated_at: 2026-12-24T09:53:54.080771352Z
+completed_at: 2026-12-24T09:53:54.080771352Z
 reopened_at: null
 deleted_at: null
 ---

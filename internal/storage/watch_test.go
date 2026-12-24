@@ -183,6 +183,73 @@ func TestWatchEventIDFromPath(t *testing.T) {
 	}
 }
 
+// TestWatchProjectRescansResourceDirectoriesCreatedAfterStart locks the fix
+// for the watch-registration race: the watcher starts before
+// .tasking/regressions exists, and the plan and run files are written
+// immediately after the directories appear, so their creation can happen in
+// the window before fsnotify starts watching the new directories. The
+// debounced directory rescan must still emit both files.
+func TestWatchProjectRescansResourceDirectoriesCreatedAfterStart(t *testing.T) {
+	root := t.TempDir()
+	if _, err := Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	plan := regressionPlanFixture(t)
+	run, err := domain.NewRegressionRun(plan.ID, plan.EntityID, "digest-1", []domain.RegressionCaseResult{
+		{CaseID: plan.Cases[0].ID, Status: domain.RunStatusPass},
+	}, "## Summary\n\nAll cases passed.", time.Date(2026, 12, 21, 8, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	planData, err := MarshalRegressionPlan(plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runData, err := MarshalRegressionRun(run)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	watcher, err := WatchProjectOptions(t.Context(), root, WatchOptions{Debounce: 20 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = watcher.Close() })
+
+	if err := os.MkdirAll(filepath.Join(root, ".tasking", "regressions", "runs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, ".tasking", "regressions", "plans"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(RegressionRunPath(root, run.ID), runData, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(RegressionPlanPath(root, plan.ID), planData, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	seenPlan, seenRun := false, false
+	for !seenPlan || !seenRun {
+		event := awaitWatchEvent(t, watcher)
+		if event.Err != nil {
+			t.Fatalf("watch event error = %v (%#v)", event.Err, event)
+		}
+		if event.RegressionPlan != nil && event.RegressionPlan.ID == plan.ID {
+			if event.Resource != ".tasking/regressions/plans/"+string(plan.ID)+".md" || event.Entity != nil || event.Document != nil || event.Removed {
+				t.Fatalf("regression plan event = %#v", event)
+			}
+			seenPlan = true
+		}
+		if event.RegressionRun != nil && event.RegressionRun.ID == run.ID {
+			if event.Resource != ".tasking/regressions/runs/"+string(run.ID)+".md" || event.Entity != nil || event.Document != nil || event.Removed {
+				t.Fatalf("regression run event = %#v", event)
+			}
+			seenRun = true
+		}
+	}
+}
+
 func awaitWatchEvent(t *testing.T, watcher *Watcher) WatchEvent {
 	t.Helper()
 	select {

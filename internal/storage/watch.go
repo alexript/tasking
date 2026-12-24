@@ -32,6 +32,13 @@ type WatchOptions struct {
 	ResourceDirs []string
 }
 
+// watchTarget is a debounced watcher entry: a file path to emit or a resource
+// directory to rescan when the debounce elapses.
+type watchTarget struct {
+	due   time.Time
+	isDir bool
+}
+
 type Watcher struct {
 	events       chan WatchEvent
 	projectRoot  string
@@ -152,7 +159,7 @@ func (w *Watcher) isResourceAncestor(path string) bool {
 func (w *Watcher) run(ctx context.Context, filesystem *fsnotify.Watcher, directory, documentsDirectory string, debounce time.Duration) {
 	defer close(w.done)
 	defer close(w.events)
-	pending := map[string]time.Time{}
+	pending := map[string]watchTarget{}
 	var timer *time.Timer
 	var timerChannel <-chan time.Time
 	for {
@@ -183,7 +190,7 @@ func (w *Watcher) run(ctx context.Context, filesystem *fsnotify.Watcher, directo
 			if (!isConfig && filepath.Ext(event.Name) != ".md") || event.Op&(fsnotify.Write|fsnotify.Create|fsnotify.Remove|fsnotify.Rename) == 0 {
 				continue
 			}
-			pending[event.Name] = time.Now().Add(debounce)
+			pending[event.Name] = watchTarget{due: time.Now().Add(debounce)}
 			timer, timerChannel = resetTimer(timer, debounce)
 		case _, ok := <-filesystem.Errors:
 			if !ok {
@@ -192,15 +199,19 @@ func (w *Watcher) run(ctx context.Context, filesystem *fsnotify.Watcher, directo
 		case <-timerChannel:
 			now := time.Now()
 			var next time.Time
-			for path, due := range pending {
-				if due.After(now) {
-					if next.IsZero() || due.Before(next) {
-						next = due
+			for path, target := range pending {
+				if target.due.After(now) {
+					if next.IsZero() || target.due.Before(next) {
+						next = target.due
 					}
 					continue
 				}
-				w.emit(ctx, path)
 				delete(pending, path)
+				if target.isDir {
+					w.rescanResourceDir(ctx, filesystem, path)
+					continue
+				}
+				w.emit(ctx, path)
 			}
 			if !next.IsZero() {
 				timer, timerChannel = resetTimer(timer, time.Until(next))
@@ -211,7 +222,7 @@ func (w *Watcher) run(ctx context.Context, filesystem *fsnotify.Watcher, directo
 	}
 }
 
-func (w *Watcher) handleResourceEvent(ctx context.Context, filesystem *fsnotify.Watcher, event fsnotify.Event, debounce time.Duration, pending *map[string]time.Time, timer **time.Timer, timerChannel *<-chan time.Time) {
+func (w *Watcher) handleResourceEvent(ctx context.Context, filesystem *fsnotify.Watcher, event fsnotify.Event, debounce time.Duration, pending *map[string]watchTarget, timer **time.Timer, timerChannel *<-chan time.Time) {
 	if info, err := os.Stat(event.Name); err == nil && info.IsDir() {
 		if event.Op&(fsnotify.Create|fsnotify.Rename) != 0 {
 			_ = filesystem.Add(event.Name)
@@ -225,14 +236,42 @@ func (w *Watcher) handleResourceEvent(ctx context.Context, filesystem *fsnotify.
 					}
 				}
 			}
+			(*pending)[event.Name] = watchTarget{due: time.Now().Add(debounce), isDir: true}
+			*timer, *timerChannel = resetTimer(*timer, debounce)
 		}
 		return
 	}
 	if event.Op&(fsnotify.Write|fsnotify.Create|fsnotify.Remove|fsnotify.Rename) == 0 || !w.inResourceTree(event.Name) {
 		return
 	}
-	(*pending)[event.Name] = time.Now().Add(debounce)
+	(*pending)[event.Name] = watchTarget{due: time.Now().Add(debounce)}
 	*timer, *timerChannel = resetTimer(*timer, debounce)
+}
+
+// rescanResourceDir closes the window between a directory Create event and its
+// watch registration: a writer can create subdirectories and files before
+// fsnotify starts watching the new directory, losing their events. The
+// debounced rescan watches every directory under the root and emits every
+// file found there, so late watchers still observe existing content.
+func (w *Watcher) rescanResourceDir(ctx context.Context, filesystem *fsnotify.Watcher, dir string) {
+	info, err := os.Stat(dir)
+	if err != nil || !info.IsDir() {
+		return
+	}
+	_ = filesystem.Add(dir)
+	_ = filepath.WalkDir(dir, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return nil
+		}
+		if entry.IsDir() {
+			if path != dir {
+				_ = filesystem.Add(path)
+			}
+			return nil
+		}
+		w.emit(ctx, path)
+		return nil
+	})
 }
 
 func (w *Watcher) emitExisting(ctx context.Context, directory string, allFiles bool) {

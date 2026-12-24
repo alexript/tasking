@@ -1,0 +1,74 @@
+id: search-deleted-empty
+version: 1
+title: Search deleted entities and empty results
+goal: Search for Active task and Deleted task. Verify that Deleted task is hidden by default, appears with Include deleted and with state=deleted, and opens with its original stable ID and Details. Enter a query with no matches and verify the explicit empty state without a stale selection from the previous result. Clear the query and confirm that Active task returns with a correct Preview. Reset Include deleted and state filters and verify the default visibility again.
+max_steps: 80
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Deleted search epic
+      state: open
+    - id: story
+      kind: story
+      title: Deleted search story
+      parent_id: epic
+      state: open
+    - id: active
+      kind: task
+      title: Active task
+      parent_id: story
+      state: ready
+      priority: 20
+      description: Active result preview remains available after an empty query.
+    - id: deleted
+      kind: task
+      title: Deleted task
+      parent_id: story
+      state: deleted
+      priority: 20
+      description: Soft-deleted result retains its identifier and original description.
+success_criteria:
+  - id: active_by_default
+    description: Default search finds Active task.
+    page: search
+    expected: Active task
+  - id: include_deleted
+    description: Include deleted exposes Deleted task in Results.
+    page: search
+    expected: Deleted task
+  - id: state_deleted
+    description: The deleted state filter also exposes Deleted task.
+    page: search
+    expected: Deleted task
+  - id: deleted_preview
+    description: Preview preserves the deleted entity description.
+    control_id: search.preview
+    expected: Soft-deleted result retains its identifier and original description.
+    page: search
+  - id: deleted_details
+    description: Opening Deleted task shows its stable TSK- identifier in Details.
+    control_id: main.details
+    expected: TSK-
+    page: main
+  - id: empty_results
+    description: A query without matches shows an explicit empty state.
+    page: search
+    expected: No results
+  - id: empty_has_no_stale_selection
+    description: The empty query leaves Results available without reopening the previous match.
+    control_id: search.results
+    page: search
+  - id: clear_restores_active
+    description: Clearing the query restores Active task and its Preview.
+    control_id: search.preview
+    expected: Active result preview remains available after an empty query.
+    page: search
+  - id: default_visibility_restored
+    description: Resetting deleted filters restores the default Active task result.
+    page: search
+    expected: Active task
+  - id: entity_count_preserved
+    description: Search, empty results, and deleted filters preserve all four entity records.
+    state_min_entities: 4

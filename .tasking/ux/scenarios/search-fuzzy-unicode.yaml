@@ -1,0 +1,88 @@
+id: search-fuzzy-unicode
+version: 1
+title: Fuzzy search with Unicode titles and Markdown
+goal: Open search and find Russian and English titles using non-contiguous fuzzy queries such as пм for Привет мир and HloWrld for Hello world. Search Markdown description fragments, then copy a visible TSK- or BUG- ID from a result or Preview and run an exact-ID query. Verify match highlighting, an accurate Preview, exact-ID priority, and deterministic ordering when equal matches are queried repeatedly. Open a result and confirm that its stable ID and details match Preview.
+max_steps: 80
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Search epic
+      state: open
+    - id: story
+      kind: story
+      title: Search story
+      parent_id: epic
+      state: open
+    - id: russian-task
+      kind: task
+      title: Привет мир
+      parent_id: story
+      state: open
+      priority: 20
+      description: |
+        ## Раздел поиска
+
+        Описание содержит уникальную фразу **синхронизация данных** для непоследовательного Unicode-запроса.
+    - id: english-task
+      kind: task
+      title: Hello world
+      parent_id: story
+      state: ready
+      priority: 20
+      description: |
+        ## Search notes
+
+        This Markdown description contains **rainbow deployment** as a unique fuzzy-search phrase.
+    - id: second-task
+      kind: task
+      title: Hello world copy
+      parent_id: story
+      state: ready
+      priority: 20
+      description: Equal-priority result used to verify deterministic ordering.
+    - id: bug
+      kind: bug
+      title: Ошибка поиска
+      parent_id: russian-task
+      state: ready
+      priority: 10
+      description: Bug description includes the searchable phrase невидимый символ and Markdown `code`.
+success_criteria:
+  - id: cyrillic_fuzzy_result
+    description: A non-contiguous Cyrillic query finds Привет мир.
+    page: search
+    expected: Привет мир
+  - id: english_fuzzy_result
+    description: HloWrld finds Hello world despite omitted characters.
+    page: search
+    expected: Hello world
+  - id: markdown_unicode_result
+    description: A fuzzy description query returns the Russian task and its Preview text.
+    control_id: search.preview
+    expected: синхронизация данных
+  - id: markdown_english_result
+    description: A fuzzy description query returns the English task and its Preview text.
+    control_id: search.preview
+    expected: rainbow deployment
+  - id: bug_preview
+    description: Search finds and previews the Russian bug description.
+    control_id: search.preview
+    expected: невидимый символ
+  - id: results_available
+    description: Search results remain visible for exact-ID and repeated queries.
+    control_id: search.results
+    page: search
+  - id: exact_id_opened
+    description: Opening an exact-ID result shows a stable entity identifier in Details.
+    control_id: main.details
+    expected: "ID:"
+    page: main
+  - id: preview_available
+    description: Preview remains available while comparing match highlighting and result order.
+    control_id: search.preview
+    page: search
+  - id: entity_count_preserved
+    description: Search and result navigation preserve all six fixture entities.
+    state_min_entities: 6

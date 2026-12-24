@@ -1,0 +1,66 @@
+id: settings-display
+version: 1
+title: Configure Nerd Font, scrollbars, and tree proportions
+goal: Select Nerd Font auto, never, and always in turn. Check auto with NERDFONT=1, then verify centralized icons and rounded borders in always and restored text markers and rectangular borders in never. Toggle scrollbars on and off, adjust tree proportions with [ and ], and use Apply session to inspect main, Search, Documents, Help, dialogs, and forms at 120x40 and 80x24. Save display settings inside the isolated project and verify that entity IDs, action keys, and selected content remain stable.
+max_steps: 130
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Display epic
+      state: open
+    - id: story
+      kind: story
+      title: Display story
+      parent_id: epic
+      state: open
+    - id: task
+      kind: task
+      title: Display task
+      parent_id: story
+      state: open
+    - id: subtask
+      kind: subtask
+      title: Display subtask
+      parent_id: task
+      state: ready
+      priority: 20
+success_criteria:
+  - id: nerdfont_auto
+    description: Auto mode is available for environment-based icon detection.
+    control_id: settings.nerdfont
+    expected: auto
+  - id: nerdfont_never
+    description: Never restores text markers and rectangular borders.
+    control_id: settings.nerdfont
+    expected: never
+  - id: nerdfont_always
+    description: Always enables centralized icons and rounded borders.
+    control_id: settings.nerdfont
+    expected: always
+  - id: scrollbars_control
+    description: Settings exposes the scrollbars checkbox.
+    control_id: settings.scrollbars
+    page: settings
+  - id: apply_display
+    description: Apply session immediately updates icons, borders, scrollbars, and proportions.
+    control_id: settings.apply-session
+    page: settings
+  - id: save_display
+    description: Save persists display settings only inside the isolated project.
+    control_id: settings.save
+    page: settings
+    status_level: info
+  - id: main_tree_text
+    description: The selected Display task remains readable after every display change.
+    control_id: main.entities
+    expected: Display task
+    page: main
+  - id: dialogs_remain_available
+    description: Display changes preserve access to forms and dialogs.
+    page: main
+    control_id: main.entities
+  - id: entity_count_preserved
+    description: Display changes and save preserve all four entities.
+    state_min_entities: 4

@@ -38,9 +38,44 @@ func (p *appPages) SwitchToPage(name string) *tview.Pages {
 	return p.Pages
 }
 
+// transientModePages are overlay dialogs rendered on top of the current
+// screen. They keep the mode, header, and hints of the underlying screen
+// instead of switching to their own mode.
+var transientModePages = map[string]bool{
+	"agent-permission":             true,
+	"confirm-delete":               true,
+	"group-delete":                 true,
+	"persona-save-confirm":         true,
+	"regression-plan-delete":       true,
+	"regression-plan-form-confirm": true,
+	"regression-run-confirm":       true,
+	"resource-confirm":             true,
+	"scenario-save-confirm":        true,
+	"ux-baseline-save-confirm":     true,
+}
+
+// modeKey maps a page name to its localization key. Dynamic report pages
+// share one key because their page names carry the report ID.
+func modeKey(page string) string {
+	if strings.HasPrefix(page, "ux-report-") {
+		return "mode.ux-report"
+	}
+	return "mode." + page
+}
+
 func (a *App) setMode(mode string) {
+	if transientModePages[mode] {
+		return
+	}
+	key := modeKey(mode)
+	if !l10n.Has(key) {
+		// A page without a localized mode keeps the previous header and
+		// hints; the contract test fails for such pages unless they are
+		// transient.
+		return
+	}
 	a.mode = mode
-	a.Header.SetText("tasking · " + a.Service.Root() + " · " + l10n.Tr("mode."+mode))
+	a.Header.SetText("tasking · " + a.Service.Root() + " · " + l10n.Tr(key))
 	// A pending status message or error survives the page switch; hints are
 	// recomputed for the new mode on the next keypress.
 	if a.Status.hints {

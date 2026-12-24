@@ -119,6 +119,27 @@ func Normalize(value string) (string, bool) {
 	return "", false
 }
 
+// Has reports whether the key resolves for the current locale or the
+// default one, mirroring the fallback of Tr.
+func Has(key string) bool {
+	locale := Locale()
+	if _, ok := catalogs[locale][key]; ok {
+		return true
+	}
+	_, ok := catalogs[DefaultLocale][key]
+	return ok
+}
+
+// HasIn reports whether the key is present in the given locale catalog.
+func HasIn(locale, key string) bool {
+	messages, ok := catalogs[locale]
+	if !ok {
+		return false
+	}
+	_, ok = messages[key]
+	return ok
+}
+
 func Tr(key string, args ...any) string {
 	locale := Locale()
 	message, ok := catalogs[locale][key]

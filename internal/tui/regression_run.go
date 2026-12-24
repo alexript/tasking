@@ -3,10 +3,12 @@ package tui
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/service"
+	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
@@ -25,10 +27,13 @@ type RegressionRunScreen struct {
 	note    *tview.InputField
 	Footer  *tview.TextView
 
-	results  map[domain.RegressionCaseID]domain.RegressionCaseResult
-	row      int
-	loading  bool
-	readOnly bool
+	results       map[domain.RegressionCaseID]domain.RegressionCaseResult
+	row           int
+	loading       bool
+	readOnly      bool
+	version       storage.Version
+	startedAt     time.Time
+	summaryScreen *RegressionRunSummaryScreen
 }
 
 // ShowRegressionRun opens the run screen for the plan currently shown in the
@@ -42,14 +47,18 @@ func (a *App) ShowRegressionRun(plan *domain.RegressionPlan) *RegressionRunScree
 		a.setError(fmt.Errorf("%s", l10n.Tr("tui.regression_plan_deleted_reject")))
 		return nil
 	}
+	version, err := a.Service.RegressionPlanVersion(plan.ID)
+	if err != nil {
+		a.setError(err)
+		return nil
+	}
 	screen := &RegressionRunScreen{
-		app:     a,
-		plan:    plan.Clone(),
-		Layout:  tview.NewFlex().SetDirection(tview.FlexRow),
-		Header:  tview.NewTextView().SetDynamicColors(true),
-		Cases:   NewMouseTable(),
-		Footer:  tview.NewTextView(),
+		app: a, plan: plan.Clone(),
+		Layout: tview.NewFlex().SetDirection(tview.FlexRow),
+		Header: tview.NewTextView().SetDynamicColors(true),
+		Cases:  NewMouseTable(), Footer: tview.NewTextView(),
 		results: map[domain.RegressionCaseID]domain.RegressionCaseResult{},
+		version: version, startedAt: time.Now().UTC(),
 	}
 	for _, item := range screen.plan.Cases {
 		status := domain.RunStatusNotRun
@@ -128,7 +137,7 @@ func (a *App) ShowRegressionRun(plan *domain.RegressionPlan) *RegressionRunScree
 				screen.setStatus(domain.RunStatusSkipped)
 				return nil
 			case 'n':
-				screen.step(1)
+				screen.next()
 				return nil
 			}
 		}
@@ -154,6 +163,16 @@ func (s *RegressionRunScreen) current() *domain.RegressionCase {
 func (s *RegressionRunScreen) step(delta int) {
 	row := min(max(s.row+delta, 0), len(s.plan.Cases)-1)
 	s.Cases.Select(row, 0)
+}
+
+func (s *RegressionRunScreen) next() {
+	for index := s.row + 1; index < len(s.plan.Cases); index++ {
+		if s.plan.Cases[index].Enabled {
+			s.Cases.Select(index, 0)
+			return
+		}
+	}
+	s.showSummary()
 }
 
 func (s *RegressionRunScreen) selectCase(index int) {
@@ -227,14 +246,14 @@ func (s *RegressionRunScreen) summary() (service.RegressionRunCounts, domain.Reg
 
 func (s *RegressionRunScreen) refreshHeader() {
 	counts, status := s.summary()
-	header := fmt.Sprintf("%s · %s %d · %s %d · %s %d · %s %d · %s %d · %s[::b]%s[::-]",
+	header := fmt.Sprintf("%s · %s %d · %s %d · %s %d · %s %d · %s %d · [::b]%s[::-]",
 		l10n.Tr("tui.regression_run_case", s.row+1, len(s.plan.Cases)),
 		l10n.Tr("tui.regression_status_pass"), counts.Pass,
 		l10n.Tr("tui.regression_status_fail"), counts.Fail,
 		l10n.Tr("tui.regression_status_blocked"), counts.Blocked,
 		l10n.Tr("tui.regression_status_skipped"), counts.Skipped,
 		l10n.Tr("tui.regression_not_run"), counts.NotRun,
-		l10n.Tr("tui.regression_run_overall"), regressionStatusLabel(status))
+		l10n.Tr("tui.regression_run_overall", regressionStatusLabel(status)))
 	if s.readOnly {
 		header += " · " + l10n.Tr("tui.regression_plan_deleted")
 	}
@@ -346,6 +365,7 @@ func (s *RegressionRunScreen) finishClose(confirmed bool) {
 func (s *RegressionRunScreen) close() {
 	s.app.activeRegressionRun = nil
 	s.app.Pages.RemovePage("regression-run-confirm")
+	s.app.Pages.RemovePage("regression-run-summary")
 	s.app.Pages.RemovePage("regression-run")
 	switch {
 	case s.app.Pages.HasPage("regression-plan"):

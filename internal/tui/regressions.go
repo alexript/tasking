@@ -332,6 +332,11 @@ func (s *RegressionPlansScreen) viewerDeleted() bool {
 // plan is soft-deleted.
 func (a *App) regressionViewerText(plan *domain.RegressionPlan, width int) string {
 	body := renderMarkdown(regressionPlanMarkdown(plan), width, a.ColorTheme)
+	if run, ok := a.Service.LatestRegressionRun(plan.ID); ok {
+		_, status := service.SummarizeRegressionRun(run)
+		outcome := fmt.Sprintf("%s %s", l10n.Tr("tui.regression_outcome"), regressionStatusLabel(status))
+		body = semanticText(outcome, a.regressionStatusColor(status, true)) + "\n\n" + body
+	}
 	if plan.DeletedAt == nil {
 		return body
 	}

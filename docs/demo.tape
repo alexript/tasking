@@ -199,6 +199,10 @@ Type "clear" Enter
 Show
 Type "tasking --root /tmp/tasking-demo --locale en-US" Enter
 Sleep 3s
+Type "n"
+Sleep 500ms
+Type "n"
+Sleep 500ms
 Type "g"
 Sleep 1200ms
 Insert
@@ -233,6 +237,16 @@ Tab
 Sleep 300ms
 Enter
 Sleep 1800ms
+Enter
+Sleep 1000ms
+Type "r"
+Sleep 1200ms
+Type "n"
+Sleep 1500ms
+Ctrl+S
+Sleep 1800ms
+Escape
+Sleep 800ms
 Escape
 Sleep 800ms
 Type "q"

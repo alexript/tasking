@@ -5,9 +5,10 @@ kind: bug
 title: UX fixtures cannot define linked documents
 priority: 20
 parent: TSK-01MA4QAG6H4S7FWABSGDJ3T3C8
+result: '`Fixture` получил опциональный `documents` список с `FixtureDocument{id,title,entity_id,content}`. Валидация отклоняет пустые/duplicate ID, пустой title и unknown entity с точным field path. materializeUXFixture создаёт документы через общий `Service.CreateDocument` после материализации сущностей и timestamps. Тесты покрывают несколько документов на одной сущности, документы на разных сущностях, сохранение entity_id и Unicode Markdown, загрузку YAML, unknown entity и duplicate ID. Пройдены gofmt, go test ./..., go vet ./..., go build. Race недоступен на windows/arm64. Код: commit ca996c2 Support linked documents in UX fixtures.'
 created_at: 2026-12-24T20:19:01.6165772Z
-updated_at: 2026-12-24T20:19:01.6165772Z
-completed_at: null
+updated_at: 2026-12-24T20:27:35.2654931Z
+completed_at: 2026-12-24T20:27:35.2654931Z
 reopened_at: null
 deleted_at: null
 ---

@@ -113,6 +113,7 @@ func NewUXApp(ctx context.Context, fixture ux.Fixture, options UXAppOptions) (*A
 		researchRoot:     temporaryRoot,
 		uxEntityIDs:      entityIDs,
 	})
+	app.installUXAgentFixture()
 	initialized = true
 	return app, nil
 }

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alexript/tasking/internal/acpclient"
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/service"
@@ -363,5 +364,68 @@ func TestUXAppLoadsConfigurationLayers(t *testing.T) {
 	sources := settings.Sources.GetText(true)
 	if !strings.Contains(sources, "user") || !strings.Contains(sources, "project") {
 		t.Fatalf("settings sources = %q", sources)
+	}
+}
+
+func TestUXAppAgentFixtureUsesContextAndCloses(t *testing.T) {
+	fixture := ux.Fixture{
+		Version: ux.CurrentFixtureVersion,
+		Entities: []ux.FixtureEntity{
+			{ID: "epic", Kind: "epic", Title: "Agent epic"},
+			{ID: "story", Kind: "story", Title: "Agent story", ParentID: "epic"},
+			{ID: "task", Kind: "task", Title: "Agent task", ParentID: "story"},
+		},
+		Configuration: &ux.FixtureConfiguration{User: "agents:\n  alpha:\n    command: fixture-alpha\n"},
+	}
+	app, err := NewUXApp(context.Background(), fixture, UXAppOptions{TempParent: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = app.CloseUX() })
+	taskID, _ := app.UXEntityID("task")
+	storyID, _ := app.UXEntityID("story")
+	agents, err := acpclient.AgentsFromConfig(app.Config)
+	if err != nil || len(agents) != 1 {
+		t.Fatalf("fixture agents = %#v, %v", agents, err)
+	}
+	config := agents["alpha"]
+
+	start := app.agentFactory(config, "")
+	project, updates, closeProject, err := start(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := project.Prompt(context.Background(), "project request"); err != nil {
+		t.Fatal(err)
+	}
+	projectUpdate := <-updates
+	projectText := projectUpdate.Update.AgentMessageChunk.Content.Text.Text
+	if !strings.Contains(projectText, "project request") || strings.Contains(projectText, string(taskID)) {
+		t.Fatalf("project context = %q", projectText)
+	}
+	if err := project.Cancel(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if err := closeProject(); err != nil {
+		t.Fatal(err)
+	}
+
+	start = app.agentFactory(config, taskID)
+	entity, updates, closeEntity, err := start(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := entity.Prompt(context.Background(), "inspect entity"); err != nil {
+		t.Fatal(err)
+	}
+	entityUpdate := <-updates
+	entityText := entityUpdate.Update.AgentMessageChunk.Content.Text.Text
+	for _, wanted := range []string{string(taskID), string(storyID), "Agent task", "inspect entity"} {
+		if !strings.Contains(entityText, wanted) {
+			t.Errorf("entity context misses %q:\n%s", wanted, entityText)
+		}
+	}
+	if err := closeEntity(); err != nil {
+		t.Fatal(err)
 	}
 }

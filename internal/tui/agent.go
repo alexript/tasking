@@ -212,7 +212,7 @@ func (a *App) startAgentSession(config acpclient.AgentConfig, id domain.ID) agen
 				return nil, nil, nil, err
 			}
 		}
-		return &contextPromptSession{Session: session, context: contextText}, agent.Handler.Updates(), agent.Close, nil
+		return &contextPromptSession{promptSession: session, context: contextText}, agent.Handler.Updates(), agent.Close, nil
 	}
 }
 
@@ -432,7 +432,7 @@ func (a *App) authorizeAgent(ctx context.Context, request acpclient.PermissionRe
 }
 
 type contextPromptSession struct {
-	*acpclient.Session
+	promptSession
 	context string
 }
 
@@ -440,7 +440,7 @@ func (s *contextPromptSession) Prompt(ctx context.Context, text string) (acp.Pro
 	if s.context != "" {
 		text = s.context + "\n\n" + l10n.Tr("tui.user_request") + "\n" + text
 	}
-	return s.Session.Prompt(ctx, text)
+	return s.promptSession.Prompt(ctx, text)
 }
 
 func formatSessionUpdate(update acp.SessionNotification) string {

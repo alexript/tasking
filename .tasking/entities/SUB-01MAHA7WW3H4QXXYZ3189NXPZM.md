@@ -12,8 +12,8 @@ depends_on:
     - SUB-01MAJCCFGNT7G0XR7JPNKTK8V0
 result: 'Реализовано (коммит 33ae219). Внешнее изменение редактируемого плана (watcher/MCP) теперь предупреждает в статусе (tui.regression_plan_external_change, цвет Highlight) через notifyExternalRegressionPlanForm в handleExternal; поля формы не перезагружаются, ввод сохраняется. Сохранение с устаревшей версией (storage.ErrVersionConflict) вместо сырой ошибки открывает модал выбора regression-plan-form-conflict (зарегистрирован в transientModePages): текст объясняет конфликт и потерю ввода, кнопки «Перечитать план» (reloadStoredPlan: перечитывает plan+version, сбрасывает originals/cases, dirty=false, статус tui.regression_plan_reloaded) и «Продолжить редактирование» (ввод и форма без изменений); Esc = продолжить. 5 новых ключей во всех 9 локалях через localetl (validate OK). Обновлён TestRegressionPlanFormDirtyConfirmAndConflict (модал, keep/reload, сохранение после перечитывания, SimulationScreen-рендер модала) и добавлен TestExternalRegressionPlanWatcherWarnsEditingForm (реальный watcher: предупреждение без перезагрузки полей, конфликт, reload, merge-сохранение). Проверки: gofmt, go test ./..., go test -race ./internal/tui ./internal/service, go vet ./..., go build . — зелёные.'
 created_at: 2026-12-23T11:23:03.427202906Z
-updated_at: 2026-12-24T11:37:06.468568576Z
-completed_at: null
+updated_at: 2026-12-24T11:37:12.95988823Z
+completed_at: 2026-12-24T11:37:12.95988823Z
 reopened_at: null
 deleted_at: null
 ---

@@ -1,0 +1,103 @@
+id: search-date-filters
+version: 1
+title: Search with inclusive RFC3339 date ranges
+goal: Apply created_from and created_to at exactly 2026-01-02T00:00:00Z and verify that Created boundary is included. Repeat for updated_from and updated_to at 2026-02-01T12:00:00Z and completed_from and completed_to at 2026-03-01T00:00:00Z. Verify that completed ranges exclude active entities without completed_at. Combine created, updated, and completed ranges with kind and priority filters and inspect each Preview. Enter an invalid timestamp and verify a visible error, preserved values in the other filters, and unchanged results until the value is corrected.
+max_steps: 110
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Dates epic
+      state: open
+      created_at: 2026-01-01T00:00:00Z
+      updated_at: 2026-01-01T00:00:00Z
+    - id: story
+      kind: story
+      title: Dates story
+      parent_id: epic
+      state: open
+      created_at: 2026-01-01T00:00:00Z
+      updated_at: 2026-01-01T00:00:00Z
+    - id: created
+      kind: task
+      title: Created boundary
+      parent_id: story
+      state: ready
+      priority: 10
+      created_at: 2026-01-02T00:00:00Z
+      updated_at: 2026-01-02T00:00:00Z
+    - id: updated
+      kind: task
+      title: Updated boundary
+      parent_id: story
+      state: ready
+      priority: 20
+      created_at: 2026-01-10T00:00:00Z
+      updated_at: 2026-02-01T12:00:00Z
+    - id: completed
+      kind: task
+      title: Completed boundary
+      parent_id: story
+      state: done
+      priority: 30
+      created_at: 2026-01-15T00:00:00Z
+      updated_at: 2026-03-01T00:00:00Z
+      completed_at: 2026-03-01T00:00:00Z
+    - id: combined
+      kind: task
+      title: Combined range
+      parent_id: story
+      state: ready
+      priority: 20
+      created_at: 2026-01-20T00:00:00Z
+      updated_at: 2026-02-15T00:00:00Z
+success_criteria:
+  - id: created_from_inclusive
+    description: created_from includes Created boundary at exactly its RFC3339 timestamp.
+    page: search
+    expected: Created boundary
+  - id: created_to_inclusive
+    description: created_to includes Created boundary at exactly its RFC3339 timestamp.
+    page: search
+    expected: Created boundary
+  - id: updated_from_inclusive
+    description: updated_from includes Updated boundary at exactly its RFC3339 timestamp.
+    page: search
+    expected: Updated boundary
+  - id: updated_to_inclusive
+    description: updated_to includes Updated boundary at exactly its RFC3339 timestamp.
+    page: search
+    expected: Updated boundary
+  - id: completed_from_inclusive
+    description: completed_from includes Completed boundary at exactly its RFC3339 timestamp.
+    control_id: search.preview
+    expected: Completed boundary
+    page: search
+  - id: completed_to_inclusive
+    description: completed_to includes Completed boundary at exactly its RFC3339 timestamp.
+    control_id: search.preview
+    expected: Completed boundary
+    page: search
+  - id: combined_ranges
+    description: Combined created and updated ranges retain Combined range in Preview.
+    control_id: search.preview
+    expected: Combined range
+    page: search
+  - id: invalid_timestamp_error
+    description: An invalid timestamp shows a clear error without closing search.
+    page: search
+    status_level: error
+    status_contains: "Error:"
+  - id: invalid_timestamp_preserves_results
+    description: An invalid timestamp leaves the previous Created boundary result unchanged until correction.
+    page: search
+    expected: Created boundary
+    status_level: error
+  - id: filters_remain_available
+    description: All date fields and the remaining filters stay available for correction.
+    control_id: search.filters
+    page: search
+  - id: entity_count_preserved
+    description: Date filtering and invalid input preserve all six entities and their timestamps.
+    state_min_entities: 6

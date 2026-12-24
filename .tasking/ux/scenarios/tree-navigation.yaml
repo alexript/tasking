@@ -1,0 +1,91 @@
+id: tree-navigation
+version: 1
+title: Navigate the entity tree and dependencies
+goal: Starting with all branches expanded, use Up and Down to move through Root epic, Parent story, Parent task, Child subtask, Child bug, and Dependency task. Use u to select a parent, n to select its first child, plus and minus to expand and collapse a branch, and Space or a mouse click to toggle it again. After every selection, verify that the selected entity ID, Details, and Depends on or Blocks describe the same entity. Check that Up at the first row and Down at the last row keep a valid selection, then reopen a collapsed branch without losing context.
+max_steps: 80
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Root epic
+      state: open
+    - id: story
+      kind: story
+      title: Parent story
+      parent_id: epic
+      state: open
+    - id: task
+      kind: task
+      title: Parent task
+      parent_id: story
+      state: open
+    - id: subtask
+      kind: subtask
+      title: Child subtask
+      parent_id: task
+      state: blocked
+      priority: 20
+      depends_on:
+        - dependency
+    - id: bug
+      kind: bug
+      title: Child bug
+      parent_id: task
+      state: ready
+      priority: 20
+    - id: dependency
+      kind: task
+      title: Dependency task
+      parent_id: story
+      state: ready
+      priority: 20
+success_criteria:
+  - id: tree_focus
+    description: The entity tree keeps keyboard focus during navigation.
+    control_id: main.entities
+    focus: main.entities
+    page: main
+  - id: subtask_selected
+    description: Child subtask is selected and shown in Details.
+    control_id: main.details
+    expected: Child subtask
+  - id: subtask_dependency
+    description: Child subtask shows Dependency task under Depends on.
+    control_id: main.dependencies
+    expected: Dependency task
+  - id: dependency_selected
+    description: Dependency task is selected and shown in Details.
+    control_id: main.details
+    expected: Dependency task
+  - id: dependency_blocks
+    description: Dependency task shows Child subtask under Blocks.
+    control_id: main.dependencies
+    expected: Child subtask
+  - id: parent_selected
+    description: u selects Parent task and synchronizes Details.
+    control_id: main.details
+    expected: Parent task
+  - id: child_selected
+    description: n selects Child subtask after its parent is selected.
+    control_id: main.details
+    expected: Child subtask
+  - id: branch_reexpanded
+    description: Child bug is visible after collapsing and re-expanding its branch.
+    control_id: main.entities
+    expected: Child bug
+  - id: first_boundary
+    description: Up at the first row leaves Root epic selected and visible in Details.
+    control_id: main.details
+    expected: Root epic
+  - id: last_boundary
+    description: Down at the last row leaves Dependency task selected and visible in Details.
+    control_id: main.details
+    expected: Dependency task
+  - id: entity_count_preserved
+    description: Navigation and mouse input do not change fixture data.
+    state_min_entities: 6
+  - id: details_available
+    description: Details remains visible after every navigation action.
+    control_id: main.details
+    page: main

@@ -5,9 +5,10 @@ kind: bug
 title: 'UX create-first-task: arrow selection in open kind list is unobservable'
 priority: 20
 parent: TSK-01MA4Q6WNYJ8C1CSJK19GBM1VK
+result: 'Исправлена наблюдаемость выбора во всех декорированных tview.DropDown: выбранная в открытом списке строка получает контрастный semantic-стиль и явный маркер `>`, который виден в текстовых UX snapshots; Enter подтверждает ту строку, которую реально подсветил внутренний List. Регрессионный тест реального event loop повторяет subtask → Down (маркер bug) → Down (маркер epic) → Enter и подтверждает epic; unit-тест также проверяет маркер до Enter и итоговый выбор. Обновлены docs/keyboard-controls.md и demo.tape; demo.gif перезаписан и визуально проверен на кадрах `> Delivery` и `> Ungrouped`, длительность 99.32 с, regression plan/run созданы. Пройдены gofmt, go test ./..., go vet ./..., go build и coverage 83.5% при минимуме 60%. `go test -race ./...` недоступен: race не поддерживается на windows/arm64. Код: commit 4974f37 fix(tui): mark highlighted drop-down option.'
 created_at: 2026-12-24T14:28:11.211644355Z
-updated_at: 2026-12-24T14:28:11.211644355Z
-completed_at: null
+updated_at: 2026-12-24T18:35:05.6859616Z
+completed_at: 2026-12-24T18:35:05.6859616Z
 reopened_at: null
 deleted_at: null
 ---

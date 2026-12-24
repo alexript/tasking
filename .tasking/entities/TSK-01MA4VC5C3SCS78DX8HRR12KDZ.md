@@ -6,8 +6,9 @@ title: Browser регрессионных планов в TUI
 priority: 500
 parent: STO-01MA4V97EERJZDBM5C9K2D9069
 created_at: 2026-12-18T15:12:21.379363538Z
-updated_at: 2026-12-18T15:20:31.081314215Z
-completed_at: null
+updated_at: 2026-12-24T11:21:01.060441195Z
+completed_at: 2026-12-24T11:21:01.060441195Z
+reopened_at: null
 deleted_at: null
 ---
 

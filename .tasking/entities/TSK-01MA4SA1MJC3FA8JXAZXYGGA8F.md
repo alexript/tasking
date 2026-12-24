@@ -6,8 +6,9 @@ title: Регрессионные и concurrency-тесты приоритето
 priority: 800
 parent: STO-01MA4S6KEBWFRBE8WNSBZB1SXX
 created_at: 2026-12-18T14:36:14.866558378Z
-updated_at: 2026-12-18T15:20:01.697269678Z
-completed_at: null
+updated_at: 2026-12-24T23:31:40.236124Z
+completed_at: 2026-12-24T23:31:40.236124Z
+reopened_at: null
 deleted_at: null
 ---
 

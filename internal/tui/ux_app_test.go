@@ -425,6 +425,21 @@ func TestUXAppAgentFixtureUsesContextAndCloses(t *testing.T) {
 			t.Errorf("entity context misses %q:\n%s", wanted, entityText)
 		}
 	}
+	if _, err := entity.Prompt(context.Background(), "stream"); err != nil {
+		t.Fatal(err)
+	}
+	if initial := <-updates; !strings.Contains(initial.Update.AgentMessageChunk.Content.Text.Text, "stream") {
+		t.Fatalf("initial stream update = %#v", initial)
+	}
+	if first := <-updates; first.Update.AgentMessageChunk.Content.Text.Text != "first stream chunk" {
+		t.Fatalf("first stream update = %#v", first)
+	}
+	if tool := <-updates; tool.Update.ToolCall == nil || tool.Update.ToolCall.Title != "Read fixture" {
+		t.Fatalf("tool update = %#v", tool)
+	}
+	if second := <-updates; second.Update.AgentMessageChunk.Content.Text.Text != "second stream chunk" {
+		t.Fatalf("second stream update = %#v", second)
+	}
 	if err := closeEntity(); err != nil {
 		t.Fatal(err)
 	}

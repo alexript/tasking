@@ -1,0 +1,64 @@
+id: agent-stream-cancel
+version: 1
+title: Stream an agent response and cancel a prompt
+goal: Open the selected task with A and send a stream prompt with Enter. Verify persistent busy indication, first and second stream chunks, and the Read fixture tool call without blocking the interface. Send wait and cancel the active prompt with Ctrl-X, then verify cancellation and that a new after-cancel prompt is accepted. Confirm that Esc closes the session and its fake process, and that no late update changes the closed screen or the main tree.
+max_steps: 130
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Stream epic
+      state: open
+    - id: story
+      kind: story
+      title: Stream story
+      parent_id: epic
+      state: open
+    - id: task
+      kind: task
+      title: Stream task
+      parent_id: story
+      state: ready
+  configuration:
+    user: |
+      agents:
+        stream:
+          command: fixture-stream
+success_criteria:
+  - id: first_stream_chunk
+    description: The first streaming portion appears in agent output.
+    page: agent
+    expected: first stream chunk
+  - id: second_stream_chunk
+    description: The second streaming portion appears without replacing the first.
+    page: agent
+    expected: second stream chunk
+  - id: streaming_tool_call
+    description: The streaming response exposes its Read fixture tool call.
+    page: agent
+    expected: Read fixture
+  - id: persistent_busy
+    description: The wait prompt leaves the session busy until cancellation.
+    page: agent
+    state_busy: true
+  - id: cancel_prompt
+    description: Ctrl-X cancels the current wait prompt and leaves the screen usable.
+    page: agent
+  - id: prompt_after_cancel
+    description: A new after-cancel prompt receives a response.
+    page: agent
+    expected: after-cancel
+  - id: esc_closes_stream
+    description: Esc closes the agent and returns focus to the main tree.
+    control_id: main.entities
+    focus: main.entities
+    page: main
+  - id: no_late_updates
+    description: Closing the session leaves the main tree unchanged by late updates.
+    control_id: main.entities
+    expected: Stream task
+    page: main
+  - id: entity_count_preserved
+    description: Streaming, cancellation, and close preserve all three entities.
+    state_min_entities: 3

@@ -19,6 +19,11 @@ type uxAgentSession struct {
 
 func (s *uxAgentSession) Prompt(ctx context.Context, text string) (acp.PromptResponse, error) {
 	s.updates <- acp.SessionNotification{Update: acp.UpdateAgentMessageText(text)}
+	if strings.Contains(text, "stream") {
+		s.updates <- acp.SessionNotification{Update: acp.UpdateAgentMessageText("first stream chunk")}
+		s.updates <- acp.SessionNotification{Update: acp.StartToolCall("fixture-call", "Read fixture")}
+		s.updates <- acp.SessionNotification{Update: acp.UpdateAgentMessageText("second stream chunk")}
+	}
 	if strings.Contains(text, "disconnect") {
 		return acp.PromptResponse{}, fmt.Errorf("fixture agent disconnected")
 	}

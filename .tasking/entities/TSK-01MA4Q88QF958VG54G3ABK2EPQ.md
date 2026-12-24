@@ -6,8 +6,9 @@ title: Сценарий фильтров по датам
 priority: 630
 parent: STO-01MA4Q5MNW86XXBD92KH62YM47
 created_at: 2026-12-18T14:00:19.439680435Z
-updated_at: 2026-12-18T15:22:38.134797534Z
-completed_at: null
+updated_at: 2026-12-24T20:07:08.3047072Z
+completed_at: 2026-12-24T20:07:08.3047072Z
+reopened_at: null
 deleted_at: null
 ---
 

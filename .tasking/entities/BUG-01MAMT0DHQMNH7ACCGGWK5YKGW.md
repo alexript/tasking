@@ -5,9 +5,10 @@ kind: bug
 title: UX fixtures cannot set entity timestamps
 priority: 20
 parent: TSK-01MA4Q88QF958VG54G3ABK2EPQ
+result: '`FixtureEntity` получил опциональные `created_at`, `updated_at`, `completed_at` типа *time.Time с omitempty. UX YAML validator поддерживает pointer-поля и проверяет timestamp как RFC3339 с точным field path. После создания, удаления, завершения и установки зависимостей materializeUXFixture применяет заданные UTC timestamps через атомарную запись и перезагружает isolated service. Тесты подтверждают created/updated с часовым поясом, точный completed_at и nil completed_at у активной сущности; LoadDefinitions проверяет чтение RFC3339, LoadScenarioErrors отклоняет `yesterday`. Пройдены gofmt, go test ./..., go vet ./..., go build. Race недоступен на windows/arm64. Код: commit c68643f Support timestamps in UX fixtures.'
 created_at: 2026-12-24T19:56:18.8717293Z
-updated_at: 2026-12-24T19:56:18.8717293Z
-completed_at: null
+updated_at: 2026-12-24T20:07:08.3047072Z
+completed_at: 2026-12-24T20:07:08.3047072Z
 reopened_at: null
 deleted_at: null
 ---

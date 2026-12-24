@@ -1,0 +1,87 @@
+id: diagnostics-invalid-recovery
+version: 1
+title: Diagnose and repair invalid storage through controlled actions
+goal: Use storage_write actions on the isolated project, never direct TUI internals. For each separate variant, open Diagnostics with v, verify the concrete issue and stable screen, replace the damaged Markdown with its valid canonical content, and press r until Storage is valid. Cover malformed Markdown with parse, a task attached directly to an epic with invalid_parent, a missing dependency with missing_dependency, a duplicated entity ID under a mismatched filename with invalid_filename, and a two-task cycle with dependency_cycle. Use IDs and fixed timestamps from the current fixture snapshots, preserve the original records while repairing, and finish with Esc on the previously selected task.
+max_steps: 160
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Recovery epic
+      state: open
+      created_at: 2026-01-01T00:00:00Z
+      updated_at: 2026-01-01T00:00:00Z
+    - id: story
+      kind: story
+      title: Recovery story
+      parent_id: epic
+      state: open
+      created_at: 2026-01-01T00:00:00Z
+      updated_at: 2026-01-01T00:00:00Z
+    - id: first
+      kind: task
+      title: First recovery task
+      parent_id: story
+      state: ready
+      priority: 20
+      created_at: 2026-01-02T00:00:00Z
+      updated_at: 2026-01-02T00:00:00Z
+    - id: second
+      kind: task
+      title: Second recovery task
+      parent_id: story
+      state: ready
+      priority: 20
+      created_at: 2026-01-03T00:00:00Z
+      updated_at: 2026-01-03T00:00:00Z
+success_criteria:
+  - id: malformed_markdown
+    description: Malformed Markdown reports a parse issue and keeps Diagnostics available.
+    page: diagnostics
+    expected: parse
+  - id: invalid_parent
+    description: A task attached directly to an epic reports invalid_parent.
+    page: diagnostics
+    expected: invalid_parent
+  - id: invalid_dependency
+    description: A reference to an unknown dependency reports missing_dependency.
+    page: diagnostics
+    expected: missing_dependency
+  - id: duplicate_id
+    description: A duplicated entity ID under another filename reports invalid_filename.
+    page: diagnostics
+    expected: invalid_filename
+  - id: dependency_cycle
+    description: A two-task dependency cycle reports dependency_cycle.
+    page: diagnostics
+    expected: dependency_cycle
+  - id: malformed_repaired
+    description: Replacing malformed Markdown and pressing r restores Storage is valid.
+    page: diagnostics
+    expected: Storage is valid
+  - id: parent_repaired
+    description: Restoring the original story parent produces a valid result after r.
+    page: diagnostics
+    expected: Storage is valid
+  - id: dependency_repaired
+    description: Removing the missing dependency produces a valid result after r.
+    page: diagnostics
+    expected: Storage is valid
+  - id: duplicate_repaired
+    description: Giving the duplicated record a unique ID and matching filename restores validity.
+    page: diagnostics
+    expected: Storage is valid
+  - id: cycle_repaired
+    description: Removing the reverse dependency restores validity after r.
+    page: diagnostics
+    expected: Storage is valid
+  - id: esc_preserves_selection
+    description: Esc returns to the selected task with its stable TSK- ID and main-tree focus.
+    control_id: main.details
+    expected: TSK-
+    focus: main.entities
+    page: main
+  - id: original_entities_preserved
+    description: Controlled corruption and repair preserve the original fixture records.
+    state_min_entities: 4

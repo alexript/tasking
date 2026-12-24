@@ -32,6 +32,7 @@ const (
 	ActionRegressionRunBack       ActionID = "regression.run.back"
 	ActionRegressionRunRecord     ActionID = "regression.run.record"
 	ActionRegressionCaseAdd       ActionID = "regression.case.add"
+	ActionRegressionCaseEdit      ActionID = "regression.case.edit"
 	ActionRegressionCaseDuplicate ActionID = "regression.case.duplicate"
 	ActionRegressionCaseDelete    ActionID = "regression.case.delete"
 	ActionRegressionCaseReorder   ActionID = "regression.case.reorder"
@@ -103,6 +104,7 @@ func regressionScreenBindings(a *App) []ScreenBinding {
 		{ID: ActionRegressionRunBack, Label: l10n.Tr("action.back"), Keys: []KeyBinding{{Key: tcell.KeyEscape}}, Available: backScreens},
 		{ID: ActionRegressionRunRecord, Label: l10n.Tr("action.regression_run_record"), Keys: []KeyBinding{{Key: tcell.KeyCtrlS}}, Available: summary},
 		{ID: ActionRegressionCaseAdd, Label: l10n.Tr("action.regression_case_add"), Keys: []KeyBinding{runeBinding('n')}, Available: form},
+		{ID: ActionRegressionCaseEdit, Label: l10n.Tr("action.regression_case_edit"), Keys: []KeyBinding{{Key: tcell.KeyEnter}}, Available: form},
 		{ID: ActionRegressionCaseDuplicate, Label: l10n.Tr("action.regression_case_duplicate"), Keys: []KeyBinding{{Key: tcell.KeyCtrlD}}, Available: form},
 		{ID: ActionRegressionCaseDelete, Label: l10n.Tr("action.regression_case_delete"), Keys: []KeyBinding{{Key: tcell.KeyDelete}}, Available: form},
 		{ID: ActionRegressionCaseReorder, Label: l10n.Tr("action.regression_case_reorder"), Keys: []KeyBinding{{Key: tcell.KeyUp, Mod: tcell.ModCtrl}, {Key: tcell.KeyDown, Mod: tcell.ModCtrl}}, Available: form},

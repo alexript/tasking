@@ -66,6 +66,7 @@ type App struct {
 	activeRegressions        *RegressionPlansScreen
 	activeRegression         *detailsPanel
 	activeRegressionPlanForm *RegressionPlanForm
+	activeRegressionCaseForm *RegressionCaseForm
 	activeRegressionRun      *RegressionRunScreen
 	activeAgent              *AgentScreen
 	agentSelection           *tview.List

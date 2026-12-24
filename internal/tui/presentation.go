@@ -145,6 +145,10 @@ func (a *App) ApplyPreferences() {
 		form.Cases.SetBorderColor(selected.Styles.BorderColor).SetTitleColor(selected.Styles.TitleColor)
 		form.caseHint.SetTextColor(selected.Muted)
 	}
+	if form := a.activeRegressionCaseForm; form != nil {
+		a.styleForm(form.Form)
+		form.hint.SetTextColor(selected.Muted)
+	}
 	a.Tree.SetScrollbars(a.Config.Bool("scrollbars"))
 	a.Refresh()
 }
@@ -259,6 +263,10 @@ func (a *App) focusHelpReturn(page string) {
 		}
 	case "regression-plan-form":
 		if form := a.activeRegressionPlanForm; form != nil {
+			a.Application.SetFocus(form.Form)
+		}
+	case "regression-case-form":
+		if form := a.activeRegressionCaseForm; form != nil {
 			a.Application.SetFocus(form.Form)
 		}
 	default:

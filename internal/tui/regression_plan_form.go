@@ -65,6 +65,9 @@ func (a *App) newRegressionPlanForm(creating bool) *RegressionPlanForm {
 		SetSelectedTextColor(a.ColorTheme.Highlight).
 		SetBackgroundColor(a.ColorTheme.Styles.PrimitiveBackgroundColor)
 	form.Cases.SetBorderColor(a.ColorTheme.Styles.BorderColor).SetTitleColor(a.ColorTheme.Styles.TitleColor)
+	form.Cases.SetSelectedFunc(func(index int, _, _ string, _ rune) {
+		form.editCase(index)
+	})
 	form.caseHint.SetText(l10n.Tr("tui.regression_case_list_hint")).SetTextColor(a.ColorTheme.Muted)
 	form.Layout.AddItem(form.Form, 0, 1, true).
 		AddItem(form.Cases, 8, 0, true).
@@ -228,6 +231,14 @@ func (f *RegressionPlanForm) refreshCases(selected int) {
 		selected = 0
 	}
 	f.Cases.SetCurrentItem(selected)
+}
+
+// editCase opens the case editor for the selected case of the plan form.
+func (f *RegressionPlanForm) editCase(index int) {
+	if index < 0 || index >= len(f.cases) {
+		return
+	}
+	f.app.newRegressionCaseForm(f, index).show()
 }
 
 func (f *RegressionPlanForm) addCase() error {

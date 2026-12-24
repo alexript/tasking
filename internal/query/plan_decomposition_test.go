@@ -214,3 +214,91 @@ func TestPlanDecompositionValidation(t *testing.T) {
 		t.Fatalf("done task error = %v", err)
 	}
 }
+
+func decompositionSubtaskFixture(t *testing.T, entities map[domain.ID]*domain.Entity, title, description string, now time.Time) (*domain.Entity, *domain.Entity) {
+	t.Helper()
+	epic := priorityTestEntity(t, entities, domain.KindEpic, "Epic", "", 50, now)
+	story := priorityTestEntity(t, entities, domain.KindStory, "Story", epic.ID, 40, now)
+	task := priorityTestEntity(t, entities, domain.KindTask, "Implement storage layer", story.ID, 20, now)
+	subtask := priorityTestEntity(t, entities, domain.KindSubtask, title, task.ID, 15, now)
+	subtask.Description = description
+	return task, subtask
+}
+
+func TestPlanDecompositionFromSubtaskDescription(t *testing.T) {
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	entities := map[domain.ID]*domain.Entity{}
+	task, subtask := decompositionSubtaskFixture(t, entities, "Migrate storage layer",
+		"- Update internal/storage/project.go\n- Add internal/storage/documents.go", now)
+	index := NewIndex(entities)
+
+	plan, err := PlanDecomposition(index, subtask.ID, DecompositionOptions{})
+	if err != nil {
+		t.Fatalf("PlanDecomposition: %v", err)
+	}
+	if plan.EntityID != subtask.ID || len(plan.Drafts) != 2 {
+		t.Fatalf("plan = %#v", plan)
+	}
+	for index, draft := range plan.Drafts {
+		if draft.Priority != subtask.Priority {
+			t.Fatalf("draft %d priority = %d, want %d", index, draft.Priority, subtask.Priority)
+		}
+	}
+	if len(plan.ExistingChildren) != 0 {
+		t.Fatalf("existing children = %v", plan.ExistingChildren)
+	}
+	warnings := strings.Join(plan.Warnings, "\n")
+	if !strings.Contains(warnings, "sibling subtasks under the parent task "+string(task.ID)) {
+		t.Fatalf("sibling warning missing: %v", plan.Warnings)
+	}
+	if !strings.Contains(warnings, "completes the source subtask") {
+		t.Fatalf("completion warning missing: %v", plan.Warnings)
+	}
+	if plan.NeedsClarification || len(plan.Questions) != 0 {
+		t.Fatalf("unexpected clarification = %v %v", plan.NeedsClarification, plan.Questions)
+	}
+	if plan.Fingerprint == "" {
+		t.Fatal("fingerprint missing")
+	}
+	repeat, err := PlanDecomposition(index, subtask.ID, DecompositionOptions{})
+	if err != nil || repeat.Fingerprint != plan.Fingerprint {
+		t.Fatalf("repeat fingerprint = %q, %v", repeat.Fingerprint, err)
+	}
+}
+
+func TestPlanDecompositionSubtaskValidation(t *testing.T) {
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	entities := map[domain.ID]*domain.Entity{}
+	_, subtask := decompositionSubtaskFixture(t, entities, "Migrate storage layer",
+		"- Update internal/storage/project.go\n- Add internal/storage/documents.go", now)
+	doneSubtask := subtask.Clone()
+	doneSubtask.CompletedAt = &now
+	entities[subtask.ID] = doneSubtask
+	deletedSubtask := subtask.Clone()
+	deletedSubtask.CompletedAt = nil
+	deletedSubtask.DeletedAt = &now
+	entities[subtask.ID] = deletedSubtask
+	index := NewIndex(entities)
+
+	if _, err := PlanDecomposition(index, subtask.ID, DecompositionOptions{}); err == nil || !strings.Contains(err.Error(), "subtask state is deleted") {
+		t.Fatalf("deleted subtask error = %v", err)
+	}
+	entities[subtask.ID] = doneSubtask
+	index.Apply(doneSubtask)
+	if _, err := PlanDecomposition(index, subtask.ID, DecompositionOptions{}); err == nil || !strings.Contains(err.Error(), "subtask state is done") {
+		t.Fatalf("done subtask error = %v", err)
+	}
+
+	active := subtask.Clone()
+	entities[subtask.ID] = active
+	index.Apply(active)
+	child, err := domain.NewEntity(domain.KindSubtask, "Nested child", subtask.ID, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entities[child.ID] = child
+	index.Apply(child)
+	if _, err := PlanDecomposition(index, subtask.ID, DecompositionOptions{}); err == nil || !strings.Contains(err.Error(), "has active children") {
+		t.Fatalf("childful subtask error = %v", err)
+	}
+}

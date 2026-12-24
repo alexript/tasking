@@ -327,3 +327,121 @@ func TestDecomposeTaskToolFingerprintMismatchExplainsRefinement(t *testing.T) {
 		t.Fatalf("mismatch message = %s", structured.Message)
 	}
 }
+
+func decomposableSubtask(t *testing.T) (complexityFixture, string, string) {
+	t.Helper()
+	fixture := complexityProject(t)
+	task, err := fixture.entityService.Create(t.Context(), service.CreateInput{
+		Kind: domain.KindTask, Title: "Implement queue layer", ParentID: fixture.story,
+		Description: "- Update internal/service/queue.go",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	subtask, err := fixture.entityService.Create(t.Context(), service.CreateInput{
+		Kind: domain.KindSubtask, Title: "Migrate the queue", ParentID: task.ID,
+		Description: "- Update internal/service/queue.go\n- Rewrite the worker loop\n- Update CLI documentation in README.md",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return fixture, string(task.ID), string(subtask.ID)
+}
+
+func TestDecomposeSubtaskToolPlansSiblings(t *testing.T) {
+	fixture, taskID, subtaskID := decomposableSubtask(t)
+	session := connectTestServer(t, fixture.entityService.Root())
+	defer session.Close()
+
+	var plan mcpserver.DecompositionPlanOutput
+	callTestTool(t, session, "tasking_plan_decomposition", map[string]any{"id": subtaskID}, &plan)
+	if plan.Source.ID != domain.ID(subtaskID) || plan.Source.Kind != domain.KindSubtask {
+		t.Fatalf("plan source = %#v", plan.Source)
+	}
+	if len(plan.Drafts) != 3 {
+		t.Fatalf("drafts = %#v", plan.Drafts)
+	}
+	if len(plan.ExistingChildren) != 0 {
+		t.Fatalf("existing children = %v", plan.ExistingChildren)
+	}
+	warnings := strings.Join(plan.Warnings, "\n")
+	if !strings.Contains(warnings, "sibling subtasks under the parent task "+taskID) {
+		t.Fatalf("sibling warning missing: %v", plan.Warnings)
+	}
+
+	loaded, err := service.Open(fixture.entityService.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(loaded.Entities()) != 12 {
+		t.Fatalf("planning wrote entities: %d", len(loaded.Entities()))
+	}
+}
+
+func TestDecomposeSubtaskToolAppliesAndCompletesSource(t *testing.T) {
+	fixture, taskID, subtaskID := decomposableSubtask(t)
+	session := connectTestServer(t, fixture.entityService.Root())
+	defer session.Close()
+
+	var plan mcpserver.DecompositionPlanOutput
+	callTestTool(t, session, "tasking_plan_decomposition", map[string]any{"id": subtaskID}, &plan)
+
+	var dry mcpserver.DecomposeTaskOutput
+	callTestTool(t, session, "tasking_decompose_task", map[string]any{
+		"id": subtaskID, "fingerprint": plan.Fingerprint,
+	}, &dry)
+	if !dry.DryRun || len(dry.Planned) != 3 {
+		t.Fatalf("dry run = %#v", dry)
+	}
+	if dry.Source.ID != domain.ID(subtaskID) || dry.Parent.ID != domain.ID(taskID) || dry.Parent.Kind != domain.KindTask {
+		t.Fatalf("views = %#v %#v", dry.Source, dry.Parent)
+	}
+	if dry.Impact.ProjectedChildren != 4 || dry.Impact.ProjectedParentState != domain.StateOpen || dry.Impact.ParentLeavesPickWork {
+		t.Fatalf("impact = %#v", dry.Impact)
+	}
+	if len(dry.Created) != 0 {
+		t.Fatalf("dry run created entities: %#v", dry.Created)
+	}
+
+	var output mcpserver.DecomposeTaskOutput
+	callTestTool(t, session, "tasking_decompose_task", map[string]any{
+		"id": subtaskID, "fingerprint": plan.Fingerprint, "dry_run": false,
+		"source_result": "декомпозирован",
+	}, &output)
+	if output.DryRun || len(output.Created) != 3 || len(output.Planned) != 3 {
+		t.Fatalf("apply output = %#v", output)
+	}
+	for index, preview := range output.Planned {
+		if preview.Index != index || preview.Action != "create" {
+			t.Fatalf("planned %d = %#v", index, preview)
+		}
+	}
+	for _, created := range output.Created {
+		if created.ParentID != domain.ID(taskID) || created.Kind != domain.KindSubtask {
+			t.Fatalf("created = %#v", created)
+		}
+	}
+	if output.Source.State != domain.StateDone || output.Source.Result != "декомпозирован" {
+		t.Fatalf("source = %#v", output.Source)
+	}
+	if output.Parent.State != domain.StateOpen {
+		t.Fatalf("parent = %#v", output.Parent)
+	}
+
+	loaded, err := service.Open(fixture.entityService.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(loaded.Entities()) != 15 {
+		t.Fatalf("entity count = %d", len(loaded.Entities()))
+	}
+	issues, err := loaded.Validate()
+	if err != nil || len(issues) != 0 {
+		t.Fatalf("validation after decomposition: %#v, %v", issues, err)
+	}
+
+	raw := callRawTool(t, session, "tasking_decompose_task", map[string]any{
+		"id": subtaskID, "fingerprint": plan.Fingerprint,
+	})
+	assertToolError(t, raw, "invalid_argument", "")
+}

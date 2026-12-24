@@ -21,11 +21,12 @@ type DecomposeSubtaskInput struct {
 }
 
 type DecomposeTaskInput struct {
-	ID              domain.ID               `json:"id" jsonschema:"parent task ID"`
-	ExpectedVersion *storage.Version        `json:"expected_version,omitempty" jsonschema:"expected version of the parent task"`
+	ID              domain.ID               `json:"id" jsonschema:"task or subtask ID to decompose"`
+	ExpectedVersion *storage.Version        `json:"expected_version,omitempty" jsonschema:"expected version of the parent task, or of the source subtask when decomposing a subtask"`
 	Refinement      string                  `json:"refinement,omitempty" jsonschema:"the same refinement text used for tasking_plan_decomposition, so the plan fingerprint can be reproduced"`
 	Fingerprint     string                  `json:"fingerprint,omitempty" jsonschema:"plan fingerprint from tasking_plan_decomposition; an empty subtasks list applies the planned drafts"`
 	Subtasks        []DecomposeSubtaskInput `json:"subtasks,omitempty"`
+	SourceResult    *string                 `json:"source_result,omitempty" jsonschema:"result text recorded on the source subtask when a subtask is decomposed; defaults to Decomposed"`
 	DryRun          *bool                   `json:"dry_run,omitempty" jsonschema:"defaults to true; false creates the whole batch atomically"`
 }
 
@@ -48,6 +49,7 @@ type DecomposeImpact struct {
 
 type DecomposeTaskOutput struct {
 	DryRun        bool                      `json:"dry_run"`
+	Source        EntityView                `json:"source"`
 	Parent        EntityView                `json:"parent"`
 	Fingerprint   string                    `json:"fingerprint"`
 	Planned       []DecomposeSubtaskPreview `json:"planned"`
@@ -59,7 +61,7 @@ type DecomposeTaskOutput struct {
 func (s *Server) registerDecomposeTaskTool() {
 	addTool(s.MCP, s.version, &mcp.Tool{
 		Name:        "tasking_decompose_task",
-		Description: "Preview or atomically create subtasks from a decomposition plan; dry_run defaults to true, a repeated apply of the same plan creates no duplicates, and dedup markers matching several existing subtasks are reported as conflicts",
+		Description: "Preview or atomically create subtasks from a decomposition plan; accepts an active task or a childless subtask, decomposing a subtask creates sibling subtasks under its parent task and completes the source subtask with a decomposition result; dry_run defaults to true, a repeated apply of the same plan creates no duplicates, and dedup markers matching several existing subtasks are reported as conflicts",
 	}, s.decomposeTaskTool)
 }
 
@@ -78,17 +80,25 @@ func (s *Server) decomposeTaskTool(ctx context.Context, _ *mcp.CallToolRequest, 
 	}
 	if input.Fingerprint != "" && input.Fingerprint != plan.Fingerprint {
 		return nil, DecomposeTaskOutput{}, fmt.Errorf(
-			"plan fingerprint does not match the current task %s; re-run tasking_plan_decomposition (current plan fingerprint %s, pass the same refinement used for planning)", input.ID, plan.Fingerprint)
+			"plan fingerprint does not match the current entity %s; re-run tasking_plan_decomposition (current plan fingerprint %s, pass the same refinement used for planning)", input.ID, plan.Fingerprint)
 	}
 	usePlanDrafts := len(input.Subtasks) == 0
 	if usePlanDrafts && input.Fingerprint == "" {
 		return nil, DecomposeTaskOutput{}, fmt.Errorf("provide subtasks or a plan fingerprint from tasking_plan_decomposition")
 	}
-	parent, err := s.Service.Get(input.ID)
+	source, err := s.Service.Get(input.ID)
 	if err != nil {
 		return nil, DecomposeTaskOutput{}, err
 	}
-	metrics, err := s.Service.PriorityMetrics(input.ID, query.PriorityMetricsOptions{})
+	batchParentID := input.ID
+	if source.Kind == domain.KindSubtask {
+		batchParentID = source.ParentID
+	}
+	parent, err := s.Service.Get(batchParentID)
+	if err != nil {
+		return nil, DecomposeTaskOutput{}, err
+	}
+	metrics, err := s.Service.PriorityMetrics(batchParentID, query.PriorityMetricsOptions{})
 	if err != nil {
 		return nil, DecomposeTaskOutput{}, err
 	}
@@ -115,7 +125,7 @@ func (s *Server) decomposeTaskTool(ctx context.Context, _ *mcp.CallToolRequest, 
 		}
 	} else {
 		for index, subtask := range input.Subtasks {
-			priority := parent.Priority
+			priority := source.Priority
 			if subtask.Priority != nil {
 				priority = *subtask.Priority
 			}
@@ -124,7 +134,7 @@ func (s *Server) decomposeTaskTool(ctx context.Context, _ *mcp.CallToolRequest, 
 	}
 
 	entities := s.Service.Entities()
-	children := domain.ActiveChildren(entities, input.ID)
+	children := domain.ActiveChildren(entities, batchParentID)
 	sort.Slice(children, func(i, j int) bool { return children[i].ID < children[j].ID })
 	matchExisting := func(marker string) []*domain.Entity {
 		var matches []*domain.Entity
@@ -142,6 +152,7 @@ func (s *Server) decomposeTaskTool(ctx context.Context, _ *mcp.CallToolRequest, 
 		Created:       []EntityView{},
 		ParentMetrics: metrics,
 	}
+	output.Source = s.entityView(source, false)
 	output.Parent = s.entityView(parent, false)
 
 	pending := 0
@@ -175,7 +186,12 @@ func (s *Server) decomposeTaskTool(ctx context.Context, _ *mcp.CallToolRequest, 
 	if dryRun {
 		return nil, output, nil
 	}
-	result, err := s.Service.CreateSubtaskBatch(ctx, input.ID, input.ExpectedVersion, drafts)
+	var result service.SubtaskBatchResult
+	if source.Kind == domain.KindSubtask {
+		result, err = s.Service.DecomposeSubtaskBatch(ctx, input.ID, input.ExpectedVersion, drafts, input.SourceResult)
+	} else {
+		result, err = s.Service.CreateSubtaskBatch(ctx, input.ID, input.ExpectedVersion, drafts)
+	}
 	if err != nil {
 		return nil, DecomposeTaskOutput{}, err
 	}
@@ -200,10 +216,15 @@ func (s *Server) decomposeTaskTool(ctx context.Context, _ *mcp.CallToolRequest, 
 			}
 		}
 	}
-	updatedParent, err := s.Service.Get(input.ID)
+	updatedSource, err := s.Service.Get(input.ID)
 	if err != nil {
 		return nil, DecomposeTaskOutput{}, err
 	}
+	updatedParent, err := s.Service.Get(batchParentID)
+	if err != nil {
+		return nil, DecomposeTaskOutput{}, err
+	}
+	output.Source = s.entityView(updatedSource, false)
 	output.Parent = s.entityView(updatedParent, false)
 	return nil, output, nil
 }

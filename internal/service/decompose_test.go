@@ -249,3 +249,198 @@ func TestCreateSubtaskBatchRejectsAmbiguousMarker(t *testing.T) {
 		t.Fatalf("ambiguous batch wrote entities: %d -> %d", countBefore, len(loaded.Entities()))
 	}
 }
+
+func decomposeSubtaskFixture(t *testing.T) (*Service, domain.ID, domain.ID) {
+	t.Helper()
+	base, taskID := decomposeFixture(t)
+	subtask, err := base.Create(t.Context(), CreateInput{
+		Kind: domain.KindSubtask, Title: "Migrate storage layer", ParentID: taskID, Priority: priorityValue(9),
+		Description: "- Update internal/storage/project.go\n- Add internal/storage/documents.go",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return base, taskID, subtask.ID
+}
+
+func TestDecomposeSubtaskBatchCreatesSiblingsAndCompletesSource(t *testing.T) {
+	base, taskID, subtaskID := decomposeSubtaskFixture(t)
+	result, err := base.DecomposeSubtaskBatch(t.Context(), subtaskID, nil, decomposeDrafts(), nil)
+	if err != nil {
+		t.Fatalf("DecomposeSubtaskBatch: %v", err)
+	}
+	if len(result.Created) != 3 || len(result.NoOps) != 0 {
+		t.Fatalf("result = %#v", result)
+	}
+	for _, entity := range result.Created {
+		if entity.Kind != domain.KindSubtask || entity.ParentID != taskID {
+			t.Fatalf("created entity = %#v", entity)
+		}
+	}
+	if result.Created[0].Priority != 20 {
+		t.Fatalf("default priority = %d", result.Created[0].Priority)
+	}
+	loaded, err := Open(base.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := loaded.Get(subtaskID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if source.CompletedAt == nil || source.Result != "Decomposed" {
+		t.Fatalf("source = %#v", source)
+	}
+	entities := loaded.Entities()
+	if state := domain.EntityState(entities, subtaskID); state != domain.StateDone {
+		t.Fatalf("source state = %s", state)
+	}
+	if state := domain.EntityState(entities, taskID); state != domain.StateOpen {
+		t.Fatalf("parent state = %s", state)
+	}
+	issues, err := loaded.Validate()
+	if err != nil || len(issues) != 0 {
+		t.Fatalf("validation after decomposition: %#v, %v", issues, err)
+	}
+}
+
+func TestDecomposeSubtaskBatchRecordsCustomResult(t *testing.T) {
+	base, _, subtaskID := decomposeSubtaskFixture(t)
+	result := "декомпозирован"
+	if _, err := base.DecomposeSubtaskBatch(t.Context(), subtaskID, nil, decomposeDrafts(), &result); err != nil {
+		t.Fatalf("DecomposeSubtaskBatch: %v", err)
+	}
+	loaded, err := Open(base.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := loaded.Get(subtaskID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if source.CompletedAt == nil || source.Result != "декомпозирован" {
+		t.Fatalf("source = %#v", source)
+	}
+}
+
+func TestDecomposeSubtaskBatchValidatesWithoutWrites(t *testing.T) {
+	base, taskID, subtaskID := decomposeSubtaskFixture(t)
+	version, err := base.Version(subtaskID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stale := version
+	stale.Digest = "0000000000000000000000000000000000000000000000000000000000000000"
+	if _, err := base.DecomposeSubtaskBatch(t.Context(), subtaskID, &stale, decomposeDrafts(), nil); !errors.Is(err, storage.ErrVersionConflict) {
+		t.Fatalf("stale version error = %v", err)
+	}
+	if _, err := base.DecomposeSubtaskBatch(t.Context(), taskID, nil, decomposeDrafts(), nil); err == nil || !strings.Contains(err.Error(), "decomposition applies only to subtasks") {
+		t.Fatalf("task kind error = %v", err)
+	}
+	if _, err := base.DecomposeSubtaskBatch(t.Context(), subtaskID, nil, nil, nil); err == nil || !strings.Contains(err.Error(), "no subtask drafts") {
+		t.Fatalf("empty drafts error = %v", err)
+	}
+	if _, err := base.DecomposeSubtaskBatch(t.Context(), "SUB-unknown", nil, decomposeDrafts(), nil); !errors.Is(err, domain.ErrEntityNotFound) {
+		t.Fatalf("unknown source error = %v", err)
+	}
+	blank := "   "
+	if _, err := base.DecomposeSubtaskBatch(t.Context(), subtaskID, nil, decomposeDrafts(), &blank); !errors.Is(err, domain.ErrResultRequired) {
+		t.Fatalf("blank result error = %v", err)
+	}
+	loaded, err := Open(base.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(loaded.Entities()) != 4 {
+		t.Fatalf("invalid decomposition wrote entities: %d", len(loaded.Entities()))
+	}
+}
+
+func TestDecomposeSubtaskBatchRejectsBlockedSource(t *testing.T) {
+	base, taskID, subtaskID := decomposeSubtaskFixture(t)
+	sibling, err := base.Create(t.Context(), CreateInput{
+		Kind: domain.KindSubtask, Title: "Unfinished sibling", ParentID: taskID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := base.SetDependencies(t.Context(), subtaskID, []domain.ID{sibling.ID}); err != nil {
+		t.Fatal(err)
+	}
+	_, err = base.DecomposeSubtaskBatch(t.Context(), subtaskID, nil, decomposeDrafts(), nil)
+	if err == nil || !errors.Is(err, domain.ErrEntityBlocked) || !strings.Contains(err.Error(), "unfinished dependencies") {
+		t.Fatalf("blocked error = %v", err)
+	}
+	loaded, err := Open(base.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(loaded.Entities()) != 5 {
+		t.Fatalf("blocked decomposition wrote entities: %d", len(loaded.Entities()))
+	}
+}
+
+func TestDecomposeSubtaskBatchRejectsDoneSource(t *testing.T) {
+	base, _, subtaskID := decomposeSubtaskFixture(t)
+	if err := base.Complete(t.Context(), subtaskID); err != nil {
+		t.Fatal(err)
+	}
+	_, err := base.DecomposeSubtaskBatch(t.Context(), subtaskID, nil, decomposeDrafts(), nil)
+	if err == nil || !strings.Contains(err.Error(), "subtask state is done") {
+		t.Fatalf("done source error = %v", err)
+	}
+}
+
+func TestDecomposeSubtaskBatchCompletesParentWhenChildrenDone(t *testing.T) {
+	base, taskID, subtaskID := decomposeSubtaskFixture(t)
+	sibling, err := base.Create(t.Context(), CreateInput{
+		Kind: domain.KindSubtask, Title: "Finished sibling", ParentID: taskID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := base.Complete(t.Context(), sibling.ID); err != nil {
+		t.Fatal(err)
+	}
+	marker := "<!-- tasking-decompose:fingerprint=fp:index=0 -->"
+	carrier, err := base.Create(t.Context(), CreateInput{
+		Kind: domain.KindSubtask, Title: "Existing work", ParentID: taskID,
+		Description: "Existing work\n\n" + marker,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := base.Complete(t.Context(), carrier.ID); err != nil {
+		t.Fatal(err)
+	}
+	result, err := base.DecomposeSubtaskBatch(t.Context(), subtaskID, nil, []SubtaskBatchDraft{
+		{Title: "Existing work", Description: "Existing work", Marker: marker},
+	}, nil)
+	if err != nil {
+		t.Fatalf("DecomposeSubtaskBatch: %v", err)
+	}
+	if len(result.Created) != 0 || len(result.NoOps) != 1 {
+		t.Fatalf("result = %#v", result)
+	}
+	loaded, err := Open(base.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	parent, err := loaded.Get(taskID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if parent.CompletedAt == nil {
+		t.Fatalf("parent did not complete automatically: %#v", parent)
+	}
+	entities := loaded.Entities()
+	for _, id := range []domain.ID{taskID, subtaskID, sibling.ID} {
+		if state := domain.EntityState(entities, id); state != domain.StateDone {
+			t.Fatalf("%s state = %s", id, state)
+		}
+	}
+	issues, err := loaded.Validate()
+	if err != nil || len(issues) != 0 {
+		t.Fatalf("validation after auto-completion: %#v, %v", issues, err)
+	}
+}

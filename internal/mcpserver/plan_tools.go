@@ -9,7 +9,7 @@ import (
 )
 
 type PlanDecompositionInput struct {
-	ID         domain.ID `json:"id" jsonschema:"active task ID"`
+	ID         domain.ID `json:"id" jsonschema:"active task or childless subtask ID"`
 	Refinement string    `json:"refinement,omitempty" jsonschema:"agent clarification: newline- or semicolon-separated independent outcomes replacing ambiguous prose"`
 }
 

@@ -44,10 +44,12 @@ type DecompositionOptions struct {
 }
 
 // PlanDecomposition derives ordered subtask drafts from the independent
-// results named in the task description without inventing requirements. The
-// plan never mutates storage; ambiguous prose returns a clarification request
-// instead of a plan, and an optional agent refinement supplies the missing
-// structure as newline- or semicolon-separated outcomes.
+// results named in the task or subtask description without inventing
+// requirements. The plan never mutates storage; ambiguous prose returns a
+// clarification request instead of a plan, and an optional agent refinement
+// supplies the missing structure as newline- or semicolon-separated outcomes.
+// Decomposing a subtask plans sibling drafts for its parent task, so the
+// source subtask must be childless.
 func PlanDecomposition(index *Index, id domain.ID, options DecompositionOptions) (DecompositionPlan, error) {
 	if index == nil {
 		return DecompositionPlan{}, fmt.Errorf("entity index is required")
@@ -65,13 +67,19 @@ func PlanDecomposition(index *Index, id domain.ID, options DecompositionOptions)
 		Warnings:         []string{},
 		Questions:        []string{},
 	}
-	if entity.Kind != domain.KindTask {
-		return DecompositionPlan{}, fmt.Errorf("decomposition planning applies only to tasks, got kind %q", entity.Kind)
+	if entity.Kind != domain.KindTask && entity.Kind != domain.KindSubtask {
+		return DecompositionPlan{}, fmt.Errorf("decomposition planning applies only to tasks and subtasks, got kind %q", entity.Kind)
 	}
 	entities := index.Snapshot()
 	state := domain.EntityState(entities, entity.ID)
 	if state == domain.StateDone || state == domain.StateDeleted {
-		return DecompositionPlan{}, fmt.Errorf("task state is %s; decomposition planning applies to active tasks", state)
+		return DecompositionPlan{}, fmt.Errorf("%s state is %s; decomposition planning applies to active tasks and subtasks", entity.Kind, state)
+	}
+	if entity.Kind == domain.KindSubtask {
+		if children := domain.ActiveChildren(entities, entity.ID); len(children) > 0 {
+			return DecompositionPlan{}, fmt.Errorf("subtask %s has active children; decomposition applies to childless subtasks", entity.ID)
+		}
+		plan.Warnings = append(plan.Warnings, fmt.Sprintf("decomposing a subtask creates sibling subtasks under the parent task %s and completes the source subtask with a decomposition result", entity.ParentID))
 	}
 	assessment := assessTaskComplexity(entities, entity)
 	plan.Signals = append(plan.Signals, assessment.Signals...)
@@ -81,7 +89,7 @@ func PlanDecomposition(index *Index, id domain.ID, options DecompositionOptions)
 		plan.ExistingChildren = append(plan.ExistingChildren, child.ID)
 	}
 	if len(plan.ExistingChildren) > 0 {
-		plan.Warnings = append(plan.Warnings, fmt.Sprintf("task already has %d active children; created subtasks may duplicate existing work", len(plan.ExistingChildren)))
+		plan.Warnings = append(plan.Warnings, fmt.Sprintf("%s already has %d active children; created subtasks may duplicate existing work", entity.Kind, len(plan.ExistingChildren)))
 	}
 	if hasNamedSignal(assessment, "unclear_acceptance") {
 		plan.Warnings = append(plan.Warnings, "acceptance criteria are not identifiable; verify every draft manually")

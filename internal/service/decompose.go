@@ -10,6 +10,13 @@ import (
 	"github.com/alexript/tasking/internal/storage"
 )
 
+const decomposedSourceResult = "Decomposed"
+
+type batchSourceCompletion struct {
+	id     domain.ID
+	result string
+}
+
 type SubtaskBatchDraft struct {
 	Title       string
 	Description string
@@ -43,21 +50,100 @@ func (s *Service) CreateSubtaskBatch(ctx context.Context, parentID domain.ID, ex
 	if err := s.reloadForWrite(); err != nil {
 		return SubtaskBatchResult{}, err
 	}
-	parent := s.project.Entities[parentID]
-	if parent == nil {
-		return SubtaskBatchResult{}, domain.WithEntityID(parentID, domain.ErrEntityNotFound)
+	result, changes, err := s.stageSubtaskBatch(parentID, nil, expected, drafts)
+	if err != nil {
+		return SubtaskBatchResult{}, err
 	}
-	if expected != nil && s.project.Versions[parentID] != *expected {
-		return SubtaskBatchResult{}, domain.WithEntityID(parentID, storage.ErrVersionConflict)
+	if _, err := s.writes.Commit(ctx, changes); err != nil {
+		return result, err
 	}
-	if err := domain.ValidateParentAvailability(s.project.Entities, parentID); err != nil {
-		return SubtaskBatchResult{}, domain.WithEntityID(parentID, err)
+	return result, nil
+}
+
+// DecomposeSubtaskBatch splits an active childless subtask into sibling
+// subtasks of its parent task and completes the source subtask with a
+// decomposition result inside the same transaction. The source subtask must
+// be active, childless, and free of unfinished dependencies, its version is
+// anchored by expected, and drafts are staged exactly like CreateSubtaskBatch
+// with dedup markers matched against the parent task's children. Completing
+// the source may automatically complete the parent task when every remaining
+// child is done. Any invalid draft or stale source version rejects the whole
+// operation before the first write.
+func (s *Service) DecomposeSubtaskBatch(ctx context.Context, subtaskID domain.ID, expected *storage.Version, drafts []SubtaskBatchDraft, result *string) (SubtaskBatchResult, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	lock, err := s.lockProject(ctx)
+	if err != nil {
+		return SubtaskBatchResult{}, err
 	}
-	result := SubtaskBatchResult{Created: []*domain.Entity{}, NoOps: []*domain.Entity{}}
+	defer lock.Unlock()
+	if err := s.reloadForWrite(); err != nil {
+		return SubtaskBatchResult{}, err
+	}
+	source := s.project.Entities[subtaskID]
+	if source == nil {
+		return SubtaskBatchResult{}, domain.WithEntityID(subtaskID, domain.ErrEntityNotFound)
+	}
+	if source.Kind != domain.KindSubtask {
+		return SubtaskBatchResult{}, domain.WithEntityID(subtaskID, fmt.Errorf("decomposition applies only to subtasks, got kind %q", source.Kind))
+	}
+	if expected != nil && s.project.Versions[subtaskID] != *expected {
+		return SubtaskBatchResult{}, domain.WithEntityID(subtaskID, storage.ErrVersionConflict)
+	}
+	entities := s.project.Entities
+	state := domain.EntityState(entities, subtaskID)
+	if state == domain.StateDone || state == domain.StateDeleted {
+		return SubtaskBatchResult{}, domain.WithEntityID(subtaskID, fmt.Errorf("subtask state is %s; decomposition applies to active subtasks", state))
+	}
+	if children := domain.ActiveChildren(entities, subtaskID); len(children) > 0 {
+		return SubtaskBatchResult{}, domain.WithEntityID(subtaskID, fmt.Errorf("subtask %s has active children; decomposition applies to childless subtasks", subtaskID))
+	}
+	if blocked := domain.BlockedDependencies(entities, subtaskID); len(blocked) > 0 {
+		ids := make([]string, 0, len(blocked))
+		for _, id := range blocked {
+			ids = append(ids, string(id))
+		}
+		return SubtaskBatchResult{}, domain.WithEntityID(subtaskID, fmt.Errorf("%w: subtask has unfinished dependencies %s; complete or remove them before decomposition", domain.ErrEntityBlocked, strings.Join(ids, ", ")))
+	}
+	if source.ParentID == "" {
+		return SubtaskBatchResult{}, domain.WithEntityID(subtaskID, fmt.Errorf("%w: subtask has no parent task", domain.ErrInvalidParent))
+	}
+	resolution := decomposedSourceResult
+	if result != nil {
+		resolution = *result
+	}
+	if strings.TrimSpace(resolution) == "" {
+		return SubtaskBatchResult{}, domain.WithEntityID(subtaskID, domain.ErrResultRequired)
+	}
 	if len(drafts) == 0 {
-		return result, nil
+		return SubtaskBatchResult{}, domain.WithEntityID(subtaskID, fmt.Errorf("%w: decomposition plan produced no subtask drafts", domain.ErrInvalidDependency))
 	}
-	children := domain.ActiveChildren(s.project.Entities, parentID)
+	batchResult, changes, err := s.stageSubtaskBatch(source.ParentID, &batchSourceCompletion{id: subtaskID, result: resolution}, nil, drafts)
+	if err != nil {
+		return SubtaskBatchResult{}, err
+	}
+	if _, err := s.writes.Commit(ctx, changes); err != nil {
+		return batchResult, err
+	}
+	return batchResult, nil
+}
+
+func (s *Service) stageSubtaskBatch(batchParentID domain.ID, source *batchSourceCompletion, expected *storage.Version, drafts []SubtaskBatchDraft) (SubtaskBatchResult, storage.ChangeSet, error) {
+	parent := s.project.Entities[batchParentID]
+	if parent == nil {
+		return SubtaskBatchResult{}, storage.ChangeSet{}, domain.WithEntityID(batchParentID, domain.ErrEntityNotFound)
+	}
+	if expected != nil && s.project.Versions[batchParentID] != *expected {
+		return SubtaskBatchResult{}, storage.ChangeSet{}, domain.WithEntityID(batchParentID, storage.ErrVersionConflict)
+	}
+	if err := domain.ValidateParentAvailability(s.project.Entities, batchParentID); err != nil {
+		return SubtaskBatchResult{}, storage.ChangeSet{}, domain.WithEntityID(batchParentID, err)
+	}
+	out := SubtaskBatchResult{Created: []*domain.Entity{}, NoOps: []*domain.Entity{}}
+	if len(drafts) == 0 {
+		return out, storage.ChangeSet{}, nil
+	}
+	children := domain.ActiveChildren(s.project.Entities, batchParentID)
 	sort.Slice(children, func(i, j int) bool { return children[i].ID < children[j].ID })
 	skip := make([]bool, len(drafts))
 	for index, draft := range drafts {
@@ -75,17 +161,17 @@ func (s *Service) CreateSubtaskBatch(ctx context.Context, parentID domain.ID, ex
 			for _, match := range matches {
 				ids = append(ids, string(match.ID))
 			}
-			return SubtaskBatchResult{}, domain.WithEntityID(parentID, fmt.Errorf(
+			return SubtaskBatchResult{}, storage.ChangeSet{}, domain.WithEntityID(batchParentID, fmt.Errorf(
 				"%w: dedup marker of subtask %d matches multiple existing subtasks %s",
 				domain.ErrInvalidDependency, index, strings.Join(ids, ", ")))
 		}
 		if len(matches) == 1 {
-			result.NoOps = append(result.NoOps, matches[0].Clone())
+			out.NoOps = append(out.NoOps, matches[0].Clone())
 			skip[index] = true
 		}
 	}
 	if err := validateSubtaskBatch(drafts, skip); err != nil {
-		return SubtaskBatchResult{}, err
+		return SubtaskBatchResult{}, storage.ChangeSet{}, err
 	}
 	now := s.now().UTC()
 	created := make([]*domain.Entity, 0, len(drafts))
@@ -94,9 +180,9 @@ func (s *Service) CreateSubtaskBatch(ctx context.Context, parentID domain.ID, ex
 		if skip[index] {
 			continue
 		}
-		entity, err := domain.NewEntity(domain.KindSubtask, draft.Title, parentID, now)
+		entity, err := domain.NewEntity(domain.KindSubtask, draft.Title, batchParentID, now)
 		if err != nil {
-			return SubtaskBatchResult{}, domain.WithEntityID(parentID, err)
+			return SubtaskBatchResult{}, storage.ChangeSet{}, domain.WithEntityID(batchParentID, err)
 		}
 		entity.Description = storage.NormalizeBodyText(draft.Description)
 		if draft.Marker != "" {
@@ -107,7 +193,7 @@ func (s *Service) CreateSubtaskBatch(ctx context.Context, parentID domain.ID, ex
 		} else {
 			configured, err := s.config.Int("default_priority.subtask")
 			if err != nil {
-				return SubtaskBatchResult{}, err
+				return SubtaskBatchResult{}, storage.ChangeSet{}, err
 			}
 			entity.Priority = int64(configured)
 		}
@@ -130,45 +216,57 @@ func (s *Service) CreateSubtaskBatch(ctx context.Context, parentID domain.ID, ex
 			entity.DependsOn = append(entity.DependsOn, target.ID)
 		}
 		if err := entity.Validate(); err != nil {
-			return SubtaskBatchResult{}, domain.WithEntityID(entity.ID, err)
+			return SubtaskBatchResult{}, storage.ChangeSet{}, domain.WithEntityID(entity.ID, err)
 		}
 	}
-	changes := storage.ChangeSet{Operation: "decompose_task"}
+	operation := "decompose_task"
+	if source != nil {
+		operation = "decompose_subtask"
+	}
+	changes := storage.ChangeSet{Operation: operation}
 	for _, entity := range created {
 		resource, _, err := storage.WriteEntityResourceAtomic(s.root, entity, &storage.Version{})
 		if err != nil {
 			_ = s.reloadLocked()
-			return SubtaskBatchResult{}, domain.WithEntityID(entity.ID, err)
+			return SubtaskBatchResult{}, storage.ChangeSet{}, domain.WithEntityID(entity.ID, err)
 		}
 		if err := changes.Add(resource); err != nil {
-			return SubtaskBatchResult{}, err
+			return SubtaskBatchResult{}, storage.ChangeSet{}, err
 		}
 		changes.Entities = append(changes.Entities, entity.ID)
 		stored, err := storage.ReadEntityFile(storage.EntityPath(s.root, entity.ID))
 		if err != nil {
 			_ = s.reloadLocked()
-			return SubtaskBatchResult{}, err
+			return SubtaskBatchResult{}, storage.ChangeSet{}, err
 		}
 		version, err := storage.FileVersion(storage.EntityPath(s.root, entity.ID))
 		if err != nil {
 			_ = s.reloadLocked()
-			return SubtaskBatchResult{}, err
+			return SubtaskBatchResult{}, storage.ChangeSet{}, err
 		}
 		s.project.Entities[entity.ID] = stored
 		s.project.Versions[entity.ID] = version
 		s.index.Apply(stored)
-		result.Created = append(result.Created, stored.Clone())
+		out.Created = append(out.Created, stored.Clone())
 	}
 	entities := cloneEntities(s.project.Entities)
-	synchronizeCompletion(entities, s.now(), completionSyncScope(entities, parentID))
-	changes, err = s.persistChangedEntities(s.project.Entities, entities, changes)
+	if source != nil {
+		entity := entities[source.id]
+		if entity == nil {
+			return SubtaskBatchResult{}, storage.ChangeSet{}, domain.WithEntityID(source.id, domain.ErrEntityNotFound)
+		}
+		entity.Result = source.result
+		if err := domain.Complete(entities, source.id, s.now()); err != nil {
+			_ = s.reloadLocked()
+			return SubtaskBatchResult{}, storage.ChangeSet{}, domain.WithEntityID(source.id, err)
+		}
+	}
+	synchronizeCompletion(entities, s.now(), completionSyncScope(entities, batchParentID))
+	changes, err := s.persistChangedEntities(s.project.Entities, entities, changes)
 	if err != nil {
-		return SubtaskBatchResult{}, err
+		return SubtaskBatchResult{}, storage.ChangeSet{}, err
 	}
-	if _, err := s.writes.Commit(ctx, changes); err != nil {
-		return result, err
-	}
-	return result, nil
+	return out, changes, nil
 }
 
 func validateSubtaskBatch(drafts []SubtaskBatchDraft, skip []bool) error {

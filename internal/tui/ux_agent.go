@@ -3,6 +3,8 @@ package tui
 import (
 	"context"
 	"fmt"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync"
 
@@ -14,6 +16,9 @@ import (
 type uxAgentSession struct {
 	updates   chan acp.SessionNotification
 	cancelled chan struct{}
+	config    acpclient.AgentConfig
+	secure    *acpclient.SecureHandler
+	root      string
 	once      sync.Once
 }
 
@@ -23,6 +28,16 @@ func (s *uxAgentSession) Prompt(ctx context.Context, text string) (acp.PromptRes
 		s.updates <- acp.SessionNotification{Update: acp.UpdateAgentMessageText("first stream chunk")}
 		s.updates <- acp.SessionNotification{Update: acp.StartToolCall("fixture-call", "Read fixture")}
 		s.updates <- acp.SessionNotification{Update: acp.UpdateAgentMessageText("second stream chunk")}
+	}
+	for _, operation := range []string{"read", "write", "terminal", "escape"} {
+		if strings.Contains(text, "permission-"+operation) {
+			if err := s.performPermission(ctx, operation); err != nil {
+				s.updates <- acp.SessionNotification{Update: acp.UpdateAgentMessageText(operation + ": " + err.Error())}
+			} else {
+				s.updates <- acp.SessionNotification{Update: acp.UpdateAgentMessageText(operation + ": allowed")}
+			}
+			return acp.PromptResponse{StopReason: acp.StopReasonEndTurn}, nil
+		}
 	}
 	if strings.Contains(text, "disconnect") {
 		return acp.PromptResponse{}, fmt.Errorf("fixture agent disconnected")
@@ -36,6 +51,51 @@ func (s *uxAgentSession) Prompt(ctx context.Context, text string) (acp.PromptRes
 		}
 	}
 	return acp.PromptResponse{StopReason: acp.StopReasonEndTurn}, nil
+}
+
+func (s *uxAgentSession) performPermission(ctx context.Context, operation string) error {
+	switch operation {
+	case "read", "escape":
+		if !s.config.AllowRead {
+			return fmt.Errorf("read capability is disabled")
+		}
+	case "write":
+		if !s.config.AllowWrite {
+			return fmt.Errorf("write capability is disabled")
+		}
+	case "terminal":
+		if !s.config.AllowTerminal {
+			return fmt.Errorf("terminal capability is disabled")
+		}
+	}
+	root := s.root
+	switch operation {
+	case "read":
+		_, err := s.secure.ReadTextFile(ctx, acp.ReadTextFileRequest{Path: filepath.Join(root, ".tasking", "config.yaml")})
+		return err
+	case "write":
+		_, err := s.secure.WriteTextFile(ctx, acp.WriteTextFileRequest{Path: filepath.Join(root, ".tasking", "permission.txt"), Content: "allowed"})
+		return err
+	case "terminal":
+		command, err := exec.LookPath("go")
+		if err != nil {
+			return err
+		}
+		created, err := s.secure.CreateTerminal(ctx, acp.CreateTerminalRequest{Command: command, Args: []string{"version"}})
+		if err != nil {
+			return err
+		}
+		if _, err := s.secure.WaitForTerminalExit(ctx, acp.WaitForTerminalExitRequest{TerminalId: created.TerminalId}); err != nil {
+			return err
+		}
+		_, err = s.secure.ReleaseTerminal(ctx, acp.ReleaseTerminalRequest{TerminalId: created.TerminalId})
+		return err
+	case "escape":
+		_, err := s.secure.ReadTextFile(ctx, acp.ReadTextFileRequest{Path: filepath.Join(root, "..", "outside")})
+		return err
+	default:
+		return fmt.Errorf("unknown permission operation %q", operation)
+	}
 }
 
 func (s *uxAgentSession) Cancel(context.Context) error {
@@ -59,7 +119,10 @@ func (a *App) installUXAgentFixture() {
 				failed = true
 				return nil, nil, nil, fmt.Errorf("fixture agent startup failed")
 			}
-			session := &uxAgentSession{updates: make(chan acp.SessionNotification, 16), cancelled: make(chan struct{})}
+			session := &uxAgentSession{
+				updates: make(chan acp.SessionNotification, 16), cancelled: make(chan struct{}),
+				config: config, secure: acpclient.NewSecureHandler(a.Service.Root(), a.authorizeAgent), root: a.Service.Root(),
+			}
 			contextText := ""
 			if id != "" {
 				contextText, err = acpclient.EntityContext(a.Service, id, false)
@@ -69,6 +132,7 @@ func (a *App) installUXAgentFixture() {
 			}
 			return &contextPromptSession{promptSession: session, context: contextText}, session.updates, func() error {
 				session.close()
+				session.secure.Close()
 				return nil
 			}, nil
 		}

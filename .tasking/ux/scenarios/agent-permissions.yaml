@@ -1,0 +1,63 @@
+id: agent-permissions
+version: 1
+title: Review file and terminal permissions explicitly
+goal: Open the selected task with A and request permission-read, permission-write, and permission-terminal separately. Allow read and terminal, deny write, and verify that each operation produces a result only after the explicit modal decision. Inspect allow_read, allow_write, and allow_terminal behavior, then request permission-escape and a symlink escape to verify rejection outside the project root. Cancel a wait prompt with Ctrl-X and confirm that the operation finishes. Close with Esc and verify that no credentials or secrets were added to fixture configuration.
+max_steps: 150
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Permission epic
+      state: open
+    - id: story
+      kind: story
+      title: Permission story
+      parent_id: epic
+      state: open
+    - id: task
+      kind: task
+      title: Permission task
+      parent_id: story
+      state: ready
+  configuration:
+    user: |
+      agents:
+        secure:
+          command: fixture-secure
+          allow_read: true
+          allow_write: true
+          allow_terminal: true
+success_criteria:
+  - id: read_permission_modal
+    description: Read waits for an explicit permission decision.
+    page: agent-permission
+    expected: read
+  - id: read_allowed
+    description: Allow completes the read operation with an observable result.
+    page: agent
+    expected: "read: allowed"
+  - id: write_denied
+    description: Deny prevents the write and reports permission denied.
+    page: agent
+    expected: permission denied
+  - id: terminal_allowed
+    description: Allow completes the terminal operation and releases it.
+    page: agent
+    expected: "terminal: allowed"
+  - id: outside_root_denied
+    description: Escape outside the project root is rejected by path validation.
+    page: agent
+    expected: escapes project root
+  - id: cancel_permission_prompt
+    description: Ctrl-X finishes the wait operation and leaves the agent usable.
+    page: agent
+    expected: after cancellation
+  - id: esc_closes_permission_session
+    description: Esc closes the session after permission decisions.
+    control_id: main.entities
+    focus: main.entities
+    page: main
+  - id: entity_count_preserved
+    description: Permission decisions preserve all three entities and their configuration.
+    state_min_entities: 3

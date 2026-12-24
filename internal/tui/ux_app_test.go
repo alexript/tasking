@@ -17,6 +17,7 @@ import (
 	"github.com/alexript/tasking/internal/theme"
 	"github.com/alexript/tasking/internal/ux"
 	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
 )
 
 func TestUXAppMaterializesFixtureInIsolation(t *testing.T) {
@@ -473,5 +474,61 @@ func TestUXAgentFixtureReconnectsAfterStartupFailure(t *testing.T) {
 	}
 	if err := closeSession(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestUXAgentFixturePermissionsUseExplicitDecisions(t *testing.T) {
+	fixture := ux.Fixture{
+		Version:       ux.CurrentFixtureVersion,
+		Entities:      []ux.FixtureEntity{{ID: "epic", Kind: "epic", Title: "Permission fixture"}},
+		Configuration: &ux.FixtureConfiguration{User: "agents:\n  secure:\n    command: fixture-secure\n    allow_read: true\n    allow_write: true\n    allow_terminal: true\n"},
+	}
+	app, err := NewUXApp(context.Background(), fixture, UXAppOptions{TempParent: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = app.CloseUX() })
+	app.queueUpdate = func(update func()) { update() }
+	agents, _ := acpclient.AgentsFromConfig(app.Config)
+	start := app.agentFactory(agents["secure"], "")
+	session, updates, closeSession, err := start(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = closeSession() }()
+
+	for _, test := range []struct {
+		prompt string
+		allow  bool
+		want   string
+		modal  bool
+	}{
+		{prompt: "permission-read", allow: true, want: "read: allowed", modal: true},
+		{prompt: "permission-write", allow: false, want: "permission denied", modal: true},
+		{prompt: "permission-terminal", allow: true, want: "terminal: allowed", modal: true},
+		{prompt: "permission-escape", want: "escapes project root"},
+	} {
+		done := make(chan error, 1)
+		go func() {
+			_, err := session.Prompt(context.Background(), test.prompt)
+			done <- err
+		}()
+		<-updates
+		if test.modal {
+			modal := waitPermissionModal(t, app)
+			if !test.allow {
+				modal.SetFocus(1)
+			}
+			modal.InputHandler()(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone), func(primitive tview.Primitive) {
+				app.Application.SetFocus(primitive)
+			})
+		}
+		if err := <-done; err != nil {
+			t.Fatalf("%s prompt error = %v", test.prompt, err)
+		}
+		update := <-updates
+		if text := update.Update.AgentMessageChunk.Content.Text.Text; !strings.Contains(text, test.want) {
+			t.Errorf("%s result = %q, want %q", test.prompt, text, test.want)
+		}
 	}
 }

@@ -1,7 +1,7 @@
 id: change-theme
-version: 3
+version: 4
 title: Apply and save a color theme
-goal: Select Tasking Default, Dark, Light, and every Catppuccin flavor (Latte, Frappe, Macchiato, and Mocha) in turn. Select the custom YAML theme by its Ocean label, verify its stable ocean name, and apply its semantic colors immediately. Inspect main panels, focus, controls, and dialogs at 120x40 and 80x24. Finish with Catppuccin Mocha and save it to project configuration without changing entity data or writing the custom theme outside the isolated fixture.
+goal: Select Tasking Default, Dark, Light, every Catppuccin flavor, and the custom Ocean theme in turn, applying each selection and inspecting semantic colors at 120x40 and 80x24. Attempt Save with user scope and verify a visible error that protects real user configuration. Save Catppuccin Mocha to project configuration, select theme in Reset project, and reset that project override to the inherited value. Verify that no session state or user configuration is written, all project changes stay inside the isolated fixture, and entity IDs and configuration keys remain stable.
 max_steps: 100
 fixture:
   version: 1
@@ -78,3 +78,29 @@ success_criteria:
   - id: save_available
     description: Save is visible for persisting the project override.
     control_id: settings.save
+  - id: user_scope
+    description: User scope can be selected to verify write protection.
+    control_id: settings.scope
+    expected: user
+  - id: user_write_protected
+    description: Save with user scope shows an error and does not write real user configuration.
+    control_id: settings.save
+    page: settings
+    status_level: error
+  - id: reset_key
+    description: Reset project selects the theme key.
+    control_id: settings.reset-key
+    expected: theme
+  - id: reset_available
+    description: Reset project is available for removing the project theme override.
+    control_id: settings.reset
+    page: settings
+  - id: reset_project_override
+    description: Reset restores the inherited theme and keeps Settings usable.
+    control_id: settings.reset
+    page: settings
+    status_level: info
+  - id: main_tree_after_reset
+    description: Reset preserves access to the main tree and the unchanged fixture entity.
+    control_id: main.entities
+    page: main

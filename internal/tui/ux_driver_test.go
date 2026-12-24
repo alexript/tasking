@@ -522,4 +522,19 @@ Repaired.
 	if content, err := os.ReadFile(driver.App.Service.Root() + string(os.PathSeparator) + ".tasking" + string(os.PathSeparator) + "entities" + string(os.PathSeparator) + "EPI-01ARZ3NDEKTSV4RRFFQ69G5FAV.md"); err != nil || !strings.Contains(string(content), "Repaired external entity") {
 		t.Fatalf("repaired content = %q, %v", content, err)
 	}
+	entityID := driver.App.Service.Tree("")[0].Entity.ID
+	documentAction := ux.Action{StorageWrite: &ux.StorageWriteAction{
+		Path:    ".tasking/documents/DOC-01ARZ3NDEKTSV4RRFFQ69G5FAV.md",
+		Content: "---\nschema: 1\nid: DOC-01ARZ3NDEKTSV4RRFFQ69G5FAV\ntitle: External document\nentity_id: " + string(entityID) + "\ncreated_at: 2026-01-01T00:00:00Z\nupdated_at: 2026-01-01T00:00:00Z\ndeleted_at: null\n---\n\n# External document\n",
+	}}
+	performUXAction(t, driver, ctx, documentAction)
+	if documents := driver.App.Service.ListDocuments(entityID); len(documents) != 1 || documents[0].Title != "External document" {
+		t.Fatalf("external documents = %#v", documents)
+	}
+	if err := driver.syncWith(ctx, func() { driver.App.ShowDocuments(entityID) }); err != nil {
+		t.Fatal(err)
+	}
+	if snapshot := takeUXSnapshot(t, driver, ctx); snapshot.Page != "documents" || !strings.Contains(snapshot.Text, "External document") {
+		t.Fatalf("external document snapshot = %#v", snapshot)
+	}
 }

@@ -402,6 +402,7 @@ func TestActionJSONRoundTrip(t *testing.T) {
 		{Click: &ClickAction{ControlID: "entity-form.save", X: 10, Y: 5, Button: "left"}},
 		{Resize: &ResizeAction{Width: 80, Height: 24}},
 		{StorageWrite: &StorageWriteAction{Path: ".tasking/entities/external.md", Content: "not markdown"}},
+		{StorageWrite: &StorageWriteAction{Path: ".tasking/documents/external.md", Content: "# External"}},
 	}
 	for _, action := range actions {
 		if err := action.Validate(); err != nil {

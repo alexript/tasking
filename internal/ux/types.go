@@ -686,9 +686,15 @@ func validateStorageWriteAction(action *StorageWriteAction) error {
 	if value == "" || strings.ContainsRune(value, '\x00') || strings.Contains(value, "\\") || path.IsAbs(value) || path.Clean(value) != value {
 		return fmt.Errorf("storage_write.path must be a clean relative entity path")
 	}
-	name := strings.TrimPrefix(value, prefix)
-	if name == value || name == "" || path.Base(name) != name || path.Ext(name) != ".md" {
-		return fmt.Errorf("storage_write.path must identify one Markdown file in .tasking/entities")
+	name := ""
+	for _, directory := range []string{prefix, ".tasking/documents/"} {
+		if strings.HasPrefix(value, directory) {
+			name = strings.TrimPrefix(value, directory)
+			break
+		}
+	}
+	if name == "" || path.Base(name) != name || path.Ext(name) != ".md" {
+		return fmt.Errorf("storage_write.path must identify one Markdown file in .tasking/entities or .tasking/documents")
 	}
 	return nil
 }

@@ -1,0 +1,77 @@
+id: external-update-conflict
+version: 1
+title: Apply external updates and preserve an edit conflict
+goal: Open Editing task in the edit form and enter Local draft without saving. Through a controlled storage_write action, replace its Markdown with External title and a newer updated_at, preserving its stable ID and parent. Save the local form and verify version_conflict with the entered draft still present. Close and reopen the form to confirm the external version is shown. Apply another controlled update to the linked document and verify Documents, Preview, Details, Search, Ready Work, and the tree reload without a redraw loop or a write to the source project.
+max_steps: 150
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: External epic
+      state: open
+      created_at: 2026-01-01T00:00:00Z
+      updated_at: 2026-01-01T00:00:00Z
+    - id: story
+      kind: story
+      title: External story
+      parent_id: epic
+      state: open
+      created_at: 2026-01-01T00:00:00Z
+      updated_at: 2026-01-01T00:00:00Z
+    - id: task
+      kind: task
+      title: Editing task
+      parent_id: story
+      state: ready
+      priority: 20
+      description: Original external description.
+      created_at: 2026-01-02T00:00:00Z
+      updated_at: 2026-01-02T00:00:00Z
+  documents:
+    - id: notes
+      title: External notes
+      entity_id: task
+      content: '# Original document'
+success_criteria:
+  - id: external_entity_update
+    description: The externally written title replaces the stale tree and Details content.
+    control_id: main.details
+    expected: External title
+    page: main
+  - id: version_conflict
+    description: Saving the stale form reports version_conflict.
+    control_id: entity-form.title
+    expected: Local draft
+    page: entity-form
+    status_level: error
+  - id: local_draft_preserved
+    description: The rejected save preserves Local draft in the form.
+    control_id: entity-form.title
+    expected: Local draft
+    page: entity-form
+  - id: reopened_external_version
+    description: Reopening the form after the conflict shows External title.
+    control_id: entity-form.title
+    expected: External title
+    page: entity-form
+  - id: external_document_update
+    description: The linked document list and Preview show the externally updated content.
+    page: documents
+    expected: External document update
+  - id: search_refresh
+    description: Search finds the externally renamed task.
+    page: search
+    expected: External title
+  - id: ready_refresh
+    description: Ready Work refreshes the same externally renamed task.
+    page: ready
+    expected: External title
+  - id: no_redraw_loop
+    description: The external update settles on the main tree without continuous redraws or changed selection.
+    control_id: main.entities
+    focus: main.entities
+    page: main
+  - id: entity_count_preserved
+    description: External writes and the rejected save preserve all three entities and the linked document.
+    state_min_entities: 3

@@ -1,0 +1,74 @@
+id: settings-keybindings
+version: 1
+title: Configure and validate key bindings
+goal: "Edit Keys with a single-character override entity.create: C, a tcell key name entity.delete: Delete, and a list for search.open containing / and f. Apply the changes and verify the new bindings in footer hints and Help, then use C and f for their actions. Save the valid configuration inside the isolated project. Separately assign search.open to the existing settings.open key s and remove every binding from entity.create; both attempts must show a clear error, preserve the form and previous valid bindings, and leave the existing actions available."
+max_steps: 110
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Keybindings epic
+      state: open
+    - id: story
+      kind: story
+      title: Keybindings story
+      parent_id: epic
+      state: open
+    - id: task
+      kind: task
+      title: Keybindings task
+      parent_id: story
+      state: ready
+      priority: 20
+success_criteria:
+  - id: keys_editor
+    description: Settings exposes the Keys YAML editor.
+    control_id: settings.keys
+    page: settings
+  - id: single_character_binding
+    description: "The editor retains entity.create: C."
+    control_id: settings.keys
+    expected: C
+  - id: tcell_key_binding
+    description: The editor retains the tcell Delete key name.
+    control_id: settings.keys
+    expected: Delete
+  - id: binding_list
+    description: The editor retains both search.open list entries.
+    control_id: settings.keys
+    expected: f
+  - id: apply_bindings
+    description: Apply session activates the valid key changes.
+    control_id: settings.apply-session
+    page: settings
+  - id: help_single_binding
+    description: Help displays C for entity.create.
+    page: help
+    expected: C
+  - id: help_list_binding
+    description: Help displays f as an additional search.open binding.
+    page: help
+    expected: f
+  - id: conflicting_binding_error
+    description: Assigning s to search.open conflicts with settings.open and shows an error.
+    page: settings
+    status_level: error
+    status_contains: "Error:"
+  - id: empty_binding_error
+    description: Removing the last entity.create binding shows an error.
+    page: settings
+    status_level: error
+    status_contains: "Error:"
+  - id: form_preserves_valid_bindings
+    description: Validation errors preserve the valid C binding in the editor.
+    control_id: settings.keys
+    expected: C
+    page: settings
+  - id: previous_actions_available
+    description: Existing actions and the main tree remain available after rejected changes.
+    control_id: main.entities
+    page: main
+  - id: entity_count_preserved
+    description: Applying and rejecting bindings preserve all three entities.
+    state_min_entities: 3

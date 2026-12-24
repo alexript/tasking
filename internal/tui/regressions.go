@@ -15,17 +15,18 @@ import (
 const ActionRegressions ActionID = "regression.list"
 
 type RegressionPlansScreen struct {
-	app        *App
-	entityID   domain.ID
-	Layout     *tview.Flex
-	Table      *MouseTable
-	Preview    *detailsPanel
-	Footer     *tview.TextView
-	plans      []*domain.RegressionPlan
-	row        int
-	viewer     *detailsPanel
-	viewerHint *tview.TextView
-	viewerPlan *domain.RegressionPlan
+	app            *App
+	entityID       domain.ID
+	Layout         *tview.Flex
+	Table          *MouseTable
+	Preview        *detailsPanel
+	Footer         *tview.TextView
+	plans          []*domain.RegressionPlan
+	row            int
+	includeDeleted bool
+	viewer         *detailsPanel
+	viewerHint     *tview.TextView
+	viewerPlan     *domain.RegressionPlan
 }
 
 func (a *App) registerRegressionsAction() {
@@ -57,7 +58,6 @@ func (a *App) ShowRegressionPlans(entityID domain.ID) *RegressionPlansScreen {
 	screen.Table.SetSelectionChangedFunc(func(row, _ int) { screen.preview(row) })
 	screen.Table.SetSelectedFunc(func(row, _ int) { screen.OpenPlan(row) })
 	screen.Table.SetMouseActivateFunc(func(row, _ int) { screen.preview(row) })
-	screen.Footer.SetText(l10n.Tr("tui.regression_plan_hint"))
 	body := tview.NewFlex().AddItem(screen.Table, 0, 2, true).AddItem(screen.Preview, 0, 1, false)
 	screen.Layout.AddItem(body, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
@@ -73,6 +73,15 @@ func (a *App) ShowRegressionPlans(entityID domain.ID) *RegressionPlansScreen {
 				screen.requestDeletePlan(plan.ID)
 			}
 			return nil
+		case tcell.KeyRune:
+			switch event.Rune() {
+			case 'v':
+				screen.toggleIncludeDeleted()
+				return nil
+			case 'u':
+				screen.restoreSelectedPlan()
+				return nil
+			}
 		}
 		return event
 	})
@@ -85,14 +94,23 @@ func (a *App) ShowRegressionPlans(entityID domain.ID) *RegressionPlansScreen {
 
 func (s *RegressionPlansScreen) Refresh() {
 	selected := s.selectedPlan()
-	s.plans = s.app.Service.ListRegressionPlans(s.entityID, false)
+	s.plans = s.app.Service.ListRegressionPlans(s.entityID, s.includeDeleted)
+	hint := l10n.Tr("tui.regression_plan_hint")
+	if s.includeDeleted {
+		hint = l10n.Tr("tui.regression_plan_hint_deleted")
+	}
+	s.Footer.SetText(hint)
 	s.Table.Clear()
 	for column, title := range []string{l10n.Tr("tui.title"), l10n.Tr("tui.regression_cases"), l10n.Tr("tui.regression_outcome"), l10n.Tr("tui.regression_updated")} {
 		s.Table.SetCell(0, column, tview.NewTableCell(strings.TrimSpace(title)).SetTextColor(s.app.ColorTheme.Highlight).SetSelectable(false))
 	}
 	for index, plan := range s.plans {
 		row := index + 1
-		s.Table.SetCell(row, 0, tview.NewTableCell(tview.Escape(plan.Title)))
+		title := tview.Escape(plan.Title)
+		if plan.DeletedAt != nil {
+			title += " " + semanticText("["+l10n.Tr("tui.regression_plan_deleted")+"]", s.app.ColorTheme.Muted)
+		}
+		s.Table.SetCell(row, 0, tview.NewTableCell(title))
 		s.Table.SetCellSimple(row, 1, fmt.Sprintf("%d", len(plan.Cases)))
 		s.Table.SetCellSimple(row, 2, s.outcome(plan))
 		s.Table.SetCellSimple(row, 3, plan.UpdatedAt.UTC().Format("2006-01-02 15:04"))
@@ -184,6 +202,9 @@ func (s *RegressionPlansScreen) preview(row int) {
 	}
 	plan := s.plans[index]
 	var details strings.Builder
+	if plan.DeletedAt != nil {
+		fmt.Fprintf(&details, "%s\n\n", semanticText(l10n.Tr("tui.regression_plan_deleted_banner"), s.app.ColorTheme.Error))
+	}
 	fmt.Fprintf(&details, "%s\n\n", tview.Escape(plan.Title))
 	fmt.Fprintf(&details, "%s %s\n", l10n.Tr("tui.id"), plan.ID)
 	fmt.Fprintf(&details, "%s %d\n", strings.TrimSpace(l10n.Tr("tui.regression_cases")), len(plan.Cases))
@@ -418,18 +439,47 @@ func (s *RegressionPlansScreen) requestRestorePlan() {
 		return
 	}
 	planID := s.viewerPlan.ID
+	if !s.restorePlan(planID) {
+		return
+	}
+	s.Refresh()
+	s.app.refreshRegressionViewer(planID)
+}
+
+// restorePlan returns a soft-deleted plan to the active list with its stored
+// version and reports the outcome in the status line.
+func (s *RegressionPlansScreen) restorePlan(planID domain.RegressionPlanID) bool {
 	version, err := s.app.Service.RegressionPlanVersion(planID)
 	if err != nil {
 		s.app.setError(err)
-		return
+		return false
 	}
 	if _, err := s.app.Service.RestoreRegressionPlan(context.Background(), planID, &version); err != nil {
 		s.app.setError(err)
-		return
+		return false
 	}
 	s.app.Status.SetText(l10n.Tr("tui.regression_plan_restored"))
+	return true
+}
+
+// restoreSelectedPlan restores the deleted plan behind the current browser
+// selection, so the plan is visible again in the active list.
+func (s *RegressionPlansScreen) restoreSelectedPlan() {
+	plan := s.selectedPlan()
+	if plan == nil || plan.DeletedAt == nil {
+		return
+	}
+	if !s.restorePlan(plan.ID) {
+		return
+	}
 	s.Refresh()
-	s.app.refreshRegressionViewer(planID)
+}
+
+// toggleIncludeDeleted switches the browser between active plans and the
+// full list including soft-deleted ones.
+func (s *RegressionPlansScreen) toggleIncludeDeleted() {
+	s.includeDeleted = !s.includeDeleted
+	s.Refresh()
 }
 
 // refocusRegressionScreens puts focus back behind a plan confirmation modal.

@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -17,6 +19,11 @@ import (
 // queueUpdate pattern of the config watcher test.
 func startRegressionWatcher(t *testing.T, app *App) (pumpUntil func(check func() bool, message string)) {
 	t.Helper()
+	for _, dir := range []string{"regressions/plans", "regressions/runs"} {
+		if err := os.MkdirAll(filepath.Join(app.Service.Root(), ".tasking", filepath.FromSlash(dir)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
 	watcher, err := storage.WatchProject(t.Context(), app.Service.Root(), 20*time.Millisecond)
 	if err != nil {
 		t.Fatal(err)

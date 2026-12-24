@@ -1,8 +1,8 @@
 id: find-and-edit-task
-version: 2
+version: 3
 title: Find, edit, and complete an existing task
-goal: Find the existing task with fuzzy search, open it in the tree, edit its title, and complete it.
-max_steps: 40
+goal: Find the existing task with fuzzy search and verify that Preview follows the selected result. Open it into the correct tree branch with keyboard navigation and separately with a mouse click. Exercise the regression path from report RPT-01MA4PDJX9AS00VVAQ5FJ0RACX by pressing Enter directly from search.query on a visible match. Use Esc to close search without opening a result and verify that focus returns to search.query when the screen is reopened. Finally edit the title, complete the task, and confirm its stable ID and priority.
+max_steps: 70
 fixture:
   version: 1
   entities:
@@ -20,6 +20,31 @@ fixture:
       parent_id: story
       priority: 20
 success_criteria:
+  - id: preview_follows_result
+    description: Preview shows the existing task and its Markdown description for the selected result.
+    control_id: search.preview
+    expected: The task used by the fuzzy-search scenario.
+    page: search
+  - id: escape_restores_query_focus
+    description: Reopening search after Esc returns focus to the query field.
+    control_id: search.query
+    focus: search.query
+    page: search
+  - id: query_enter_opens_result
+    description: Enter directly from search.query opens the matching existing task in the main tree; regression for RPT-01MA4PDJX9AS00VVAQ5FJ0RACX.
+    control_id: main.details
+    expected: Existing task
+    page: main
+  - id: keyboard_result_opens_branch
+    description: Enter from Results opens the existing task branch with its stable ID in Details.
+    control_id: main.details
+    expected: TSK-
+    page: main
+  - id: mouse_result_opens_branch
+    description: A mouse click on Results opens the same task branch and preserves its priority.
+    control_id: main.details
+    expected: Existing task
+    page: main
   - id: fuzzy_result
     description: Fuzzy search displays the existing task.
     expected: Existing task

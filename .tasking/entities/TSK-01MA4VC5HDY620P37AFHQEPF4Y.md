@@ -6,8 +6,9 @@ title: Экран выполнения и истории регрессий
 priority: 500
 parent: STO-01MA4V97EERJZDBM5C9K2D9069
 created_at: 2026-12-18T15:12:21.549091196Z
-updated_at: 2026-12-18T15:20:31.268685123Z
-completed_at: null
+updated_at: 2026-12-24T12:22:14.354587731Z
+completed_at: 2026-12-24T12:22:14.354587731Z
+reopened_at: null
 deleted_at: null
 ---
 

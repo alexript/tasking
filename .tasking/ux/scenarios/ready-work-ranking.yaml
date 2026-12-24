@@ -1,0 +1,121 @@
+id: ready-work-ranking
+version: 1
+title: Rank ready work by priority and unblock impact
+goal: Open Ready Work with r. Verify ranking by priority, transitive and direct unblock impact, created_at, and stable ID using High priority bug, Direct blocker, Transitive blocker, and the equal-priority older candidates. Use Up/Down and a mouse click to update the selected candidate, its details, and the ranking explanation. Press Enter to open a candidate in the correct tree branch. Close and reopen Ready Work twice and confirm identical ordering, explanations, and unchanged entity data.
+max_steps: 100
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Ready ranking epic
+      state: open
+      created_at: 2026-01-01T00:00:00Z
+      updated_at: 2026-01-01T00:00:00Z
+    - id: story
+      kind: story
+      title: Ready ranking story
+      parent_id: epic
+      state: open
+      created_at: 2026-01-01T00:00:00Z
+      updated_at: 2026-01-01T00:00:00Z
+    - id: high
+      kind: bug
+      title: High priority bug
+      parent_id: direct-dependent
+      state: ready
+      priority: 100
+      created_at: 2026-01-02T00:00:00Z
+      updated_at: 2026-01-02T00:00:00Z
+    - id: direct-blocker
+      kind: task
+      title: Direct blocker
+      parent_id: story
+      state: ready
+      priority: 50
+      created_at: 2026-01-03T00:00:00Z
+      updated_at: 2026-01-03T00:00:00Z
+    - id: direct-dependent
+      kind: task
+      title: Direct dependent
+      parent_id: story
+      state: blocked
+      priority: 50
+      depends_on: [direct-blocker]
+      created_at: 2026-01-04T00:00:00Z
+      updated_at: 2026-01-04T00:00:00Z
+    - id: transitive-blocker
+      kind: bug
+      title: Transitive blocker
+      parent_id: direct-dependent
+      state: ready
+      priority: 50
+      created_at: 2026-01-05T00:00:00Z
+      updated_at: 2026-01-05T00:00:00Z
+    - id: middle-dependent
+      kind: task
+      title: Middle dependent
+      parent_id: story
+      state: blocked
+      priority: 50
+      depends_on: [transitive-blocker]
+      created_at: 2026-01-06T00:00:00Z
+      updated_at: 2026-01-06T00:00:00Z
+    - id: final-dependent
+      kind: task
+      title: Final dependent
+      parent_id: story
+      state: blocked
+      priority: 50
+      depends_on: [middle-dependent]
+      created_at: 2026-01-07T00:00:00Z
+      updated_at: 2026-01-07T00:00:00Z
+    - id: older
+      kind: task
+      title: Older equal-priority task
+      parent_id: story
+      state: ready
+      priority: 50
+      created_at: 2026-01-01T12:00:00Z
+      updated_at: 2026-01-01T12:00:00Z
+success_criteria:
+  - id: ready_screen_opens
+    description: r opens Ready Work with the ranked candidates.
+    page: ready
+    expected: High priority bug
+  - id: priority_ranking
+    description: High priority bug appears at the highest-priority rank.
+    page: ready
+    expected: p100
+  - id: direct_unblock_impact
+    description: Direct blocker includes its direct unblock impact in the explanation.
+    page: ready
+    expected: Direct blocker
+  - id: transitive_unblock_impact
+    description: Transitive blocker includes its downstream impact in the explanation.
+    page: ready
+    expected: Transitive blocker
+  - id: created_at_tie_breaker
+    description: Older equal-priority task remains available for created_at tie verification.
+    page: ready
+    expected: Older equal-priority task
+  - id: keyboard_details
+    description: Up and Down update the explanation for Direct blocker.
+    page: ready
+    expected: Direct blocker
+  - id: mouse_details
+    description: A mouse click updates the explanation for Transitive blocker.
+    page: ready
+    expected: Transitive blocker
+  - id: enter_opens_candidate
+    description: Enter opens the selected candidate with its stable ID in Details.
+    control_id: main.details
+    expected: Direct blocker
+    page: main
+  - id: repeat_order_stable
+    description: Reopening Ready Work preserves the same highest-priority candidate.
+    page: ready
+    expected: High priority bug
+  - id: entity_count_preserved
+    description: Ranking, navigation, and repeated runs preserve all nine entities.
+    state_min_entities: 9

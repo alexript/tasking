@@ -1,0 +1,113 @@
+id: documents-markdown-view
+version: 1
+title: Read a long Markdown document
+goal: Select Reading task, open its linked document with o and Enter, and read the complete long document at 120x40 and 80x24. Verify headings, lists, links, a table, inline code, highlighted fenced Go code, Unicode, and wrapping while scrolling. Rename Reading task to Renamed task and move it from Source story to Target story; reopen the document and confirm the same DOC- ID, entity_id, and content. Verify that the document does not appear as an entity in the tree, search, or Ready Work, and remains readable after a theme change. Return with Esc to the list and tree without losing the selected entity.
+max_steps: 130
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Reading epic
+      state: open
+    - id: source
+      kind: story
+      title: Source story
+      parent_id: epic
+      state: open
+    - id: target
+      kind: story
+      title: Target story
+      parent_id: epic
+      state: ready
+    - id: task
+      kind: task
+      title: Reading task
+      parent_id: source
+      state: ready
+      priority: 20
+  documents:
+    - id: guide
+      title: Reading guide
+      entity_id: task
+      content: |
+        # Reading guide
+
+        ## Structure and navigation
+
+        - Read the **introduction** before the examples.
+        - Follow the [Tasking project link](https://example.com/tasking) for context.
+
+        | Section | Purpose |
+        | ------- | ------- |
+        | Examples | Verify code rendering |
+
+        Use `Enter` to open the document and `Esc` to return.
+
+        ```go
+        package main
+
+        func main() {
+            println("Markdown 世界 🚀")
+        }
+        ```
+
+        Длинная Unicode-строка документа должна переноситься по ширине при прокрутке и смене размера без потери слов, а уникальное окончание текста должно оставаться доступным после rename и move связанной задачи.
+success_criteria:
+  - id: document_list
+    description: o lists Reading guide for the selected task.
+    page: documents
+    expected: Reading guide
+  - id: document_heading
+    description: The open document renders its heading.
+    page: document
+    expected: Reading guide
+  - id: document_subheading
+    description: The document preserves its subheading.
+    page: document
+    expected: Structure and navigation
+  - id: document_list_items
+    description: The document preserves list text.
+    page: document
+    expected: Read the introduction before the examples.
+  - id: document_link
+    description: The document preserves its link label.
+    page: document
+    expected: Tasking project link
+  - id: document_table
+    description: The document preserves table content.
+    page: document
+    expected: Verify code rendering
+  - id: document_inline_code
+    description: The document preserves inline code text.
+    page: document
+    expected: Enter
+  - id: document_fenced_code
+    description: The document preserves highlighted fenced code and Unicode.
+    page: document
+    expected: Markdown 世界 🚀
+  - id: document_unicode_wrapping
+    description: The long Unicode ending remains available after scrolling and resize.
+    page: document
+    expected: уникальное окончание текста должно оставаться доступным после rename и move связанной задачи
+  - id: renamed_entity
+    description: Rename preserves the entity and its new title in Details.
+    control_id: main.details
+    expected: Renamed task
+    page: main
+  - id: moved_entity
+    description: Moving to Target story preserves the renamed entity in the tree.
+    control_id: main.entities
+    expected: Renamed task
+    page: main
+  - id: document_after_move
+    description: The same document and content open after rename and move.
+    page: document
+    expected: Reading guide
+  - id: esc_returns_to_list
+    description: Esc returns from the document to its list.
+    page: documents
+    expected: Reading guide
+  - id: entity_count_preserved
+    description: Reading, rename, and move preserve all four entities and the linked document.
+    state_min_entities: 4

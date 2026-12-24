@@ -1,0 +1,100 @@
+id: details-markdown
+version: 1
+title: Render Markdown in Details
+goal: Select Markdown task and inspect its Details at 120x40 and 80x24. Verify headings, lists, a link, a table, inline code, and a fenced Go block with syntax highlighting. Scroll through the full content, wrap the long Unicode line at both widths, and confirm that resize and a theme change preserve every text fragment and the dependency relation. Return to the tree without losing the selected entity or keyboard focus.
+max_steps: 80
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Documentation epic
+      state: open
+    - id: story
+      kind: story
+      title: Rendering story
+      parent_id: epic
+      state: open
+    - id: markdown-task
+      kind: task
+      title: Markdown task
+      parent_id: story
+      state: blocked
+      priority: 20
+      depends_on:
+        - dependency
+      description: |
+        # Markdown heading
+
+        ## Readable subheading
+
+        - First list item with **bold text**
+        - Second list item with _emphasis_
+
+        [Project link](https://example.com/tasking)
+
+        | Column | Value |
+        | ------ | ----- |
+        | Status | Ready |
+
+        Use `inline code` inside a paragraph.
+
+        ```go
+        package main
+
+        func main() {
+            println("Hello, 世界")
+        }
+        ```
+
+        Длинная Unicode-строка с русским текстом и эмодзи 🚀 должна переноситься по ширине без потери слов, включая уникальное окончание для проверки после прокрутки и изменения размера.
+    - id: dependency
+      kind: task
+      title: Dependency target
+      parent_id: story
+      state: ready
+      priority: 20
+success_criteria:
+  - id: markdown_heading
+    description: Details renders the Markdown heading as readable text.
+    control_id: main.details
+    expected: Markdown heading
+  - id: markdown_subheading
+    description: Details preserves the subheading.
+    control_id: main.details
+    expected: Readable subheading
+  - id: markdown_list
+    description: Details preserves list items and inline emphasis text.
+    control_id: main.details
+    expected: First list item with bold text
+  - id: markdown_link
+    description: Details preserves the link label.
+    control_id: main.details
+    expected: Project link
+  - id: markdown_table
+    description: Details preserves table content.
+    control_id: main.details
+    expected: Status
+  - id: inline_code
+    description: Details preserves inline code content.
+    control_id: main.details
+    expected: inline code
+  - id: fenced_code
+    description: Details preserves the fenced Go code and Unicode literal.
+    control_id: main.details
+    expected: Hello, 世界
+  - id: unicode_wrapping
+    description: The long Unicode line retains its unique ending after wrapping and scrolling.
+    control_id: main.details
+    expected: уникальное окончание для проверки после прокрутки и изменения размера
+  - id: dependency_preserved
+    description: Depends on retains Dependency target while Markdown is rendered.
+    control_id: main.dependencies
+    expected: Dependency target
+  - id: details_available
+    description: Details remains visible at both widths and after a theme change.
+    control_id: main.details
+    page: main
+  - id: entity_count_preserved
+    description: Rendering, scrolling, resize, and theme changes preserve all four entities.
+    state_min_entities: 4

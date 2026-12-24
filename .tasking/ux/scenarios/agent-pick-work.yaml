@@ -1,0 +1,80 @@
+id: agent-pick-work
+version: 1
+title: Launch an agent for recommended ready work
+goal: Start with no eligible ready task and press W. Verify that Blocked task is listed with its dependency and that no agent starts with the wrong context. Complete Blocking subtask through a managed external fixture update with a required result, then press W again. Verify deterministic selection of Blocked task after it becomes ready, its stable ID, priority, direct and transitive unblock impact, and selection mode in the session explanation. Send a prompt to the fake agent and repeat the recommendation without changing entity data. Close with Esc and restore the main-tree selection.
+max_steps: 120
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Recommendation epic
+      state: open
+    - id: story
+      kind: story
+      title: Recommendation story
+      parent_id: epic
+      state: open
+    - id: parent
+      kind: task
+      title: Recommendation parent
+      parent_id: story
+      state: open
+    - id: blocker
+      kind: subtask
+      title: Blocking subtask
+      parent_id: parent
+      state: ready
+      priority: 20
+      created_at: 2026-01-02T00:00:00Z
+      updated_at: 2026-01-02T00:00:00Z
+    - id: blocked
+      kind: task
+      title: Blocked task
+      parent_id: story
+      state: blocked
+      priority: 50
+      depends_on: [blocker]
+      created_at: 2026-01-03T00:00:00Z
+      updated_at: 2026-01-03T00:00:00Z
+  configuration:
+    user: |
+      agents:
+        recommended:
+          command: fixture-recommended
+success_criteria:
+  - id: blocked_candidate_visible
+    description: W shows Blocked task when no ready candidate is eligible.
+    page: blocked-work
+    expected: Blocked task
+  - id: blocked_dependency_visible
+    description: The blocked view identifies Blocking subtask as the dependency.
+    page: blocked-work
+    expected: Blocking subtask
+  - id: no_wrong_agent_context
+    description: The initial recommendation remains on blocked-work instead of opening an agent.
+    page: blocked-work
+  - id: recommended_agent_opens
+    description: After unblocking, W opens the recommended session for Blocked task.
+    page: agent
+    expected: Blocked task
+  - id: recommendation_reason
+    description: The session shows the selection priority and unblock-impact explanation.
+    page: agent
+    expected: priority 50
+  - id: recommended_prompt
+    description: The fake agent receives a prompt with the recommended entity context.
+    page: agent
+    expected: recommended prompt
+  - id: repeat_recommendation
+    description: Repeating W selects the same stable entity without mutating it.
+    page: agent
+    expected: Blocked task
+  - id: esc_returns_to_tree
+    description: Esc closes the recommendation session and restores the main tree.
+    control_id: main.entities
+    focus: main.entities
+    page: main
+  - id: entity_count_preserved
+    description: Recommendations preserve all five entities and do not themselves mutate work.
+    state_min_entities: 5

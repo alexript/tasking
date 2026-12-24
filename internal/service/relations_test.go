@@ -283,3 +283,58 @@ func TestServiceUnlinkRelatedVersionConflictPreservesRelation(t *testing.T) {
 		t.Fatalf("related after rejected unlink = %#v, %v", related, err)
 	}
 }
+
+func TestServiceRelatedExternalMarkdownUpdatesWatcherIndex(t *testing.T) {
+	service, _, first, second := relationFixture(t)
+	external, err := Open(service.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	entity, err := external.Get(first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entity.Title = "External relation"
+	entity.RelatedTo = []domain.ID{second}
+	if _, err := storage.WriteEntityAtomic(external.Root(), entity, nil); err != nil {
+		t.Fatal(err)
+	}
+	path := storage.EntityPath(external.Root(), first)
+	version, err := storage.FileVersion(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := storage.ReadEntityFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.ApplyExternal(storage.WatchEvent{Path: path, Entity: parsed, Version: version})
+	for id, want := range map[domain.ID]domain.ID{first: second, second: first} {
+		related, err := service.Related(id)
+		if err != nil || !reflect.DeepEqual(related, []domain.ID{want}) {
+			t.Fatalf("external related %s = %#v, %v", id, related, err)
+		}
+	}
+	if results := service.Search(SearchInput{Pattern: "External relation"}); len(results.Results) != 1 || results.Results[0].Entity.ID != first {
+		t.Fatalf("external search index = %#v", results.Results)
+	}
+	entity.RelatedTo = nil
+	if _, err := storage.WriteEntityAtomic(external.Root(), entity, nil); err != nil {
+		t.Fatal(err)
+	}
+	version, err = storage.FileVersion(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err = storage.ReadEntityFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.ApplyExternal(storage.WatchEvent{Path: path, Entity: parsed, Version: version})
+	for _, id := range []domain.ID{first, second} {
+		related, err := service.Related(id)
+		if err != nil || len(related) != 0 {
+			t.Fatalf("related after external unlink %s = %#v, %v", id, related, err)
+		}
+	}
+}

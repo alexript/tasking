@@ -1,0 +1,86 @@
+id: agent-entity-context
+version: 1
+title: Send the selected entity context to an ACP agent
+goal: Select a task, subtask, and bug in turn and open the test agent with A. Send a context request and verify the entity description, stable ID, ancestors, direct children, and dependencies returned by the fake agent. Confirm that no unrelated project entity is included implicitly and that the isolated session exposes Tasking MCP configuration. Return to the tree and reopen the same entity session to verify identical context and selected content.
+max_steps: 130
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Context epic
+      state: open
+    - id: story
+      kind: story
+      title: Context story
+      parent_id: epic
+      state: open
+    - id: task
+      kind: task
+      title: Context task
+      parent_id: story
+      state: open
+      description: Task description with dependency and direct-child context.
+    - id: subtask
+      kind: subtask
+      title: Context subtask
+      parent_id: task
+      state: blocked
+      depends_on: [dependency]
+      description: Subtask description with its ancestor and dependency IDs.
+    - id: bug
+      kind: bug
+      title: Context bug
+      parent_id: task
+      state: ready
+      description: Bug description with direct-parent context.
+    - id: dependency
+      kind: task
+      title: Dependency task
+      parent_id: story
+      state: ready
+      description: Dependency description used by Context subtask.
+    - id: unrelated
+      kind: task
+      title: Unrelated project task
+      parent_id: story
+      state: ready
+      description: Unrelated content must not leak into an entity-only context.
+  configuration:
+    user: |
+      agents:
+        context:
+          command: fixture-context
+success_criteria:
+  - id: task_context
+    description: Task context includes its description and direct children.
+    page: agent
+    expected: Task description with dependency and direct-child context.
+  - id: subtask_context
+    description: Subtask context includes its description and ancestor IDs.
+    page: agent
+    expected: Subtask description with its ancestor and dependency IDs.
+  - id: bug_context
+    description: Bug context includes its description and parent.
+    page: agent
+    expected: Bug description with direct-parent context.
+  - id: dependency_context
+    description: The subtask context includes Dependency task.
+    page: agent
+    expected: Dependency task
+  - id: ancestor_context
+    description: Entity contexts include Context story and Context epic as ancestors.
+    page: agent
+    expected: Context story
+  - id: reopened_context
+    description: Reopening the same entity session preserves its description and stable context.
+    page: agent
+    expected: Task description with dependency and direct-child context.
+  - id: return_to_entity
+    description: Esc returns to the selected entity in the main tree.
+    control_id: main.entities
+    focus: main.entities
+    page: main
+  - id: entity_count_preserved
+    description: Agent context requests preserve all seven entities and their relations.
+    state_min_entities: 7

@@ -1,7 +1,7 @@
 id: settings-sources-defaults
-version: 2
+version: 3
 title: Inspect configuration values and their sources
-goal: Open Settings on an isolated fixture with user and project YAML overrides. Verify effective values and source labels for user, project, and defaults. Exercise search group, sort, and limit, then create each entity kind and verify its configured default priority. Enter an invalid search limit, an unknown group or sort, a negative default priority, and a non-numeric priority; every attempt must show a visible error, preserve the other fields, and leave the previous valid configuration intact. Return to the main tree without changing session data.
+goal: Open Settings on an isolated fixture with user and project YAML overrides. Verify effective values and sources, search settings, and default priorities for every kind. Reject invalid values without changing the previous configuration. Save project changes inside the fixture, then use Reset project for search.limit, search.sort, and default_priority and verify inheritance of user values 7, title, 10, and 4. Confirm that no session change is persisted, project files stay inside the temporary project, and entity IDs and data remain stable.
 max_steps: 140
 fixture:
   version: 1
@@ -123,3 +123,36 @@ success_criteria:
     control_id: settings.save
     page: settings
     status_level: error
+  - id: reset_search_limit_key
+    description: Reset project selects search.limit before restoring its user value.
+    control_id: settings.reset-key
+    expected: search.limit
+  - id: reset_default_priority_key
+    description: Reset project also selects default_priority for restoring kind defaults.
+    control_id: settings.reset-key
+    expected: default_priority
+  - id: inherited_search_limit
+    description: Resetting project search.limit restores user value 7.
+    control_id: settings.search.limit
+    expected: "7"
+  - id: inherited_search_sort
+    description: Removing the project sort override restores user title sorting after reload.
+    control_id: settings.search.sort
+    expected: title
+  - id: inherited_task_priority
+    description: Resetting project default_priority restores user task value 10.
+    control_id: settings.default-priority.task
+    expected: "10"
+  - id: inherited_subtask_priority
+    description: The same reset restores user subtask value 4.
+    control_id: settings.default-priority.subtask
+    expected: "4"
+  - id: reset_success
+    description: Reset project reports success and leaves Settings usable.
+    control_id: settings.reset
+    page: settings
+    status_level: info
+  - id: reset_search_sort_key
+    description: Reset project selects search.sort before restoring user title sorting.
+    control_id: settings.reset-key
+    expected: search.sort

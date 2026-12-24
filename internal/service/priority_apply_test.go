@@ -1,8 +1,11 @@
 package service
 
 import (
+	"bytes"
 	"errors"
+	"os"
 	"sort"
+	"sync"
 	"testing"
 
 	"github.com/alexript/tasking/internal/domain"
@@ -174,5 +177,72 @@ func TestApplyPriorityChangesFromRecommendations(t *testing.T) {
 	}
 	if _, err := base.ApplyPriorityChanges(t.Context(), PriorityChangePlanInput{RecommendationIDs: []string{recommendation.ID}}); !errors.Is(err, ErrUnknownPriorityRecommendation) {
 		t.Fatalf("repeat recommendation error = %v", err)
+	}
+}
+
+func TestApplyPriorityChangesConcurrentAndByteIdenticalNoOp(t *testing.T) {
+	base, first, second, third := priorityApplyFixture(t)
+	other, err := Open(base.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	changes := []PriorityChange{
+		{ID: first, Priority: priorityValue(5)},
+		{ID: second, Priority: priorityValue(25)},
+		{ID: third, Priority: priorityValue(35)},
+	}
+	start := make(chan struct{})
+	errorsCh := make(chan error, 12)
+	var wg sync.WaitGroup
+	for range 6 {
+		for _, service := range []*Service{base, other} {
+			wg.Add(1)
+			go func(service *Service) {
+				defer wg.Done()
+				<-start
+				_, operationErr := service.ApplyPriorityChanges(t.Context(), PriorityChangePlanInput{Changes: changes})
+				errorsCh <- operationErr
+			}(service)
+		}
+	}
+	close(start)
+	wg.Wait()
+	close(errorsCh)
+	for err := range errorsCh {
+		if err != nil {
+			t.Fatalf("concurrent priority apply: %v", err)
+		}
+	}
+	if err := base.Reload(); err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[domain.ID]int64{first: 5, second: 25, third: 35} {
+		entity, err := base.Get(id)
+		if err != nil || entity.Priority != want {
+			t.Fatalf("priority %s = %d, want %d; %v", id, entity.Priority, want, err)
+		}
+	}
+	paths := []string{storage.EntityPath(base.Root(), first), storage.EntityPath(base.Root(), second), storage.EntityPath(base.Root(), third)}
+	before := make(map[string][]byte, len(paths))
+	for _, path := range paths {
+		content, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		before[path] = content
+	}
+	result, err := base.ApplyPriorityChanges(t.Context(), PriorityChangePlanInput{Changes: changes})
+	if err != nil || len(result.Applied) != 0 || len(result.NoOps) != 3 {
+		t.Fatalf("no-op apply = %#v, %v", result, err)
+	}
+	for _, path := range paths {
+		content, err := os.ReadFile(path)
+		if err != nil || !bytes.Equal(content, before[path]) {
+			t.Fatalf("no-op rewrote %s: %v", path, err)
+		}
+	}
+	issues, err := base.Validate()
+	if err != nil || len(issues) != 0 {
+		t.Fatalf("validation after concurrent apply = %#v, %v", issues, err)
 	}
 }

@@ -1,0 +1,65 @@
+id: agent-project-selection
+version: 1
+title: Launch a project agent and choose between agents
+goal: Start with one solo test agent and press P. Verify immediate project-agent startup, the startup spinner, and an empty entity context even when an entity is selected in the tree. Send a project request and inspect the fake ACP response. Close with Esc and confirm that the fake session closes. Through Settings add zeta and alpha agents, then press P again and verify the name-sorted selection list. Cancel once with Esc, reopen, and select alpha. Send another project request, close the session, and verify the original tree selection and unchanged entity data.
+max_steps: 130
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Project agent epic
+      state: open
+    - id: story
+      kind: story
+      title: Project agent story
+      parent_id: epic
+      state: open
+    - id: task
+      kind: task
+      title: Selected task
+      parent_id: story
+      state: ready
+  configuration:
+    user: |
+      agents:
+        solo:
+          command: fixture-solo
+success_criteria:
+  - id: single_agent_starts
+    description: P starts the solo project agent without a selection dialog.
+    page: agent
+    expected: solo
+  - id: project_response
+    description: The fake agent receives and displays the project request.
+    page: agent
+    expected: project request
+  - id: esc_closes_agent
+    description: Esc closes the project session and returns to the main tree.
+    control_id: main.entities
+    focus: main.entities
+    page: main
+  - id: selection_lists_alpha
+    description: Multiple agents show alpha in the name-sorted selection.
+    page: agent-selection
+    expected: alpha
+  - id: selection_lists_zeta
+    description: The selection also contains zeta after alpha.
+    page: agent-selection
+    expected: zeta
+  - id: cancel_agent_selection
+    description: Esc cancels agent selection without starting a session.
+    control_id: main.entities
+    focus: main.entities
+    page: main
+  - id: alpha_selected
+    description: Selecting alpha opens that named project session.
+    page: agent
+    expected: alpha
+  - id: project_context_after_selection
+    description: The selected project session handles the second project request.
+    page: agent
+    expected: second project request
+  - id: entity_count_preserved
+    description: Agent startup, selection, cancellation, and close preserve all three entities.
+    state_min_entities: 3

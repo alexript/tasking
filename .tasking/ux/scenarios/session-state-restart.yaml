@@ -1,0 +1,67 @@
+id: session-state-restart
+version: 1
+title: Restore selection, branches, and proportions after restart
+goal: Select Nested task, collapse and re-expand its parent branch, and change tree proportions with [ and ]. Use the controlled restart action and verify restoration of the selected stable ID, branch expansion, and proportions from XDG state. Confirm that no session file is written into the repository. Delete the previously selected entity through a controlled external update and restart again to verify a valid fallback selection without losing the remaining tree.
+max_steps: 100
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Session epic
+      state: open
+    - id: story
+      kind: story
+      title: Session story
+      parent_id: epic
+      state: open
+    - id: task
+      kind: task
+      title: Nested task
+      parent_id: story
+      state: open
+    - id: subtask
+      kind: subtask
+      title: Nested child
+      parent_id: task
+      state: ready
+      priority: 20
+success_criteria:
+  - id: nested_selection
+    description: Nested task is selected and visible in Details before saving state.
+    control_id: main.details
+    expected: Nested task
+    page: main
+  - id: branch_reexpanded
+    description: Nested child is visible after collapse and re-expansion.
+    control_id: main.entities
+    expected: Nested child
+    page: main
+  - id: restart_restores_selection
+    description: Restart restores Nested task with its stable ID.
+    control_id: main.details
+    expected: Nested task
+    page: main
+  - id: restart_restores_branch
+    description: Restart preserves the expanded branch containing Nested child.
+    control_id: main.entities
+    expected: Nested child
+    page: main
+  - id: restart_restores_tree
+    description: The restored tree retains focus and panel layout.
+    control_id: main.entities
+    focus: main.entities
+    page: main
+  - id: missing_id_fallback
+    description: Restart after deleting the previous ID falls back to Session epic or another valid remaining entity.
+    control_id: main.details
+    expected: Session epic
+    page: main
+  - id: fallback_keeps_tree
+    description: Fallback leaves a focused and usable main tree.
+    control_id: main.entities
+    focus: main.entities
+    page: main
+  - id: entity_count_preserved
+    description: Restart preserves all four records before the controlled deletion.
+    state_min_entities: 4

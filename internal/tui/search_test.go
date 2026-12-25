@@ -196,6 +196,80 @@ func TestSearchScreenPrioritySortAndDeletedFilter(t *testing.T) {
 	search.Close()
 }
 
+func TestSearchEnterFromQueryOpensTopResult(t *testing.T) {
+	app, task := newTestApp(t)
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	screen.SetSize(120, 40)
+	app.Application.SetScreen(screen)
+	runDone := make(chan error, 1)
+	go func() { runDone <- app.Run() }()
+	defer func() {
+		app.Application.Stop()
+		select {
+		case <-runDone:
+		case <-time.After(3 * time.Second):
+		}
+		screen.Fini()
+	}()
+	focused := func() tview.Primitive {
+		result := make(chan tview.Primitive, 1)
+		app.Application.QueueUpdateDraw(func() { result <- app.Application.GetFocus() })
+		return <-result
+	}
+	within := func(check func() bool, message string) {
+		t.Helper()
+		deadline := time.Now().Add(3 * time.Second)
+		for time.Now().Before(deadline) {
+			if check() {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Fatal(message)
+	}
+	waitFocus := func(wanted tview.Primitive) {
+		t.Helper()
+		within(func() bool { return baseFormPrimitive(focused()) == wanted }, fmt.Sprintf("focus did not reach %T", wanted))
+	}
+	screen.InjectKey(tcell.KeyRune, '/', tcell.ModNone)
+	within(func() bool { return uiValue(app, func() bool { return app.activeSearch != nil }) }, "search did not open")
+	search := uiValue(app, func() *SearchScreen { return app.activeSearch })
+	waitFocus(search.Query)
+	for _, r := range "Task" {
+		screen.InjectKey(tcell.KeyRune, r, tcell.ModNone)
+	}
+	within(func() bool {
+		count := 0
+		app.Application.QueueUpdateDraw(func() { count = len(search.result.Results) })
+		return count == 1
+	}, "query did not reduce results to the task")
+	screen.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
+	within(func() bool {
+		selected := ""
+		closed := false
+		app.Application.QueueUpdateDraw(func() { selected = string(app.selected); closed = app.activeSearch == nil })
+		return closed && selected == string(task.ID)
+	}, "Enter from query did not open the top result in the main tree")
+
+	screen.InjectKey(tcell.KeyRune, '/', tcell.ModNone)
+	within(func() bool { return uiValue(app, func() bool { return app.activeSearch != nil }) }, "search did not reopen")
+	search = uiValue(app, func() *SearchScreen { return app.activeSearch })
+	waitFocus(search.Query)
+	for _, r := range "unmatched-query" {
+		screen.InjectKey(tcell.KeyRune, r, tcell.ModNone)
+	}
+	within(func() bool {
+		count := -1
+		app.Application.QueueUpdateDraw(func() { count = len(search.rowResults) })
+		return count == 0
+	}, "query did not empty the result list")
+	screen.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
+	waitFocus(search.kind)
+}
+
 func TestSearchKeyboardNavigationRealEventLoop(t *testing.T) {
 	app, task := newTestApp(t)
 	screen := tcell.NewSimulationScreen("UTF-8")

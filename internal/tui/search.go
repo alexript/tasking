@@ -125,6 +125,9 @@ func (a *App) ShowSearch() *SearchScreen {
 		switch event.Key() {
 		case tcell.KeyTab, tcell.KeyDown, tcell.KeyEnter:
 			if focus == screen.Query {
+				if event.Key() == tcell.KeyEnter && screen.openTopResult() {
+					return nil
+				}
 				a.Application.SetFocus(screen.Controls)
 				return nil
 			}
@@ -261,6 +264,22 @@ func (s *SearchScreen) preview(row int) {
 		description = renderMarkdown(description, textViewWidth(s.Preview), s.app.ColorTheme)
 	}
 	s.Preview.SetText(fmt.Sprintf("%s\n\n%s · %s · %s %d\n\n%s", tview.Escape(entity.Title), entity.ID, kindLabel(entity.Kind), l10n.Tr("tui.priority_label"), entity.Priority, description))
+}
+
+// openTopResult opens the first visible search result in the main tree and
+// reports whether a result was available to open.
+func (s *SearchScreen) openTopResult() bool {
+	top := -1
+	for row := range s.rowResults {
+		if top == -1 || row < top {
+			top = row
+		}
+	}
+	if top == -1 {
+		return false
+	}
+	s.OpenRow(top)
+	return true
 }
 
 func (s *SearchScreen) OpenRow(row int) {

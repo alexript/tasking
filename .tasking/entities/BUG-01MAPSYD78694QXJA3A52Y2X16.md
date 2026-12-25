@@ -5,9 +5,10 @@ kind: bug
 title: 'UX dependencies-edit: Characters typed into the focused Fuzzy filter input are inserted literally; single-letter shortcuts (a/r) only act when the input is not focused'
 priority: 30
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: 'Поведение из находки (ввод ''a''/''r'' в fuzzy-фильтр перехватывался шорткатами add/remove) воспроизводится только на старой сборке отчёта RPT-01MAPR52Y522BYC026VVDT25D2 (14:02). Текущий код (internal/tui/dependencies.go, Layout InputCapture) возвращает событие в поиск без перехвата, когда фокус на Search; шорткаты ''a''/''r'' срабатывают только при фокусе на списках. Покрыто регрессионным тестом TestDependencyEditorTypingWithExistingDependenciesNeverTriggersShortcuts: при двух существующих зависимостях ввод «rara track» вставляется дословно, Depends on не меняется; существующий TestDependencyEditorSearchAcceptsShortcutRunes подтверждает маршрутизацию. Закоммичено f446d18; целевые тесты и go vet зелёные.'
 created_at: 2026-12-25T14:33:41.864535308Z
-updated_at: 2026-12-25T14:34:27.021274416Z
-completed_at: null
+updated_at: 2026-12-25T19:31:45.318316871Z
+completed_at: 2026-12-25T19:31:45.318316871Z
 reopened_at: null
 deleted_at: null
 ---

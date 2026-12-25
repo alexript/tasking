@@ -52,7 +52,7 @@ func ReplayReport(ctx context.Context, manager *SessionManager, projectRoot, rep
 	if err != nil {
 		return ReplayOutcome{}, err
 	}
-	options := SessionOptions{}
+	options := SessionOptions{Locale: baseline.Locale}
 	if baseline.InitialSnapshot != nil {
 		options.Width = baseline.InitialSnapshot.Width
 		options.Height = baseline.InitialSnapshot.Height

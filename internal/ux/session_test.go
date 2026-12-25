@@ -8,6 +8,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/alexript/tasking/internal/l10n"
 )
 
 type fakeSessionDriver struct {
@@ -99,6 +101,57 @@ func TestSessionManagerLifecycleAndStepLimit(t *testing.T) {
 	}
 	if err := manager.Shutdown(t.Context()); err != nil || driver.closed.Load() != 2 {
 		t.Fatalf("shutdown = %v, closed = %d", err, driver.closed.Load())
+	}
+}
+
+func TestSessionManagerPinsAndRestoresLocale(t *testing.T) {
+	previous := l10n.Locale()
+	t.Cleanup(func() { _ = l10n.SetLocale(previous) })
+	if err := l10n.SetLocale("ru-RU"); err != nil {
+		t.Fatal(err)
+	}
+	driver := &fakeSessionDriver{}
+	manager := NewSessionManager(func(_ context.Context, _ Scenario, _ Persona, _ SessionOptions) (SessionDriver, error) {
+		return driver, nil
+	})
+	scenario := sessionScenario(1)
+	scenario.Locale = "de-DE"
+	started, err := manager.Start(t.Context(), scenario, Persona{ID: "newcomer"}, SessionOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if started.Locale != "de-DE" {
+		t.Fatalf("session locale = %q, want de-DE", started.Locale)
+	}
+	if got := l10n.Locale(); got != "de-DE" {
+		t.Fatalf("active locale = %q, want de-DE", got)
+	}
+	finished, err := manager.Finish(t.Context(), started.ID)
+	if err != nil || finished.Locale != "de-DE" {
+		t.Fatalf("finish = %#v, %v", finished, err)
+	}
+	if got := l10n.Locale(); got != "ru-RU" {
+		t.Fatalf("restored locale = %q, want ru-RU", got)
+	}
+}
+
+func TestSessionManagerLocaleResolutionAndValidation(t *testing.T) {
+	previous := l10n.Locale()
+	t.Cleanup(func() { _ = l10n.SetLocale(previous) })
+	driver := &fakeSessionDriver{}
+	factory := func(context.Context, Scenario, Persona, SessionOptions) (SessionDriver, error) { return driver, nil }
+	started, err := NewSessionManager(factory).Start(t.Context(), sessionScenario(1), Persona{}, SessionOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if started.Locale != l10n.DefaultLocale {
+		t.Fatalf("default session locale = %q, want %q", started.Locale, l10n.DefaultLocale)
+	}
+	manager := NewSessionManager(factory)
+	if _, err := manager.Start(t.Context(), sessionScenario(1), Persona{}, SessionOptions{Locale: "unsupported-locale"}); err == nil {
+		t.Fatal("unsupported locale was accepted")
+	} else {
+		requireSessionCode(t, err, InvalidAction, ErrInvalidAction)
 	}
 }
 

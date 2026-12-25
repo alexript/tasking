@@ -13,6 +13,7 @@ type UXStartInput struct {
 	Width      int    `json:"width,omitempty" jsonschema:"initial terminal width"`
 	Height     int    `json:"height,omitempty" jsonschema:"initial terminal height"`
 	MaxSteps   int    `json:"max_steps,omitempty" jsonschema:"maximum actions; zero uses the scenario value"`
+	Locale     string `json:"locale,omitempty" jsonschema:"interface locale for the session; overrides the scenario locale, defaults to en-US"`
 }
 
 type UXStartOutput struct {
@@ -96,7 +97,7 @@ func (s *Server) uxStartTool(_ context.Context, _ *mcp.CallToolRequest, input UX
 		ctx = context.Background()
 	}
 	session, err := s.UXSessions.Start(ctx, scenario, persona, ux.SessionOptions{
-		Width: input.Width, Height: input.Height, MaxSteps: input.MaxSteps,
+		Width: input.Width, Height: input.Height, MaxSteps: input.MaxSteps, Locale: input.Locale,
 	})
 	if err != nil {
 		return nil, UXStartOutput{}, err

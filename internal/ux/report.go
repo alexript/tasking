@@ -13,7 +13,7 @@ func BuildReport(session Session, summary string, goalAchieved bool) Report {
 	report := Report{
 		ID: "RPT-" + strings.TrimPrefix(session.ID, "UXS-"), ReportVersion: CurrentReportVersion,
 		PersonaID: session.PersonaID, ScenarioID: session.Scenario.ID, ScenarioVersion: session.Scenario.Version,
-		FixtureVersion: session.Scenario.Fixture.Version, RulesVersion: CurrentRulesVersion,
+		FixtureVersion: session.Scenario.Fixture.Version, RulesVersion: CurrentRulesVersion, Locale: session.Locale,
 		StartedAt: session.StartedAt, FinishedAt: session.FinishedAt, Summary: summary,
 		GoalAchieved: goalAchieved, EndReason: session.EndReason, InitialSnapshot: &session.Initial,
 		FinalSnapshot: session.Final, Steps: session.Steps, Findings: append([]Finding{}, session.Findings...),

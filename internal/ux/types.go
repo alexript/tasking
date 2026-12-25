@@ -100,6 +100,7 @@ type Scenario struct {
 	Version         int               `json:"version" yaml:"version"`
 	Title           string            `json:"title,omitempty" yaml:"title,omitempty"`
 	Goal            string            `json:"goal" yaml:"goal"`
+	Locale          string            `json:"locale,omitempty" yaml:"locale,omitempty"`
 	Fixture         Fixture           `json:"fixture" yaml:"fixture"`
 	SuccessCriteria []SuccessCriteria `json:"success_criteria" yaml:"success_criteria"`
 	MaxSteps        int               `json:"max_steps" yaml:"max_steps"`
@@ -919,6 +920,7 @@ type Report struct {
 	ScenarioVersion  int               `json:"scenario_version"`
 	FixtureVersion   int               `json:"fixture_version"`
 	RulesVersion     int               `json:"rules_version"`
+	Locale           string            `json:"locale,omitempty"`
 	StartedAt        time.Time         `json:"started_at"`
 	FinishedAt       time.Time         `json:"finished_at"`
 	Summary          string            `json:"summary"`

@@ -721,6 +721,9 @@ func renderReportMarkdownHeader(builder *strings.Builder, report Report) {
 	fmt.Fprintf(builder, "- Persona: `%s`\n", report.PersonaID)
 	fmt.Fprintf(builder, "- Fixture version: %d\n", report.FixtureVersion)
 	fmt.Fprintf(builder, "- Rules version: %d\n", report.RulesVersion)
+	if report.Locale != "" {
+		fmt.Fprintf(builder, "- Locale: %s\n", report.Locale)
+	}
 	fmt.Fprintf(builder, "- Started: %s\n", report.StartedAt.UTC().Format(time.RFC3339Nano))
 	fmt.Fprintf(builder, "- Finished: %s\n", report.FinishedAt.UTC().Format(time.RFC3339Nano))
 	fmt.Fprintf(builder, "- Goal achieved: %t\n", report.GoalAchieved)

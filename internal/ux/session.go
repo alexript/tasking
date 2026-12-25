@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/oklog/ulid/v2"
 )
 
@@ -57,6 +58,10 @@ type SessionOptions struct {
 	Height      int
 	MaxSteps    int
 	IdleTimeout time.Duration
+	// Locale pins the interface locale for the session so screens and
+	// criteria are reproducible regardless of the server process locale.
+	// Empty falls back to the scenario locale and then the canonical default.
+	Locale string
 }
 
 type SessionDriverFactory func(context.Context, Scenario, Persona, SessionOptions) (SessionDriver, error)
@@ -65,6 +70,7 @@ type Session struct {
 	ID         string
 	PersonaID  string
 	Scenario   Scenario
+	Locale     string
 	Initial    UXSnapshot
 	Steps      []Step
 	Findings   []Finding
@@ -73,10 +79,11 @@ type Session struct {
 	FinishedAt time.Time
 	EndReason  string
 
-	driver      SessionDriver
-	cancel      context.CancelFunc
-	timer       *time.Timer
-	idleTimeout time.Duration
+	driver         SessionDriver
+	cancel         context.CancelFunc
+	timer          *time.Timer
+	idleTimeout    time.Duration
+	previousLocale string
 }
 
 type SessionManager struct {
@@ -111,10 +118,27 @@ func (m *SessionManager) Start(ctx context.Context, scenario Scenario, persona P
 	if m.factory == nil {
 		return Session{}, sessionError(TUIFailure, "", fmt.Errorf("%w: no driver factory", ErrTUIFailure))
 	}
+	locale := options.Locale
+	if locale == "" {
+		locale = scenario.Locale
+	}
+	if locale == "" {
+		locale = l10n.DefaultLocale
+	}
+	previousLocale := l10n.Locale()
+	if err := l10n.SetLocale(locale); err != nil {
+		return Session{}, sessionError(InvalidAction, "", fmt.Errorf("%w: locale: %v", ErrInvalidAction, err))
+	}
+	restoreLocale := func() {
+		if previousLocale != l10n.Locale() {
+			_ = l10n.SetLocale(previousLocale)
+		}
+	}
 	sessionContext, cancel := context.WithCancel(ctx)
 	driver, err := m.factory(sessionContext, scenario, persona, options)
 	if err != nil {
 		cancel()
+		restoreLocale()
 		if errors.Is(err, ErrSessionActive) {
 			return Session{}, sessionError(SessionActive, "", err)
 		}
@@ -124,18 +148,21 @@ func (m *SessionManager) Start(ctx context.Context, scenario Scenario, persona P
 	if err != nil {
 		cancel()
 		_ = driver.Close(context.Background())
+		restoreLocale()
 		return Session{}, sessionError(TUIFailure, "", err)
 	}
 	initial, err := driver.Snapshot(sessionContext)
 	if err != nil {
 		cancel()
 		_ = driver.Close(context.Background())
+		restoreLocale()
 		return Session{}, sessionError(TUIFailure, "", fmt.Errorf("%w: %v", ErrTUIFailure, err))
 	}
 	scenario.MaxSteps = options.MaxSteps
 	session := &Session{
-		ID: id, PersonaID: persona.ID, Scenario: scenario, Initial: initial.Canonical(), Steps: []Step{},
+		ID: id, PersonaID: persona.ID, Scenario: scenario, Locale: locale, Initial: initial.Canonical(), Steps: []Step{},
 		StartedAt: time.Now().UTC(), driver: driver, cancel: cancel, idleTimeout: options.IdleTimeout,
+		previousLocale: previousLocale,
 	}
 	m.active = session
 	m.resetTimerLocked(options.IdleTimeout)
@@ -295,6 +322,9 @@ func (m *SessionManager) finish(ctx context.Context, id, reason string) (Session
 	m.mu.Unlock()
 	if err := session.driver.Close(ctx); err != nil {
 		return Session{}, sessionError(TUIFailure, id, fmt.Errorf("%w: %v", ErrTUIFailure, err))
+	}
+	if session.previousLocale != "" && session.previousLocale != l10n.Locale() {
+		_ = l10n.SetLocale(session.previousLocale)
 	}
 	return result, nil
 }

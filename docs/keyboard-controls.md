@@ -44,7 +44,7 @@ Epic groups appear above the permanent **Ungrouped** section in the main tree. `
 
 The `A`/`P`/`W` bindings and their footer hints are available only when at least one ACP agent is configured. Applying or saving Settings and external project-configuration changes update them immediately.
 
-In the dependency editor, type to filter candidates, Enter or `a` adds the selected candidate, and `r` removes the selected current dependency. In trash, Enter or `r` restores the selected entity. Search results open in the main tree with Enter. Tab/Backtab cycle between the query, filters, and results; Down moves from the query to filters, and Tab from the last filter reaches the results.
+In the dependency editor, type to filter candidates, Enter or `a` adds the selected candidate, and `r` removes the selected current dependency. Down moves focus from the filter to the candidate list; Tab cycles between the filter, candidates, and current dependencies. In trash, Enter or `r` restores the selected entity. Search results open in the main tree with Enter. Tab/Backtab cycle between the query, filters, and results; Down moves from the query to filters, and Tab from the last filter reaches the results.
 
 The search screen provides kind, state, parent, priority, creation/update/completion date-range, and deleted-entity filters; grouping by parent, kind, state, or priority; and sorting by relevance, priority, title, ID, creation date, update date, or dependency count. Date boundaries are inclusive RFC3339 timestamps, such as `2026-12-16T12:00:00Z`. Fuzzy matching covers IDs, titles, and Markdown descriptions, with exact ID matches ranked first.
 

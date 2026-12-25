@@ -48,7 +48,12 @@ func (a *App) ShowDependencies(id domain.ID) *DependencyEditor {
 		Summary: tview.NewTextView(),
 	}
 	editor.version, _ = a.Service.Version(id)
-	editor.Search.SetLabel(a.actionText(ActionSearch, l10n.Tr("tui.fuzzy"))).SetChangedFunc(func(string) { editor.refreshCandidates() })
+	editor.Search.SetLabel(a.actionText(ActionSearch, l10n.Tr("tui.fuzzy"))).SetChangedFunc(func(string) { editor.refreshCandidates() }).
+		SetDoneFunc(func(key tcell.Key) {
+			if key == tcell.KeyEnter {
+				_ = editor.AddSelected()
+			}
+		})
 	editor.Candidates.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionDependencies), l10n.Tr("tui.candidates")))
 	editor.Current.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionDependencies), l10n.Tr("tui.current_dependencies")))
 	editor.Summary.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionDependencies), l10n.Tr("tui.relations")))
@@ -64,8 +69,31 @@ func (a *App) ShowDependencies(id domain.ID) *DependencyEditor {
 			editor.Close()
 			return nil
 		}
-		if editor.app.Application.GetFocus() == editor.Search {
+		switch a.Application.GetFocus() {
+		case editor.Search:
+			if event.Key() == tcell.KeyDown || event.Key() == tcell.KeyTab {
+				a.Application.SetFocus(editor.Candidates)
+				return nil
+			}
 			return event
+		case editor.Candidates:
+			if event.Key() == tcell.KeyTab {
+				a.Application.SetFocus(editor.Current)
+				return nil
+			}
+			if event.Key() == tcell.KeyBacktab {
+				a.Application.SetFocus(editor.Search)
+				return nil
+			}
+		case editor.Current:
+			if event.Key() == tcell.KeyTab {
+				a.Application.SetFocus(editor.Search)
+				return nil
+			}
+			if event.Key() == tcell.KeyBacktab {
+				a.Application.SetFocus(editor.Candidates)
+				return nil
+			}
 		}
 		if event.Key() == tcell.KeyRune && event.Rune() == 'a' {
 			_ = editor.AddSelected()
@@ -134,6 +162,7 @@ func (e *DependencyEditor) refreshCandidates() {
 		entity := match.Entity
 		e.Candidates.AddItem(fmt.Sprintf("%s %s", kindLabel(entity.Kind), entity.Title), string(entity.ID), 0, nil)
 	}
+	e.Candidates.SetCurrentItem(0)
 }
 
 func (e *DependencyEditor) refreshCurrent() {

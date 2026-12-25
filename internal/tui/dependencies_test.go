@@ -84,6 +84,60 @@ func TestDependencyEditorSearchAcceptsShortcutRunes(t *testing.T) {
 	}
 }
 
+func TestDependencyEditorEnterAddsFilteredCandidateAndDownMovesFocus(t *testing.T) {
+	app, task := newTestApp(t)
+	storyID := app.Service.Tree(task.ID)[0].Entity.ParentID
+	target, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "target alpha", ParentID: storyID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	editor := app.ShowDependencies(task.ID)
+	defer editor.Close()
+	handler := editor.Layout.InputHandler()
+	setFocus := func(primitive tview.Primitive) { app.Application.SetFocus(primitive) }
+	for _, char := range "alpha" {
+		handler(tcell.NewEventKey(tcell.KeyRune, char, tcell.ModNone), setFocus)
+	}
+	if editor.Candidates.GetCurrentItem() != 0 {
+		t.Fatalf("current candidate = %d, want 0 after filter", editor.Candidates.GetCurrentItem())
+	}
+	handler(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone), setFocus)
+	entity, _ := app.Service.Get(task.ID)
+	if len(entity.DependsOn) != 1 || entity.DependsOn[0] != target.ID {
+		t.Fatalf("dependencies after Enter = %#v", entity.DependsOn)
+	}
+	app.Application.SetFocus(editor.Search)
+	handler(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone), setFocus)
+	if app.Application.GetFocus() != editor.Candidates {
+		t.Fatalf("focus after Down = %v, want Candidates", app.Application.GetFocus())
+	}
+	handler(tcell.NewEventKey(tcell.KeyBacktab, 0, tcell.ModNone), setFocus)
+	if app.Application.GetFocus() != editor.Search {
+		t.Fatalf("focus after Backtab = %v, want Search", app.Application.GetFocus())
+	}
+}
+
+func TestDependencyEditorTabCyclesFocus(t *testing.T) {
+	app, task := newTestApp(t)
+	editor := app.ShowDependencies(task.ID)
+	defer editor.Close()
+	handler := editor.Layout.InputHandler()
+	setFocus := func(primitive tview.Primitive) { app.Application.SetFocus(primitive) }
+	app.Application.SetFocus(editor.Search)
+	handler(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone), setFocus)
+	if app.Application.GetFocus() != editor.Candidates {
+		t.Fatalf("focus after Tab = %v, want Candidates", app.Application.GetFocus())
+	}
+	handler(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone), setFocus)
+	if app.Application.GetFocus() != editor.Current {
+		t.Fatalf("focus after second Tab = %v, want Current", app.Application.GetFocus())
+	}
+	handler(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone), setFocus)
+	if app.Application.GetFocus() != editor.Search {
+		t.Fatalf("focus after third Tab = %v, want Search", app.Application.GetFocus())
+	}
+}
+
 func TestDependencyEditorRejectsSelfAndCycle(t *testing.T) {
 	app, task := newTestApp(t)
 	editor := app.ShowDependencies(task.ID)

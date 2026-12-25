@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -90,6 +91,10 @@ func TestServiceCreateGroup(t *testing.T) {
 	}
 	if _, err := service.CreateGroup("   ", nil); err == nil {
 		t.Fatal("CreateGroup() accepted empty name")
+	}
+	listing, err := service.UserGroups()
+	if err != nil || len(listing.Groups) != 3 || len(listing.Memberships) != 0 {
+		t.Fatalf("empty groups or default memberships = %#v, %v", listing, err)
 	}
 	kinds := log.kinds()
 	if len(kinds) != 3 || kinds[0] != state.GroupEventCreated || kinds[2] != state.GroupEventCreated {
@@ -314,6 +319,17 @@ func TestServiceGroupOperationsAreProjectScoped(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	listing, err := service.UserGroups()
+	if err != nil || len(listing.Memberships) != 0 {
+		t.Fatalf("new epics are not ungrouped by default: %#v, %v", listing.Memberships, err)
+	}
+	stateDirectory := state.NewGroupStore().GroupsDirectory()
+	if want := filepath.Join(os.Getenv("XDG_STATE_HOME"), "tasking", "groups"); stateDirectory != want {
+		t.Fatalf("group state directory = %q, want %q", stateDirectory, want)
+	}
+	if _, err := os.Stat(filepath.Join(stateDirectory, "groups", string(group.ID)+".json")); err != nil {
+		t.Fatalf("group is not stored in XDG state: %v", err)
+	}
 	if err := service.AssignEpic(epicID, group.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -336,5 +352,12 @@ func TestServiceGroupOperationsAreProjectScoped(t *testing.T) {
 	afterMove, err := service.Version(epicID)
 	if err != nil || afterMove != entitiesVersion {
 		t.Fatalf("entity version changed by group operations: %v -> %v, %v", entitiesVersion, afterMove, err)
+	}
+	membershipPath := filepath.Join(stateDirectory, "memberships", state.ProjectHash(service.Root())+".json")
+	if _, err := os.Stat(membershipPath); err != nil {
+		t.Fatalf("memberships are not stored in XDG state: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(service.Root(), ".tasking", "groups")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("project contains user group state: %v", err)
 	}
 }

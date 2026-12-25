@@ -5,9 +5,15 @@ kind: bug
 title: Enter в search.query не открывает результат, а уводит фокус в фильтры
 priority: 10
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: |-
+    Исправлено в internal/tui/search.go: input capture экрана поиска теперь при Enter в search.query и непустом списке результатов открывает верхний результат (openTopResult — минимальная строка из rowResults → OpenRow → selectNode в main tree). При пустом списке сохранён прежний fallback — фокус в форму фильтров.
+
+    Тест: TestSearchEnterFromQueryOpensTopResult (internal/tui/search_test.go) — SimulationScreen, реальный event loop: запрос «Task» → Enter → экран поиска закрыт, выбрана сущность задачи; затем запрос без совпадений → Enter → фокус переходит к фильтрам (fallback).
+
+    Проверки: gofmt, go vet ./..., go build ., go test ./... -count=1, go test -race ./internal/tui/ — зелёные. Коммит ebd055b.
 created_at: 2026-12-25T11:37:21.381960853Z
-updated_at: 2026-12-25T11:37:21.381960853Z
-completed_at: null
+updated_at: 2026-12-25T12:47:44.516137582Z
+completed_at: 2026-12-25T12:47:44.516137582Z
 reopened_at: null
 deleted_at: null
 ---

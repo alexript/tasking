@@ -6,8 +6,9 @@ title: Доменные и storage-тесты регрессионных пла�
 priority: 800
 parent: STO-01MA4V97N97WKPB94X0J9DTBBE
 created_at: 2026-12-18T15:12:48.885756056Z
-updated_at: 2026-12-18T15:20:31.406453703Z
-completed_at: null
+updated_at: 2026-12-25T01:03:34.7131111Z
+completed_at: 2026-12-25T01:03:34.7131111Z
+reopened_at: null
 deleted_at: null
 ---
 

@@ -5,9 +5,10 @@ kind: bug
 title: 'UX replay недетерминирован: порядок опций dropdown родителя зависит от случайных ULID fixture'
 priority: 10
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: 'Исправлено в internal/tui/forms.go updateParents: опции dropdown родителя сортируются по (kind, title, priority, ID) вместо сортировки по ULID — порядок стабилен для одного и того же набора сущностей фикстуры, клавиатурная навигация по replay выбирает ту же опцию. Тест TestParentDropdownOrderDeterministicByContent проверяет контентную упорядоченность. Проверки: пакет internal/tui, go vet, go build . зелёные. Старая сортировка по ID также использовалась как дефолтный порядок — теперь дефолтный порядок контентный, что меняет нумерацию опций в существующих отчётах; baseline move-entity обновить повторным прогоном scenario (отдельно, см. также BUG-01MAQ7X3BYNF1BG6XM62GHVXFD о локали).'
 created_at: 2026-12-25T17:55:27.368869063Z
-updated_at: 2026-12-25T17:55:27.368869063Z
-completed_at: null
+updated_at: 2026-12-25T18:44:43.064090364Z
+completed_at: 2026-12-25T18:44:43.064090364Z
 reopened_at: null
 deleted_at: null
 ---

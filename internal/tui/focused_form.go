@@ -50,15 +50,17 @@ func (f *focusedForm) Draw(screen tcell.Screen) {
 	// after their bands have been painted.
 	for i := itemCount - 1; i >= 0; i-- {
 		item := f.Form.GetFormItem(i)
-		x, y, width, height := item.GetRect()
+		_, y, _, height := item.GetRect()
 		if y+height <= innerY || y >= innerY+innerH {
 			continue
 		}
 		top := max(y, innerY)
 		bottom := min(y+height, innerY+innerH)
-		right := min(x+width, innerX+innerW)
+		// Paint the whole inner row: items with a limited field width report
+		// only their field area from GetRect, but the band must span the
+		// entire label+field row to keep adjacent fields separated.
 		for row := top; row < bottom; row++ {
-			for col := x; col < right; col++ {
+			for col := innerX; col < innerX+innerW; col++ {
 				screen.SetContent(col, row, ' ', nil, band)
 			}
 		}
@@ -73,6 +75,23 @@ func (f *focusedForm) Draw(screen tcell.Screen) {
 			colors.Styles.PrimaryTextColor,
 			colors.Styles.ContrastBackgroundColor,
 		)
+		// Each item is a Box that fills its whole rect with its own
+		// background before drawing; without this the fill would erase the
+		// band on the columns the field does not cover.
+		setItemBandBackground(item, colors.Styles.ContrastBackgroundColor)
 		item.Draw(screen)
+	}
+}
+
+func setItemBandBackground(item tview.FormItem, color tcell.Color) {
+	switch widget := item.(type) {
+	case *tview.InputField:
+		widget.SetBackgroundColor(color)
+	case *tview.TextArea:
+		widget.SetBackgroundColor(color)
+	case *tview.DropDown:
+		widget.SetBackgroundColor(color)
+	case *tview.Checkbox:
+		widget.SetBackgroundColor(color)
 	}
 }

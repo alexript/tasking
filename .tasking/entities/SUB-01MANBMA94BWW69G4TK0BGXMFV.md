@@ -7,9 +7,10 @@ priority: 790
 parent: TSK-01MA4VD09JY3QTTWR6CNEJQZRN
 depends_on:
     - SUB-01MANBMA94VJHHB83973SYYG0H
+result: Добавлен SimulationScreen-тест mouse click по второй строке browser, обновления preview и открытия выбранного плана клавишей Enter. Создание и редактирование плана теперь дополнительно проходят через реальный mouse click по Save; существующие keyboard/case editor/conflict/resize проверки сохранены. Полный go test ./..., go vet ./... и go build . прошли. Коммит 27cc200.
 created_at: 2026-12-25T01:04:16.6768983Z
-updated_at: 2026-12-25T01:04:16.6768983Z
-completed_at: null
+updated_at: 2026-12-25T01:24:39.7852807Z
+completed_at: 2026-12-25T01:24:39.7852807Z
 reopened_at: null
 deleted_at: null
 ---

@@ -149,9 +149,76 @@ An abridged response is:
 
 `tasking_find_parent_candidates` ranks existing entities as parents for a new `task` or `bug` draft (`kind` and `title` required, optional `description`, `ancestor_id`, `min_score`, `limit`). Task drafts are matched against active stories and bug drafts against active tasks; done and deleted entities are excluded, and epics or stories appear only as ancestor context in the full ancestor chain, never as a direct parent contrary to the hierarchy rules. Scoring reuses the local deterministic similarity service (Unicode/case/whitespace normalization, title and description with IDF weighting, kind compatibility, and branch closeness through ancestor titles) without LLM or network calls. Each candidate carries the proposed `parent_id`, a full entity view, the ancestor chain, the score, and explainable reasons; results are sorted by score with deterministic tie-breakers, the response echoes the applied defaults, and the tool never creates entities or changes parents. Unsupported kinds and empty titles return structured errors.
 
-`tasking_find_complex_tasks` ranks open tasks by the local `complexity-v1` score for decomposition recommendations, with optional `ancestor_id`, `min_score`, `limit`, and `include_done` (false by default; deleted tasks are always excluded). Every candidate reports the algorithm version, the score with weighted signals and text evidence, the text/context volume, existing active subtask and bug children with their states, unfinished dependencies, readiness, and a `suitable` flag with machine-readable reasons (`no_complexity_signals`, `already_decomposed`, `blocked`, `done`) so an agent can pick a task that is actually worth and ready for decomposition. Results are sorted by score with deterministic tie-breakers and repeat calls on unchanged data reproduce the same list; the response echoes the applied defaults, invalid filters return structured errors, and nothing is written.
+`tasking_find_complex_tasks` ranks open tasks by the local `complexity-v1` score for decomposition recommendations, with optional `ancestor_id`, `min_score`, `limit`, and `include_done` (false by default; deleted tasks are always excluded). Every candidate reports the algorithm version, the score with weighted signals and text evidence, the text/context volume, existing active subtask and bug children with their states, unfinished dependencies, readiness, and a `suitable` flag with machine-readable reasons (`no_complexity_signals`, `already_decomposed`, `blocked`, `done`) so an agent can pick a task that is actually worth and ready for decomposition. The score describes structural signals in the current description and context; it is not a calendar-time or person-hours estimate. Results are sorted by score with deterministic tie-breakers and repeat calls on unchanged data reproduce the same list; the response echoes the applied defaults (`limit: 10`, `min_score: 0`, `include_done: false`), invalid filters return structured errors, and nothing is written.
+
+```json
+{
+  "ancestor_id": "EPI-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  "min_score": 0.2,
+  "limit": 5
+}
+```
+
+An abridged response is:
+
+```json
+{
+  "algorithm_version": "complexity-v1",
+  "candidates": [
+    {
+      "entity": {"id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV", "state": "ready"},
+      "score": 0.7,
+      "suitable": true,
+      "suitability_reasons": [],
+      "signals": [
+        {
+          "name": "independent_results",
+          "value": 1,
+          "weight": 0.2,
+          "contribution": 0.2,
+          "evidence": [{"field": "description", "text": "Update queue storage"}]
+        }
+      ],
+      "context": {"text_runes": 120, "words": 20, "dependencies": 0, "related": 0, "children": 0},
+      "children": [],
+      "blocked_by": []
+    }
+  ],
+  "defaults": {"limit": 5, "min_score": 0.2, "include_done": false}
+}
+```
 
 `tasking_plan_decomposition` drafts ordered subtask plans for an active task or childless subtask from its own description (`id` required, optional `refinement`), without writing anything. The local planner extracts independent results from Markdown list items and semicolon- or conjunction-separated outcomes, keeps their original wording as draft titles and descriptions, inherits the source priority, and never invents requirements or dependencies; drafts carry stable indexes so later creation steps can wire dependencies explicitly. Decomposing a subtask plans sibling drafts for its parent task and warns that the source subtask is completed with a decomposition result during the apply step. The output includes a stable plan fingerprint, the source entity with its version, complexity signals, existing active children, and warnings (existing children, unclear acceptance, a single outcome, or nothing extractable). Ambiguous prose returns `needs_clarification` with a question instead of a plan, and the agent can retry with `refinement` containing the outcomes as newline- or semicolon-separated items. Unknown IDs, kinds other than task and subtask, subtasks with active children, and done or deleted tasks and subtasks return structured errors.
+
+```json
+{
+  "id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  "refinement": "Update queue storage\nAdd the queue worker\nUpdate the queue documentation"
+}
+```
+
+An abridged response is:
+
+```json
+{
+  "algorithm_version": "decomposition-planner-v1",
+  "source": {
+    "id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "version": {"digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "exists": true}
+  },
+  "fingerprint": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+  "drafts": [
+    {"index": 0, "title": "Update queue storage", "description": "Update queue storage", "priority": 20, "depends_on_indexes": []},
+    {"index": 1, "title": "Add the queue worker", "description": "Add the queue worker", "priority": 20, "depends_on_indexes": []},
+    {"index": 2, "title": "Update the queue documentation", "description": "Update the queue documentation", "priority": 20, "depends_on_indexes": []}
+  ],
+  "signals": [],
+  "existing_children": [],
+  "warnings": [],
+  "needs_clarification": false,
+  "questions": []
+}
+```
 
 `tasking_regression_plan_list` (`entity_id`, `include_deleted`; deleted plans hidden by default) and `tasking_regression_plan_get` (`id`, optional `include_runs`) return deterministic regression plan views: cases with IDs, steps, priorities, and enabled flags, the latest run with pass/fail/blocked/skipped/not_run counts and overall status, and the plan file version; get additionally returns the canonical Markdown and, with `include_runs`, the full run history sorted by creation time and ID. Plans keep their stored data regardless of the target entity state, an unknown parent filter returns an empty list, and unknown plan IDs return structured `not_found` errors.
 
@@ -236,6 +303,42 @@ An abridged dry-run response is:
 Set `dry_run` to false with the same explicit changes or recommendation IDs to write the validated batch atomically; the response then places changed entries in `applied` instead of `preview`.
 
 `tasking_decompose_task` creates the subtasks of a decomposition plan for an active task or splits a childless subtask into sibling subtasks of its parent task (`id`, optional `expected_version` of the parent task, or of the source subtask when decomposing a subtask, `fingerprint` from `tasking_plan_decomposition`, optional `refinement` with the same clarification text the plan was built from so the fingerprint can be reproduced, explicit `subtasks` the agent may edit, optional `source_result` overriding the default `Decomposed` result recorded on a decomposed subtask, `dry_run` true by default). An empty subtasks list with a matching fingerprint applies the planned drafts as-is; a mismatching fingerprint reports the current plan fingerprint and reminds the caller to pass the same refinement, a stale parent or source version, duplicate draft titles, an ambiguous dedup marker, a decomposed subtask with unfinished dependencies, or an empty draft list rejects the whole operation. The output names the source entity being decomposed separately from the parent task that receives the drafts. The preview reports each draft as `create`, `no_op` with an existing child ID and state when the plan was already applied, or `conflict` when a dedup marker matches several existing subtasks, plus the dependency graph by batch index, the parent metrics, and the impact: the parent leaves the pick-work leaf ranking once it has active subtasks and its projected state becomes `open`. Applying creates the whole batch in one transaction under the project lock, validates non-empty unique titles, applies `default_priority.subtask` when no explicit priority is given, resolves `depends_on` indexes into real subtask IDs with cycle detection, keeps the parent title, description, priority, and state untouched, and stamps each created subtask with a plan fingerprint marker so repeating the same plan reports the existing children as no-ops instead of creating duplicates. Decomposing a subtask completes the source with the decomposition result in the same transaction, so the parent task completes automatically when every remaining child is done; a done or deleted source and a subtask with active children return structured errors.
+
+The following explicitly applies an edited two-item plan; omit `dry_run` or set it to true to receive the same planned actions without writing:
+
+```json
+{
+  "id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  "expected_version": {"digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "exists": true},
+  "refinement": "Update queue storage\nAdd the queue worker",
+  "fingerprint": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+  "subtasks": [
+    {"title": "Update queue storage"},
+    {"title": "Add the queue worker", "depends_on": [0]}
+  ],
+  "dry_run": false
+}
+```
+
+An abridged apply response is:
+
+```json
+{
+  "dry_run": false,
+  "source": {"id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV"},
+  "parent": {"id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV"},
+  "fingerprint": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+  "planned": [
+    {"index": 0, "title": "Update queue storage", "action": "create"},
+    {"index": 1, "title": "Add the queue worker", "depends_on": [0], "action": "create"}
+  ],
+  "created": [
+    {"id": "SUB-01ARZ3NDEKTSV4RRFFQ69G5FAV"},
+    {"id": "SUB-01ARZ3NDEKTSV4RRFFQ69G5FAW"}
+  ],
+  "impact": {"parent_leaves_pick_work": true, "projected_children": 2, "projected_parent_state": "open"}
+}
+```
 
 `tasking_create` supports the follow-up workflow for closed work: creating a `subtask` or `bug` in a completed `task` reopens that task together with its completed story and epic in the same write and returns them under `reopened` as fresh entity views with new versions, so the agent can continue without preliminary `tasking_reopen` calls. Creations under an open parent have no `reopened` field, hidden parents and every other creation under a completed parent return structured `invalid_parent`, and a repeated creation on the already reopened task reports nothing extra.
 

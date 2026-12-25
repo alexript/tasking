@@ -5,9 +5,10 @@ kind: bug
 title: 'UX dependencies-validation: A UX session started without an explicit locale pins the interface to the canonical en-US locale'
 priority: 10
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: 'Исправлено коммитом 56e55d5. Причина: SessionManager.Start закреплял локаль через l10n.SetLocale до создания драйвера, но конструирование UX-приложения (newAppWithDependencies → Config.ApplyLocale) применяло locale из конфигурации глобально и перекрывало пиннг — в пользовательском конфиге ~/.config/tasking/config.yaml закреплено locale: ru-RU, поэтому сессии рендерились по-русски независимо от параметра locale в tasking_ux_start. Лечение: resolved locale теперь проталкивается через SessionOptions → UXDriverOptions → UXAppOptions → appDependencies и применяется последним шагом инициализации приложения. Регрессионные тесты: TestUXAppLocalePinOverridesConfiguredLocale и TestUXDriverSessionLocaleOverridesConfiguredLocale (сквозной: снапшот и биндинги рендерятся на закреплённой локали при конфиге ru-RU). Проверки: gofmt, go vet, go build, go test ./... — зелёные (единичный флак моего нового теста поиска при параллельном прогоне пакета — не воспроизводится изолированно и при повторном прогоне пакета); go test -race ./internal/ux ./internal/mcpserver — зелёные; go test -race ./internal/tui падает на пресуществующей гонке TestConfirmDeleteButtonsAreSeparatedAndSafeToClick (BUG-01MAQ7F97ESREEPTJA8EWE0CN1, не связана с изменением). Важно: исправление в исходниках; работающий процесс MCP-сервера использует старый бинарь — для применения его нужно перезапустить, после чего можно снимать блокировку с SUB-01MAPKYZKRSZKQGNAQS1EV3EXQ.'
 created_at: 2026-12-25T20:04:46.290981143Z
-updated_at: 2026-12-25T20:04:46.290981143Z
-completed_at: null
+updated_at: 2026-12-25T20:25:03.306350951Z
+completed_at: 2026-12-25T20:25:03.306350951Z
 reopened_at: null
 deleted_at: null
 ---

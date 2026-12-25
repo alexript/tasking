@@ -38,6 +38,8 @@ Default actions on the main tree:
 | `?` | Open help and active bindings |
 | `q` | Quit |
 
+![Tree navigation, ready work, and help](images/navigation.gif)
+
 Epic groups appear above the permanent **Ungrouped** section in the main tree. `G` opens a group-name form, and `R` opens it for the selected group; both forms preserve the entered name on validation errors, reject empty and duplicate names, and leave state untouched on Cancel. `M` assigns the selected epic to any active group or **Ungrouped** without changing its ID or entity parent. `Delete` asks for confirmation with the number of assigned epics and moves them to **Ungrouped** when confirmed. `T` lists deleted groups separately from deleted entities; Enter, `r`, or a mouse click restores the selected group.
 
 The `A`/`P`/`W` bindings and their footer hints are available only when at least one ACP agent is configured. Applying or saving Settings and external project-configuration changes update them immediately.

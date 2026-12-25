@@ -332,6 +332,9 @@ func (f *EntityForm) updateParents() {
 		if domain.IsHidden(id, entities) || entity.ID == f.entityID {
 			continue
 		}
+		if domain.IsDone(entities, id) && id != f.parentID {
+			continue
+		}
 		candidate := &domain.Entity{ID: f.entityID, Kind: kind}
 		if err := domain.ValidateParent(candidate, entity); err == nil {
 			ids = append(ids, id)

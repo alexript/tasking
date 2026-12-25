@@ -97,6 +97,44 @@ func TestFormValidationAndConflict(t *testing.T) {
 	}
 }
 
+func TestParentDropdownExcludesDoneParents(t *testing.T) {
+	app, task := newTestApp(t)
+	epicNode := app.Service.Tree("")[0]
+	storyNode := epicNode.Children[0]
+	doneStory, err := app.Service.Create(t.Context(), service.CreateInput{
+		Kind: domain.KindStory, Title: "Done story", ParentID: epicNode.Entity.ID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	doneChild, err := app.Service.Create(t.Context(), service.CreateInput{
+		Kind: domain.KindTask, Title: "Done child", ParentID: doneStory.ID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := app.Service.Complete(t.Context(), doneChild.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	move := app.ShowMove(task.ID)
+	assertParentAbsent(t, move, doneStory.ID)
+	if len(move.parentIDs) == 0 || move.parentIDs[0] != storyNode.Entity.ID {
+		t.Fatalf("open parent missing from dropdown %#v", move.parentIDs)
+	}
+	move.cancel()
+
+	create := app.ShowCreate(domain.KindTask, storyNode.Entity.ID)
+	assertParentAbsent(t, create, doneStory.ID)
+	create.cancel()
+
+	// The done story stays listed as the current parent of its child so the
+	// move form keeps its current selection.
+	moveChild := app.ShowMove(doneChild.ID)
+	assertParentPresent(t, moveChild, doneStory.ID)
+	moveChild.cancel()
+}
+
 func TestMoveFormDetectsExternalConflict(t *testing.T) {
 	app, task := newTestApp(t)
 	epicID := app.Service.Tree(task.ID)[0].Entity.ParentID
@@ -232,4 +270,23 @@ func selectParent(t *testing.T, form *EntityForm, id domain.ID) {
 		}
 	}
 	t.Fatalf("parent %s not found in %#v", id, form.parentIDs)
+}
+
+func assertParentAbsent(t *testing.T, form *EntityForm, id domain.ID) {
+	t.Helper()
+	for _, candidate := range form.parentIDs {
+		if candidate == id {
+			t.Fatalf("parent %s listed in dropdown %#v", id, form.parentIDs)
+		}
+	}
+}
+
+func assertParentPresent(t *testing.T, form *EntityForm, id domain.ID) {
+	t.Helper()
+	for _, candidate := range form.parentIDs {
+		if candidate == id {
+			return
+		}
+	}
+	t.Fatalf("parent %s missing from dropdown %#v", id, form.parentIDs)
 }

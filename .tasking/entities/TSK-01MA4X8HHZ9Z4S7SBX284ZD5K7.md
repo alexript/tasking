@@ -6,8 +6,9 @@ title: Документация и стандартные проверки гр�
 priority: 900
 parent: STO-01MA4X5B63QK4KQBAJE6BA3YE2
 created_at: 2026-12-18T15:45:19.935264378Z
-updated_at: 2026-12-18T15:45:19.935264378Z
-completed_at: null
+updated_at: 2026-12-25T03:41:37.1271818Z
+completed_at: 2026-12-25T03:41:37.1271818Z
+reopened_at: null
 deleted_at: null
 ---
 

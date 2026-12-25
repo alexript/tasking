@@ -5,8 +5,9 @@ kind: epic
 title: Пользовательские группы эпиков
 priority: 10
 created_at: 2026-12-18T15:43:12.359706288Z
-updated_at: 2026-12-18T15:43:12.359706288Z
-completed_at: null
+updated_at: 2026-12-25T03:41:37.1271818Z
+completed_at: 2026-12-25T03:41:37.1271818Z
+reopened_at: null
 deleted_at: null
 ---
 

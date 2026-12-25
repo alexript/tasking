@@ -19,6 +19,19 @@ func criteriaSnapshot(page string, visible bool) UXSnapshot {
 	}
 }
 
+// treeTextSnapshot is a main snapshot whose tree control carries the rendered
+// node lines in Text while Value holds only the selected entity ID.
+func treeTextSnapshot(nodeText string) UXSnapshot {
+	snapshot := criteriaSnapshot("main", true)
+	for i := range snapshot.Controls {
+		if snapshot.Controls[i].ControlID == "main.entities" {
+			snapshot.Controls[i].Value = "BUG-SEL"
+			snapshot.Controls[i].Text = "Epic\nStory\n" + nodeText
+		}
+	}
+	return snapshot
+}
+
 func TestEvaluateCriterionAtMatchers(t *testing.T) {
 	t.Parallel()
 
@@ -54,6 +67,8 @@ func TestEvaluateCriterionAtMatchers(t *testing.T) {
 		{name: "status info", criterion: SuccessCriteria{StatusLevel: StatusLevelInfo}, want: false},
 		{name: "status text", criterion: SuccessCriteria{StatusText: "bad priority"}, want: true},
 		{name: "status text mismatch", criterion: SuccessCriteria{StatusText: "saved"}, want: false},
+		{name: "tree control expected matches rendered text", criterion: SuccessCriteria{ControlID: "main.entities", Expected: "Movable task"}, snapshot: treeTextSnapshot("Movable task"), want: true},
+		{name: "tree control expected absent from rendered text", criterion: SuccessCriteria{ControlID: "main.entities", Expected: "Movable task"}, want: false},
 		{name: "combined matchers hold", criterion: SuccessCriteria{Page: "main", Focus: "main.entities", Cursor: OptionalBool(true), StateMinEntities: 1, StatusLevel: StatusLevelError}, want: true},
 		{name: "combined matchers fail", criterion: SuccessCriteria{Page: "main", Focus: "main.entities", StateMinEntities: 5}, want: false},
 	}

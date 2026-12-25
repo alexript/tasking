@@ -67,8 +67,16 @@ func EvaluateCriterionAt(criterion SuccessCriteria, snapshot UXSnapshot) (bool, 
 		if actual == "" {
 			actual = control.Label
 		}
-		if !control.Visible || (criterion.Expected != "" && !containsCompact(actual, criterion.Expected)) {
+		if !control.Visible {
 			return false, actual
+		}
+		if criterion.Expected != "" && !containsCompact(actual, criterion.Expected) {
+			// Container controls such as trees keep only the selection in
+			// Value; match their rendered content before failing.
+			if control.Text == "" || !containsCompact(control.Text, criterion.Expected) {
+				return false, actual
+			}
+			actual = control.Text
 		}
 	} else if criterion.Expected != "" && !containsCompact(snapshot.Text, criterion.Expected) {
 		return false, actual

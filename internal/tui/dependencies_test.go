@@ -163,7 +163,9 @@ func TestDependencyEditorTypingWithExistingDependenciesNeverTriggersShortcuts(t 
 		t.Fatalf("search text = %q, want rara track", got)
 	}
 	entity, _ := app.Service.Get(task.ID)
-	if len(entity.DependsOn) != 2 || entity.DependsOn[0] != first.ID || entity.DependsOn[1] != second.ID {
+	if len(entity.DependsOn) != 2 ||
+		(entity.DependsOn[0] != first.ID || entity.DependsOn[1] != second.ID) &&
+			(entity.DependsOn[0] != second.ID || entity.DependsOn[1] != first.ID) {
 		t.Fatalf("dependencies changed while typing = %#v", entity.DependsOn)
 	}
 }

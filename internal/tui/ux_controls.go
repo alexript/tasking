@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 	"strconv"
+	"strings"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/ux"
@@ -16,6 +17,7 @@ type uxControlAdapter struct {
 	primitive tview.Primitive
 	label     func() string
 	value     func() string
+	text      func() string
 	enabled   func() bool
 	visible   bool
 }
@@ -30,8 +32,12 @@ func (a *App) UXControls() []ux.ControlSnapshot {
 		if adapter.enabled != nil {
 			enabled = adapter.enabled()
 		}
+		text := ""
+		if adapter.text != nil {
+			text = adapter.text()
+		}
 		controls = append(controls, ux.ControlSnapshot{
-			ControlID: adapter.id, Role: adapter.role, Label: adapter.label(), Value: adapter.value(),
+			ControlID: adapter.id, Role: adapter.role, Label: adapter.label(), Value: adapter.value(), Text: text,
 			Bounds: ux.Rectangle{X: x, Y: y, Width: width, Height: height}, Enabled: enabled,
 			Visible: adapter.visible && width > 0 && height > 0 && (!clipped || rectanglesOverlap(x, y, width, height, clipX, clipY, clipWidth, clipHeight)), Focused: adapter.primitive.HasFocus(),
 			Style: ux.StyleSnapshot{Role: adapter.role},
@@ -67,6 +73,13 @@ func (a *App) uxControlAdapters() []uxControlAdapter {
 		primitiveUXControl("main.entities", "tree", "Entities", a.Tree, func() string { return string(a.selected) }, mainVisible),
 		primitiveUXControl("main.details", "details", "Details", a.Details, func() string { return a.Details.GetText(false) }, mainVisible),
 		primitiveUXControl("main.dependencies", "dependencies", "Dependencies", a.Dependencies, func() string { return a.Dependencies.GetText(false) }, mainVisible),
+	}
+	// A tree's Value is only the selected entity ID; expose the rendered
+	// node lines as Text so visibility criteria can match tree content.
+	for i := range adapters {
+		if adapters[i].id == "main.entities" {
+			adapters[i].text = func() string { return expandedTreeText(a.Tree.GetRoot()) }
+		}
 	}
 	if form := a.activeForm; form != nil {
 		switch form.mode {
@@ -159,6 +172,27 @@ func (a *App) SetUXControlEnabled(controlID string, enabled bool) error {
 
 func primitiveUXControl(id, role, label string, primitive tview.Primitive, value func() string, visible bool) uxControlAdapter {
 	return uxControlAdapter{id: id, role: role, primitive: primitive, label: func() string { return label }, value: value, visible: visible}
+}
+
+// expandedTreeText joins the texts of all expanded tree nodes so criteria can
+// verify that an entity is present in the tree; scrolling may hide nodes from
+// the screen while they stay listed here.
+func expandedTreeText(root *tview.TreeNode) string {
+	if root == nil {
+		return ""
+	}
+	var lines []string
+	var walk func(node *tview.TreeNode)
+	walk = func(node *tview.TreeNode) {
+		lines = append(lines, node.GetText())
+		if node.IsExpanded() {
+			for _, child := range node.GetChildren() {
+				walk(child)
+			}
+		}
+	}
+	walk(root)
+	return strings.Join(lines, "\n")
 }
 
 func formItemUXControl(id, role string, item tview.FormItem) uxControlAdapter {

@@ -475,15 +475,18 @@ type StyleSnapshot struct {
 }
 
 type ControlSnapshot struct {
-	ControlID string        `json:"control_id"`
-	Label     string        `json:"label"`
-	Value     string        `json:"value"`
-	Role      string        `json:"role"`
-	Bounds    Rectangle     `json:"bounds"`
-	Enabled   bool          `json:"enabled"`
-	Visible   bool          `json:"visible"`
-	Focused   bool          `json:"focused"`
-	Style     StyleSnapshot `json:"style"`
+	ControlID string `json:"control_id"`
+	Label     string `json:"label"`
+	Value     string `json:"value"`
+	// Text carries the control's rendered content for container controls
+	// such as trees, where Value holds only the current selection.
+	Text    string        `json:"text,omitempty"`
+	Role    string        `json:"role"`
+	Bounds  Rectangle     `json:"bounds"`
+	Enabled bool          `json:"enabled"`
+	Visible bool          `json:"visible"`
+	Focused bool          `json:"focused"`
+	Style   StyleSnapshot `json:"style"`
 }
 
 func (c ControlSnapshot) Validate() error {

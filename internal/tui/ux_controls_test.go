@@ -3,11 +3,30 @@ package tui
 import (
 	"reflect"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/ux"
 )
+
+func TestUXTreeControlExposesRenderedNodeText(t *testing.T) {
+	app, task := newTestApp(t)
+	app.Layout().SetRect(0, 0, 120, 40)
+	app.Refresh()
+	tree := controlByID(t, app.UXControls(), "main.entities")
+	if tree.Role != "tree" {
+		t.Fatalf("tree control role = %q", tree.Role)
+	}
+	if tree.Value != string(task.ID) {
+		t.Fatalf("tree value = %q, want selected ID %s", tree.Value, task.ID)
+	}
+	for _, want := range []string{"Epic title", "Story title", "Task title"} {
+		if !strings.Contains(tree.Text, want) {
+			t.Fatalf("tree text %q misses %q", tree.Text, want)
+		}
+	}
+}
 
 func TestUXControlsCoverMVPScenarios(t *testing.T) {
 	app, task := newTestApp(t)

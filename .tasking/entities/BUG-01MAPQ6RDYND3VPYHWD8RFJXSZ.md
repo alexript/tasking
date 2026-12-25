@@ -5,9 +5,19 @@ kind: bug
 title: 'TUI: предпросмотр на панели готовой к работе отображается не на всю ширину при первом открытии'
 priority: 10
 parent: TSK-01MA04CBE9K8F0KS16344FMKKW
+result: |-
+    Исправлено. Коммит 2808908.
+
+    Причина: начальный preview рендерился до раскладки (textViewWidth=0 → glamour на ширине 80), а tview при переиндексации переносил широкий glamour-вывод с цветовыми тегами узкими фрагментами (~10 колонок) до первой навигации.
+
+    Решение: ReadyScreen.Details переведён на существующий в кодовой базе обёртка detailsPanel с onResize (тот же паттерн, что на главном экране и в формах): при первом Draw ширина панели известна, onResize повторно рендерит preview выбранной строки с актуальной шириной — первое открытие, resize и смена пропорций панелей показывают текст на всю ширину без навигации.
+
+    Регрессионный тест TestReadyPreviewRendersFullWidthOnFirstOpen (internal/tui/ready_test.go): tcell.SimulationScreen 120×40 и 80×24 при первом открытии, resize, навигация Down/Up, пустой список кандидатов. Тест проверен на ловлю бага (FAIL без хука onResize, PASS с ним).
+
+    Проверки: gofmt, go vet ./..., go build ., go test ./... — зелёные; coverage 83.9% ≥ 60%. go test -race ./... падает только в TestConfirmDeleteButtonsAreSeparatedAndSafeToClick — предсуществующий race, воспроизводится на чистом дереве; оформлен отдельным багом BUG-01MAPW9PBWWVC6QKW742TMW8TJ. UX-baselines под ready-панель не сохранены, затронутых baselines/tape нет.
 created_at: 2026-12-25T13:45:49.758006953Z
-updated_at: 2026-12-25T13:45:49.758006953Z
-completed_at: null
+updated_at: 2026-12-25T15:16:29.146143433Z
+completed_at: 2026-12-25T15:16:29.146143433Z
 reopened_at: null
 deleted_at: null
 ---

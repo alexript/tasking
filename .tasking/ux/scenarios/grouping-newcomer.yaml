@@ -1,0 +1,45 @@
+id: grouping-newcomer
+version: 1
+title: Discover epic grouping in the first project
+goal: Starting at 120x40 in the first project, discover the default Ungrouped section, create an empty Research group, assign one epic with the keyboard, rename the group, resize to 80x24 while the assignment form is active, and restart without losing the selected epic, group expansion, or entity content.
+max_steps: 100
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: First project grouped epic
+    - id: story
+      kind: story
+      title: First project story
+      parent_id: epic
+    - id: task
+      kind: task
+      title: First project task
+      parent_id: story
+      state: ready
+    - id: other
+      kind: epic
+      title: First project ungrouped epic
+success_criteria:
+  - id: default_ungrouped
+    description: Both epics initially appear under the default Ungrouped section.
+    expected: Ungrouped
+  - id: empty_group
+    description: The newly created Research group is visible with zero assigned epics.
+    expected: Research
+  - id: grouped_epic
+    description: The first epic is visible after assignment.
+    expected: First project grouped epic
+  - id: ungrouped_epic
+    description: The second epic remains in Ungrouped.
+    expected: First project ungrouped epic
+  - id: renamed_group
+    description: The renamed group remains visible after resize.
+    expected: Research renamed
+  - id: selected_task
+    description: The original task hierarchy remains available after restart.
+    expected: First project task
+  - id: entity_count_preserved
+    description: Group operations preserve all four entities.
+    state_min_entities: 4

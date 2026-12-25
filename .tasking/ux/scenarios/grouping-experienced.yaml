@@ -1,0 +1,45 @@
+id: grouping-experienced
+version: 1
+title: Move epics efficiently in the second project
+goal: Starting at 80x24 in the second project, create Alpha and Empty groups, use keyboard and mouse assignment to move one epic between groups and back to Ungrouped, keep an empty group visible, delete and restore a group, resize to 120x40, and restart with unchanged entity Markdown and persistent group membership.
+max_steps: 110
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Second project grouped epic
+    - id: story
+      kind: story
+      title: Second project story
+      parent_id: epic
+    - id: task
+      kind: task
+      title: Second project task
+      parent_id: story
+      state: ready
+    - id: other
+      kind: epic
+      title: Second project independent epic
+success_criteria:
+  - id: alpha_group
+    description: The Alpha group is visible after creation.
+    expected: Alpha
+  - id: empty_group
+    description: The Empty group remains visible without assigned epics.
+    expected: Empty
+  - id: moved_epic
+    description: The moved epic remains visible in the tree.
+    expected: Second project grouped epic
+  - id: default_ungrouped
+    description: Ungrouped is available as a destination and contains the independent epic.
+    expected: Ungrouped
+  - id: independent_epic
+    description: The independent epic preserves its title and identity.
+    expected: Second project independent epic
+  - id: restored_group
+    description: The deleted group can be restored before restart.
+    expected: Alpha
+  - id: entity_count_preserved
+    description: Group operations preserve all four entities.
+    state_min_entities: 4

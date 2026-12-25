@@ -5,10 +5,10 @@ kind: bug
 title: Повторный apply декомпозиции зависает в stdio при полном go test
 priority: 900
 parent: TSK-01MA4SS7F4VC4XV54JC2Q18C9V
-result: Повторное падение под полным go test показало EOF именно при истечении прежнего 45-секундного контекста на повторном RPC; изолированные сценарии проходили. Бюджет stdio-процесса увеличен до 2 минут для параллельной нагрузки, CommandContext сохраняет ограничение зависшего процесса. Комбинированный прогон decomposition/regression/concurrent и последующий полный go test ./... прошли; go vet ./... и go build . также прошли. Коммит 5c96f22.
+result: 'Устранена воспроизведённая причина deadlock: Service.PlanDecomposition держал RLock и вызывал Service.Version с повторным RLock; ожидающий writer между ними блокировал обе стороны. Новый TestPlanDecompositionConcurrentUpdate до исправления стабильно упал по 10-секундному watchdog, после чтения версии напрямую из защищённого snapshot прошёл 5 раз. stdio decomposition прошёл 2 раза, затем полный go test ./... под нагрузкой прошёл. go vet ./... и go build . прошли. Коммит f7c7f9e.'
 created_at: 2026-12-25T00:25:58.0248214Z
-updated_at: 2026-12-25T01:45:09.2498553Z
-completed_at: null
+updated_at: 2026-12-25T01:53:23.8946819Z
+completed_at: 2026-12-25T01:53:23.8946819Z
 reopened_at: 2026-12-25T01:45:09.2498553Z
 deleted_at: null
 ---

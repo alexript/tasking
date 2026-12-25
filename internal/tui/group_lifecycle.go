@@ -23,17 +23,8 @@ func (a *App) ConfirmDeleteGroup(id state.GroupID) *tview.Modal {
 		return nil
 	}
 	count := len(a.epicGroups.epics[id])
-	modal := tview.NewModal().SetText(l10n.Tr("tui.group_delete_confirm", tview.Escape(name), count)).
-		AddButtons([]string{a.actionText(ActionDelete, l10n.Tr("tui.delete")), a.iconText(iconCancel, l10n.Tr("tui.cancel"))})
-	modal.SetDoneFunc(func(buttonIndex int, _ string) {
-		a.finishDeleteGroup(id, buttonIndex == 0)
-	})
-	modal.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
-		if event.Key() == tcell.KeyEscape {
-			a.finishDeleteGroup(id, false)
-			return nil
-		}
-		return event
+	modal := a.newConfirmModal(l10n.Tr("tui.group_delete_confirm", tview.Escape(name), count), func(confirmed bool) {
+		a.finishDeleteGroup(id, confirmed)
 	})
 	a.Pages.AddAndSwitchToPage("group-delete", modal, true)
 	a.Application.SetFocus(modal)

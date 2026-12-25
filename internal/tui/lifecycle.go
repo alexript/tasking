@@ -76,20 +76,37 @@ func (a *App) ConfirmDelete(id domain.ID) *tview.Modal {
 		a.setError(err)
 		return nil
 	}
-	modal := tview.NewModal().SetText(l10n.Tr("tui.delete_confirm", entity.Title)).
-		AddButtons([]string{a.actionText(ActionDelete, l10n.Tr("tui.delete")), a.iconText(iconCancel, l10n.Tr("tui.cancel"))})
+	modal := a.newConfirmModal(l10n.Tr("tui.delete_confirm", entity.Title), func(confirmed bool) {
+		a.finishDelete(entity, confirmed)
+	})
+	a.Pages.AddAndSwitchToPage("confirm-delete", modal, true)
+	a.Application.SetFocus(modal)
+	return modal
+}
+
+// newConfirmModal builds a destructive-action confirmation modal. Button
+// labels are padded and both buttons keep a visible background, so Delete and
+// Cancel read as separate targets; Cancel is focused by default.
+func (a *App) newConfirmModal(text string, done func(confirmed bool)) *tview.Modal {
+	modal := tview.NewModal().SetText(text).
+		AddButtons([]string{
+			" " + a.actionText(ActionDelete, l10n.Tr("tui.delete")) + " ",
+			" " + a.iconText(iconCancel, l10n.Tr("tui.cancel")) + " ",
+		})
+	colors := a.ColorTheme
+	modal.SetButtonStyle(tcell.StyleDefault.Foreground(colors.Highlight).Background(colors.Styles.ContrastBackgroundColor)).
+		SetButtonActivatedStyle(tcell.StyleDefault.Foreground(colors.Styles.PrimitiveBackgroundColor).Background(colors.Highlight)).
+		SetFocus(1)
 	modal.SetDoneFunc(func(buttonIndex int, _ string) {
-		a.finishDelete(entity, buttonIndex == 0)
+		done(buttonIndex == 0)
 	})
 	modal.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
-			a.finishDelete(entity, false)
+			done(false)
 			return nil
 		}
 		return event
 	})
-	a.Pages.AddAndSwitchToPage("confirm-delete", modal, true)
-	a.Application.SetFocus(modal)
 	return modal
 }
 

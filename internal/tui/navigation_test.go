@@ -1,8 +1,11 @@
 package tui
 
 import (
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
@@ -90,4 +93,105 @@ func TestConfirmDeleteClosesOnEscapeWithoutDeleting(t *testing.T) {
 	if _, err := app.Service.Get(task.ID); err != nil {
 		t.Fatalf("escape deleted the entity: %v", err)
 	}
+}
+
+func TestConfirmDeleteButtonsAreSeparatedAndSafeToClick(t *testing.T) {
+	app, task := newTestApp(t)
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	screen.SetSize(120, 40)
+	app.Application.SetScreen(screen)
+	runDone := make(chan error, 1)
+	go func() { runDone <- app.Run() }()
+	defer func() {
+		app.Application.Stop()
+		select {
+		case <-runDone:
+		case <-time.After(3 * time.Second):
+		}
+		screen.Fini()
+	}()
+	within := func(check func() bool, message string) {
+		t.Helper()
+		deadline := time.Now().Add(3 * time.Second)
+		for time.Now().Before(deadline) {
+			if check() {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Fatal(message)
+	}
+	openModal := func() {
+		t.Helper()
+		app.Application.QueueUpdateDraw(func() { app.ConfirmDelete(task.ID) })
+		within(func() bool {
+			page, _ := app.Pages.GetFrontPage()
+			return page == "confirm-delete"
+		}, "confirm-delete modal did not open")
+	}
+	// Locate the rendered Delete and Cancel labels and verify a visible gap.
+	buttonRow := func() (string, int) {
+		content := simulationText(screen, 120, 40)
+		for y, line := range strings.Split(content, "\n") {
+			if strings.Contains(line, l10n.Tr("tui.delete")) && strings.Contains(line, l10n.Tr("tui.cancel")) {
+				return line, y
+			}
+		}
+		return "", -1
+	}
+	click := func(x, y int) {
+		screen.InjectMouse(x, y, tcell.Button1, tcell.ModNone)
+		screen.InjectMouse(x, y, tcell.ButtonNone, tcell.ModNone)
+	}
+	deleted := func() bool {
+		entity, err := app.Service.Get(task.ID)
+		return err == nil && entity.DeletedAt != nil
+	}
+
+	openModal()
+	row, y := buttonRow()
+	if y < 0 {
+		t.Fatalf("delete/cancel buttons are not visible on one row:\n%s", simulationText(screen, 120, 40))
+	}
+	deleteLabel := l10n.Tr("tui.delete")
+	cancelLabel := l10n.Tr("tui.cancel")
+	deleteX := strings.Index(row, deleteLabel)
+	cancelX := strings.Index(row, cancelLabel)
+	if gap := cancelX - (deleteX + len(deleteLabel)); gap < 4 {
+		t.Fatalf("buttons are not separated: gap = %d cells, row = %q", gap, row)
+	}
+
+	// Clicking Cancel must close the modal without deleting.
+	click(cancelX+len(cancelLabel)/2, y)
+	within(func() bool {
+		page, _ := app.Pages.GetFrontPage()
+		return page == "main"
+	}, "clicking Cancel did not close the modal")
+	if deleted() {
+		t.Fatal("clicking Cancel deleted the entity")
+	}
+
+	// Enter with the default focus (Cancel) must not delete either.
+	openModal()
+	screen.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
+	within(func() bool {
+		page, _ := app.Pages.GetFrontPage()
+		return page == "main"
+	}, "Enter did not close the modal")
+	if deleted() {
+		t.Fatal("Enter with default Cancel focus deleted the entity")
+	}
+
+	// Clicking Delete confirms the deletion.
+	openModal()
+	row, y = buttonRow()
+	if y < 0 {
+		t.Fatal("buttons disappeared before the Delete click")
+	}
+	deleteX = strings.Index(row, deleteLabel)
+	click(deleteX+len(deleteLabel)/2, y)
+	within(deleted, "clicking Delete did not delete the entity")
 }

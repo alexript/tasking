@@ -6,9 +6,9 @@ title: 'Baselines: dependencies-validation, dependency-readiness'
 priority: 22
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
 depends_on:
-    - BUG-01MAQCWM2J536201EPP2E98NEK
+    - BUG-01MAQFAX8VVFDTJ78QSBB790RF
 created_at: 2026-12-25T12:49:09.24049291Z
-updated_at: 2026-12-25T20:05:43.300736477Z
+updated_at: 2026-12-25T20:47:39.755143818Z
 completed_at: null
 reopened_at: null
 deleted_at: null

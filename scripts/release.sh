@@ -33,7 +33,7 @@ mkdir -p "$destination"
 cp LICENSE "$destination/LICENSE"
 
 platforms="${PLATFORMS:-linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64}"
-ldflags="-s -w -buildid= -X github.com/alexript/tasking/internal/cli.version=$version"
+ldflags="-s -w -buildid= -X github.com/alexript/tasking/internal/cli.version=$version -X github.com/alexript/tasking/internal/buildinfo.Commit=$(git rev-parse HEAD)"
 
 for platform in $platforms; do
     goos="${platform%/*}"

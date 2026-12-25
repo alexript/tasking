@@ -41,7 +41,7 @@ func TestStdioLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	binary := filepath.Join(t.TempDir(), testExecutableName("tasking"))
-	build := exec.Command("go", "build", "-o", binary, ".")
+	build := exec.Command("go", "build", "-ldflags", "-X github.com/alexript/tasking/internal/buildinfo.Commit=testcommit0123456789abcdef", "-o", binary, ".")
 	build.Dir = moduleRoot
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, output)
@@ -55,8 +55,8 @@ func TestStdioLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	initialized := session.InitializeResult()
-	if initialized.ServerInfo.Name != "tasking" || initialized.ServerInfo.Version != "dev" {
-		t.Fatalf("server info = %#v", initialized.ServerInfo)
+	if initialized.ServerInfo.Name != "tasking" || initialized.ServerInfo.Version != "dev+testcommit01" {
+		t.Fatalf("server info = %#v, want version %q", initialized.ServerInfo, "dev+testcommit01")
 	}
 	if _, err := session.ListTools(ctx, nil); err != nil {
 		t.Fatal(err)

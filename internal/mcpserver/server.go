@@ -7,6 +7,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/alexript/tasking/internal/buildinfo"
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
@@ -36,7 +37,7 @@ func NewWithConfig(entityService *service.Service, version string, effectiveConf
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	server := &Server{
 		Service: entityService,
-		MCP: mcp.NewServer(&mcp.Implementation{Name: "tasking", Version: version}, &mcp.ServerOptions{
+		MCP: mcp.NewServer(&mcp.Implementation{Name: "tasking", Version: buildinfo.VersionWithCommit(version)}, &mcp.ServerOptions{
 			Instructions: "Manage project epics, stories, tasks, subtasks, and bugs stored in .tasking.",
 			Logger:       logger,
 		}),
@@ -45,6 +46,7 @@ func NewWithConfig(entityService *service.Service, version string, effectiveConf
 	server.UXSessions = ux.NewSessionManager(server.startUXSession)
 	server.registerResources()
 	server.registerReadTools()
+	server.registerServerInfoTool()
 	server.registerWriteTools()
 	server.registerDocumentTools()
 	server.registerRegressionReadTools()
@@ -74,6 +76,10 @@ func (s *Server) Run(ctx context.Context) error {
 
 func (s *Server) run(ctx context.Context, transport mcp.Transport) error {
 	s.uxContext = ctx
+	if info := s.serverInfo(); info.ServerStale {
+		s.logger.Warn("server binary is stale relative to the project git HEAD; restart the MCP server with a fresh build",
+			"server_commit", buildinfo.Short(info.ServerCommit), "project_head", buildinfo.Short(info.ProjectGitHead))
+	}
 	watcher, err := storage.WatchProject(ctx, s.Service.Root(), 100*time.Millisecond)
 	if err != nil {
 		return err

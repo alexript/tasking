@@ -45,6 +45,8 @@ A typical MCP client process configuration is:
 
 Stdout is reserved for JSON-RPC; server logs go to stderr. The server uses the official Model Context Protocol Go SDK and the same application service as the TUI.
 
+A long-running MCP process keeps serving the code it was built from. `tasking_server_info` reports the server `version` and source `commit` baked into the binary and compares the commit with the current project git HEAD: `server_stale: true` with a restart hint means the process predates source fixes and must be restarted with a fresh build (`go build .`). The same condition is logged as a warning to stderr at server startup. The commit comes from VCS build stamping for `go build` and from `-ldflags` injection in release builds, and is also appended to the MCP implementation version.
+
 Resources:
 
 - `tasking://project` — project metadata and validation information.
@@ -54,7 +56,7 @@ Resources:
 
 Tools:
 
-- Read: `tasking_search`, `tasking_get`, `tasking_tree`, `tasking_ready`, `tasking_find_similar`, `tasking_find_parent_candidates`, `tasking_find_complex_tasks`, `tasking_plan_decomposition`, `tasking_related`, `tasking_analyze_priorities`, `tasking_validate`.
+- Read: `tasking_search`, `tasking_get`, `tasking_tree`, `tasking_ready`, `tasking_find_similar`, `tasking_find_parent_candidates`, `tasking_find_complex_tasks`, `tasking_plan_decomposition`, `tasking_related`, `tasking_analyze_priorities`, `tasking_validate`, `tasking_server_info`.
 - Write: `tasking_create`, `tasking_update`, `tasking_move`, `tasking_set_dependencies`, `tasking_link_related`, `tasking_unlink_related`, `tasking_adjust_priorities`, `tasking_decompose_task`, `tasking_complete`, `tasking_reopen`, `tasking_delete`, `tasking_restore`.
 - Documents: `tasking_document_create`, `tasking_document_list`, `tasking_document_get`, `tasking_document_update`, `tasking_document_delete`.
 - UX research: `tasking_ux_start`, `tasking_ux_action`, `tasking_ux_observe`, `tasking_ux_finish`, `tasking_ux_create_tasks`, `tasking_ux_replay`, `tasking_ux_compare`, `tasking_ux_save_baseline`.

@@ -7,9 +7,10 @@ priority: 30
 parent: TSK-01MAP1PZSKWET1CXT1282XTGNW
 depends_on:
     - SUB-01MAP4T8ANKA8KW4C0EZNX0MWN
+result: 'FixtureForm переведён на resourceFormBase: встроен resourceFormBase (собственные app/Form/Layout удалены), newResourceFormBase заменяет ручную сборку формы и дублирующий border/style, заголовок через setTitle, show через resourceFormBase.show (фокус Form для пустой фикстуры, иначе List), close через closeToMain с возвратом на scenario-form. Специфичное сохранено: список сущностей, per-entity поля, live-валидация (refreshHint) и version-bump подтверждение. Проверки: gofmt, go vet ./..., go build ., go test ./... (весь, exit=0), SimulationScreen-тесты fixture form проходят. go test -race ./... не проходит из-за пре-существующей гонки в TestUXAgentFixturePermissionsUseExplicitDecisions (agent.go:410/423), воспроизводится на чистом HEAD, зафиксировано в BUG-01MAP8XE33GWDN7XTTT7EFXVPW. Коммит edc4f08.'
 created_at: 2026-12-25T08:24:26.380691556Z
-updated_at: 2026-12-25T08:24:46.194595215Z
-completed_at: null
+updated_at: 2026-12-25T09:40:11.862124385Z
+completed_at: 2026-12-25T09:40:11.862124385Z
 reopened_at: null
 deleted_at: null
 ---

@@ -7,6 +7,10 @@ import (
 
 type RuleEngine struct{}
 
+// dropDownIndicator is the Nerd Font chevron (same glyph as
+// dropDownNerdFontIcon in the TUI) drawn next to dropdown fields.
+const dropDownIndicator = '\U000F0043'
+
 func NewRuleEngine() *RuleEngine { return &RuleEngine{} }
 
 func (e *RuleEngine) Evaluate(report Report) []Finding {
@@ -88,7 +92,7 @@ func (e *RuleEngine) evaluateSnapshot(snapshot UXSnapshot) []Finding {
 		if interactiveInput(control.Role) && strings.TrimSpace(control.Label) == "" {
 			findings = append(findings, newRuleFinding("input_without_label", snapshot.Page, control.ControlID, "Visible input label", "Input has no label", "The input purpose is unclear"))
 		}
-		if control.Role == "selector" && !strings.Contains(control.Label+control.Value, "▼") {
+		if control.Role == "selector" && !selectorAffordanceVisible(control, snapshot) {
 			findings = append(findings, newRuleFinding("selector_without_affordance", snapshot.Page, control.ControlID, "Visible dropdown indicator", "Selector has no dropdown indicator", "The control does not expose its interactive affordance"))
 		}
 		if control.Focused && !control.Style.Reverse && !control.Style.Bold && !control.Style.Underline {
@@ -115,6 +119,22 @@ func newRuleFinding(ruleID, screen, controlID, expected, actual, impact string) 
 
 func interactiveInput(role string) bool {
 	return role == "input" || role == "text" || role == "number" || role == "search" || role == "yaml"
+}
+
+// selectorAffordanceVisible reports whether the selector exposes a dropdown
+// indicator, accepting both the plain ▼ glyph and the Nerd Font chevron. The
+// indicator is drawn on screen next to the field and is not part of the
+// captured label or value, so the control's rendered row is checked first.
+func selectorAffordanceVisible(control ControlSnapshot, snapshot UXSnapshot) bool {
+	if strings.ContainsRune(control.Label+control.Value, '▼') || strings.ContainsRune(control.Label+control.Value, dropDownIndicator) {
+		return true
+	}
+	row := control.Bounds.Y
+	lines := strings.Split(snapshot.Text, "\n")
+	if row < 0 || row >= len(lines) {
+		return false
+	}
+	return strings.ContainsRune(lines[row], '▼') || strings.ContainsRune(lines[row], dropDownIndicator)
 }
 
 func interactiveRole(role string) bool {

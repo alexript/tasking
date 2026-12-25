@@ -69,6 +69,53 @@ func TestRuleEngineNegativeSnapshotCases(t *testing.T) {
 	}
 }
 
+func TestRuleEngineSelectorAffordanceGlyphs(t *testing.T) {
+	tests := []struct {
+		name        string
+		control     ControlSnapshot
+		text        string
+		wantFinding bool
+	}{
+		{name: "plain chevron on rendered row", control: ControlSnapshot{
+			ControlID: "selector", Role: "selector", Label: "Parent", Value: "Source story",
+			Bounds: Rectangle{Y: 1, Width: 40, Height: 1}, Visible: true, Enabled: true,
+		}, text: "form\nParent: Source story ▼", wantFinding: false},
+		{name: "nerd font chevron on rendered row", control: ControlSnapshot{
+			ControlID: "selector", Role: "selector", Label: "Parent", Value: "Source story",
+			Bounds: Rectangle{Y: 1, Width: 116, Height: 1}, Visible: true, Enabled: true,
+		}, text: "form\nParent: Source story \U000F0043", wantFinding: false},
+		{name: "indicator embedded in value", control: ControlSnapshot{
+			ControlID: "selector", Role: "selector", Label: "Kind", Value: "epic ▼", Visible: true, Enabled: true,
+		}, text: "form", wantFinding: false},
+		{name: "no indicator anywhere", control: ControlSnapshot{
+			ControlID: "selector", Role: "selector", Label: "Parent", Value: "Source story",
+			Bounds: Rectangle{Y: 1, Width: 40, Height: 1}, Visible: true, Enabled: true,
+		}, text: "form\nParent: Source story", wantFinding: true},
+		{name: "bounds outside text", control: ControlSnapshot{
+			ControlID: "selector", Role: "selector", Label: "Parent", Value: "Source story",
+			Bounds: Rectangle{Y: 9, Width: 40, Height: 1}, Visible: true, Enabled: true,
+		}, text: "form", wantFinding: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			report := validReport()
+			snapshot := validSnapshot("entity-form")
+			snapshot.Text = tt.text
+			snapshot.Controls = append(snapshot.Controls, tt.control)
+			report.Steps[0].After = snapshot
+			found := false
+			for _, finding := range NewRuleEngine().Evaluate(report) {
+				if finding.RuleID == "selector_without_affordance" {
+					found = true
+				}
+			}
+			if found != tt.wantFinding {
+				t.Fatalf("selector_without_affordance finding = %v, want %v", found, tt.wantFinding)
+			}
+		})
+	}
+}
+
 func TestRuleEngineTabReachability(t *testing.T) {
 	report := validReport()
 	first := validSnapshot("main")

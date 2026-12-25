@@ -6,8 +6,9 @@ title: Тесты пользовательской группировки
 priority: 800
 parent: STO-01MA4X5B63QK4KQBAJE6BA3YE2
 created_at: 2026-12-18T15:45:19.842110403Z
-updated_at: 2026-12-18T15:45:19.842110403Z
-completed_at: null
+updated_at: 2026-12-25T02:25:20.6924687Z
+completed_at: 2026-12-25T02:25:20.6924687Z
+reopened_at: null
 deleted_at: null
 ---
 

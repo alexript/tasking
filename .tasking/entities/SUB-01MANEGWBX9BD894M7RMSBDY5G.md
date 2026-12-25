@@ -7,9 +7,10 @@ priority: 770
 parent: TSK-01MA4X8HF2A7Z7ZH80BGT480TS
 depends_on:
     - SUB-01MANEGWBXG2K01GXMD7AJGW9P
+result: Добавлены grouping-newcomer и grouping-experienced с двумя независимыми project fixtures. Сценарии описывают default Ungrouped, пустые группы, create/rename, keyboard/mouse assignment, move/restore, resize и restart с сохранением сущностей. Обе definition включены в проектный тест, проходят strict validation и StartUXDriver/Snapshot на 120x40 и 80x24. Полный go test ./..., go vet ./... и go build . прошли. Коммит bed00f8.
 created_at: 2026-12-25T01:54:49.8534068Z
-updated_at: 2026-12-25T01:54:49.8534068Z
-completed_at: null
+updated_at: 2026-12-25T02:25:20.6924687Z
+completed_at: 2026-12-25T02:25:20.6924687Z
 reopened_at: null
 deleted_at: null
 ---

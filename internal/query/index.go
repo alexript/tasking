@@ -180,7 +180,7 @@ func (i *Index) candidateIDs(filter Filter, pattern string) []domain.ID {
 			candidates[id] = struct{}{}
 		}
 	}
-	normalizedPattern := strings.ToLower(pattern)
+	normalizedPattern := strings.ToLower(normalizePattern(pattern))
 	ids := make([]domain.ID, 0, len(candidates))
 	for id := range candidates {
 		if normalizedPattern != "" && !hasSubsequence(i.NormalizedText[id], normalizedPattern) {

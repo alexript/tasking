@@ -92,6 +92,21 @@ func TestIndexSearchMatchesFullScan(t *testing.T) {
 	}
 }
 
+func TestIndexSearchWildcardPatternMatchesFilteredKind(t *testing.T) {
+	now := time.Now()
+	epic, _ := domain.NewEntity(domain.KindEpic, "Epic", "", now)
+	storyOne, _ := domain.NewEntity(domain.KindStory, "Story one", epic.ID, now)
+	storyTwo, _ := domain.NewEntity(domain.KindStory, "Story two", epic.ID, now)
+	task, _ := domain.NewEntity(domain.KindTask, "Task", storyOne.ID, now)
+	entities := map[domain.ID]*domain.Entity{storyOne.ID: storyOne, storyTwo.ID: storyTwo, task.ID: task}
+	index := NewIndex(entities)
+
+	results := index.Search(Filter{Kinds: []domain.Kind{domain.KindStory}}, "*")
+	if len(results) != 2 {
+		t.Fatalf("wildcard results = %#v", results)
+	}
+}
+
 func TestIndexLookupsAreSortedAndDetached(t *testing.T) {
 	now := time.Now()
 	epic, _ := domain.NewEntity(domain.KindEpic, "Epic", "", now)

@@ -55,6 +55,25 @@ func TestFuzzyUnicodeIndexesAndScore(t *testing.T) {
 	}
 }
 
+func TestFuzzyWildcardPatternMatchesAll(t *testing.T) {
+	now := time.Now()
+	epic, _ := domain.NewEntity(domain.KindEpic, "Epic", "", now)
+	first, _ := domain.NewEntity(domain.KindStory, "First story", epic.ID, now)
+	second, _ := domain.NewEntity(domain.KindStory, "Second story", epic.ID, now)
+	entities := map[domain.ID]*domain.Entity{first.ID: first, second.ID: second}
+
+	for _, pattern := range []string{"*", "**"} {
+		results := Fuzzy(entities, pattern)
+		if len(results) != 2 {
+			t.Fatalf("pattern %q results = %#v", pattern, results)
+		}
+	}
+	results := Fuzzy(entities, "stor*")
+	if len(results) != 2 {
+		t.Fatalf("pattern stor* results = %#v", results)
+	}
+}
+
 func TestFuzzyExactIDHasHighestPriority(t *testing.T) {
 	entity, _ := domain.NewEntity(domain.KindTask, string(domain.ID("TSK-01JEXAMPLE0000000000000")), "STO-01JEXAMPLE0000000000000", time.Now())
 	entities := map[domain.ID]*domain.Entity{entity.ID: entity}

@@ -130,6 +130,34 @@ func TestReadOnlyTools(t *testing.T) {
 	}
 }
 
+func TestSearchWildcardPatternReturnsAllFilteredEntities(t *testing.T) {
+	root := t.TempDir()
+	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	entityService, _ := service.Open(root)
+	epic, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindEpic, Title: "Epic"})
+	storyOne, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindStory, Title: "Story one", ParentID: epic.ID})
+	storyTwo, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindStory, Title: "Story two", ParentID: epic.ID})
+	if _, err := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: "Task", ParentID: storyOne.ID}); err != nil {
+		t.Fatal(err)
+	}
+	session := connectTestServer(t, root)
+	defer session.Close()
+
+	search := testutil.CallTool[mcpserver.SearchOutput](t, session, "tasking_search", map[string]any{"pattern": "*", "kinds": []string{"story"}, "limit": 200})
+	if len(search.Results) != 2 || search.Results[0].Entity.ID != storyOne.ID || search.Results[1].Entity.ID != storyTwo.ID {
+		t.Fatalf("wildcard search results = %#v", search.Results)
+	}
+	if search.Counts == nil || search.Counts.Total != 2 || search.Counts.Kinds[domain.KindStory] != 2 {
+		t.Fatalf("wildcard search counts = %#v", search.Counts)
+	}
+	children := testutil.CallTool[mcpserver.SearchOutput](t, session, "tasking_search", map[string]any{"pattern": "*", "parent_id": epic.ID})
+	if len(children.Results) != 2 {
+		t.Fatalf("wildcard parent search results = %#v", children.Results)
+	}
+}
+
 func TestSearchLimitConfiguration(t *testing.T) {
 	root := t.TempDir()
 	if _, err := storage.Initialize(root); err != nil {

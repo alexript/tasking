@@ -48,6 +48,7 @@ func (s entityFieldSource) String(index int) string {
 }
 
 func Fuzzy(entities map[domain.ID]*domain.Entity, pattern string) []Result {
+	pattern = normalizePattern(pattern)
 	ids := make([]domain.ID, 0, len(entities))
 	for id := range entities {
 		ids = append(ids, id)
@@ -124,6 +125,13 @@ func runeIndexes(value string, byteIndexes []int) []int {
 		}
 	}
 	return indexes
+}
+
+func normalizePattern(pattern string) string {
+	if strings.Trim(pattern, "*") == "" {
+		return ""
+	}
+	return strings.ReplaceAll(pattern, "*", "")
 }
 
 func weightedScore(field MatchField, score int) int {

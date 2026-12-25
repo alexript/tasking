@@ -15,9 +15,9 @@ func (s *Service) PlanDecomposition(id domain.ID, options query.DecompositionOpt
 	if err != nil {
 		return query.DecompositionPlan{}, storage.Version{}, err
 	}
-	version, err := s.Version(id)
-	if err != nil {
-		return query.DecompositionPlan{}, storage.Version{}, err
+	version, ok := s.project.Versions[id]
+	if !ok {
+		return query.DecompositionPlan{}, storage.Version{}, domain.WithEntityID(id, domain.ErrEntityNotFound)
 	}
 	return plan, version, nil
 }

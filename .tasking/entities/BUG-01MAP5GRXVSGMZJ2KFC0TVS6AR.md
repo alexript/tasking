@@ -5,9 +5,10 @@ kind: bug
 title: Флаки TestTerminalExitDoesNotWaitForGrandchild под полным race-прогоном
 priority: 30
 parent: TSK-01MAP5GD9AQYP7NE89X6SZNQBH
+result: 'Причина флака: таймаут ожидания WaitForTerminalExitResponse был 2s, а под полным параллельным race-прогоном запуск тестового бинарника-помощника (race-сборка) превышает этот запас — тест падал с context deadline exceeded, хотя поведение корректное. Тест проверяет, что ожидание не блокируется на grandchild (sleep 10s): регрессия ждала бы полные 10s, корректная реализация возвращается сразу после выхода прямого ребёнка. Таймаут увеличен до 8s — ниже 10s grandchild (различимость регрессии сохранена), с 4x запасом к наблюдавшемуся 2.05s падению. Проверки: gofmt, go vet, go test -race -run TestTerminalExitDoesNotWaitForGrandchild -count=3 — ок; полный go test ./... — exit=0. Коммит 7b2859e.'
 created_at: 2026-12-25T08:36:43.579302312Z
-updated_at: 2026-12-25T08:36:43.579302312Z
-completed_at: null
+updated_at: 2026-12-25T09:56:08.337463574Z
+completed_at: 2026-12-25T09:56:08.337463574Z
 reopened_at: null
 deleted_at: null
 ---

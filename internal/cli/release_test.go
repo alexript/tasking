@@ -18,6 +18,7 @@ import (
 	"github.com/alexript/tasking/internal/mcpserver"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
+	"github.com/alexript/tasking/internal/testutil"
 	acp "github.com/coder/acp-go-sdk"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -102,39 +103,35 @@ func TestReleaseEndToEnd(t *testing.T) {
 	}
 	defer mcpSession.Close()
 
-	var picked mcpserver.PickWorkOutput
-	callReleaseTool(t, mcpSession, "tasking_pick_work", map[string]any{"ancestor_id": epic.ID}, &picked)
+	picked := testutil.CallTool[mcpserver.PickWorkOutput](t, mcpSession, "tasking_pick_work", map[string]any{"ancestor_id": epic.ID})
 	if picked.Selected == nil || picked.Selected.ID != bug.ID {
 		t.Fatalf("initial selection = %#v", picked)
 	}
-	var mutation mcpserver.MutationOutput
-	callReleaseTool(t, mcpSession, "tasking_complete", map[string]any{"id": bug.ID, "result": "Release blocker fixed and verified"}, &mutation)
-	callReleaseTool(t, mcpSession, "tasking_pick_work", map[string]any{"ancestor_id": epic.ID}, &picked)
+	mutation := testutil.CallTool[mcpserver.MutationOutput](t, mcpSession, "tasking_complete", map[string]any{"id": bug.ID, "result": "Release blocker fixed and verified"})
+	picked = testutil.CallTool[mcpserver.PickWorkOutput](t, mcpSession, "tasking_pick_work", map[string]any{"ancestor_id": epic.ID})
 	if picked.Selected == nil || picked.Selected.ID != target.ID || picked.Selected.State != domain.StateReady {
 		t.Fatalf("unblocked selection = %#v", picked)
 	}
 
-	callReleaseTool(t, mcpSession, "tasking_delete", map[string]any{"id": target.ID}, &mutation)
+	mutation = testutil.CallTool[mcpserver.MutationOutput](t, mcpSession, "tasking_delete", map[string]any{"id": target.ID})
 	if mutation.Entity.DeletedAt == nil {
 		t.Fatal("MCP delete did not set deleted_at")
 	}
 	if _, err := os.Stat(storage.EntityPath(root, target.ID)); err != nil {
 		t.Fatalf("soft delete removed the file: %v", err)
 	}
-	callReleaseTool(t, mcpSession, "tasking_restore", map[string]any{"id": target.ID}, &mutation)
+	mutation = testutil.CallTool[mcpserver.MutationOutput](t, mcpSession, "tasking_restore", map[string]any{"id": target.ID})
 	if mutation.Entity.DeletedAt != nil {
 		t.Fatal("MCP restore left deleted_at set")
 	}
-	callReleaseTool(t, mcpSession, "tasking_update", map[string]any{
+	mutation = testutil.CallTool[mcpserver.MutationOutput](t, mcpSession, "tasking_update", map[string]any{
 		"id": target.ID, "title": "Implement release candidate", "description": "Updated through MCP",
-	}, &mutation)
-	var loaded mcpserver.EntityView
-	callReleaseTool(t, mcpSession, "tasking_get", map[string]any{"id": target.ID}, &loaded)
+	})
+	loaded := testutil.CallTool[mcpserver.EntityView](t, mcpSession, "tasking_get", map[string]any{"id": target.ID})
 	if loaded.Title != "Implement release candidate" || strings.TrimSpace(loaded.Description) != "Updated through MCP" || !strings.Contains(loaded.Markdown, "schema: 1") {
 		t.Fatalf("updated entity = %#v", loaded)
 	}
-	var validation mcpserver.ValidateOutput
-	callReleaseTool(t, mcpSession, "tasking_validate", map[string]any{}, &validation)
+	validation := testutil.CallTool[mcpserver.ValidateOutput](t, mcpSession, "tasking_validate", map[string]any{})
 	if !validation.Valid || len(validation.Issues) != 0 {
 		t.Fatalf("validation = %#v", validation)
 	}
@@ -194,29 +191,6 @@ func buildReleaseBinary(t *testing.T, moduleRoot, name, packagePath string) stri
 		t.Fatalf("build %s: %v\n%s", packagePath, err, output)
 	}
 	return binary
-}
-
-func callReleaseTool(t *testing.T, session *mcp.ClientSession, name string, arguments map[string]any, output any) {
-	t.Helper()
-	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: name, Arguments: arguments})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if result.IsError {
-		if len(result.Content) > 0 {
-			if content, ok := result.Content[0].(*mcp.TextContent); ok {
-				t.Fatalf("tool %s returned error: %s", name, content.Text)
-			}
-		}
-		t.Fatalf("tool %s returned error: %#v", name, result.Content)
-	}
-	data, err := json.Marshal(result.StructuredContent)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(data, output); err != nil {
-		t.Fatal(err)
-	}
 }
 
 func releasePriority(value int64) *int64 { return &value }

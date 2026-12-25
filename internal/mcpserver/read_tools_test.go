@@ -12,6 +12,7 @@ import (
 	"github.com/alexript/tasking/internal/mcpserver"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
+	"github.com/alexript/tasking/internal/testutil"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -55,66 +56,58 @@ func TestReadOnlyTools(t *testing.T) {
 			t.Fatalf("date range %q missing from input schema: %s", name, data)
 		}
 	}
-	var search mcpserver.SearchOutput
-	callTestTool(t, session, "tasking_search", map[string]any{"pattern": "fuzzy", "kinds": []string{"task"}, "group": "kind"}, &search)
+	search := testutil.CallTool[mcpserver.SearchOutput](t, session, "tasking_search", map[string]any{"pattern": "fuzzy", "kinds": []string{"task"}, "group": "kind"})
 	if len(search.Results) != 1 || search.Results[0].Entity.ID != task.ID || len(search.Groups) == 0 {
 		t.Fatalf("search output = %#v", search)
 	}
-	var get mcpserver.EntityView
-	callTestTool(t, session, "tasking_get", map[string]any{"id": task.ID}, &get)
+	get := testutil.CallTool[mcpserver.EntityView](t, session, "tasking_get", map[string]any{"id": task.ID})
 	if get.ID != task.ID || get.Markdown == "" {
 		t.Fatalf("get output = %#v", get)
 	}
-	var tree mcpserver.TreeOutput
-	callTestTool(t, session, "tasking_tree", map[string]any{"depth": 1}, &tree)
+	tree := testutil.CallTool[mcpserver.TreeOutput](t, session, "tasking_tree", map[string]any{"depth": 1})
 	if len(tree.Nodes) != 1 || len(tree.Nodes[0].Children) != 0 {
 		t.Fatalf("tree output = %#v", tree)
 	}
-	var ready mcpserver.ReadyOutput
-	callTestTool(t, session, "tasking_ready", map[string]any{}, &ready)
+	ready := testutil.CallTool[mcpserver.ReadyOutput](t, session, "tasking_ready", map[string]any{})
 	if len(ready.Entities) != 1 || ready.Entities[0].ID != task.ID || ready.Entities[0].State != domain.StateReady {
 		t.Fatalf("ready output = %#v", ready)
 	}
-	var readySearch mcpserver.SearchOutput
-	callTestTool(t, session, "tasking_search", map[string]any{"pattern": "", "states": []string{"ready"}}, &readySearch)
+	readySearch := testutil.CallTool[mcpserver.SearchOutput](t, session, "tasking_search", map[string]any{"pattern": "", "states": []string{"ready"}})
 	if len(readySearch.Results) != 1 || readySearch.Results[0].Entity.ID != task.ID {
 		t.Fatalf("ready search = %#v", readySearch)
 	}
 	if readySearch.Counts == nil || readySearch.Counts.Total != 1 || readySearch.Counts.States[domain.StateReady] != 1 || readySearch.Counts.Kinds[domain.KindTask] != 1 {
 		t.Fatalf("ready search counts = %#v", readySearch.Counts)
 	}
-	var allSearch mcpserver.SearchOutput
-	callTestTool(t, session, "tasking_search", map[string]any{"pattern": ""}, &allSearch)
+	allSearch := testutil.CallTool[mcpserver.SearchOutput](t, session, "tasking_search", map[string]any{"pattern": ""})
 	wantStates := map[domain.State]int{domain.StateOpen: 2, domain.StateReady: 1}
 	wantKinds := map[domain.Kind]int{domain.KindEpic: 1, domain.KindStory: 1, domain.KindTask: 1}
 	if allSearch.Counts == nil || allSearch.Counts.Total != 3 || !reflect.DeepEqual(allSearch.Counts.States, wantStates) || !reflect.DeepEqual(allSearch.Counts.Kinds, wantKinds) {
 		t.Fatalf("all search counts = %#v", allSearch.Counts)
 	}
-	var fullTree mcpserver.TreeOutput
-	callTestTool(t, session, "tasking_tree", map[string]any{}, &fullTree)
+	fullTree := testutil.CallTool[mcpserver.TreeOutput](t, session, "tasking_tree", map[string]any{})
 	if got := fullTree.Nodes[0].Children[0].Children[0].Entity.State; got != domain.StateReady {
 		t.Fatalf("tree state = %s", got)
 	}
 	createdAt := task.CreatedAt.Format(time.RFC3339Nano)
-	var createdSearch mcpserver.SearchOutput
-	callTestTool(t, session, "tasking_search", map[string]any{
+	createdSearch := testutil.CallTool[mcpserver.SearchOutput](t, session, "tasking_search", map[string]any{
 		"pattern": "", "kinds": []string{"task"},
 		"created": map[string]any{"from": createdAt, "to": createdAt},
-	}, &createdSearch)
+	})
 	if len(createdSearch.Results) != 1 || createdSearch.Results[0].Entity.ID != task.ID {
 		t.Fatalf("created date search = %#v", createdSearch)
 	}
 	updatedAt := task.UpdatedAt.Format(time.RFC3339Nano)
-	callTestTool(t, session, "tasking_search", map[string]any{
+	createdSearch = testutil.CallTool[mcpserver.SearchOutput](t, session, "tasking_search", map[string]any{
 		"pattern": "", "kinds": []string{"task"},
 		"updated": map[string]any{"from": updatedAt, "to": updatedAt},
-	}, &createdSearch)
+	})
 	if len(createdSearch.Results) != 1 || createdSearch.Results[0].Entity.ID != task.ID {
 		t.Fatalf("updated date search = %#v", createdSearch)
 	}
-	callTestTool(t, session, "tasking_search", map[string]any{
+	createdSearch = testutil.CallTool[mcpserver.SearchOutput](t, session, "tasking_search", map[string]any{
 		"pattern": "", "completed": map[string]any{"from": createdAt},
-	}, &createdSearch)
+	})
 	if len(createdSearch.Results) != 0 {
 		t.Fatalf("entity without completed_at matched: %#v", createdSearch)
 	}
@@ -122,18 +115,16 @@ func TestReadOnlyTools(t *testing.T) {
 		"pattern": "", "created": map[string]any{"from": "not-a-date"},
 	})
 	assertToolError(t, invalidDate, "invalid_argument", "")
-	var completed mcpserver.MutationOutput
-	callTestTool(t, session, "tasking_complete", map[string]any{"id": task.ID}, &completed)
+	completed := testutil.CallTool[mcpserver.MutationOutput](t, session, "tasking_complete", map[string]any{"id": task.ID})
 	completedAt := completed.Entity.CompletedAt.Format(time.RFC3339Nano)
-	callTestTool(t, session, "tasking_search", map[string]any{
+	createdSearch = testutil.CallTool[mcpserver.SearchOutput](t, session, "tasking_search", map[string]any{
 		"pattern": "", "kinds": []string{"task"},
 		"completed": map[string]any{"from": completedAt, "to": completedAt},
-	}, &createdSearch)
+	})
 	if len(createdSearch.Results) != 1 || createdSearch.Results[0].Entity.ID != task.ID {
 		t.Fatalf("completed date search = %#v", createdSearch)
 	}
-	var validation mcpserver.ValidateOutput
-	callTestTool(t, session, "tasking_validate", map[string]any{}, &validation)
+	validation := testutil.CallTool[mcpserver.ValidateOutput](t, session, "tasking_validate", map[string]any{})
 	if !validation.Valid || len(validation.Issues) != 0 {
 		t.Fatalf("validation output = %#v", validation)
 	}
@@ -161,7 +152,7 @@ func TestSearchLimitConfiguration(t *testing.T) {
 	if raw.IsError {
 		t.Fatalf("configured search error: %s", raw.Content[0].(*mcp.TextContent).Text)
 	}
-	callTestTool(t, session, "tasking_search", map[string]any{"pattern": ""}, &search)
+	search = testutil.CallTool[mcpserver.SearchOutput](t, session, "tasking_search", map[string]any{"pattern": ""})
 	if len(search.Results) != 1 {
 		t.Fatalf("configured limit results = %d", len(search.Results))
 	}
@@ -170,7 +161,7 @@ func TestSearchLimitConfiguration(t *testing.T) {
 	if search.Counts == nil || search.Counts.Total != 4 || !reflect.DeepEqual(search.Counts.States, wantStates) || !reflect.DeepEqual(search.Counts.Kinds, wantKinds) {
 		t.Fatalf("configured limit counts = %#v", search.Counts)
 	}
-	callTestTool(t, session, "tasking_search", map[string]any{"pattern": "", "limit": 0}, &search)
+	search = testutil.CallTool[mcpserver.SearchOutput](t, session, "tasking_search", map[string]any{"pattern": "", "limit": 0})
 	if len(search.Results) != 4 {
 		t.Fatalf("unlimited results = %d", len(search.Results))
 	}
@@ -182,14 +173,8 @@ func TestSearchLimitConfiguration(t *testing.T) {
 
 func callTestTool(t *testing.T, session *mcp.ClientSession, name string, arguments map[string]any, output any) {
 	t.Helper()
-	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: name, Arguments: arguments})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if result.IsError {
-		t.Fatalf("tool %s returned error: %#v", name, result.Content)
-	}
-	data, err := json.Marshal(result.StructuredContent)
+	raw := testutil.CallTool[json.RawMessage](t, session, name, arguments)
+	data, err := json.Marshal(raw)
 	if err != nil {
 		t.Fatal(err)
 	}

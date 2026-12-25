@@ -12,6 +12,7 @@ import (
 	"github.com/alexript/tasking/internal/mcpserver"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
+	"github.com/alexript/tasking/internal/testutil"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -26,10 +27,9 @@ func TestStructuredToolErrorsAndProtocolIntegrity(t *testing.T) {
 	errorResult := callRawTool(t, session, "tasking_get", map[string]any{"id": missing})
 	assertToolError(t, errorResult, "not_found", string(missing))
 
-	var epic, story, task mcpserver.MutationOutput
-	callTestTool(t, session, "tasking_create", map[string]any{"kind": "epic", "title": "Epic"}, &epic)
-	callTestTool(t, session, "tasking_create", map[string]any{"kind": "story", "title": "Story", "parent_id": epic.Entity.ID}, &story)
-	callTestTool(t, session, "tasking_create", map[string]any{"kind": "task", "title": "Task", "parent_id": story.Entity.ID}, &task)
+	epic := testutil.CallTool[mcpserver.MutationOutput](t, session, "tasking_create", map[string]any{"kind": "epic", "title": "Epic"})
+	story := testutil.CallTool[mcpserver.MutationOutput](t, session, "tasking_create", map[string]any{"kind": "story", "title": "Story", "parent_id": epic.Entity.ID})
+	task := testutil.CallTool[mcpserver.MutationOutput](t, session, "tasking_create", map[string]any{"kind": "task", "title": "Task", "parent_id": story.Entity.ID})
 	conflict := callRawTool(t, session, "tasking_update", map[string]any{
 		"id": task.Entity.ID, "title": "Conflict",
 		"expected_version": map[string]any{"digest": "stale", "exists": true},
@@ -44,8 +44,7 @@ func TestStructuredToolErrorsAndProtocolIntegrity(t *testing.T) {
 	})
 	assertToolError(t, invalidParent, "invalid_parent", string(epic.Entity.ID))
 
-	var validation mcpserver.ValidateOutput
-	callTestTool(t, session, "tasking_validate", map[string]any{}, &validation)
+	validation := testutil.CallTool[mcpserver.ValidateOutput](t, session, "tasking_validate", map[string]any{})
 	if !validation.Valid {
 		t.Fatalf("protocol did not recover after tool errors: %#v", validation)
 	}

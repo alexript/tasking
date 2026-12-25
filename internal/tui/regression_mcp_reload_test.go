@@ -2,7 +2,6 @@ package tui
 
 import (
 	"context"
-	"encoding/json"
 	"os/exec"
 	"path/filepath"
 	"reflect"
@@ -15,6 +14,7 @@ import (
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
+	"github.com/alexript/tasking/internal/testutil"
 	"github.com/gdamore/tcell/v2"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/rivo/tview"
@@ -70,8 +70,7 @@ func TestRegressionRunReloadMatchesMCPAndHistory(t *testing.T) {
 	}
 
 	session := connectRegressionMCP(t, app.Service.Root())
-	var fetched regressionMCPGetOutput
-	callRegressionMCP(t, session, "tasking_regression_plan_get", map[string]any{"id": string(plan.ID), "include_runs": true}, &fetched)
+	fetched := testutil.CallTool[regressionMCPGetOutput](t, session, "tasking_regression_plan_get", map[string]any{"id": string(plan.ID), "include_runs": true})
 	if fetched.Plan.ID != storedPlan.ID || fetched.Plan.Title != storedPlan.Title || fetched.Plan.Version != storedVersion || len(fetched.Runs) != 1 {
 		t.Fatalf("MCP plan = %#v", fetched)
 	}
@@ -140,24 +139,4 @@ func connectRegressionMCP(t *testing.T, root string) *mcp.ClientSession {
 		cancel()
 	})
 	return session
-}
-
-func callRegressionMCP(t *testing.T, session *mcp.ClientSession, name string, arguments map[string]any, output any) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
-	result, err := session.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: arguments})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if result.IsError {
-		t.Fatalf("MCP tool %s returned %#v", name, result.Content)
-	}
-	data, err := json.Marshal(result.StructuredContent)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(data, output); err != nil {
-		t.Fatal(err)
-	}
 }

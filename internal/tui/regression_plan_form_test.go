@@ -35,8 +35,9 @@ func TestRegressionPlanFormCreate(t *testing.T) {
 	}
 	form.title.SetText("Login regression")
 	form.description.SetText("End to end login checks", true)
-	if err := form.save(); err != nil {
-		t.Fatal(err)
+	drawRegressionScreen(app, simulation)
+	if !clickFormButton(app, form.Form, 0) {
+		t.Fatal("mouse click did not reach Save")
 	}
 	if app.activeRegressionPlanForm != nil {
 		t.Fatal("form stayed open after save")
@@ -278,8 +279,9 @@ func TestRegressionPlanFormPreviewAndViewerRefresh(t *testing.T) {
 		t.Fatal("preview stayed open")
 	}
 	form.title.SetText("Search regression v2")
-	if err := form.save(); err != nil {
-		t.Fatal(err)
+	drawRegressionScreen(app, simulation)
+	if !clickFormButton(app, form.Form, 0) {
+		t.Fatal("mouse click did not reach Save")
 	}
 	if title := screen.viewer.GetTitle(); !strings.Contains(title, "Search regression v2") {
 		t.Fatalf("viewer title = %q", title)

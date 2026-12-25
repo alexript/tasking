@@ -9,6 +9,7 @@ import (
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
 )
 
 func drawRegressionScreen(app *App, simulation tcell.SimulationScreen) string {
@@ -86,6 +87,45 @@ func TestRegressionPlansBrowser(t *testing.T) {
 	screen.Close()
 	if app.activeRegressions != nil {
 		t.Fatal("regression screen did not close")
+	}
+}
+
+func TestRegressionPlansMouseSelectionAndKeyboardOpen(t *testing.T) {
+	app, task := newTestApp(t)
+	for _, title := range []string{"First regression", "Second regression"} {
+		if _, err := app.Service.CreateRegressionPlan(t.Context(), service.CreateRegressionPlanInput{EntityID: task.ID, Title: title}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	app.Select(task.ID)
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'g', tcell.ModNone))
+	screen := app.activeRegressions
+	if screen == nil || len(screen.plans) != 2 {
+		t.Fatalf("browser = %#v", screen)
+	}
+	simulation := tcell.NewSimulationScreen("UTF-8")
+	if err := simulation.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer simulation.Fini()
+	simulation.SetSize(120, 40)
+	drawRegressionScreen(app, simulation)
+	wanted := screen.plans[1]
+	x, y, _, _ := screen.Table.GetInnerRect()
+	consumed, _ := screen.Table.MouseHandler()(tview.MouseLeftClick,
+		tcell.NewEventMouse(x+1, y+2, tcell.Button1, tcell.ModNone),
+		func(primitive tview.Primitive) { app.Application.SetFocus(primitive) })
+	if !consumed || screen.selectedPlan() == nil || screen.selectedPlan().ID != wanted.ID {
+		t.Fatalf("mouse selection = %#v, want %s", screen.selectedPlan(), wanted.ID)
+	}
+	if preview := screen.Preview.GetText(true); !strings.Contains(preview, wanted.Title) {
+		t.Fatalf("mouse preview = %q", preview)
+	}
+	screen.Table.InputHandler()(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone), func(primitive tview.Primitive) {
+		app.Application.SetFocus(primitive)
+	})
+	if app.activeRegression == nil || screen.viewerPlan == nil || screen.viewerPlan.ID != wanted.ID {
+		t.Fatalf("keyboard open after mouse selection = %#v", screen.viewerPlan)
 	}
 }
 

@@ -2,6 +2,7 @@ package storage
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -72,6 +73,13 @@ func TestRegressionPlanRoundTrip(t *testing.T) {
 	if !reflect.DeepEqual(decoded.Cases, plan.Cases) {
 		t.Fatalf("cases = %#v", decoded.Cases)
 	}
+	canonical, err := MarshalRegressionPlan(decoded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(data, canonical) {
+		t.Fatalf("round trip is not canonical:\nfirst:\n%s\nsecond:\n%s", data, canonical)
+	}
 }
 
 func TestParseRegressionPlanStrict(t *testing.T) {
@@ -88,6 +96,12 @@ func TestParseRegressionPlanStrict(t *testing.T) {
 	}
 	if _, err := ParseRegressionPlan([]byte(strings.Replace(string(data), "created_at:", "created_at_x:", 1))); err == nil {
 		t.Fatal("missing created_at accepted")
+	}
+	if _, err := ParseRegressionPlan([]byte(strings.Replace(string(data), "updated_at:", "updated_at_x:", 1))); err == nil {
+		t.Fatal("missing updated_at accepted")
+	}
+	if _, err := ParseRegressionPlan([]byte(strings.Replace(string(data), "enabled: true", "unknown_case_field: x\n      enabled: true", 1))); err == nil {
+		t.Fatal("unknown case field accepted")
 	}
 	if _, err := ParseRegressionPlan([]byte(strings.Replace(string(data), "priority: 10", "priority: 10\npriority: 10", 1))); err == nil {
 		t.Fatal("duplicate case field accepted")
@@ -224,8 +238,93 @@ func TestWriteRegressionPlanAtomicIdempotent(t *testing.T) {
 	}
 	stale := version
 	stale.Digest = "deadbeef"
-	if _, _, err := WriteRegressionPlanResourceAtomic(root, plan, &stale); err == nil {
-		t.Fatal("stale version accepted")
+	before, err := os.ReadFile(RegressionPlanPath(root, plan.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, written, err = WriteRegressionPlanResourceAtomic(root, plan, &stale)
+	if written || !errors.Is(err, ErrVersionConflict) {
+		t.Fatalf("stale write written = %v, error = %v", written, err)
+	}
+	after, err := os.ReadFile(RegressionPlanPath(root, plan.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(before, after) {
+		t.Fatal("stale write changed Markdown")
+	}
+}
+
+func TestWriteRegressionPlanValidationFailurePreservesFile(t *testing.T) {
+	root := t.TempDir()
+	if _, err := Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	plan := regressionPlanFixture(t)
+	if _, err := WriteRegressionPlanAtomic(root, plan, nil); err != nil {
+		t.Fatal(err)
+	}
+	path := RegressionPlanPath(root, plan.ID)
+	before, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	version, err := FileVersion(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	invalid := plan.Clone()
+	invalid.Title = "  "
+	written, err := WriteRegressionPlanAtomic(root, invalid, &version)
+	if written || !errors.Is(err, domain.ErrInvalidRegressionPlan) {
+		t.Fatalf("invalid write written = %v, error = %v", written, err)
+	}
+	after, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	currentVersion, err := FileVersion(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(before, after) || currentVersion != version {
+		t.Fatal("invalid write changed the stored plan")
+	}
+}
+
+func TestRebuildRegressionIndexesSortsAndReplaces(t *testing.T) {
+	firstPlan := regressionPlanFixture(t)
+	secondPlan := regressionPlanFixture(t)
+	if firstPlan.ID > secondPlan.ID {
+		firstPlan, secondPlan = secondPlan, firstPlan
+	}
+	now := time.Date(2026, 12, 21, 8, 0, 0, 0, time.UTC)
+	firstRun, err := domain.NewRegressionRun(firstPlan.ID, firstPlan.EntityID, "digest-1", nil, "First", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	secondRun, err := domain.NewRegressionRun(firstPlan.ID, firstPlan.EntityID, "digest-1", nil, "Second", now.Add(time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if firstRun.ID > secondRun.ID {
+		firstRun, secondRun = secondRun, firstRun
+	}
+	project := &Project{
+		Plans:         map[domain.RegressionPlanID]*domain.RegressionPlan{secondPlan.ID: secondPlan, firstPlan.ID: firstPlan},
+		Runs:          map[domain.RegressionRunID]*domain.RegressionRun{secondRun.ID: secondRun, firstRun.ID: firstRun},
+		PlansByEntity: map[domain.ID][]domain.RegressionPlanID{"stale": {"stale"}},
+		RunsByPlan:    map[domain.RegressionPlanID][]domain.RegressionRunID{"stale": {"stale"}},
+	}
+	project.RebuildRegressionIndexes()
+	if !reflect.DeepEqual(project.PlansByEntity[firstPlan.EntityID], []domain.RegressionPlanID{firstPlan.ID, secondPlan.ID}) {
+		t.Fatalf("plans by entity = %#v", project.PlansByEntity)
+	}
+	if !reflect.DeepEqual(project.RunsByPlan[firstPlan.ID], []domain.RegressionRunID{firstRun.ID, secondRun.ID}) {
+		t.Fatalf("runs by plan = %#v", project.RunsByPlan)
+	}
+	if len(project.PlansByEntity) != 1 || len(project.RunsByPlan) != 1 {
+		t.Fatalf("stale indexes survived: plans = %#v, runs = %#v", project.PlansByEntity, project.RunsByPlan)
 	}
 }
 

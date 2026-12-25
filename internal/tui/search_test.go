@@ -238,14 +238,26 @@ func TestSearchEnterFromQueryOpensTopResult(t *testing.T) {
 	within(func() bool { return uiValue(app, func() bool { return app.activeSearch != nil }) }, "search did not open")
 	search := uiValue(app, func() *SearchScreen { return app.activeSearch })
 	waitFocus(search.Query)
-	for _, r := range "Task" {
+	// Query with a letter outside Crockford base32 (i, l, o, u) so it can
+	// never fuzzy-match an entity ID: ULIDs are uppercase base32, and the
+	// matcher is case-insensitive, so any plain-word query occasionally
+	// matches a freshly generated ID and yields extra results.
+	for _, r := range "ask ti" {
 		screen.InjectKey(tcell.KeyRune, r, tcell.ModNone)
 	}
-	within(func() bool {
-		count := 0
+	count := -1
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
 		app.Application.QueueUpdateDraw(func() { count = len(search.result.Results) })
-		return count == 1
-	}, "query did not reduce results to the task")
+		if count == 1 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if count != 1 {
+		query := uiValue(app, func() string { return search.Query.GetText() })
+		t.Fatalf("query did not reduce results to the task: query=%q count=%d", query, count)
+	}
 	screen.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
 	within(func() bool {
 		selected := ""

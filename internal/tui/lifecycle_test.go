@@ -78,6 +78,46 @@ func TestLifecycleActionsAndTrash(t *testing.T) {
 	}
 }
 
+func TestTrashListsAndRestoresDeletedBranchChildren(t *testing.T) {
+	app, task := newTestApp(t)
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	app.Application.SetScreen(screen)
+	child, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindSubtask, Title: "Delete child", ParentID: task.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := app.Service.Delete(t.Context(), task.ID); err != nil {
+		t.Fatal(err)
+	}
+	trash := app.ShowTrash()
+	defer trash.Close()
+	screen.SetSize(100, 20)
+	trash.Layout.SetRect(0, 0, 100, 20)
+	trash.Layout.Draw(screen)
+	content := simulationText(screen, 100, 20)
+	if !strings.Contains(content, "Task title") || !strings.Contains(content, "Delete child") {
+		t.Fatalf("trash content = %q", content)
+	}
+	if len(trash.ids) != 2 || trash.ids[0] != task.ID || trash.ids[1] != child.ID {
+		t.Fatalf("trash IDs = %#v", trash.ids)
+	}
+	trash.List.SetCurrentItem(1)
+	if err := trash.RestoreSelected(); err != nil {
+		t.Fatal(err)
+	}
+	if got := app.Service.Tree(""); len(got) == 0 || len(app.Service.Tree(task.ID)) != 1 {
+		t.Fatalf("restored tree = %#v", got)
+	}
+	childEntity, _ := app.Service.Get(child.ID)
+	if childEntity.DeletedAt != nil {
+		t.Fatal("child still marked deleted")
+	}
+}
+
 func TestToggleReopensComputedDoneContainerWithoutMarker(t *testing.T) {
 	app, task := newTestApp(t)
 	if err := app.Service.Complete(t.Context(), task.ID); err != nil {

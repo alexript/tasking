@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strings"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/l10n"
@@ -154,15 +155,51 @@ func (a *App) ShowTrash() *TrashView {
 func (t *TrashView) Refresh() {
 	t.List.Clear()
 	t.ids = nil
-	for id, entity := range t.app.Service.Entities() {
-		if entity.DeletedAt != nil {
-			t.ids = append(t.ids, id)
+	entities := t.app.Service.Entities()
+	children := map[domain.ID][]domain.ID{}
+	for id, entity := range entities {
+		if entity.ParentID != "" {
+			children[entity.ParentID] = append(children[entity.ParentID], id)
 		}
 	}
-	sort.Slice(t.ids, func(i, j int) bool { return t.ids[i] < t.ids[j] })
-	entities := t.app.Service.Entities()
-	for _, id := range t.ids {
-		t.List.AddItem(tview.Escape(fmt.Sprintf("%s %s [%s]", kindLabel(entities[id].Kind), entities[id].Title, stateLabel(domain.StateDeleted))), string(id), 0, nil)
+	var roots []domain.ID
+	for id, entity := range entities {
+		if entity.DeletedAt != nil {
+			roots = append(roots, id)
+		}
+	}
+	sort.Slice(roots, func(i, j int) bool { return roots[i] < roots[j] })
+	addEntry := func(id domain.ID, depth int) {
+		t.ids = append(t.ids, id)
+		t.List.AddItem(tview.Escape(fmt.Sprintf("%s%s %s [%s]", strings.Repeat("  ", depth), kindLabel(entities[id].Kind), entities[id].Title, stateLabel(domain.StateDeleted))), string(id), 0, nil)
+	}
+	for _, root := range roots {
+		addEntry(root, 0)
+		// Children stay DeletedAt=nil but are hidden through the deleted
+		// parent, so list them under the root to keep them restorable and
+		// visible. Nesting follows the parent chain.
+		stack := []struct {
+			id    domain.ID
+			depth int
+		}{{id: root, depth: 0}}
+		for len(stack) > 0 {
+			current := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+			kids := children[current.id]
+			sort.Slice(kids, func(i, j int) bool { return kids[i] < kids[j] })
+			for i := len(kids) - 1; i >= 0; i-- {
+				child := kids[i]
+				childEntity := entities[child]
+				if childEntity.DeletedAt != nil || !domain.IsHidden(child, entities) {
+					continue
+				}
+				addEntry(child, current.depth+1)
+				stack = append(stack, struct {
+					id    domain.ID
+					depth int
+				}{id: child, depth: current.depth + 1})
+			}
+		}
 	}
 }
 
@@ -172,6 +209,19 @@ func (t *TrashView) RestoreSelected() error {
 		return nil
 	}
 	id := t.ids[index]
+	// A hidden child has no DeletedAt of its own; restore the nearest
+	// deleted ancestor so the entry becomes visible again.
+	entities := t.app.Service.Entities()
+	for current := entities[id]; current != nil && current.DeletedAt == nil; {
+		current = entities[current.ParentID]
+		if current == nil {
+			break
+		}
+		if current.DeletedAt != nil {
+			id = current.ID
+			break
+		}
+	}
 	version, _ := t.app.Service.Version(id)
 	if err := t.app.Service.RestoreWithVersion(context.Background(), id, &version); err != nil {
 		t.app.setError(err)

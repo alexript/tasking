@@ -5,8 +5,10 @@ kind: subtask
 title: 'Тесты SimulationScreen: визуальная различимость полей и фокус'
 priority: 20
 parent: TSK-01MAPR05HCX0CKBRJKKQJGDSSQ
+depends_on:
+    - SUB-01MAPWNQV16M108VSXCGDK8MVW
 created_at: 2026-12-25T15:21:31.189351892Z
-updated_at: 2026-12-25T15:21:31.189351892Z
+updated_at: 2026-12-25T15:21:44.06999429Z
 completed_at: null
 reopened_at: null
 deleted_at: null

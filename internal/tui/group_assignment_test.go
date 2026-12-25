@@ -107,6 +107,57 @@ func TestEpicGroupAssignmentMoveCancelAndSession(t *testing.T) {
 	}
 }
 
+func TestEpicGroupAssignmentResizeAndRestart(t *testing.T) {
+	app, _, _, _, second, groupID := groupedApp(t)
+	app.selectNode(second.ID)
+	if event := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'M', tcell.ModNone)); event != nil {
+		t.Fatal("assignment key was not consumed")
+	}
+	form := app.activeEpicGroupForm
+	form.Group.SetCurrentOption(1)
+	simulation := tcell.NewSimulationScreen("UTF-8")
+	if err := simulation.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer simulation.Fini()
+	for _, size := range []struct{ width, height int }{{120, 40}, {80, 24}} {
+		simulation.SetSize(size.width, size.height)
+		app.Layout().SetRect(0, 0, size.width, size.height)
+		app.Layout().Draw(simulation)
+		simulation.Show()
+		content := simulationText(simulation, size.width, size.height)
+		if !strings.Contains(content, "Assign epic to group") || !strings.Contains(content, "Research") {
+			t.Fatalf("assignment form at %dx%d:\n%s", size.width, size.height, content)
+		}
+		if app.activeEpicGroupForm != form || app.selected != second.ID || app.Application.GetFocus() == nil {
+			t.Fatalf("resize lost form state at %dx%d", size.width, size.height)
+		}
+		_, option := form.Group.GetCurrentOption()
+		if option != "Research" {
+			t.Fatalf("resize changed group option to %q", option)
+		}
+	}
+	if !clickFormButton(app, form.Form, 0) {
+		t.Fatal("mouse Save after resize was not consumed")
+	}
+	if got, ok := app.epicGroups.groupOf(second.ID); !ok || got != groupID {
+		t.Fatalf("assigned group after resize = %s, %v", got, ok)
+	}
+	app.flushSession()
+	reopenedService, err := service.Open(app.Service.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened := New(reopenedService)
+	cleanupTestApp(t, reopened)
+	if got, ok := reopened.epicGroups.groupOf(second.ID); !ok || got != groupID {
+		t.Fatalf("restored group = %s, %v", got, ok)
+	}
+	if reopened.Tree.GetCurrentNode() != reopened.nodes[second.ID] || !reopened.epicGroups.nodes[groupID].IsExpanded() {
+		t.Fatal("restart lost the selected epic or expanded group")
+	}
+}
+
 func TestEpicGroupAssignmentMouseSaveAndCancel(t *testing.T) {
 	app, _, _, _, second, groupID := groupedApp(t)
 	app.selectNode(second.ID)

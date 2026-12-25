@@ -7,9 +7,10 @@ priority: 800
 parent: TSK-01MA4SS7F4VC4XV54JC2Q18C9V
 depends_on:
     - SUB-01MAN6XF3JH2X7GNHC35SYHK0E
+result: 'Добавлен сквозной stdio MCP-тест декомпозиции: поиск сложной задачи, планирование, dry-run, атомарное применение, повтор без дублей, дерево, ready/pick_work и отклонение устаревшей версии без записи. Проверки go test ./..., go vet ./... и go build . прошли. Коммит 144822d.'
 created_at: 2026-12-24T23:41:53.6508141Z
-updated_at: 2026-12-24T23:41:53.6508141Z
-completed_at: null
+updated_at: 2026-12-25T00:12:22.1727408Z
+completed_at: 2026-12-25T00:12:22.1727408Z
 reopened_at: null
 deleted_at: null
 ---

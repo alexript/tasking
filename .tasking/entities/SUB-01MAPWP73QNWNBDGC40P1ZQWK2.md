@@ -5,8 +5,11 @@ kind: subtask
 title: Обновить UX baselines и tape/GIF для изменённых форм
 priority: 30
 parent: TSK-01MAPR05HCX0CKBRJKKQJGDSSQ
+depends_on:
+    - SUB-01MAPWNQV16M108VSXCGDK8MVW
+    - SUB-01MAPWNZ9NEPXAH8Q1CE4Q923B
 created_at: 2026-12-25T15:21:39.191449912Z
-updated_at: 2026-12-25T15:21:39.191449912Z
+updated_at: 2026-12-25T15:21:44.519503375Z
 completed_at: null
 reopened_at: null
 deleted_at: null

@@ -41,7 +41,7 @@ README.md содержит анимированную демонстрацию �
 
 ## Запись на Windows/arm64 через WSL
 
-У v2 нет официальной сборки windows/arm64, но `go install charm.land/vhs/v2@latest` собирает v2 на нативном windows/arm64 из исходников. Рецепт WSL сохранён для случая, когда TUI не запускается на native Windows: сбой `ReadDirectoryChanges: Incorrect function` (BUG-01MAJDCJXPSEQ8QEWSBQDS6KGY) проверен только на vhs 0.12.2/ttyd и под v2 требует перепроверки — среда запуска TUI изменилась (встроенный эмулятор вместо ttyd). Репозиторный `docs/images/demo.tape` остаётся переносимым:
+У v2 нет официальной сборки windows/arm64, но `go install charm.land/vhs/v2@latest` собирает v2 на нативном windows/arm64 из исходников. 2026-12-25 актуальный native windows/arm64 бинарник был перепроверен с vhs 2.0.1 на минимальном tape: проект инициализировался, TUI открылся и отрисовал дерево, а `q` вернул управление shell. Ошибка `ReadDirectoryChanges: Incorrect function` не воспроизвелась (BUG-01MAJDCJXPSEQ8QEWSBQDS6KGY). Рецепт WSL ниже сохранён как fallback для старого стека или специфических окружений; для v2 сначала используйте native Windows. Репозиторный `docs/images/demo.tape` остаётся переносимым:
 
 1. Выполните `GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o ~/bin/tasking-linux .`.
 2. Скопируйте tape во временный каталог. В первый `Hide` до подготовки проекта добавьте вход в WSL: `MSYS_NO_PATHCONV=1 wsl.exe -d Debian -- bash --noprofile --norc`.
@@ -63,7 +63,7 @@ README.md содержит анимированную демонстрацию �
 | `Output /tmp/x.gif` не парсится | Путь в кавычках: `Output "/tmp/x.gif"` |
 | `$` и `\` внутри `Type "…"` ломают парсер tape | Shell-команды выносить в скрипт-файл или не использовать переменные |
 | Команды `Press` нет (0.12 и v2) | Спец-клавиши отдельными командами: `Insert`, `Tab`, `Escape`, `Down`, `Enter` |
-| `ReadDirectoryChanges: Incorrect function` на Windows/arm64 | Рецепт WSL выше; проверено только на v0.12/ttyd, под v2 требует перепроверки (BUG-01MAJDCJXPSEQ8QEWSBQDS6KGY) |
+| `ReadDirectoryChanges: Incorrect function` на Windows/arm64 | Под v2.0.1 native запуск 2026-12-25 успешен; обновите VHS и используйте native Windows, а WSL оставьте как fallback для старого стека или специфических окружений (BUG-01MAJDCJXPSEQ8QEWSBQDS6KGY) |
 | Запись демо смешала Windows binary и WSL shell | Временно собирать Linux-бинарник в `~/bin` и восстанавливать после записи (BUG-01MAJ1TWQYNRWDKSMZDQWX7XWM) |
 | VHS теряет клавиши при интерактивном создании | Подготавливать Markdown-фикстуру в `Hide`; добавлять паузы между сменами фокуса |
 | DropDown ведёт себя неочевидно | `Down` открывает список и двигает выделение; `Tab` закрывает с сохранением выбора |

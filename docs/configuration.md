@@ -11,6 +11,8 @@ Configuration is merged from lowest to highest priority:
 
 Project configuration requires `schema_version: 1`; missing or unsupported versions are rejected, and Tasking writes the field when creating the file. Project overrides can change presentation, search, key bindings, and ACP agents for everyone using the repository. The settings screen displays effective values and their sources, saves to the user or project layer, and resets individual project keys to their inherited values. **Apply session** applies changes temporarily without writing configuration files and marks the status message as temporary.
 
+![Settings screen: switch theme and language, then save](images/settings.gif)
+
 A project configuration example:
 
 ```yaml

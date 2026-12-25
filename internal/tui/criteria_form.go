@@ -27,10 +27,9 @@ var statusLevelValues = []string{"", ux.StatusLevelInfo, ux.StatusLevelError}
 // owning scenario persists the criteria through the service without manual
 // YAML editing.
 type CriteriaForm struct {
-	app    *App
-	List   *tview.List
-	Form   *tview.Form
-	Layout *tview.Flex
+	resourceFormBase
+
+	List *tview.List
 
 	scenario *ScenarioForm
 
@@ -57,10 +56,10 @@ type CriteriaForm struct {
 
 func (a *App) newCriteriaForm(scenario *ScenarioForm) *CriteriaForm {
 	form := &CriteriaForm{
-		app: a, List: tview.NewList(), Form: tview.NewForm(),
-		Layout:   tview.NewFlex().SetDirection(tview.FlexRow),
-		scenario: scenario,
-		id:       tview.NewInputField(), description: tview.NewTextArea(),
+		resourceFormBase: newResourceFormBase(a),
+		List:             tview.NewList(),
+		scenario:         scenario,
+		id:               tview.NewInputField(), description: tview.NewTextArea(),
 		controlID: tview.NewInputField(), expected: tview.NewInputField(),
 		page: tview.NewInputField(), focus: tview.NewInputField(),
 		cursor: tview.NewDropDown(), stateDirty: tview.NewDropDown(), stateBusy: tview.NewDropDown(),
@@ -100,9 +99,7 @@ func (a *App) newCriteriaForm(scenario *ScenarioForm) *CriteriaForm {
 		AddFormItem(form.minEntities).
 		AddFormItem(a.formItem(form.statusLevel)).
 		AddFormItem(form.statusText)
-	form.Form.SetBorder(true)
-	form.Form.SetTitle(a.symbolTitle(iconForAction(ActionDocuments), l10n.Tr("tui.criteria_heading")))
-	a.styleForm(form.Form)
+	form.setTitle(ActionDocuments, l10n.Tr("tui.criteria_heading"))
 
 	form.scenario.version.SetChangedFunc(func(_ string) { form.refreshHint() })
 	form.List.SetBorder(false)
@@ -522,22 +519,20 @@ func (f *CriteriaForm) nextButton(current tview.Primitive, delta int) tview.Prim
 func (f *CriteriaForm) show(title string) {
 	f.app.activeCriteriaForm = f
 	f.listPanel.SetTitle(f.app.symbolTitle(iconForAction(ActionDocuments), title))
-	f.app.Pages.AddAndSwitchToPage("criteria-form", f.Layout, true)
-	if len(f.scenario.criteria) == 0 {
-		f.app.Application.SetFocus(f.Form)
-		return
+	focus := tview.Primitive(f.Form)
+	if len(f.scenario.criteria) > 0 {
+		focus = f.List
 	}
-	f.app.Application.SetFocus(f.List)
+	f.resourceFormBase.show("criteria-form", focus)
 }
 
 func (f *CriteriaForm) close() {
-	f.app.Pages.RemovePage("criteria-form")
 	f.app.activeCriteriaForm = nil
 	if f.app.Pages.HasPage("scenario-form") {
+		f.app.Pages.RemovePage("criteria-form")
 		f.app.Pages.SwitchToPage("scenario-form")
 		f.app.Application.SetFocus(f.scenario.Form)
 		return
 	}
-	f.app.Pages.SwitchToPage("main")
-	f.app.Application.SetFocus(f.app.Tree)
+	f.resourceFormBase.closeToMain("criteria-form")
 }

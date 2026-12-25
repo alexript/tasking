@@ -127,11 +127,21 @@ func TestRegressionPlanServiceRejectsInvalidOperationsWithoutPartialWrites(t *te
 	if got := service.ListRegressionPlans("", true); len(got) != 0 {
 		t.Fatalf("partial plans = %#v", got)
 	}
+	subtask, err := service.Create(t.Context(), CreateInput{Kind: domain.KindSubtask, Title: "Subtask", ParentID: task.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := service.Delete(t.Context(), task.ID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := service.CreateRegressionPlan(t.Context(), CreateRegressionPlanInput{EntityID: task.ID, Title: "Deleted"}); !errors.Is(err, domain.ErrInvalidRegressionTarget) {
 		t.Fatalf("deleted target error = %v", err)
+	}
+	if _, err := service.CreateRegressionPlan(t.Context(), CreateRegressionPlanInput{EntityID: subtask.ID, Title: "Hidden"}); !errors.Is(err, domain.ErrInvalidRegressionTarget) {
+		t.Fatalf("hidden target error = %v", err)
+	}
+	if got := service.ListRegressionPlans("", true); len(got) != 0 {
+		t.Fatalf("plans after rejected hidden target = %#v", got)
 	}
 }
 

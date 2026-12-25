@@ -49,6 +49,33 @@ func TestNewRegressionPlanValid(t *testing.T) {
 	}
 }
 
+func TestRegressionPlanTargetKinds(t *testing.T) {
+	const ulid = "01ARZ3NDEKTSV4RRFFQ69G5FAV"
+	tests := []struct {
+		name   string
+		target ID
+		valid  bool
+	}{
+		{name: "epic", target: "EPI-" + ulid},
+		{name: "story", target: "STO-" + ulid},
+		{name: "task", target: "TSK-" + ulid, valid: true},
+		{name: "subtask", target: "SUB-" + ulid, valid: true},
+		{name: "bug", target: "BUG-" + ulid, valid: true},
+		{name: "unknown", target: "DOC-" + ulid},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			_, err := NewRegressionPlan(test.target, "Plan", "", time.Now())
+			if test.valid && err != nil {
+				t.Fatalf("valid target: %v", err)
+			}
+			if !test.valid && !errors.Is(err, ErrInvalidRegressionTarget) {
+				t.Fatalf("invalid target error = %v", err)
+			}
+		})
+	}
+}
+
 func TestRegressionPlanValidation(t *testing.T) {
 	entities, _ := dependencyEntities(t)
 	target := entityByTitle(entities, "First")
@@ -67,6 +94,9 @@ func TestRegressionPlanValidation(t *testing.T) {
 	}
 
 	plan, _ := NewRegressionPlan(target.ID, "Plan", "", now)
+	if err := plan.SetCases(nil); err != nil || len(plan.Cases) != 0 {
+		t.Fatalf("empty cases = %#v, %v", plan.Cases, err)
+	}
 	broken := plan.Clone()
 	broken.ID = "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV"
 	if err := broken.Validate(); !errors.Is(err, ErrInvalidRegressionPlan) {
@@ -138,6 +168,11 @@ func TestRegressionCaseValidation(t *testing.T) {
 	if err := badID.Validate(); !errors.Is(err, ErrInvalidRegressionPlan) {
 		t.Fatalf("bad case ID error = %v", err)
 	}
+	emptyID := enabled
+	emptyID.ID = ""
+	if err := emptyID.Validate(); !errors.Is(err, ErrInvalidRegressionPlan) {
+		t.Fatalf("empty case ID error = %v", err)
+	}
 }
 
 func TestSetCasesAndReorderPreserveIDs(t *testing.T) {
@@ -172,6 +207,9 @@ func TestSetCasesAndReorderPreserveIDs(t *testing.T) {
 	}
 	if err := plan.ReorderCases([]RegressionCaseID{firstID, firstID, secondID}); !errors.Is(err, ErrInvalidRegressionPlan) {
 		t.Fatalf("duplicate reorder error = %v", err)
+	}
+	if got := []RegressionCaseID{plan.Cases[0].ID, plan.Cases[1].ID, plan.Cases[2].ID}; !reflect.DeepEqual(got, []RegressionCaseID{thirdID, secondID, firstID}) {
+		t.Fatalf("rejected reorder changed IDs = %#v", got)
 	}
 	item, found := plan.Case(secondID)
 	if !found || item.Title != "Second" {

@@ -25,14 +25,14 @@ func SetDependencies(entities map[ID]*Entity, id ID, dependencies []ID, now time
 	unique := map[ID]struct{}{}
 	for _, dependencyID := range dependencies {
 		if dependencyID == id {
-			return false, fmt.Errorf("%w: %s", ErrDependencyCycle, l10n.Tr("domain.depends_self", id))
+			return false, fmt.Errorf("%w: %s", ErrDependencyCycle, l10n.Tr("domain.depends_self", entity.Title))
 		}
 		dependency := entities[dependencyID]
 		if dependency == nil {
 			return false, fmt.Errorf("%w: %s", ErrEntityNotFound, dependencyID)
 		}
 		if !dependency.Kind.CanHaveDependencies() {
-			return false, fmt.Errorf("%w: %s", ErrInvalidDependency, l10n.Tr("domain.dependency_type", dependencyID, dependency.Kind))
+			return false, fmt.Errorf("%w: %s", ErrInvalidDependency, l10n.Tr("domain.dependency_type", dependency.Title, dependency.Kind))
 		}
 		unique[dependencyID] = struct{}{}
 	}
@@ -46,7 +46,8 @@ func SetDependencies(entities map[ID]*Entity, id ID, dependencies []ID, now time
 	}
 	for _, dependencyID := range canonical {
 		if dependencyPath(entities, dependencyID, id, map[ID]bool{}) {
-			return false, fmt.Errorf("%w: %s", ErrDependencyCycle, l10n.Tr("domain.adding_cycle", id, dependencyID))
+			dependency := entities[dependencyID]
+			return false, fmt.Errorf("%w: %s", ErrDependencyCycle, l10n.Tr("domain.adding_cycle", dependency.Title, entity.Title))
 		}
 	}
 	entity.DependsOn = canonical

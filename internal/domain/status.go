@@ -25,7 +25,7 @@ var ErrResultRequired error = l10n.Message("domain.result_required")
 
 func ValidateCompletionResult(entity *Entity) error {
 	if entity != nil && (entity.Kind == KindSubtask || entity.Kind == KindBug) && strings.TrimSpace(entity.Result) == "" {
-		return WithEntityID(entity.ID, ErrResultRequired)
+		return WithEntityLabel(entity.ID, entity.Title, ErrResultRequired)
 	}
 	return nil
 }

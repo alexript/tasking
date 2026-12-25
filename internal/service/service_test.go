@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -67,8 +68,20 @@ func TestServiceLifecycle(t *testing.T) {
 	if err := service.AddDependencies(ctx, secondTask.ID, []domain.ID{task.ID}); err != nil {
 		t.Fatal(err)
 	}
-	if err := service.AddDependencies(ctx, task.ID, []domain.ID{secondTask.ID}); !errors.Is(err, domain.ErrDependencyCycle) {
-		t.Fatalf("cycle error = %v", err)
+	cycleErr := service.AddDependencies(ctx, task.ID, []domain.ID{secondTask.ID})
+	if !errors.Is(cycleErr, domain.ErrDependencyCycle) {
+		t.Fatalf("cycle error = %v", cycleErr)
+	}
+	var entityError *domain.EntityError
+	if !errors.As(cycleErr, &entityError) || entityError.ID != task.ID {
+		t.Fatalf("machine-readable entity ID lost: %#v", cycleErr)
+	}
+	fresh, err := service.Get(task.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(cycleErr.Error(), fresh.Title) || strings.Contains(cycleErr.Error(), string(task.ID)) {
+		t.Fatalf("cycle error message = %q, want title %q without raw ID", cycleErr.Error(), fresh.Title)
 	}
 	if err := service.RemoveDependencies(ctx, secondTask.ID, []domain.ID{task.ID}); err != nil {
 		t.Fatal(err)

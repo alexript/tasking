@@ -3,6 +3,7 @@ package domain
 import (
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 )
@@ -67,6 +68,48 @@ func TestDependencyValidationDoesNotMutateGraph(t *testing.T) {
 	}
 	if changed, err := RemoveDependencies(entities, epic.ID, []ID{first.ID}, time.Now()); changed || !errors.Is(err, ErrInvalidDependency) {
 		t.Fatalf("epic dependency removal: changed = %t, error = %v", changed, err)
+	}
+}
+
+func TestDependencyValidationErrorsNameEntityTitles(t *testing.T) {
+	entities, story := dependencyEntities(t)
+	first := entityByTitle(entities, "First")
+	second := entityByTitle(entities, "Second")
+	third, _ := NewEntity(KindTask, "Third", story, time.Now())
+	entities[third.ID] = third
+	if _, err := SetDependencies(entities, first.ID, []ID{second.ID}, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := SetDependencies(entities, second.ID, []ID{third.ID}, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	cycle, err := SetDependencies(entities, third.ID, []ID{first.ID}, time.Now())
+	if err == nil || cycle {
+		t.Fatalf("transitive cycle accepted: changed = %t, error = %v", cycle, err)
+	}
+	assertErrorMessage(t, err, "adding First -> Third", third.ID, first.ID)
+	self, err := SetDependencies(entities, third.ID, []ID{third.ID}, time.Now())
+	if err == nil || self {
+		t.Fatalf("self dependency accepted: changed = %t, error = %v", self, err)
+	}
+	assertErrorMessage(t, err, "Third depends on itself", third.ID)
+	epic := entityByTitle(entities, "Epic")
+	typeErr, err := SetDependencies(entities, first.ID, []ID{epic.ID}, time.Now())
+	if err == nil || typeErr {
+		t.Fatalf("container dependency accepted: changed = %t, error = %v", typeErr, err)
+	}
+	assertErrorMessage(t, err, "Epic has type epic", epic.ID)
+}
+
+func assertErrorMessage(t *testing.T, err error, want string, absent ...ID) {
+	t.Helper()
+	if !strings.Contains(err.Error(), want) {
+		t.Fatalf("error = %q, want it to contain %q", err.Error(), want)
+	}
+	for _, id := range absent {
+		if strings.Contains(err.Error(), string(id)) {
+			t.Fatalf("error = %q must not contain raw ID %q", err.Error(), id)
+		}
 	}
 }
 

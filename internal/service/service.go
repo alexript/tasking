@@ -550,7 +550,7 @@ func (s *Service) mutate(ctx context.Context, operation string, id domain.ID, ex
 	entity := entities[id]
 	changed, err := change(entities, entity)
 	if err != nil {
-		return domain.WithEntityID(id, err)
+		return domain.WithEntityLabel(id, current.Title, err)
 	}
 	if !changed {
 		return nil

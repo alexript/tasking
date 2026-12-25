@@ -30,11 +30,17 @@ type ID string
 var ErrInvalidParent error = l10n.Message("domain.invalid_parent")
 
 type EntityError struct {
-	ID  ID
-	Err error
+	ID ID
+	// Label is an optional human-readable entity name used in place of the
+	// raw ID when the error is rendered for users.
+	Label string
+	Err   error
 }
 
 func (e *EntityError) Error() string {
+	if e.Label != "" {
+		return fmt.Sprintf("%s: %v", e.Label, e.Err)
+	}
 	return fmt.Sprintf("%s: %v", e.ID, e.Err)
 }
 
@@ -49,6 +55,19 @@ func WithEntityID(id ID, err error) error {
 		return err
 	}
 	return &EntityError{ID: id, Err: err}
+}
+
+// WithEntityLabel wraps err with the entity ID for machine consumers and a
+// human-readable title for rendered messages.
+func WithEntityLabel(id ID, label string, err error) error {
+	if err == nil {
+		return nil
+	}
+	var existing *EntityError
+	if errors.As(err, &existing) {
+		return err
+	}
+	return &EntityError{ID: id, Label: label, Err: err}
 }
 
 type Entity struct {

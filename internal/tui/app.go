@@ -131,6 +131,7 @@ type appDependencies struct {
 	watcherDisabled  bool
 	researchRoot     string
 	uxEntityIDs      map[string]domain.ID
+	locale           string
 }
 
 func New(service *service.Service) *App {
@@ -171,6 +172,9 @@ func newAppWithDependencies(service *service.Service, options config.LoadOptions
 	sessionErr := dependencies.sessionErr
 	if err := loadedConfig.ApplyLocale(); err != nil && configErr == nil {
 		configErr = err
+	}
+	if dependencies.locale != "" {
+		_ = l10n.SetLocale(dependencies.locale)
 	}
 	selectedTheme, themeExists := themeRegistry.Get(loadedConfig.String("theme"))
 	if !themeExists {

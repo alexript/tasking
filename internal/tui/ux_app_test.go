@@ -12,6 +12,7 @@ import (
 	"github.com/alexript/tasking/internal/acpclient"
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/state"
 	"github.com/alexript/tasking/internal/storage"
@@ -532,5 +533,48 @@ func TestUXAgentFixturePermissionsUseExplicitDecisions(t *testing.T) {
 		if text := update.Update.AgentMessageChunk.Content.Text.Text; !strings.Contains(text, test.want) {
 			t.Errorf("%s result = %q, want %q", test.prompt, text, test.want)
 		}
+	}
+}
+
+func TestUXAppLocalePinOverridesConfiguredLocale(t *testing.T) {
+	previous := l10n.Locale()
+	t.Cleanup(func() { _ = l10n.SetLocale(previous) })
+	sourceConfig := config.Default()
+	sourceConfig.Values["locale"] = "ru-RU"
+	app, err := NewUXApp(context.Background(), testUXFixture(), UXAppOptions{Config: sourceConfig, Locale: "en-US"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = app.CloseUX() })
+	if got := l10n.Locale(); got != "en-US" {
+		t.Fatalf("pinned locale = %q, want en-US", got)
+	}
+}
+
+func TestUXDriverSessionLocaleOverridesConfiguredLocale(t *testing.T) {
+	previous := l10n.Locale()
+	t.Cleanup(func() { _ = l10n.SetLocale(previous) })
+	sourceConfig := config.Default()
+	sourceConfig.Values["locale"] = "ru-RU"
+	driver, err := StartUXDriver(context.Background(), testUXFixture(), UXDriverOptions{
+		Width: 120, Height: 40, Locale: "en-US", App: UXAppOptions{Config: sourceConfig},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = driver.Close(context.Background()) })
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	snapshot := takeUXSnapshot(t, driver, ctx)
+	if strings.Contains(snapshot.Text, "главная") {
+		t.Fatalf("snapshot rendered with configured locale instead of pinned locale: %#v", snapshot.Text)
+	}
+	for _, binding := range snapshot.Bindings {
+		if binding.Description == "зависимости" {
+			t.Fatalf("binding rendered with configured locale instead of pinned locale: %#v", binding)
+		}
+	}
+	if got := l10n.Locale(); got != "en-US" {
+		t.Fatalf("active locale = %q, want en-US", got)
 	}
 }

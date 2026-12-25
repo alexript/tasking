@@ -60,7 +60,7 @@ func NewWithConfig(entityService *service.Service, version string, effectiveConf
 
 func (s *Server) startUXSession(ctx context.Context, scenario ux.Scenario, _ ux.Persona, options ux.SessionOptions) (ux.SessionDriver, error) {
 	driver, err := tui.StartUXDriver(ctx, scenario.Fixture, tui.UXDriverOptions{
-		Width: options.Width, Height: options.Height, App: tui.UXAppOptions{Config: s.Config},
+		Width: options.Width, Height: options.Height, Locale: options.Locale, App: tui.UXAppOptions{Config: s.Config},
 	})
 	if errors.Is(err, tui.ErrUXSessionActive) {
 		return nil, ux.ErrSessionActive

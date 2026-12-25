@@ -22,6 +22,9 @@ type UXAppOptions struct {
 	Themes     *theme.Registry
 	Session    state.Session
 	TempParent string
+	// Locale overrides the locale from the loaded configuration for the
+	// lifetime of the app; empty keeps the configured locale.
+	Locale string
 }
 
 func NewUXApp(ctx context.Context, fixture ux.Fixture, options UXAppOptions) (*App, error) {
@@ -112,6 +115,7 @@ func NewUXApp(ctx context.Context, fixture ux.Fixture, options UXAppOptions) (*A
 		watcherDisabled:  true,
 		researchRoot:     temporaryRoot,
 		uxEntityIDs:      entityIDs,
+		locale:           options.Locale,
 	})
 	app.installUXAgentFixture()
 	initialized = true

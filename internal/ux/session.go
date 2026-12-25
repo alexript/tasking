@@ -125,6 +125,7 @@ func (m *SessionManager) Start(ctx context.Context, scenario Scenario, persona P
 	if locale == "" {
 		locale = l10n.DefaultLocale
 	}
+	options.Locale = locale
 	previousLocale := l10n.Locale()
 	if err := l10n.SetLocale(locale); err != nil {
 		return Session{}, sessionError(InvalidAction, "", fmt.Errorf("%w: locale: %v", ErrInvalidAction, err))

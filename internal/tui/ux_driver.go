@@ -32,6 +32,9 @@ type UXDriverOptions struct {
 	App    UXAppOptions
 	Width  int
 	Height int
+	// Locale pins the interface locale for the lifetime of the driver,
+	// overriding the locale configured on the loaded configuration.
+	Locale string
 }
 
 type UXDriver struct {
@@ -85,7 +88,10 @@ func StartUXDriver(ctx context.Context, fixture ux.Fixture, options UXDriverOpti
 		return nil, fmt.Errorf("UX screen dimensions must be positive")
 	}
 	previousStyles := tview.Styles
-	app, err := NewUXApp(ctx, fixture, options.App)
+	app, err := NewUXApp(ctx, fixture, UXAppOptions{
+		Config: options.App.Config, Themes: options.App.Themes, Session: options.App.Session,
+		TempParent: options.App.TempParent, Locale: options.Locale,
+	})
 	if err != nil {
 		tview.Styles = previousStyles
 		releaseUXSession()

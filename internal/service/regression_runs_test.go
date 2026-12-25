@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"reflect"
+	"sync"
 	"testing"
 	"time"
 
@@ -80,6 +81,121 @@ func TestRecordRegressionRunAndSummary(t *testing.T) {
 	latest, ok := service.LatestRegressionRun(plan.ID)
 	if !ok || latest.ID != second.Run.ID {
 		t.Fatalf("latest = %#v, %v", latest, ok)
+	}
+}
+
+func TestSummarizeRegressionRunCountsAndOverallStatus(t *testing.T) {
+	all := []domain.RegressionCaseResult{
+		{CaseID: "pass", Status: domain.RunStatusPass},
+		{CaseID: "fail", Status: domain.RunStatusFail},
+		{CaseID: "blocked", Status: domain.RunStatusBlocked},
+		{CaseID: "skipped", Status: domain.RunStatusSkipped},
+		{CaseID: "not-run", Status: domain.RunStatusNotRun},
+	}
+	tests := []struct {
+		name    string
+		run     *domain.RegressionRun
+		counts  RegressionRunCounts
+		overall domain.RegressionRunStatus
+	}{
+		{name: "nil run", overall: domain.RunStatusSkipped},
+		{name: "all outcomes", run: &domain.RegressionRun{Results: all}, counts: RegressionRunCounts{Pass: 1, Fail: 1, Blocked: 1, Skipped: 1, NotRun: 1}, overall: domain.RunStatusFail},
+		{name: "blocked outranks not run", run: &domain.RegressionRun{Results: []domain.RegressionCaseResult{all[0], all[2], all[4]}}, counts: RegressionRunCounts{Pass: 1, Blocked: 1, NotRun: 1}, overall: domain.RunStatusBlocked},
+		{name: "not run outranks pass", run: &domain.RegressionRun{Results: []domain.RegressionCaseResult{all[0], all[3], all[4]}}, counts: RegressionRunCounts{Pass: 1, Skipped: 1, NotRun: 1}, overall: domain.RunStatusNotRun},
+		{name: "pass outranks skipped", run: &domain.RegressionRun{Results: []domain.RegressionCaseResult{all[0], all[3]}}, counts: RegressionRunCounts{Pass: 1, Skipped: 1}, overall: domain.RunStatusPass},
+		{name: "only skipped", run: &domain.RegressionRun{Results: []domain.RegressionCaseResult{all[3]}}, counts: RegressionRunCounts{Skipped: 1}, overall: domain.RunStatusSkipped},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			counts, overall := SummarizeRegressionRun(test.run)
+			if counts != test.counts || overall != test.overall {
+				t.Fatalf("counts = %#v, overall = %s", counts, overall)
+			}
+		})
+	}
+}
+
+func TestRecordRegressionRunConcurrentPreservesWorkSelection(t *testing.T) {
+	service := newTestService(t)
+	epic, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindEpic, Title: "Epic"})
+	story, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID})
+	task, _ := service.Create(t.Context(), CreateInput{Kind: domain.KindTask, Title: "Task", ParentID: story.ID})
+	plan, err := service.CreateRegressionPlan(t.Context(), CreateRegressionPlanInput{EntityID: task.ID, Title: "Plan", Cases: []domain.RegressionCase{regressionCaseInput("Case")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := Open(service.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	planVersion, err := service.RegressionPlanVersion(plan.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	readyBefore := service.Ready()
+	pickedBefore, err := service.PickWork(PickWorkInput{AncestorID: epic.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const workers = 8
+	start := make(chan struct{})
+	errs := make(chan error, workers)
+	var wg sync.WaitGroup
+	for index := range workers {
+		current := service
+		if index%2 == 1 {
+			current = other
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			_, err := current.RecordRegressionRun(t.Context(), plan.ID, RecordRegressionRunInput{
+				Results: []domain.RegressionCaseResult{{CaseID: plan.Cases[0].ID, Status: domain.RunStatusPass}},
+			})
+			errs <- err
+		}()
+	}
+	close(start)
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Fatalf("concurrent RecordRegressionRun: %v", err)
+		}
+	}
+	if err := service.Reload(); err != nil {
+		t.Fatal(err)
+	}
+	runs := service.ListRegressionRuns(plan.ID)
+	if len(runs) != workers {
+		t.Fatalf("recorded runs = %d, want %d", len(runs), workers)
+	}
+	seen := map[domain.RegressionRunID]bool{}
+	for _, run := range runs {
+		if seen[run.ID] || run.PlanDigest == "" {
+			t.Fatalf("invalid parallel run history: %#v", runs)
+		}
+		seen[run.ID] = true
+		if run.PlanDigest != runs[0].PlanDigest {
+			t.Fatalf("parallel run digest = %q, want %q", run.PlanDigest, runs[0].PlanDigest)
+		}
+	}
+	currentVersion, err := service.RegressionPlanVersion(plan.ID)
+	if err != nil || currentVersion != planVersion {
+		t.Fatalf("plan version = %#v, %v", currentVersion, err)
+	}
+	if !reflect.DeepEqual(service.Ready(), readyBefore) {
+		t.Fatalf("readiness changed: before = %#v, after = %#v", readyBefore, service.Ready())
+	}
+	pickedAfter, err := service.PickWork(PickWorkInput{AncestorID: epic.ID})
+	if err != nil || !reflect.DeepEqual(pickedAfter, pickedBefore) {
+		t.Fatalf("PickWork changed: before = %#v, after = %#v, error = %v", pickedBefore, pickedAfter, err)
+	}
+	issues, err := service.Validate()
+	if err != nil || len(issues) != 0 {
+		t.Fatalf("validation after parallel runs: %#v, %v", issues, err)
 	}
 }
 

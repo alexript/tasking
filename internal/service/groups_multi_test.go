@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
@@ -220,6 +221,122 @@ func TestUserGroupsConcurrentWritersSerialize(t *testing.T) {
 	}
 	if active != 1 {
 		t.Fatalf("active memberships = %d, want 1", active)
+	}
+}
+
+func TestUserGroupMovesPreserveEntityMarkdown(t *testing.T) {
+	service, epicID, _ := groupsService(t)
+	first, err := service.CreateGroup("First", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := service.CreateGroup("Second", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := storage.EntityPath(service.Root(), epicID)
+	before, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	version, err := service.Version(epicID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, operation := range []func() error{
+		func() error { return service.AssignEpic(epicID, first.ID) },
+		func() error { return service.MoveEpic(epicID, second.ID) },
+		func() error { return service.MoveEpic(epicID, first.ID) },
+		func() error { return service.UnassignEpic(epicID) },
+	} {
+		if err := operation(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	after, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(before, after) {
+		t.Fatalf("group operations changed entity Markdown:\nbefore:\n%s\nafter:\n%s", before, after)
+	}
+	currentVersion, err := service.Version(epicID)
+	if err != nil || currentVersion != version {
+		t.Fatalf("entity version changed: %#v -> %#v, %v", version, currentVersion, err)
+	}
+	memberships, err := storeMemberships(service)
+	if err != nil || len(memberships) != 3 {
+		t.Fatalf("membership history = %#v, %v", memberships, err)
+	}
+	for _, membership := range memberships {
+		if membership.EpicID != epicID || membership.DeletedAt == nil {
+			t.Fatalf("membership history after unassign = %#v", membership)
+		}
+	}
+}
+
+func TestUserGroupsConcurrentWritersPreserveAllEpics(t *testing.T) {
+	service, firstEpic, secondEpic := groupsService(t)
+	other, err := Open(service.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := service.CreateGroup("First", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := service.CreateGroup("Second", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const writers = 8
+	epics := []domain.ID{firstEpic, secondEpic}
+	services := []*Service{service, other}
+	groups := []state.GroupID{first.ID, second.ID}
+	start := make(chan struct{})
+	failures := make(chan error, writers)
+	var waitGroup sync.WaitGroup
+	for index := range writers {
+		waitGroup.Add(1)
+		go func() {
+			defer waitGroup.Done()
+			<-start
+			if err := services[index%2].MoveEpic(epics[index%2], groups[(index/2)%2]); err != nil {
+				failures <- err
+			}
+		}()
+	}
+	close(start)
+	waitGroup.Wait()
+	close(failures)
+	for err := range failures {
+		if err != nil {
+			t.Fatalf("concurrent MoveEpic(): %v", err)
+		}
+	}
+	memberships, err := storeMemberships(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	active := map[domain.ID]int{}
+	for _, membership := range memberships {
+		if membership.DeletedAt == nil {
+			active[membership.EpicID]++
+		}
+	}
+	if len(active) != 2 || active[firstEpic] != 1 || active[secondEpic] != 1 {
+		t.Fatalf("active memberships after concurrent writes = %#v; history = %#v", active, memberships)
+	}
+	loaded, err := Open(service.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(loaded.Entities()) != 2 {
+		t.Fatalf("entities after concurrent group writes = %#v", loaded.Entities())
+	}
+	issues, err := loaded.Validate()
+	if err != nil || len(issues) != 0 {
+		t.Fatalf("validation after concurrent group writes: %#v, %v", issues, err)
 	}
 }
 

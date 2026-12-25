@@ -138,6 +138,36 @@ func TestDependencyEditorTabCyclesFocus(t *testing.T) {
 	}
 }
 
+func TestDependencyEditorTypingWithExistingDependenciesNeverTriggersShortcuts(t *testing.T) {
+	app, task := newTestApp(t)
+	storyID := app.Service.Tree(task.ID)[0].Entity.ParentID
+	first, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "First dependency", ParentID: storyID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "Second dependency", ParentID: storyID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := app.Service.AddDependencies(t.Context(), task.ID, []domain.ID{first.ID, second.ID}); err != nil {
+		t.Fatal(err)
+	}
+	editor := app.ShowDependencies(task.ID)
+	defer editor.Close()
+	handler := editor.Layout.InputHandler()
+	setFocus := func(primitive tview.Primitive) { app.Application.SetFocus(primitive) }
+	for _, char := range "rara track" {
+		handler(tcell.NewEventKey(tcell.KeyRune, char, tcell.ModNone), setFocus)
+	}
+	if got := editor.Search.GetText(); got != "rara track" {
+		t.Fatalf("search text = %q, want rara track", got)
+	}
+	entity, _ := app.Service.Get(task.ID)
+	if len(entity.DependsOn) != 2 || entity.DependsOn[0] != first.ID || entity.DependsOn[1] != second.ID {
+		t.Fatalf("dependencies changed while typing = %#v", entity.DependsOn)
+	}
+}
+
 func TestDependencyEditorRejectsSelfAndCycle(t *testing.T) {
 	app, task := newTestApp(t)
 	editor := app.ShowDependencies(task.ID)

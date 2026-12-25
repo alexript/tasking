@@ -5,9 +5,10 @@ kind: bug
 title: Trash не показывает дочерние soft-deleted записи удалённой ветки
 priority: 30
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: 'Исправлено в internal/tui/lifecycle.go. Refresh корзины теперь строит индекс детей и под корнем с DeletedAt!=nil вложенно (отступами) показывает скрытых потомков с DeletedAt=nil (их скрытость идёт через цепочку родителей, domain.IsHidden). RestoreSelected для такой дочерней записи восстанавливает ближайшего удалённого предка, после чего запись снова видна. Тест TestTrashListsAndRestoresDeletedBranchChildren (SimulationScreen): удаление ветки с сабтаском → trash содержит обе записи, restore дочерней восстанавливает дерево. Проверки: пакет internal/tui, go vet, go build зелёные. Коммит 9e5894b.'
 created_at: 2026-12-25T13:05:04.951538758Z
-updated_at: 2026-12-25T13:05:04.951538758Z
-completed_at: null
+updated_at: 2026-12-25T19:35:45.005769071Z
+completed_at: 2026-12-25T19:35:45.005769071Z
 reopened_at: null
 deleted_at: null
 ---

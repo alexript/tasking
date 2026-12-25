@@ -5,8 +5,10 @@ kind: subtask
 title: 'Baselines: dependencies-validation, dependency-readiness'
 priority: 22
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+depends_on:
+    - BUG-01MAQCWM2J536201EPP2E98NEK
 created_at: 2026-12-25T12:49:09.24049291Z
-updated_at: 2026-12-25T12:49:09.24049291Z
+updated_at: 2026-12-25T20:05:43.300736477Z
 completed_at: null
 reopened_at: null
 deleted_at: null

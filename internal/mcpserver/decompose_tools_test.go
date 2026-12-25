@@ -3,6 +3,7 @@ package mcpserver_test
 import (
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -444,4 +445,85 @@ func TestDecomposeSubtaskToolAppliesAndCompletesSource(t *testing.T) {
 		"id": subtaskID, "fingerprint": plan.Fingerprint,
 	})
 	assertToolError(t, raw, "invalid_argument", "")
+}
+
+func TestDecomposeTaskToolStaleVersionAfterApply(t *testing.T) {
+	fixture, taskID, fingerprint := decomposableTask(t)
+	version, err := fixture.entityService.Version(domain.ID(taskID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	session := connectTestServer(t, fixture.entityService.Root())
+	defer session.Close()
+	type snapshot struct {
+		entities map[domain.ID]*domain.Entity
+		tree     mcpserver.TreeOutput
+		ready    mcpserver.ReadyOutput
+		picked   mcpserver.PickWorkOutput
+	}
+	capture := func() snapshot {
+		t.Helper()
+		loaded, err := service.Open(fixture.entityService.Root())
+		if err != nil {
+			t.Fatal(err)
+		}
+		result := snapshot{entities: loaded.Entities()}
+		callTestTool(t, session, "tasking_tree", map[string]any{}, &result.tree)
+		callTestTool(t, session, "tasking_ready", map[string]any{}, &result.ready)
+		callTestTool(t, session, "tasking_pick_work", map[string]any{"ancestor_id": taskID}, &result.picked)
+		return result
+	}
+	assertUnchanged := func(before, after snapshot) {
+		t.Helper()
+		if !reflect.DeepEqual(before, after) {
+			t.Fatalf("decomposition state changed:\nbefore = %#v\nafter = %#v", before, after)
+		}
+	}
+	input := map[string]any{
+		"id": taskID, "fingerprint": fingerprint, "dry_run": false,
+		"subtasks": []any{map[string]any{"title": "First"}},
+	}
+	var applied mcpserver.DecomposeTaskOutput
+	callTestTool(t, session, "tasking_decompose_task", input, &applied)
+	if len(applied.Created) != 1 {
+		t.Fatalf("apply = %#v", applied)
+	}
+
+	beforeRepeat := capture()
+	var repeated mcpserver.DecomposeTaskOutput
+	callTestTool(t, session, "tasking_decompose_task", input, &repeated)
+	if len(repeated.Created) != 0 || len(repeated.Planned) != 1 || repeated.Planned[0].Action != "no_op" {
+		t.Fatalf("repeat = %#v", repeated)
+	}
+	assertUnchanged(beforeRepeat, capture())
+
+	title := "Externally touched queue"
+	if err := fixture.entityService.Update(t.Context(), domain.ID(taskID), service.UpdateInput{Title: &title}); err != nil {
+		t.Fatal(err)
+	}
+	var currentPlan mcpserver.DecompositionPlanOutput
+	callTestTool(t, session, "tasking_plan_decomposition", map[string]any{"id": taskID}, &currentPlan)
+	beforeStale := capture()
+	raw := callRawTool(t, session, "tasking_decompose_task", map[string]any{
+		"id": taskID, "fingerprint": currentPlan.Fingerprint, "dry_run": false, "expected_version": version,
+		"subtasks": []any{
+			map[string]any{"title": "First"},
+			map[string]any{"title": "Second"},
+		},
+	})
+	assertToolError(t, raw, "version_conflict", taskID)
+	assertUnchanged(beforeStale, capture())
+	loaded, err := service.Open(fixture.entityService.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entity := range loaded.Entities() {
+		if entity.Title == "Second" {
+			t.Fatal("stale decomposition wrote Second")
+		}
+	}
+	issues, err := loaded.Validate()
+	if err != nil || len(issues) != 0 {
+		t.Fatalf("validation after rejected decomposition: %#v, %v", issues, err)
+	}
 }

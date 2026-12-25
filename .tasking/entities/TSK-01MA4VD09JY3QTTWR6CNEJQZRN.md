@@ -6,8 +6,9 @@ title: Сквозные MCP и TUI сценарии регрессий
 priority: 800
 parent: STO-01MA4V97N97WKPB94X0J9DTBBE
 created_at: 2026-12-18T15:12:48.946170846Z
-updated_at: 2026-12-18T15:20:31.491393493Z
-completed_at: null
+updated_at: 2026-12-25T01:53:56.1896805Z
+completed_at: 2026-12-25T01:53:56.1896805Z
+reopened_at: null
 deleted_at: null
 ---
 

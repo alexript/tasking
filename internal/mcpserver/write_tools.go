@@ -33,8 +33,9 @@ type MoveEntityInput struct {
 }
 
 type SetDependenciesInput struct {
-	ID           domain.ID   `json:"id"`
-	Dependencies []domain.ID `json:"dependencies"`
+	ID              domain.ID        `json:"id"`
+	Dependencies    []domain.ID      `json:"dependencies"`
+	ExpectedVersion *storage.Version `json:"expected_version,omitempty" jsonschema:"expected version of the entity"`
 }
 
 type EntityIDInput struct {
@@ -60,7 +61,7 @@ func (s *Server) registerWriteTools() {
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_create", Description: "Create an entity." + hierarchyRule + createReopenRule}, s.createTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_update", Description: "Update entity fields"}, s.updateTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_move", Description: "Move an entity to another parent." + hierarchyRule}, s.moveTool)
-	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_set_dependencies", Description: "Replace entity dependencies"}, s.setDependenciesTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_set_dependencies", Description: "Replace entity dependencies. Optional expected_version enables optimistic concurrency: the call fails with version_conflict when the entity changed since it was read."}, s.setDependenciesTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_complete", Description: "Complete a subtask, bug, or task without active children"}, s.completeTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_reopen", Description: "Reopen an entity"}, s.reopenTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_delete", Description: "Soft-delete an entity"}, s.deleteTool)
@@ -106,7 +107,7 @@ func (s *Server) moveTool(ctx context.Context, _ *mcp.CallToolRequest, input Mov
 }
 
 func (s *Server) setDependenciesTool(ctx context.Context, _ *mcp.CallToolRequest, input SetDependenciesInput) (*mcp.CallToolResult, MutationOutput, error) {
-	if err := s.Service.SetDependencies(ctx, input.ID, input.Dependencies); err != nil {
+	if err := s.Service.SetDependenciesWithVersion(ctx, input.ID, input.Dependencies, input.ExpectedVersion); err != nil {
 		return nil, MutationOutput{}, err
 	}
 	return s.mutationOutput(input.ID)

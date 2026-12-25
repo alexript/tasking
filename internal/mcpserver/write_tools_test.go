@@ -50,6 +50,68 @@ func TestWriteToolsRejectUnavailableParents(t *testing.T) {
 	}
 }
 
+func TestSetDependenciesExpectedVersion(t *testing.T) {
+	root := t.TempDir()
+	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	entityService, _ := service.Open(root)
+	epic, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindEpic, Title: "Epic"})
+	story, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID})
+	task, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: "Dependency", ParentID: story.ID})
+	dependent, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: "Dependent", ParentID: story.ID})
+	session := connectTestServer(t, root)
+	defer session.Close()
+
+	tools, err := session.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var schema struct {
+		Properties map[string]json.RawMessage `json:"properties"`
+		Required   []string                   `json:"required"`
+	}
+	for _, tool := range tools.Tools {
+		if tool.Name != "tasking_set_dependencies" {
+			continue
+		}
+		data, _ := json.Marshal(tool.InputSchema)
+		if err := json.Unmarshal(data, &schema); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if schema.Properties["expected_version"] == nil {
+		t.Fatalf("expected_version missing from discovery schema: %v", schema.Properties)
+	}
+	if len(schema.Required) != 2 {
+		t.Fatalf("expected_version must stay optional, required = %v", schema.Required)
+	}
+
+	stale, err := storage.FileVersion(storage.EntityPath(root, dependent.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	title := "Bumped"
+	if err := entityService.Update(context.Background(), dependent.ID, service.UpdateInput{Title: &title}); err != nil {
+		t.Fatal(err)
+	}
+	conflict := callRawTool(t, session, "tasking_set_dependencies", map[string]any{
+		"id": dependent.ID, "dependencies": []domain.ID{task.ID},
+		"expected_version": map[string]any{"digest": stale.Digest, "exists": stale.Exists},
+	})
+	assertToolError(t, conflict, "version_conflict", string(dependent.ID))
+
+	var loaded mcpserver.EntityView
+	callTestTool(t, session, "tasking_get", map[string]any{"id": dependent.ID}, &loaded)
+	var mutated mcpserver.MutationOutput
+	callTestTool(t, session, "tasking_set_dependencies", map[string]any{
+		"id": dependent.ID, "dependencies": []domain.ID{task.ID}, "expected_version": loaded.Version,
+	}, &mutated)
+	if len(mutated.Entity.DependsOn) != 1 || mutated.Entity.DependsOn[0] != task.ID {
+		t.Fatalf("dependencies with current expected_version = %#v", mutated.Entity.DependsOn)
+	}
+}
+
 func TestWriteToolsEndToEnd(t *testing.T) {
 	root := t.TempDir()
 	if _, err := storage.Initialize(root); err != nil {

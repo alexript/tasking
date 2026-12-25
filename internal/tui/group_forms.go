@@ -19,7 +19,7 @@ const (
 
 type GroupForm struct {
 	app     *App
-	Form    *tview.Form
+	Form    *focusedForm
 	Name    *tview.InputField
 	groupID state.GroupID
 	create  bool
@@ -84,7 +84,7 @@ func (a *App) ShowRenameGroup(id state.GroupID) *GroupForm {
 }
 
 func newGroupForm(app *App, id state.GroupID, name string, create bool) *GroupForm {
-	form := &GroupForm{app: app, Form: tview.NewForm(), Name: tview.NewInputField(), groupID: id, create: create}
+	form := &GroupForm{app: app, Form: newFocusedForm(app), Name: tview.NewInputField(), groupID: id, create: create}
 	form.Name.SetLabel(l10n.Tr("tui.group_name")).SetText(name)
 	form.Form.AddFormItem(form.Name).
 		AddButton(app.iconText(iconSave, l10n.Tr("tui.save")), func() {
@@ -101,7 +101,6 @@ func newGroupForm(app *App, id state.GroupID, name string, create bool) *GroupFo
 		}
 		return event
 	})
-	app.styleForm(form.Form)
 	return form
 }
 

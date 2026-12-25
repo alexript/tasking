@@ -32,12 +32,12 @@ var gitTemplateOperations = []string{
 var settingsResetKeys = []string{"theme", "nerdfont", "scrollbars", "git.auto_commit", "default_priority", "search.sort", "search.group", "search.limit", "work.selection_mode", "agents", "keys", "locale"}
 
 type settingsFormPanel struct {
-	*tview.Form
+	*focusedForm
 	scrollbars bool
 }
 
 func (p *settingsFormPanel) Draw(screen tcell.Screen) {
-	p.Form.Draw(screen)
+	p.focusedForm.Draw(screen)
 	offset, thumbHeight, visible := p.verticalScrollbar()
 	if !visible {
 		return
@@ -102,9 +102,9 @@ func (p *settingsFormPanel) focusOffset(viewportHeight int) int {
 type SettingsScreen struct {
 	app                  *App
 	Layout               *tview.Flex
-	Form                 *tview.Form
+	Form                 *focusedForm
 	formPanel            *settingsFormPanel
-	ButtonBar            *tview.Form
+	ButtonBar            *focusedForm
 	Scope                *tview.DropDown
 	Locale               *tview.DropDown
 	Theme                *tview.DropDown
@@ -188,7 +188,7 @@ func (a *App) newSettingsScreen() *SettingsScreen {
 		priorityFields[kind] = tview.NewInputField()
 	}
 	screen := &SettingsScreen{
-		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), Form: tview.NewForm(), ButtonBar: tview.NewForm().SetHorizontal(true),
+		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), Form: newFocusedForm(a), ButtonBar: newFocusedForm(a),
 		Scope: tview.NewDropDown(), Locale: tview.NewDropDown(), Theme: tview.NewDropDown(), NerdFont: tview.NewDropDown(),
 		Scrollbars: tview.NewCheckbox(), GitAutoCommit: tview.NewCheckbox(),
 		GitAuthorName: tview.NewInputField(), GitAuthorEmail: tview.NewInputField(),
@@ -273,7 +273,7 @@ func (s *SettingsScreen) configureAgentsAndKeys() {
 func (s *SettingsScreen) buildSettingsForm() {
 	s.Form.SetItemPadding(0)
 	s.Form.SetBorderPadding(1, 1, 1, 2)
-	s.formPanel = &settingsFormPanel{Form: s.Form, scrollbars: s.app.Config.Bool("scrollbars")}
+	s.formPanel = &settingsFormPanel{focusedForm: s.Form, scrollbars: s.app.Config.Bool("scrollbars")}
 	for _, item := range []tview.FormItem{s.Scope, s.Locale, s.Theme, s.NerdFont, s.Scrollbars, s.GitAutoCommit, s.GitAuthorName, s.GitAuthorEmail, s.GitCommitterName, s.GitCommitterEmail, s.SearchSort, s.SearchGroup, s.SearchLimit, s.WorkSelectionMode} {
 		s.Form.AddFormItem(s.app.formItem(item))
 	}
@@ -288,6 +288,7 @@ func (s *SettingsScreen) buildSettingsForm() {
 // buildSettingsButtons wires the button bar: save, apply session, reset,
 // cancel, and template preview.
 func (s *SettingsScreen) buildSettingsButtons() {
+	s.ButtonBar.SetHorizontal(true)
 	s.ButtonBar.AddButton(s.app.iconText(iconSave, l10n.Tr("tui.save")), func() {
 		if err := s.Save(); err != nil {
 			s.app.setError(err)
@@ -319,8 +320,6 @@ func (s *SettingsScreen) buildSettingsButtons() {
 func (s *SettingsScreen) buildSettingsLayout() {
 	s.Form.SetBorder(true)
 	s.Form.SetTitle(s.app.symbolTitle(iconForAction(ActionSettings), l10n.Tr("tui.settings")))
-	s.app.styleForm(s.Form)
-	s.app.styleForm(s.ButtonBar)
 	s.Sources.SetBorder(true)
 	s.Sources.SetTitle(l10n.Tr("tui.sources"))
 	right := tview.NewFlex().SetDirection(tview.FlexRow).

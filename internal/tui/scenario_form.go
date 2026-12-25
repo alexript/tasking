@@ -26,7 +26,7 @@ import (
 // and Ctrl+D opens a duplicate with a fresh id.
 type ScenarioForm struct {
 	app      *App
-	Form     *tview.Form
+	Form     *focusedForm
 	id       *tview.InputField
 	version  *tview.InputField
 	title    *tview.InputField
@@ -109,7 +109,7 @@ func nameOfScenarioCreate(id string) string {
 
 func (a *App) newScenarioForm(creating bool) *ScenarioForm {
 	form := &ScenarioForm{
-		app: a, Form: tview.NewForm(),
+				app: a, Form: newFocusedForm(a),
 		id: tview.NewInputField(), version: tview.NewInputField(), title: tview.NewInputField(),
 		goal: tview.NewTextArea(), maxSteps: tview.NewInputField(),
 	}
@@ -159,7 +159,6 @@ func (a *App) newScenarioForm(creating bool) *ScenarioForm {
 		}
 		return event
 	})
-	a.styleForm(form.Form)
 	return form
 }
 

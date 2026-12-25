@@ -24,7 +24,7 @@ import (
 // the foreign edit.
 type RegressionPlanForm struct {
 	app              *App
-	Form             *tview.Form
+	Form             *focusedForm
 	Layout           *tview.Flex
 	Cases            *tview.List
 	title            *tview.InputField
@@ -46,7 +46,7 @@ type RegressionPlanForm struct {
 
 func (a *App) newRegressionPlanForm(creating bool) *RegressionPlanForm {
 	form := &RegressionPlanForm{
-		app: a, Form: tview.NewForm(), Layout: tview.NewFlex().SetDirection(tview.FlexRow),
+				app: a, Form: newFocusedForm(a), Layout: tview.NewFlex().SetDirection(tview.FlexRow),
 		Cases: tview.NewList(), title: tview.NewInputField(), description: tview.NewTextArea(),
 		caseHint: tview.NewTextView(), creating: creating, fromPage: "regressions",
 		cases: []domain.RegressionCase{}, originalCases: []domain.RegressionCase{},
@@ -76,7 +76,6 @@ func (a *App) newRegressionPlanForm(creating bool) *RegressionPlanForm {
 		AddItem(form.Cases, 8, 0, true).
 		AddItem(form.caseHint, 1, 0, false)
 	form.Layout.SetInputCapture(form.inputCapture)
-	a.styleForm(form.Form)
 	return form
 }
 

@@ -30,13 +30,13 @@ const (
 )
 
 type entityFormView struct {
-	*tview.Form
+	*focusedForm
 	description *tview.TextArea
 }
 
 func (f *entityFormView) Draw(screen tcell.Screen) {
 	f.resizeDescription()
-	f.Form.Draw(screen)
+	f.focusedForm.Draw(screen)
 }
 
 func (f *entityFormView) resizeDescription() {
@@ -175,7 +175,7 @@ func (a *App) ShowMove(id domain.ID) *EntityForm {
 }
 
 func newEntityForm(app *App, mode formMode) *EntityForm {
-	view := &entityFormView{Form: tview.NewForm()}
+	view := &entityFormView{focusedForm: newFocusedForm(app)}
 	entityForm := &EntityForm{
 		app: app, Form: view, kind: tview.NewDropDown(),
 		title: tview.NewInputField(), description: tview.NewTextArea(),
@@ -224,7 +224,6 @@ func newEntityForm(app *App, mode formMode) *EntityForm {
 		}
 		return event
 	})
-	app.styleForm(entityForm.Form.Form)
 	return entityForm
 }
 

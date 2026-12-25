@@ -17,7 +17,7 @@ import (
 type RegressionCaseForm struct {
 	app    *App
 	plan   *RegressionPlanForm
-	Form   *tview.Form
+	Form   *focusedForm
 	Layout *tview.Flex
 	hint   *tview.TextView
 	index  int
@@ -32,7 +32,7 @@ type RegressionCaseForm struct {
 
 func (a *App) newRegressionCaseForm(plan *RegressionPlanForm, index int) *RegressionCaseForm {
 	form := &RegressionCaseForm{
-		app: a, plan: plan, Form: tview.NewForm(), Layout: tview.NewFlex().SetDirection(tview.FlexRow),
+				app: a, plan: plan, Form: newFocusedForm(a), Layout: tview.NewFlex().SetDirection(tview.FlexRow),
 		hint: tview.NewTextView(), index: index,
 		title: tview.NewInputField(), preconditions: tview.NewTextArea(), steps: tview.NewTextArea(),
 		expected: tview.NewTextArea(), priority: tview.NewInputField(), enabled: tview.NewCheckbox(),
@@ -62,7 +62,6 @@ func (a *App) newRegressionCaseForm(plan *RegressionPlanForm, index int) *Regres
 	form.Layout.AddItem(form.Form, 0, 1, true).
 		AddItem(form.hint, 1, 0, false)
 	form.Layout.SetInputCapture(form.inputCapture)
-	a.styleForm(form.Form)
 	return form
 }
 

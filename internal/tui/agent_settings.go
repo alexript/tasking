@@ -20,7 +20,7 @@ type AgentEditorScreen struct {
 	app           *App
 	settings      *SettingsScreen
 	Layout        *tview.Flex
-	Form          *tview.Form
+	Form          *focusedForm
 	name          *tview.InputField
 	command       *tview.InputField
 	args          *tview.TextArea
@@ -81,7 +81,7 @@ func (s *SettingsScreen) showAgentEditor(name string, agent acpclient.AgentConfi
 		}
 	}
 	editor := &AgentEditorScreen{
-		app: s.app, settings: s, Layout: tview.NewFlex().SetDirection(tview.FlexRow), Form: tview.NewForm(),
+		app: s.app, settings: s, Layout: tview.NewFlex().SetDirection(tview.FlexRow), 		Form: newFocusedForm(s.app),
 		name: tview.NewInputField(), command: tview.NewInputField(), args: tview.NewTextArea(), cwd: tview.NewInputField(), env: tview.NewTextArea(),
 		allowRead: tview.NewCheckbox(), allowWrite: tview.NewCheckbox(), allowTerminal: tview.NewCheckbox(), original: name,
 	}
@@ -111,7 +111,6 @@ func (s *SettingsScreen) showAgentEditor(name string, agent acpclient.AgentConfi
 	if name != "" {
 		editor.Form.SetTitle(l10n.Tr("tui.agent_named_title", name))
 	}
-	s.app.styleForm(editor.Form)
 	editor.Layout.AddItem(editor.Form, 0, 1, true)
 	editor.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {

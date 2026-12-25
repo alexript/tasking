@@ -157,7 +157,7 @@ func (a *App) ApplyPreferences() {
 		box.SetBorderColor(selected.Styles.BorderColor).SetTitleColor(selected.Styles.TitleColor)
 	}
 	if a.activeForm != nil {
-		a.styleForm(a.activeForm.Form.Form)
+		a.styleForm(a.activeForm.Form.focusedForm)
 	}
 	if a.activeGroupForm != nil {
 		a.styleForm(a.activeGroupForm.Form)
@@ -189,7 +189,7 @@ func (a *App) ApplyPreferences() {
 	a.Refresh()
 }
 
-func (a *App) styleForm(form *tview.Form) {
+func (a *App) styleForm(form *focusedForm) {
 	colors := a.ColorTheme
 	form.SetBackgroundColor(colors.Styles.PrimitiveBackgroundColor)
 	form.SetBorderColor(colors.Styles.BorderColor).SetTitleColor(colors.Styles.TitleColor)

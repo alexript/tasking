@@ -97,7 +97,7 @@ func (a *App) handleKey(event *tcell.EventKey) *tcell.EventKey {
 // event's character as literal text, so the bindings must not consume it.
 func acceptsRuneInput(focus tview.Primitive) bool {
 	switch focus.(type) {
-	case *tview.Form, *tview.InputField, *tview.TextArea, *tview.DropDown, *dropDownView:
+	case *tview.Form, *focusedForm, *tview.InputField, *tview.TextArea, *tview.DropDown, *dropDownView:
 		return true
 	}
 	return false

@@ -21,7 +21,7 @@ type SearchScreen struct {
 	app            *App
 	Layout         *tview.Flex
 	Query          *tview.InputField
-	Controls       *tview.Form
+	Controls       *focusedForm
 	kind           *tview.DropDown
 	state          *tview.DropDown
 	parent         *tview.InputField
@@ -54,7 +54,7 @@ func (a *App) registerSearchAction() {
 func (a *App) ShowSearch() *SearchScreen {
 	screen := &SearchScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		Query: tview.NewInputField(), Controls: tview.NewForm(), kind: tview.NewDropDown(),
+		Query: tview.NewInputField(), Controls: newFocusedForm(a), kind: tview.NewDropDown(),
 		state: tview.NewDropDown(), parent: tview.NewInputField(), minPriority: tview.NewInputField(),
 		maxPriority: tview.NewInputField(), createdFrom: tview.NewInputField(), createdTo: tview.NewInputField(),
 		updatedFrom: tview.NewInputField(), updatedTo: tview.NewInputField(),
@@ -98,7 +98,6 @@ func (a *App) ShowSearch() *SearchScreen {
 		screen.Controls.AddFormItem(a.formItem(item))
 	}
 	screen.Controls.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionSearch), l10n.Tr("tui.filters")))
-	a.styleForm(screen.Controls)
 	screen.Results.SetBorder(true)
 	screen.Results.SetTitle(a.symbolTitle(iconForAction(ActionSearch), l10n.Tr("tui.results")))
 	screen.Results.SetSelectable(true, false)

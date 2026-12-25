@@ -12,7 +12,7 @@ import (
 // add their own fields, panels, and validation.
 type resourceFormBase struct {
 	app    *App
-	Form   *tview.Form
+	Form   *focusedForm
 	Layout *tview.Flex
 
 	saveButton   *tview.Button
@@ -22,11 +22,10 @@ type resourceFormBase struct {
 func newResourceFormBase(app *App) resourceFormBase {
 	base := resourceFormBase{
 		app:    app,
-		Form:   tview.NewForm(),
+		Form:   newFocusedForm(app),
 		Layout: tview.NewFlex().SetDirection(tview.FlexRow),
 	}
 	base.Form.SetBorder(true)
-	app.styleForm(base.Form)
 	return base
 }
 

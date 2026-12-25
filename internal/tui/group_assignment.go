@@ -10,7 +10,7 @@ import (
 
 type EpicGroupForm struct {
 	app      *App
-	Form     *tview.Form
+	Form     *focusedForm
 	Group    *tview.DropDown
 	epicID   domain.ID
 	groupIDs []state.GroupID
@@ -34,7 +34,7 @@ func (a *App) ShowEpicGroupAssignment(id domain.ID) *EpicGroupForm {
 	if err != nil || entity.Kind != domain.KindEpic || entity.DeletedAt != nil {
 		return nil
 	}
-	form := &EpicGroupForm{app: a, Form: tview.NewForm(), Group: tview.NewDropDown(), epicID: id}
+	form := &EpicGroupForm{app: a, Form: newFocusedForm(a), Group: tview.NewDropDown(), epicID: id}
 	form.groupIDs = append(form.groupIDs, "")
 	options := []string{l10n.Tr("tui.tree_ungrouped")}
 	for _, groupID := range a.epicGroups.order {
@@ -67,7 +67,6 @@ func (a *App) ShowEpicGroupAssignment(id domain.ID) *EpicGroupForm {
 		}
 		return event
 	})
-	a.styleForm(form.Form)
 	form.localize()
 	a.activeEpicGroupForm = form
 	a.Pages.AddAndSwitchToPage("epic-group-form", form.Form, true)

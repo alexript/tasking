@@ -6,8 +6,9 @@ title: Ошибки UI
 priority: 10
 parent: EPI-01MA01PS9FKZFS74Q9Q5597MZ3
 created_at: 2026-12-16T18:29:51.097104519Z
-updated_at: 2026-12-17T14:15:44.601567467Z
-completed_at: 2026-12-17T14:15:44.601567467Z
+updated_at: 2026-12-25T13:45:49.778491123Z
+completed_at: null
+reopened_at: 2026-12-25T13:45:49.778491123Z
 deleted_at: null
 ---
 

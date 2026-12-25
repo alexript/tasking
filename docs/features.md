@@ -2,6 +2,7 @@
 
 - Fixed hierarchy: epic → story → task → subtask or bug.
 - Stable, type-prefixed ULID identifiers that survive renames and moves.
+- User-scoped epic groups with a permanent **Ungrouped** section, per-project memberships, soft deletion, and persistent keyboard and mouse workflows.
 - Many-to-many dependencies with self-reference and cycle detection.
 - Calculated `ready`, `blocked`, and `done` states, including automatic parent completion.
 - Numeric priorities, where `0` is highest and larger values are lower.

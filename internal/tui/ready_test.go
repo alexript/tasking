@@ -113,6 +113,63 @@ func TestReadyScreenRankingNavigationAndExternalRefresh(t *testing.T) {
 	screen.Close()
 }
 
+func TestReadyPreviewRendersFullWidthOnFirstOpen(t *testing.T) {
+	app, task := newTestApp(t)
+	description := "This is a fairly long description line that should wrap across the full width of the details panel when the ready screen is first opened without any navigation."
+	priority := int64(10)
+	bug, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindBug, Title: "Ready bug", Description: description, ParentID: task.ID, Priority: &priority})
+	if err != nil {
+		t.Fatal(err)
+	}
+	drawReady := func(width, height int) string {
+		t.Helper()
+		simulation := tcell.NewSimulationScreen("UTF-8")
+		if err := simulation.Init(); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(simulation.Fini)
+		simulation.SetSize(width, height)
+		app.Layout().SetRect(0, 0, width, height)
+		app.Layout().Draw(simulation)
+		simulation.Show()
+		return simulationText(simulation, width, height)
+	}
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModNone))
+	if app.activeReady == nil {
+		t.Fatal("ready screen not opened")
+	}
+	content := drawReady(120, 40)
+	if !strings.Contains(content, "This is a fairly long description") {
+		t.Fatalf("preview not rendered at full width on first open at 120x40:\n%s", content)
+	}
+	if !strings.Contains(content, "Ready bug") {
+		t.Fatalf("ready screen missing entity title:\n%s", content)
+	}
+	resized := drawReady(80, 24)
+	if !strings.Contains(resized, "This is a fairly long") {
+		t.Fatalf("preview not re-rendered at full width after resize to 80x24:\n%s", resized)
+	}
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone))
+	afterNavigation := drawReady(80, 24)
+	if !strings.Contains(afterNavigation, "This is a fairly long") {
+		t.Fatalf("preview width broken after navigation:\n%s", afterNavigation)
+	}
+	result := "Fixed"
+	if err := app.Service.CompleteWithResult(t.Context(), bug.ID, &result); err != nil {
+		t.Fatal(err)
+	}
+	screen := app.ShowReady()
+	if len(screen.entities) != 0 {
+		t.Fatalf("ready entities = %#v, want empty", screen.entities)
+	}
+	empty := drawReady(120, 40)
+	if !strings.Contains(empty, "No ready work candidates") {
+		t.Fatalf("empty ready state not rendered:\n%s", empty)
+	}
+	screen.Close()
+}
+
 func TestReadyScreenAppliesBugsFirstSessionSetting(t *testing.T) {
 	app, parent := newTestApp(t)
 	bugPriority := int64(100)

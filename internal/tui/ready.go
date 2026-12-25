@@ -13,12 +13,13 @@ import (
 const ActionReady ActionID = "work.ready"
 
 type ReadyScreen struct {
-	app      *App
-	Layout   *tview.Flex
-	Table    *MouseTable
-	Details  *tview.TextView
-	Footer   *tview.TextView
-	entities []*domain.Entity
+	app         *App
+	Layout      *tview.Flex
+	Table       *MouseTable
+	Details     *detailsPanel
+	Footer      *tview.TextView
+	entities    []*domain.Entity
+	selectedRow int
 }
 
 func (a *App) registerReadyAction() {
@@ -30,11 +31,15 @@ func (a *App) registerReadyAction() {
 func (a *App) ShowReady() *ReadyScreen {
 	screen := &ReadyScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		Table: NewMouseTable(), Details: tview.NewTextView(), Footer: tview.NewTextView(),
+		Table: NewMouseTable(), Details: &detailsPanel{TextView: tview.NewTextView()}, Footer: tview.NewTextView(),
 	}
 	screen.Table.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionReady), l10n.Tr("tui.ready_work")))
 	screen.Table.SetSelectable(true, false).SetFixed(1, 0)
-	screen.Table.SetSelectionChangedFunc(func(row, _ int) { screen.preview(row) })
+	screen.Table.SetSelectionChangedFunc(func(row, _ int) {
+		screen.selectedRow = row
+		screen.preview(row)
+	})
+	screen.Details.onResize = func() { screen.renderSelectedPreview() }
 	screen.Table.SetSelectedFunc(func(row, _ int) { screen.OpenRow(row) })
 	screen.Table.SetMouseActivateFunc(func(row, _ int) { screen.OpenRow(row) })
 	screen.Details.SetBorder(true).SetTitle(a.symbolTitle(kindIcons[domain.KindStory], l10n.Tr("tui.details")))
@@ -86,6 +91,21 @@ func (s *ReadyScreen) Refresh() {
 	s.preview(1)
 }
 
+// renderSelectedPreview re-renders the preview for the current selection with
+// the details panel's actual width. It is invoked when the panel width changes
+// at draw time, before the first draw the width is unknown and the preview is
+// re-rendered again once the layout has assigned the panel its size.
+func (s *ReadyScreen) renderSelectedPreview() {
+	if len(s.entities) == 0 {
+		return
+	}
+	row := s.selectedRow
+	if row < 1 {
+		row = 1
+	}
+	s.preview(row)
+}
+
 func (s *ReadyScreen) preview(row int) {
 	index := row - 1
 	if index < 0 || index >= len(s.entities) {
@@ -106,7 +126,7 @@ func (s *ReadyScreen) preview(row int) {
 		tview.Escape(entity.Title), l10n.Tr("tui.id"), entity.ID,
 		l10n.Tr("tui.kind"), kindLabel(entity.Kind), l10n.Tr("tui.priority"), entity.Priority,
 		l10n.Tr("tui.state"), stateLabel(state), l10n.Tr("tui.work_selection_mode"), mode,
-		l10n.Tr("tui.work_selection_group"), group, renderMarkdown(entity.Description, textViewWidth(s.Details), s.app.ColorTheme)))
+		l10n.Tr("tui.work_selection_group"), group, renderMarkdown(entity.Description, textViewWidth(s.Details.TextView), s.app.ColorTheme)))
 }
 
 func (s *ReadyScreen) OpenRow(row int) {

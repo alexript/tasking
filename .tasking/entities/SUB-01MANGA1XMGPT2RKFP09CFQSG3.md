@@ -7,9 +7,10 @@ priority: 890
 parent: TSK-01MA4RPG9C03XQFS3CPGDPAKJC
 depends_on:
     - SUB-01MANGA1XMT6PXD080K76GG9SB
+result: docs/mcp-server.md теперь содержит tasking_find_similar, tasking_related, tasking_link_related и tasking_unlink_related с валидными JSON-примерами, defaults, score/reasons, expected_version и no-op/conflict semantics; docs/data-model.md явно различает related_to и depends_on. Все 13 JSON-блоков главы парсятся. go test ./..., go vet ./..., go build . прошли. Coverage 83.7% при минимуме 60%, scripts/check-coverage.sh прошёл. go test -race недоступен на windows/arm64. Коммит e871e09.
 created_at: 2026-12-25T02:26:03.3165797Z
-updated_at: 2026-12-25T02:26:03.3165797Z
-completed_at: null
+updated_at: 2026-12-25T02:42:18.0701696Z
+completed_at: 2026-12-25T02:42:18.0701696Z
 reopened_at: null
 deleted_at: null
 ---

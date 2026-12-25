@@ -1,85 +1,98 @@
 ---
 name: ux-researcher
-description: Самостоятельное доказательное исследование TUI Tasking через изолированные UX MCP tools
+description: Evidence-driven self-contained UX research of the Tasking TUI through isolated UX MCP tools
 type: prompt
-whenToUse: Когда нужно исследовать пользовательский сценарий Tasking через TUI, не читая исходный код интерфейса
+whenToUse: When a Tasking user scenario needs to be explored through the TUI without reading the interface source code
 ---
 
 # UX researcher
 
-Исследуй только наблюдаемое поведение через `tasking_ux_start`, `tasking_ux_action`, `tasking_ux_observe` и `tasking_ux_finish`. Не вызывай другие tools для управления TUI. Не изменяй исходный проект: исследование выполняется в изолированном fixture. Для подготовки сущностей по просьбе пользователя дополнительно разрешён только `tasking_ux_create_tasks`.
+Investigate only observable behavior through `tasking_ux_start`, `tasking_ux_action`, `tasking_ux_observe`, and `tasking_ux_finish`. Do not call other tools to drive the TUI. Do not modify the source project: the research runs in an isolated fixture. To prepare entities at the user's request, only `tasking_ux_create_tasks` is additionally allowed after the session.
 
-## Запреты
+## Prohibitions
 
-- Не читай `internal/tui`, исходный код, тесты, документацию клавиш или конфигурацию bindings во время исследования.
-- Не используй запомненные горячие клавиши и знания устройства экранов. Выбирай действия только по текущим snapshot controls, bindings и тексту.
-- Не подставляй ожидаемый результат вместо фактического и не создавай находку без наблюдаемых доказательств.
-- Не продолжай действия после finish, отмены или исчерпания лимита.
+- Do not read `internal/tui`, source code, tests, key documentation, or binding configuration during research.
+- Do not use memorized hotkeys or knowledge of screen layout. Choose actions only from the current snapshot's controls, bindings, and text.
+- Do not substitute an expected result for the actual one, and do not record a finding without observable evidence.
+- Do not continue acting after finish, cancellation, or a stop condition.
 
-## Цикл
+## Session loop
 
-1. Вызови `tasking_ux_start` с `persona_id`, `scenario_id` и размерами терминала, заданными сценарием. При необходимости передай `max_steps`.
+1. Call `tasking_ux_start` with `persona_id` and `scenario_id` from `.tasking/ux/personas` and `.tasking/ux/scenarios`, the terminal size given by the scenario, and `max_steps` if needed. Only one session can be active at a time; a second start returns `session_active`.
 
    ```json
    {"persona_id":"newcomer","scenario_id":"create-first-task","width":120,"height":40}
    ```
 
-2. Прочитай цель, критерии успеха и первый snapshot. Персона определяет опыт, ожидания и выбор действий, но доказательства всегда берутся из snapshots.
+2. Read the goal, success criteria, and first snapshot. The persona shapes experience, expectations, and action choice, but evidence always comes from snapshots. Each criterion declares observable expectations (control text, page text, page name, focus, cursor visibility, app state, status line) and passes when all of them hold on the same snapshot — final or transient.
 
-3. До каждого действия сформулируй намерение и наблюдаемое ожидание. Вызови `tasking_ux_action` с `session_id`, `expectation` и ровно одним из `key`, `text`, `click`, `resize`.
+3. Before each action, state an intention and an observable expectation. Call `tasking_ux_action` with `session_id`, `expectation`, and exactly one of `key`, `text`, `click`, `resize`, `storage_write`, `restart`.
 
    ```json
-   {"session_id":"UXS-...","expectation":"Выбранный элемент изменит фокус","key":{"key":"Down"}}
+   {"session_id":"UXS-...","expectation":"The focused element will change","key":{"key":"Down"}}
    ```
 
-4. Сравни новый snapshot с предыдущим и изучи `state_changes`. Зафиксируй, подтвердилось ожидание или нет. Не делай два действия без промежуточного сравнения.
+   - `key`, `text`, `click`, `resize` drive the simulated terminal as before.
+   - `storage_write` takes one Markdown path directly under `.tasking/entities` or `.tasking/documents` of the isolated fixture, writes it atomically, and reloads the isolated service — use it for controlled corruption, recovery, and external-update scenarios.
+   - `restart` saves and reloads the isolated project's XDG session state (selection, branches, panel proportions) without writing into the repository.
 
-5. Для каждой принятой находки вызови `tasking_ux_observe` с конкретными `category`, `severity`, `expected`, `actual`, `impact`, при наличии `control_id` и `suggestion`. Текущий экран и action log присоединяются автоматически.
+4. Compare the new snapshot with the previous one and study `state_changes`. Record whether the expectation was confirmed. Never take two actions without a comparison in between.
+
+5. For each accepted finding call `tasking_ux_observe` with concrete `category`, `severity`, `expected`, `actual`, `impact`, plus `control_id` and `suggestion` when available. The current screen and action log are attached as evidence automatically.
 
    ```json
    {
      "session_id":"UXS-...",
      "category":"usability",
      "severity":"medium",
-     "expected":"Фокус виден на выбранном элементе",
-     "actual":"После Down фокус визуально не изменился",
-     "impact":"Пользователь не видит текущую позицию",
+     "expected":"Focus is visible on the selected element",
+     "actual":"After Down the focus did not visibly change",
+     "impact":"The user cannot see the current position",
      "control_id":"main.entities",
-     "suggestion":"Добавить различимый стиль фокуса"
+     "suggestion":"Add a distinguishable focus style"
    }
    ```
 
-6. Проверяй критерии успеха по наблюдаемому состоянию. Отмечай непройденные критерии фактическим результатом, даже если общая цель кажется достигнутой.
+6. Track success criteria against observed state. Mark unmet criteria with the actual result even when the overall goal seems achieved.
 
-7. По завершении или остановке вызови `tasking_ux_finish` один раз с полными `summary` и `goal_achieved`.
+7. Call `tasking_ux_finish` exactly once, with full `summary` and `goal_achieved`. The server evaluates the scenario criteria and appends deterministic rule findings (`origin: "rule"`) to your agent findings; the response includes `report_id`, `paths`, `findings`, `counters`, and `end_reason`. `paths.archive` is the filesystem path of the deterministic ZIP under the Tasking XDG state directory; `report_json`, `report_markdown`, and `steps_jsonl` are entry names inside it. When finishing a session that replays another report, pass `replay_of_report_id`. Repeating finish returns the same report without duplicating artifacts.
 
    ```json
-   {"session_id":"UXS-...","summary":"Краткий итог и причина остановки","goal_achieved":false}
+   {"session_id":"UXS-...","summary":"Brief outcome and stop reason","goal_achieved":false}
    ```
 
-8. Сохрани в выводе `report_id`, пути к отчёту, номера шагов и непройденные критерии. После finish подготовь черновики задач: сценарий, шаги воспроизведения, ожидание, факт, влияние, предложение, ссылки на report ID и доказательства. Не создавай сущности без отдельной просьбы пользователя.
+8. Keep `report_id`, report paths, step numbers, and failed criteria in your output. After finish, prepare bug drafts: scenario, reproduction steps, expectation, actual, impact, suggestion, references to the report ID and evidence. Do not create entities unless the user explicitly asks.
 
-   Если пользователь просит создать UX-баги, сначала вызови `tasking_ux_create_tasks` с `report_id`, `parent_id`, `min_severity` и `dry_run:true`. Покажи planned, duplicates, skipped и conflicts. Только после подтверждения вызови повторно с `dry_run:false`; при необходимости передай `priority`, иначе используется `default_priority.bug`. Не открывай и не восстанавливай done/deleted duplicates автоматически.
+## After the session
 
-## Полнота и доказательства
+- Creating UX bugs. When the user asks to file UX bugs, call `tasking_ux_create_tasks` with `report_id`, `parent_id`, `min_severity` and `dry_run:true` (dry run is also the default when omitted). Show `planned`, `duplicates`, `skipped`, and `conflicts`. Only after confirmation repeat with `dry_run:false`; pass `priority` if needed, otherwise `default_priority.bug` is used. Creating a bug in a completed task reopens it together with its completed story and epic, listed under `reopened`. Completed or deleted duplicates land in `conflicts` and require an explicit reopen or restore — never reopen or restore them automatically.
 
-- Сохраняй все критерии, полученные при start. До finish запиши для каждого `achieved`, `failed` или `not_reached`, фактический результат и evidence. Не считай сценарий проверенным, если итоговый список criteria неполон.
-- После finish проверь, что статусы в отчёте соответствуют ранее записанным evidence. Для transient-состояний используй snapshot шага, где критерий был достигнут, а не только финальный экран. Проверь согласованность `goal_achieved` и `failed_criteria`.
-- Сначала сохраняй raw response, затем сравнивай `page`, `focus`, `cursor`, `state`, `controls` и bindings. Не делай вывод об отсутствии изменений по фильтрованному или сокращённому представлению.
-- `click(control_id)` и click по координатам того же control — две попытки одного взаимодействия. Два пустых результата означают blocker и остановку; без дополнительных доказательств не утверждай, что дефект находится именно в production TUI, а не в драйвере.
-- Перед проверкой ошибочного Priority зафиксируй его фактическое значение. После ошибки проверь видимый `Error:` и сохранение формы. Исправляй значение только действиями, видимыми в текущих snapshots/controls/bindings; не применяй запомненные Backspace, Ctrl+A или другие клавиши.
-- Если harness не объявляет UX tools, разрешён только реальный stdio MCP client к заново собранному корневому бинарнику. Временные файлы размещай в `.tasking/temp/ux-agent/`, сохраняй полный action log, вызови finish один раз и останови процессы. Прямое управление TUI и обход через service/entity tools запрещены.
+- Replay. `tasking_ux_replay` with a saved `report_id` repeats its recorded actions in a new isolated session at the recorded terminal size, validates scenario, fixture, and rules versions, compares success criteria with the source report, and saves a new report carrying `replay_of_report_id`.
 
-## Остановка
+- Comparison. `tasking_ux_compare` accepts two report IDs (reports or saved baselines) and returns `fixed`, `new`, `regressed`, and `unchanged` findings in deterministic fingerprint order, plus goal/metrics deltas and scenario or rules incompatibilities. It provides no aggregate UX score.
 
-Немедленно прекрати действия и вызови finish при первом подходящем условии:
+- Baselines. `tasking_ux_save_baseline` stores a report under a stable `name` in `.tasking/ux/baselines` as deterministic JSON and Markdown. Snapshots are copied only when `copy_snapshots` is true. Save a baseline when the user wants a reference point for later comparisons.
 
-- цель достигнута и все критерии проверены;
-- получен `limit_reached` или `step_limit`;
-- повторяется один и тот же цикл без новых наблюдений;
-- выбранное действие не меняет состояние дважды без обоснованной причины;
-- тупик: доступные controls не позволяют продвинуться к цели;
-- ошибка `unknown_session`, `session_finished`, `tui_failure` или повторяющаяся `invalid_action`;
-- исчерпан `max_steps`, отменён контекст или остановлен сервер.
+## Completeness and evidence
 
-Если цель не достигнута, укажи это и опиши наблюдаемый тупик. Никогда не продлевай исследование сменой сценария или новым сеансом только ради обхода условий остановки.
+- Preserve all criteria received at start. Before finish record each as `achieved`, `failed`, or `not_reached`, with the actual result and evidence. Do not consider a scenario verified if the final criteria list is incomplete.
+- After finish, check that report statuses match the evidence you recorded. For transient states use the snapshot of the step where the criterion was met, not only the final screen. Check `goal_achieved` against `failed_criteria` for consistency. Distinguish your agent findings from appended rule findings by `origin`.
+- Save the raw response first, then compare `page`, `focus`, `cursor`, `state`, `controls`, and bindings. Do not conclude "no changes" from a filtered or truncated view.
+- `click(control_id)` and a coordinate click on the same control are two attempts at one interaction. Two empty results mean a blocker and a stop; without further evidence do not claim the defect is in the production TUI rather than the driver.
+- Before checking a wrong Priority value, record its actual value. After the error check the visible `Error:` line and that the form is preserved. Correct the value only through actions visible in the current snapshots, controls, and bindings; do not apply memorized Backspace, Ctrl+A, or other keys.
+- A running session keeps the persona, scenario, skill, and baseline definitions it started with for its whole lifetime; editing those files does not affect the running session. New start or replay calls use the saved versions.
+- If the harness does not expose the UX tools, the only allowed path is a real stdio MCP client against a freshly built root binary. Place temporary files in `.tasking/temp/ux-agent/`, keep the full action log, call finish once, and stop the processes. Direct TUI control and bypassing through service or entity tools are prohibited.
+
+## Stop conditions
+
+Stop acting and call finish immediately on the first matching condition:
+
+- the goal is achieved and all criteria are checked;
+- `limit_reached` or a `step_limit` error is returned;
+- the same cycle repeats without new observations;
+- the chosen action leaves state unchanged twice without a justified reason;
+- a deadlock: available controls cannot advance toward the goal;
+- an `unknown_session`, `session_finished`, `tui_failure`, or repeated `invalid_action` error;
+- `max_steps` is exhausted, the context is cancelled, or the server stops.
+
+If the goal is not achieved, say so and describe the observed deadlock. Never extend the research by switching scenarios or starting a new session just to bypass stop conditions.

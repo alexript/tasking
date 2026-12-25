@@ -5,8 +5,10 @@ kind: task
 title: Декомпозиция длинных функций (80+ строк, 24 шт.)
 priority: 30
 parent: STO-01MAP1NXYCRJQR52F5H8DKVN56
+depends_on:
+    - TSK-01MAP1PZC8R2CBRYYPGNXR2EYF
 created_at: 2026-12-25T07:30:39.022650624Z
-updated_at: 2026-12-25T07:30:39.022650624Z
+updated_at: 2026-12-25T07:31:23.628027917Z
 completed_at: null
 reopened_at: null
 deleted_at: null

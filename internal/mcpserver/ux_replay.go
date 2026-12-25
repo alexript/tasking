@@ -29,10 +29,18 @@ func (s *Server) registerUXReplayTool() {
 }
 
 func (s *Server) uxReplayTool(ctx context.Context, _ *mcp.CallToolRequest, input UXReplayInput) (*mcp.CallToolResult, UXReplayOutput, error) {
-	outcome, err := ux.ReplayReport(ctx, s.UXSessions, s.Service.Root(), input.ReportID)
+	s.logger.Info("ux replay started", "report_id", input.ReportID)
+	progress := func(completed, total int) {
+		if completed == total || completed%10 == 0 {
+			s.logger.Info("ux replay progress", "report_id", input.ReportID, "step", completed, "total", total)
+		}
+	}
+	outcome, err := ux.ReplayReportWithProgress(ctx, s.UXSessions, s.Service.Root(), input.ReportID, progress)
 	if err != nil {
+		s.logger.Info("ux replay failed", "report_id", input.ReportID, "error", err)
 		return nil, UXReplayOutput{}, err
 	}
+	s.logger.Info("ux replay finished", "report_id", input.ReportID, "steps", len(outcome.Current.Steps), "end_reason", outcome.Current.EndReason, "goal_achieved", outcome.Current.GoalAchieved)
 	criteria := make([]UXCriterionComparison, 0, len(outcome.Criteria))
 	for _, comparison := range outcome.Criteria {
 		criteria = append(criteria, UXCriterionComparison(comparison))

@@ -64,6 +64,32 @@ func TestReplayReportRunsRecordedActionsAndSavesReplay(t *testing.T) {
 	}
 }
 
+func TestReplayReportProgressCallbackReportsEveryStep(t *testing.T) {
+	root := replayProject(t)
+	source := replaySourceReport("RPT-SRC")
+	if _, err := NewStore(root).Save(source); err != nil {
+		t.Fatal(err)
+	}
+	driver := &fakeSessionDriver{}
+	manager := NewSessionManager(func(context.Context, Scenario, Persona, SessionOptions) (SessionDriver, error) { return driver, nil })
+	var progress []int
+	outcome, err := ReplayReportWithProgress(t.Context(), manager, root, source.ID, func(completed, total int) {
+		if total != 2 {
+			t.Errorf("progress total = %d, want 2", total)
+		}
+		progress = append(progress, completed)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if outcome.Current.EndReason != "finished" {
+		t.Fatalf("end reason = %q", outcome.Current.EndReason)
+	}
+	if len(progress) != 2 || progress[0] != 1 || progress[1] != 2 {
+		t.Fatalf("progress = %v, want [1 2]", progress)
+	}
+}
+
 func TestReplayReportFallsBackToArchivedResources(t *testing.T) {
 	root := replayProject(t)
 	source := replaySourceReport("RPT-SRC")

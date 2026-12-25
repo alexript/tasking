@@ -30,6 +30,13 @@ type ReplayOutcome struct {
 // a new report with replay_of_report_id pointing at the source; the source
 // report and its evidence stay untouched.
 func ReplayReport(ctx context.Context, manager *SessionManager, projectRoot, reportID string) (ReplayOutcome, error) {
+	return ReplayReportWithProgress(ctx, manager, projectRoot, reportID, nil)
+}
+
+// ReplayReportWithProgress is ReplayReport with an optional progress callback
+// invoked after each replayed step, letting long-running replays report their
+// advancement to a log or operator UI.
+func ReplayReportWithProgress(ctx context.Context, manager *SessionManager, projectRoot, reportID string, progress func(completed, total int)) (ReplayOutcome, error) {
 	store := NewStore(projectRoot)
 	baseline, err := store.Load(reportID)
 	if err != nil {
@@ -64,10 +71,13 @@ func ReplayReport(ctx context.Context, manager *SessionManager, projectRoot, rep
 	if err != nil {
 		return ReplayOutcome{}, err
 	}
-	for _, recorded := range baseline.Steps {
+	for index, recorded := range baseline.Steps {
 		if _, err := manager.Action(ctx, session.ID, recorded.Expectation, recorded.Action); err != nil {
 			_ = manager.Shutdown(context.Background())
 			return ReplayOutcome{}, fmt.Errorf("replay step %d: %w", recorded.Number, err)
+		}
+		if progress != nil {
+			progress(index+1, len(baseline.Steps))
 		}
 	}
 	active, _ := manager.Active()

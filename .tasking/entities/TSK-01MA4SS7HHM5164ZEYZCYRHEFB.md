@@ -6,8 +6,9 @@ title: Документация и проверки декомпозиции
 priority: 900
 parent: STO-01MA4RJVAM2KD4FRC6PYYXWC3D
 created_at: 2026-12-18T14:44:32.433641575Z
-updated_at: 2026-12-18T15:19:37.025701153Z
-completed_at: null
+updated_at: 2026-12-25T03:12:35.28Z
+completed_at: 2026-12-25T03:12:35.28Z
+reopened_at: null
 deleted_at: null
 ---
 

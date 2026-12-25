@@ -5,8 +5,9 @@ kind: epic
 title: MCP-поиск похожих задач и связывание
 priority: 10
 created_at: 2026-12-18T14:23:13.212801925Z
-updated_at: 2026-12-18T14:23:13.212801925Z
-completed_at: null
+updated_at: 2026-12-25T03:12:35.28Z
+completed_at: 2026-12-25T03:12:35.28Z
+reopened_at: null
 deleted_at: null
 ---
 

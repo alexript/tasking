@@ -6,8 +6,9 @@ title: Документация и проверки регрессионных �
 priority: 900
 parent: STO-01MA4V97N97WKPB94X0J9DTBBE
 created_at: 2026-12-18T15:12:49.008587075Z
-updated_at: 2026-12-18T15:20:31.568569638Z
-completed_at: null
+updated_at: 2026-12-25T03:27:14.7478481Z
+completed_at: 2026-12-25T03:27:14.7478481Z
+reopened_at: null
 deleted_at: null
 ---
 

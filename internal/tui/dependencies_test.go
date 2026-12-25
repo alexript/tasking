@@ -117,6 +117,63 @@ func TestDependencyEditorEnterAddsFilteredCandidateAndDownMovesFocus(t *testing.
 	}
 }
 
+func TestDependencyEditorRWithCandidatesFocusRemovesHighlightedDependency(t *testing.T) {
+	app, task := newTestApp(t)
+	storyID := app.Service.Tree(task.ID)[0].Entity.ParentID
+	linked, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "Linked target", ParentID: storyID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	unlinked, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "Unlinked target", ParentID: storyID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := app.Service.AddDependencies(t.Context(), task.ID, []domain.ID{linked.ID}); err != nil {
+		t.Fatal(err)
+	}
+	editor := app.ShowDependencies(task.ID)
+	defer editor.Close()
+	handler := editor.Layout.InputHandler()
+	setFocus := func(primitive tview.Primitive) { app.Application.SetFocus(primitive) }
+	app.Application.SetFocus(editor.Candidates)
+	editor.Search.SetText("")
+	selectDependencyMatch(t, editor, unlinked.ID)
+	handler(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModNone), setFocus)
+	entity, _ := app.Service.Get(task.ID)
+	if len(entity.DependsOn) != 1 || entity.DependsOn[0] != linked.ID {
+		t.Fatalf("r on non-dependency candidate changed dependencies = %#v", entity.DependsOn)
+	}
+	selectDependencyMatch(t, editor, linked.ID)
+	handler(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModNone), setFocus)
+	entity, _ = app.Service.Get(task.ID)
+	if len(entity.DependsOn) != 0 {
+		t.Fatalf("r on dependency candidate did not remove it = %#v", entity.DependsOn)
+	}
+}
+
+func TestDependencyEditorAWithCurrentFocusDoesNotAddInvisibleCandidate(t *testing.T) {
+	app, task := newTestApp(t)
+	storyID := app.Service.Tree(task.ID)[0].Entity.ParentID
+	target, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "Quiet target", ParentID: storyID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := app.Service.AddDependencies(t.Context(), task.ID, []domain.ID{target.ID}); err != nil {
+		t.Fatal(err)
+	}
+	editor := app.ShowDependencies(task.ID)
+	defer editor.Close()
+	handler := editor.Layout.InputHandler()
+	setFocus := func(primitive tview.Primitive) { app.Application.SetFocus(primitive) }
+	app.Application.SetFocus(editor.Current)
+	selectCurrentDependency(t, editor, target.ID)
+	handler(tcell.NewEventKey(tcell.KeyRune, 'a', tcell.ModNone), setFocus)
+	entity, _ := app.Service.Get(task.ID)
+	if len(entity.DependsOn) != 1 || entity.DependsOn[0] != target.ID {
+		t.Fatalf("a with Current focused changed dependencies = %#v", entity.DependsOn)
+	}
+}
+
 func TestDependencyEditorTabCyclesFocus(t *testing.T) {
 	app, task := newTestApp(t)
 	editor := app.ShowDependencies(task.ID)

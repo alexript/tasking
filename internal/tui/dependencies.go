@@ -98,12 +98,20 @@ func (a *App) ShowDependencies(id domain.ID) *DependencyEditor {
 		if acceptsRuneInput(a.Application.GetFocus()) {
 			return event
 		}
+		focused := a.Application.GetFocus()
 		if event.Key() == tcell.KeyRune && event.Rune() == 'a' {
-			_ = editor.AddSelected()
+			if focused == editor.Candidates {
+				_ = editor.AddSelected()
+			}
 			return nil
 		}
 		if event.Key() == tcell.KeyRune && event.Rune() == 'r' {
-			_ = editor.RemoveSelected()
+			switch focused {
+			case editor.Candidates:
+				_ = editor.RemoveHighlightedCandidate()
+			case editor.Current:
+				_ = editor.RemoveSelected()
+			}
 			return nil
 		}
 		return event
@@ -138,7 +146,28 @@ func (e *DependencyEditor) RemoveSelected() error {
 	if index < 0 || index >= len(e.currentIDs) {
 		return nil
 	}
-	if err := e.app.Service.RemoveDependenciesWithVersion(context.Background(), e.entityID, []domain.ID{e.currentIDs[index]}, &e.version); err != nil {
+	return e.removeDependency(e.currentIDs[index])
+}
+
+// RemoveHighlightedCandidate drops the highlighted candidate from the entity
+// dependencies. It is a no-op when the candidate is not a current dependency,
+// so the key always acts on the row the user is looking at.
+func (e *DependencyEditor) RemoveHighlightedCandidate() error {
+	index := e.Candidates.GetCurrentItem()
+	if index < 0 || index >= len(e.matches) {
+		return nil
+	}
+	id := e.matches[index].Entity.ID
+	for _, current := range e.currentIDs {
+		if current == id {
+			return e.removeDependency(id)
+		}
+	}
+	return nil
+}
+
+func (e *DependencyEditor) removeDependency(id domain.ID) error {
+	if err := e.app.Service.RemoveDependenciesWithVersion(context.Background(), e.entityID, []domain.ID{id}, &e.version); err != nil {
 		e.app.setError(err)
 		return err
 	}

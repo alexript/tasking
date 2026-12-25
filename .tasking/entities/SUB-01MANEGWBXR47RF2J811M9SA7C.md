@@ -7,9 +7,10 @@ priority: 790
 parent: TSK-01MA4X8HF2A7Z7ZH80BGT480TS
 depends_on:
     - SUB-01MANEGWBX4R7QVNVM3Q5NK2PA
+result: 'Добавлен цикл assign→move→move back→unassign с побайтовым сравнением entity Markdown, неизменной версией и корректной tombstone-историей. Concurrency проверен 8 параллельными MoveEpic для двух эпиков через два Service: активна ровно одна membership на эпик, сущности не потеряны, storage валиден. Два проекта и удаление эпика уже покрыты существующими multi-project тестами. Целевые тесты прошли 5 раз; полный go test ./..., go vet ./... и go build . прошли. Коммит b7dd7a3.'
 created_at: 2026-12-25T01:54:49.8534068Z
-updated_at: 2026-12-25T01:54:49.8534068Z
-completed_at: null
+updated_at: 2026-12-25T02:10:17.3559858Z
+completed_at: 2026-12-25T02:10:17.3559858Z
 reopened_at: null
 deleted_at: null
 ---

@@ -5,8 +5,15 @@ kind: task
 title: Обновить AGENTS.md и recording-гайд под мультизаписную структуру
 priority: 20
 parent: STO-01MAP372EFYN7X1JCNWK30K96K
+depends_on:
+    - TSK-01MAP38JGBS8PH43TMGP34BPAN
+    - TSK-01MAP38K3Z5JZ0Y6VN8A3JTYEA
+    - TSK-01MAP38KQ7SJ5SW53MEBH9DH2Q
+    - TSK-01MAP38MGYRQA4EB335P312WKN
+    - TSK-01MAP39FGJTHYE7523FM903KQM
+    - TSK-01MAP39FT5X1YWDVEW62BQE191
 created_at: 2026-12-25T07:57:48.014986011Z
-updated_at: 2026-12-25T07:57:48.014986011Z
+updated_at: 2026-12-25T07:57:59.224840794Z
 completed_at: null
 reopened_at: null
 deleted_at: null

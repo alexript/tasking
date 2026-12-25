@@ -5,8 +5,9 @@ kind: epic
 title: MCP-анализ и корректировка приоритетов
 priority: 10
 created_at: 2026-12-18T14:34:01.161474537Z
-updated_at: 2026-12-18T14:34:01.161474537Z
-completed_at: null
+updated_at: 2026-12-25T02:57:12.6629946Z
+completed_at: 2026-12-25T02:57:12.6629946Z
+reopened_at: null
 deleted_at: null
 ---
 

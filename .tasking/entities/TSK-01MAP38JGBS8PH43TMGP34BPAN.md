@@ -5,9 +5,10 @@ kind: task
 title: Сократить demo.tape до минимального первого впечатления и перезаписать demo.gif
 priority: 10
 parent: STO-01MAP372EFYN7X1JCNWK30K96K
+result: 'demo.tape сокращён до минимального первого впечатления: изолированный проект, запуск TUI, навигация по дереву (n/u/Space), создание задачи через форму (Insert → title/description → Save), экран готовой работы (r), выход. Группы, корзина, UX-ресурсы, настройки и регрессионные планы убраны — переедут в тематические записи. demo.gif перезаписан через vhs: 31,3 с воспроизведения (было ~4 мин), ~253 КБ (было ~1,8 МБ). Ссылка в README.md без изменений. Коммит: 82a8891 docs: shrink demo tape to a minimal first-impression scenario'
 created_at: 2026-12-25T07:57:17.707420956Z
-updated_at: 2026-12-25T07:57:17.707420956Z
-completed_at: null
+updated_at: 2026-12-25T08:22:33.945917865Z
+completed_at: 2026-12-25T08:22:33.945917865Z
 reopened_at: null
 deleted_at: null
 ---

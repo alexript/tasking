@@ -17,3 +17,5 @@
 - Deterministic next-work recommendations through `tasking_pick_work` and a ready task/bug list in the TUI.
 - External ACP agents with streaming output, cancellation, filesystem and terminal permission prompts, and Tasking MCP access.
 
+![Entity lifecycle: create, switch kind, group, delete, and restore](images/entity-lifecycle.gif)
+

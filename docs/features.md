@@ -19,3 +19,5 @@
 
 ![Entity lifecycle: create, switch kind, group, delete, and restore](images/entity-lifecycle.gif)
 
+![Regression plans: create a plan, arrange cases, run it, and save the summary](images/regression-plans.gif)
+

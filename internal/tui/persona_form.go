@@ -102,18 +102,6 @@ func (a *App) ShowPersonaCreate() (*PersonaForm, error) {
 	return form, nil
 }
 
-// readonlyInput blocks editing of a form input field while keeping form
-// navigation keys working.
-func readonlyInput(field *tview.InputField) {
-	field.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
-		switch event.Key() {
-		case tcell.KeyTab, tcell.KeyBacktab, tcell.KeyEnter, tcell.KeyEscape:
-			return event
-		}
-		return nil
-	})
-}
-
 func (a *App) newPersonaForm(creating bool) *PersonaForm {
 	form := &PersonaForm{
 		app: a, Form: tview.NewForm(), Layout: tview.NewFlex().SetDirection(tview.FlexRow),

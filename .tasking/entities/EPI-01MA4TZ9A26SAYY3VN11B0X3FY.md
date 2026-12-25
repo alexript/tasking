@@ -5,8 +5,9 @@ kind: epic
 title: Регрессионные планы для задач и багов
 priority: 10
 created_at: 2026-12-18T15:05:19.42684318Z
-updated_at: 2026-12-18T15:05:19.42684318Z
-completed_at: null
+updated_at: 2026-12-25T03:56:26.3821433Z
+completed_at: 2026-12-25T03:56:26.3821433Z
+reopened_at: null
 deleted_at: null
 ---
 

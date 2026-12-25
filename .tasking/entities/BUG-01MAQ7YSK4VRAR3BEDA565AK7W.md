@@ -5,9 +5,10 @@ kind: bug
 title: 'Завершение tasking_ux_replay незаметно MCP-клиенту: оператор видит finished-сессию, агент не получает явного сигнала о завершении'
 priority: 10
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: 'Разборка: дефекта доставки нет — tasking_ux_replay синхронен, ответ содержит end_reason/goal_achieved/report_id, наблюдённое «не заметил» было поведением агента (длинные цепочки внутренних вызовов без подтверждения оператору). Устранены наблюдаемость и документированный контракт: (1) internal/ux/replay.go — ReplayReportWithProgress с колбэком прогресса после каждого шага (ReplayReport сохранён как обёртка); (2) internal/mcpserver/ux_replay.go — логи в stderr: старт реплея, каждый 10-й шаг, финиш с end_reason и goal_achieved, лог ошибки при провале; (3) docs/mcp-server.md — явно записано: вызов синхронный, при возврате реплей полностью завершён, отдельного уведомления нет, прогресс — в stderr сервера. Тест TestReplayReportProgressCallbackReportsEveryStep. Проверки: go test ./..., go vet ./..., go build . зелёные.'
 created_at: 2026-12-25T18:38:34.596196218Z
-updated_at: 2026-12-25T18:49:47.792708762Z
-completed_at: null
+updated_at: 2026-12-25T19:14:25.345120182Z
+completed_at: 2026-12-25T19:14:25.345120182Z
 reopened_at: null
 deleted_at: null
 ---

@@ -35,7 +35,7 @@ func TestDecompositionStdioEndToEnd(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
 	client := mcp.NewClient(&mcp.Implementation{Name: "decomposition-stdio-test", Version: "1"}, nil)
-	session, err := client.Connect(ctx, &mcp.CommandTransport{Command: exec.Command(binary, "--root", fixture.entityService.Root(), "mcp")}, nil)
+	session, err := client.Connect(ctx, &mcp.CommandTransport{Command: exec.CommandContext(ctx, binary, "--root", fixture.entityService.Root(), "mcp")}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

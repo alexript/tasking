@@ -39,17 +39,17 @@ type Persona struct {
 }
 
 func (p Persona) Validate() error {
-	if strings.TrimSpace(p.ID) == "" {
-		return fmt.Errorf("id is required")
+	if err := requiredError("id", p.ID); err != nil {
+		return err
 	}
-	if p.Version <= 0 {
-		return fmt.Errorf("version must be positive")
+	if err := positiveError("version", p.Version); err != nil {
+		return err
 	}
-	if p.Version != CurrentPersonaVersion {
-		return fmt.Errorf("unsupported version %d", p.Version)
+	if err := exactVersionError(p.Version, CurrentPersonaVersion); err != nil {
+		return err
 	}
-	if strings.TrimSpace(p.Name) == "" {
-		return fmt.Errorf("name is required")
+	if err := requiredError("name", p.Name); err != nil {
+		return err
 	}
 	return nil
 }
@@ -106,17 +106,17 @@ type Scenario struct {
 }
 
 func (s Scenario) Validate() error {
-	if strings.TrimSpace(s.ID) == "" {
-		return fmt.Errorf("id is required")
+	if err := requiredError("id", s.ID); err != nil {
+		return err
 	}
-	if s.Version <= 0 {
-		return fmt.Errorf("version must be positive")
+	if err := positiveError("version", s.Version); err != nil {
+		return err
 	}
-	if s.Version < OldestSupportedScenarioVersion {
-		return fmt.Errorf("unsupported version %d", s.Version)
+	if err := minimumVersionError(s.Version, OldestSupportedScenarioVersion); err != nil {
+		return err
 	}
-	if strings.TrimSpace(s.Goal) == "" {
-		return fmt.Errorf("goal is required")
+	if err := requiredError("goal", s.Goal); err != nil {
+		return err
 	}
 	if err := s.Fixture.Validate(); err != nil {
 		return fmt.Errorf("fixture: %w", err)
@@ -129,10 +129,9 @@ func (s Scenario) Validate() error {
 		if err := criterion.Validate(); err != nil {
 			return fmt.Errorf("success_criteria[%d]: %w", i, err)
 		}
-		if _, ok := seen[criterion.ID]; ok {
+		if remember(seen, criterion.ID) {
 			return fmt.Errorf("success_criteria[%d]: duplicate id %q", i, criterion.ID)
 		}
-		seen[criterion.ID] = struct{}{}
 	}
 	if s.MaxSteps <= 0 || s.MaxSteps > 1000 {
 		return fmt.Errorf("max_steps must be between 1 and 1000")
@@ -163,19 +162,19 @@ const (
 )
 
 func (c SuccessCriteria) Validate() error {
-	if strings.TrimSpace(c.ID) == "" {
-		return fmt.Errorf("id is required")
+	if err := requiredError("id", c.ID); err != nil {
+		return err
 	}
-	if strings.TrimSpace(c.Description) == "" {
-		return fmt.Errorf("description is required")
+	if err := requiredError("description", c.Description); err != nil {
+		return err
 	}
 	for _, matcher := range []struct{ name, value string }{
 		{"control_id", c.ControlID}, {"expected", c.Expected}, {"page", c.Page},
 		{"focus", c.Focus}, {"state_selected", c.StateSelected},
 		{"status_level", c.StatusLevel}, {"status_contains", c.StatusText},
 	} {
-		if matcher.value != "" && strings.TrimSpace(matcher.value) == "" {
-			return fmt.Errorf("%s cannot be blank", matcher.name)
+		if err := blankMatcherError(matcher.name, matcher.value); err != nil {
+			return err
 		}
 	}
 	if c.StatusLevel != "" && c.StatusLevel != StatusLevelInfo && c.StatusLevel != StatusLevelError {
@@ -226,11 +225,11 @@ type FixtureDocument struct {
 }
 
 func (f Fixture) Validate() error {
-	if f.Version <= 0 {
-		return fmt.Errorf("version must be positive")
+	if err := positiveError("version", f.Version); err != nil {
+		return err
 	}
-	if f.Version < OldestSupportedFixtureVersion {
-		return fmt.Errorf("unsupported version %d", f.Version)
+	if err := minimumVersionError(f.Version, OldestSupportedFixtureVersion); err != nil {
+		return err
 	}
 	seen := make(map[string]struct{}, len(f.Entities))
 	entityIndexes := make(map[string]int, len(f.Entities))
@@ -238,10 +237,9 @@ func (f Fixture) Validate() error {
 		if err := entity.Validate(); err != nil {
 			return fmt.Errorf("entities[%d]: %w", i, err)
 		}
-		if _, ok := seen[entity.ID]; ok {
+		if remember(seen, entity.ID) {
 			return fmt.Errorf("entities[%d]: duplicate id %q", i, entity.ID)
 		}
-		seen[entity.ID] = struct{}{}
 		entityIndexes[entity.ID] = i
 	}
 	for i, entity := range f.Entities {
@@ -300,14 +298,13 @@ func (f Fixture) Validate() error {
 	}
 	documentIDs := make(map[string]struct{}, len(f.Documents))
 	for i, document := range f.Documents {
-		if strings.TrimSpace(document.ID) == "" {
+		if requiredString(document.ID) {
 			return fmt.Errorf("documents[%d].id: id is required", i)
 		}
-		if _, ok := documentIDs[document.ID]; ok {
+		if remember(documentIDs, document.ID) {
 			return fmt.Errorf("documents[%d].id: duplicate id %q", i, document.ID)
 		}
-		documentIDs[document.ID] = struct{}{}
-		if strings.TrimSpace(document.Title) == "" {
+		if requiredString(document.Title) {
 			return fmt.Errorf("documents[%d].title: title is required", i)
 		}
 		if _, ok := entityIndexes[document.EntityID]; !ok {
@@ -319,11 +316,10 @@ func (f Fixture) Validate() error {
 		if !safePathComponent(theme.ID) {
 			return fmt.Errorf("themes[%d].id: invalid id %q", i, theme.ID)
 		}
-		if _, ok := themeIDs[theme.ID]; ok {
+		if remember(themeIDs, theme.ID) {
 			return fmt.Errorf("themes[%d].id: duplicate id %q", i, theme.ID)
 		}
-		themeIDs[theme.ID] = struct{}{}
-		if strings.TrimSpace(theme.Content) == "" {
+		if requiredString(theme.Content) {
 			return fmt.Errorf("themes[%d].content: content is required", i)
 		}
 	}
@@ -439,16 +435,16 @@ type FixtureEntity struct {
 }
 
 func (e FixtureEntity) Validate() error {
-	if strings.TrimSpace(e.ID) == "" {
-		return fmt.Errorf("id is required")
+	if err := requiredError("id", e.ID); err != nil {
+		return err
 	}
 	switch e.Kind {
 	case "epic", "story", "task", "subtask", "bug":
 	default:
 		return fmt.Errorf("kind must be epic, story, task, subtask, or bug")
 	}
-	if strings.TrimSpace(e.Title) == "" {
-		return fmt.Errorf("title is required")
+	if err := requiredError("title", e.Title); err != nil {
+		return err
 	}
 	if e.Priority < 0 {
 		return fmt.Errorf("priority must not be negative")
@@ -490,8 +486,8 @@ type ControlSnapshot struct {
 }
 
 func (c ControlSnapshot) Validate() error {
-	if strings.TrimSpace(c.ControlID) == "" {
-		return fmt.Errorf("control_id is required")
+	if err := requiredError("control_id", c.ControlID); err != nil {
+		return err
 	}
 	if c.Bounds.Width < 0 || c.Bounds.Height < 0 {
 		return fmt.Errorf("bounds dimensions cannot be negative")
@@ -539,8 +535,8 @@ type UXSnapshot struct {
 }
 
 func (s UXSnapshot) Validate() error {
-	if strings.TrimSpace(s.Page) == "" {
-		return fmt.Errorf("page is required")
+	if err := requiredError("page", s.Page); err != nil {
+		return err
 	}
 	if s.Width <= 0 || s.Height <= 0 {
 		return fmt.Errorf("width and height must be positive")
@@ -551,10 +547,9 @@ func (s UXSnapshot) Validate() error {
 		if err := control.Validate(); err != nil {
 			return fmt.Errorf("controls[%d]: %w", i, err)
 		}
-		if _, ok := seen[control.ControlID]; ok {
+		if remember(seen, control.ControlID) {
 			return fmt.Errorf("controls[%d]: duplicate control_id %q", i, control.ControlID)
 		}
-		seen[control.ControlID] = struct{}{}
 		if control.Focused {
 			if focusedID != "" {
 				return fmt.Errorf("controls[%d]: multiple focused controls", i)
@@ -572,13 +567,12 @@ func (s UXSnapshot) Validate() error {
 	}
 	bindingIDs := make(map[string]struct{}, len(s.Bindings))
 	for i, binding := range s.Bindings {
-		if strings.TrimSpace(binding.ID) == "" {
+		if requiredString(binding.ID) {
 			return fmt.Errorf("bindings[%d].id is required", i)
 		}
-		if _, ok := bindingIDs[binding.ID]; ok {
+		if remember(bindingIDs, binding.ID) {
 			return fmt.Errorf("bindings[%d]: duplicate id %q", i, binding.ID)
 		}
-		bindingIDs[binding.ID] = struct{}{}
 	}
 	return nil
 }
@@ -652,8 +646,8 @@ func (a Action) Validate() error {
 	count := 0
 	if a.Key != nil {
 		count++
-		if strings.TrimSpace(a.Key.Key) == "" {
-			return fmt.Errorf("key.key is required")
+		if err := requiredError("key.key", a.Key.Key); err != nil {
+			return err
 		}
 	}
 	if a.Text != nil {
@@ -726,11 +720,11 @@ type Evidence struct {
 }
 
 func (e Evidence) Validate() error {
-	if strings.TrimSpace(e.ID) == "" {
-		return fmt.Errorf("id is required")
+	if err := requiredError("id", e.ID); err != nil {
+		return err
 	}
-	if strings.TrimSpace(e.Kind) == "" {
-		return fmt.Errorf("kind is required")
+	if err := requiredError("kind", e.Kind); err != nil {
+		return err
 	}
 	if e.Path != "" {
 		if strings.ContainsRune(e.Path, '\x00') || strings.Contains(e.Path, "\\") || path.IsAbs(e.Path) || path.Clean(e.Path) != e.Path || e.Path == ".." || strings.HasPrefix(e.Path, "../") {
@@ -770,10 +764,10 @@ type Step struct {
 }
 
 func (s Step) Validate() error {
-	if s.Number <= 0 {
-		return fmt.Errorf("number must be positive")
+	if err := positiveError("number", s.Number); err != nil {
+		return err
 	}
-	if strings.TrimSpace(s.Expectation) == "" {
+	if requiredString(s.Expectation) {
 		return fmt.Errorf("expectation is required before action")
 	}
 	if err := s.Action.Validate(); err != nil {
@@ -792,13 +786,12 @@ func (s Step) Validate() error {
 	}
 	changePaths := make(map[string]struct{}, len(s.StateChanges))
 	for i, change := range s.StateChanges {
-		if strings.TrimSpace(change.Path) == "" {
+		if requiredString(change.Path) {
 			return fmt.Errorf("state_changes[%d].path is required", i)
 		}
-		if _, ok := changePaths[change.Path]; ok {
+		if remember(changePaths, change.Path) {
 			return fmt.Errorf("state_changes[%d]: duplicate path %q", i, change.Path)
 		}
-		changePaths[change.Path] = struct{}{}
 	}
 	if err := validateEvents(s.Events); err != nil {
 		return fmt.Errorf("events: %w", err)
@@ -860,14 +853,14 @@ type Finding struct {
 }
 
 func (f Finding) Validate() error {
-	if strings.TrimSpace(f.ID) == "" {
-		return fmt.Errorf("id is required")
+	if err := requiredError("id", f.ID); err != nil {
+		return err
 	}
 	if f.Origin != FindingOriginAgent && f.Origin != FindingOriginRule {
 		return fmt.Errorf("origin must be %q or %q", FindingOriginAgent, FindingOriginRule)
 	}
 	if f.Origin == FindingOriginRule {
-		if strings.TrimSpace(f.RuleID) == "" {
+		if requiredString(f.RuleID) {
 			return fmt.Errorf("rule_id is required for rule findings")
 		}
 		if f.RulesVersion <= 0 {
@@ -886,8 +879,8 @@ func (f Finding) Validate() error {
 		{name: "actual", value: f.Actual},
 		{name: "impact", value: f.Impact},
 	} {
-		if strings.TrimSpace(field.value) == "" {
-			return fmt.Errorf("%s is required", field.name)
+		if err := requiredError(field.name, field.value); err != nil {
+			return err
 		}
 	}
 	if len(f.EvidenceIDs) == 0 {
@@ -915,10 +908,7 @@ type CriterionResult struct {
 }
 
 func (c CriterionResult) Validate() error {
-	if strings.TrimSpace(c.CriterionID) == "" {
-		return fmt.Errorf("criterion_id is required")
-	}
-	return nil
+	return requiredError("criterion_id", c.CriterionID)
 }
 
 type Report struct {
@@ -945,8 +935,8 @@ type Report struct {
 }
 
 func (r Report) Validate() error {
-	if strings.TrimSpace(r.ID) == "" {
-		return fmt.Errorf("id is required")
+	if err := requiredError("id", r.ID); err != nil {
+		return err
 	}
 	if !safePathComponent(r.ID) {
 		return fmt.Errorf("id must be a safe single path component")
@@ -959,11 +949,11 @@ func (r Report) Validate() error {
 		{name: "report_version", value: r.ReportVersion, supported: CurrentReportVersion},
 		{name: "rules_version", value: r.RulesVersion, supported: CurrentRulesVersion},
 	} {
-		if field.value <= 0 {
-			return fmt.Errorf("%s must be positive", field.name)
+		if err := positiveError(field.name, field.value); err != nil {
+			return err
 		}
-		if field.value != field.supported {
-			return fmt.Errorf("unsupported %s %d", field.name, field.value)
+		if err := supportedFieldVersionError(field.name, field.value, field.supported); err != nil {
+			return err
 		}
 	}
 	for _, field := range []struct {
@@ -973,8 +963,8 @@ func (r Report) Validate() error {
 		{name: "scenario_version", value: r.ScenarioVersion},
 		{name: "fixture_version", value: r.FixtureVersion},
 	} {
-		if field.value <= 0 {
-			return fmt.Errorf("%s must be positive", field.name)
+		if err := positiveError(field.name, field.value); err != nil {
+			return err
 		}
 	}
 	for _, field := range []struct {
@@ -985,8 +975,8 @@ func (r Report) Validate() error {
 		{name: "scenario_id", value: r.ScenarioID},
 		{name: "end_reason", value: r.EndReason},
 	} {
-		if strings.TrimSpace(field.value) == "" {
-			return fmt.Errorf("%s is required", field.name)
+		if err := requiredError(field.name, field.value); err != nil {
+			return err
 		}
 	}
 	if r.StartedAt.IsZero() {
@@ -1003,10 +993,9 @@ func (r Report) Validate() error {
 		if err := evidence.Validate(); err != nil {
 			return fmt.Errorf("evidence[%d]: %w", i, err)
 		}
-		if _, ok := evidenceIDs[evidence.ID]; ok {
+		if remember(evidenceIDs, evidence.ID) {
 			return fmt.Errorf("evidence[%d]: duplicate id %q", i, evidence.ID)
 		}
-		evidenceIDs[evidence.ID] = struct{}{}
 	}
 	for i, step := range r.Steps {
 		if err := step.Validate(); err != nil {
@@ -1024,10 +1013,9 @@ func (r Report) Validate() error {
 		if err := finding.Validate(); err != nil {
 			return fmt.Errorf("findings[%d]: %w", i, err)
 		}
-		if _, ok := findingIDs[finding.ID]; ok {
+		if remember(findingIDs, finding.ID) {
 			return fmt.Errorf("findings[%d]: duplicate id %q", i, finding.ID)
 		}
-		findingIDs[finding.ID] = struct{}{}
 		if err := validateEvidenceRefs(finding.EvidenceIDs, evidenceIDs); err != nil {
 			return fmt.Errorf("findings[%d].evidence_ids: %w", i, err)
 		}
@@ -1037,10 +1025,9 @@ func (r Report) Validate() error {
 		if err := criterion.Validate(); err != nil {
 			return fmt.Errorf("criteria[%d]: %w", i, err)
 		}
-		if _, ok := criterionIDs[criterion.CriterionID]; ok {
+		if remember(criterionIDs, criterion.CriterionID) {
 			return fmt.Errorf("criteria[%d]: duplicate criterion_id %q", i, criterion.CriterionID)
 		}
-		criterionIDs[criterion.CriterionID] = struct{}{}
 		if err := validateEvidenceRefs(criterion.EvidenceIDs, evidenceIDs); err != nil {
 			return fmt.Errorf("criteria[%d].evidence_ids: %w", i, err)
 		}
@@ -1076,11 +1063,10 @@ func validateEvents(events []ServiceEvent) error {
 		if event.Sequence <= 0 {
 			return fmt.Errorf("[%d].sequence must be positive", i)
 		}
-		if _, ok := sequences[event.Sequence]; ok {
+		if remember(sequences, event.Sequence) {
 			return fmt.Errorf("[%d]: duplicate sequence %d", i, event.Sequence)
 		}
-		sequences[event.Sequence] = struct{}{}
-		if strings.TrimSpace(event.Operation) == "" {
+		if requiredString(event.Operation) {
 			return fmt.Errorf("[%d].operation is required", i)
 		}
 	}

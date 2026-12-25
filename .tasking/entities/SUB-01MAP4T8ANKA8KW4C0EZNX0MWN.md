@@ -5,9 +5,10 @@ kind: subtask
 title: Выделить базовый каркас resourceFormBase для форм UX-ресурсов
 priority: 10
 parent: TSK-01MAP1PZSKWET1CXT1282XTGNW
+result: 'Создан internal/tui/resource_form.go с базовым каркасом resourceFormBase: Form + row-Flex с рамкой и стилем, addSaveCancelButtons (Save/Cancel с iconText, выравниванием по центру, ошибки save через setError), setTitle через symbolTitle, show (AddAndSwitchToPage + фокус), closeToMain (возврат к main tree). readonlyInput перенесён из persona_form.go в базу. Поведение форм не изменено. Проверки: gofmt, go vet, go build, go test ./... — всё зелёное. Коммит: 4cdcf55 refactor(tui): add shared resourceFormBase skeleton for UX resource forms'
 created_at: 2026-12-25T08:24:25.685457962Z
-updated_at: 2026-12-25T08:24:25.685457962Z
-completed_at: null
+updated_at: 2026-12-25T08:28:03.579583816Z
+completed_at: 2026-12-25T08:28:03.579583816Z
 reopened_at: null
 deleted_at: null
 ---

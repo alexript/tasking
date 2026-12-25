@@ -5,9 +5,10 @@ kind: bug
 title: 'UX dependencies-edit: d jumps to the dependency that blocks the selected entity (Existing dependency, the open one) or cycles through dependencies on repeated presses'
 priority: 10
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: 'Исправлено в internal/tui/navigation.go: d выбирает первую незавершённую (блокирующую) зависимость через domain.BlockedDependencies; пока выделение находится на зависимости прежней базы, повторные нажатия d циклируют по всем DependsOn базы (состояние прыжка хранится в dependencyJumpState). docs/keyboard-controls.md обновлён. Тест TestDependencyJumpPrefersBlockingDependencyAndCycles: прыжок к открытой зависимости при завершённой первой, цикл по обеим. Проверки: целевые тесты и полный пакет internal/tui зелёные; go vet и go build . ок. Baseline dependencies-edit обновить отдельно — заблокировано локалью MCP-сервера (BUG-01MAQ7X3BYNF1BG6XM62GHVXFD).'
 created_at: 2026-12-25T14:33:42.393754358Z
-updated_at: 2026-12-25T14:33:42.393754358Z
-completed_at: null
+updated_at: 2026-12-25T18:42:08.008616336Z
+completed_at: 2026-12-25T18:42:08.008616336Z
 reopened_at: null
 deleted_at: null
 ---

@@ -5,9 +5,10 @@ kind: task
 title: Общий helper вызова MCP tools в тестах
 priority: 40
 parent: STO-01MAP1NY8WAV678BNGZP5DBJSE
+result: 'Создан generic helper testutil.CallTool[T](t, session, name, arguments) T в internal/testutil/mcp_tool.go: единая реализация вызова MCP tool + marshal/unmarshal StructuredContent с fail-fast ошибками (текст tool-ошибки из TextContent, контекст имени tool во всех сообщениях). Переведено: internal/cli/release_test.go (9 вызовов, callReleaseTool удалён), internal/tui/regression_mcp_reload_test.go (1 вызов, callRegressionMCP удалён), internal/mcpserver/read_tools_test.go и errors_test.go (20 вызовов на generic-стиль). Для mcpserver сохранён локальный callTestTool-делегат поверх testutil.CallTool[json.RawMessage] — 266 существующих вызовов в 33 файлах пакета работают без диффа; полная конвертация всех сайтов отложена как отдельная механическая задача. Проверки: gofmt, go vet, go build; go test ./internal/cli (TestReleaseEndToEnd e2e), ./internal/tui (TestRegressionRunReloadMatchesMCPAndHistory), ./internal/mcpserver, ./internal/testutil — все ок; полный прогон — в конце пачки. Коммит ddfb058.'
 created_at: 2026-12-25T07:31:02.738361233Z
-updated_at: 2026-12-25T07:31:02.738361233Z
-completed_at: null
+updated_at: 2026-12-25T11:29:26.195923725Z
+completed_at: 2026-12-25T11:29:26.195923725Z
 reopened_at: null
 deleted_at: null
 ---

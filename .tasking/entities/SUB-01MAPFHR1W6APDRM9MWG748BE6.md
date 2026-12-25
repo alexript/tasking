@@ -6,10 +6,10 @@ title: 'Baselines операций сущностей: complete/delete/move/depe
 priority: 20
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
 created_at: 2026-12-25T11:32:01.21265884Z
-updated_at: 2026-12-25T11:32:01.21265884Z
+updated_at: 2026-12-25T12:49:26.517119158Z
 completed_at: null
 reopened_at: null
-deleted_at: null
+deleted_at: 2026-12-25T12:49:26.517119158Z
 ---
 
 ## Что сделать

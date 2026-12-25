@@ -5,8 +5,10 @@ kind: subtask
 title: Перевести PersonaForm на resourceFormBase
 priority: 20
 parent: TSK-01MAP1PZSKWET1CXT1282XTGNW
+depends_on:
+    - SUB-01MAP4T8ANKA8KW4C0EZNX0MWN
 created_at: 2026-12-25T08:24:26.112864135Z
-updated_at: 2026-12-25T08:24:26.112864135Z
+updated_at: 2026-12-25T08:24:45.86801618Z
 completed_at: null
 reopened_at: null
 deleted_at: null

@@ -22,9 +22,7 @@ import (
 // name; Ctrl+P previews the persona without YAML noise and Ctrl+D opens a
 // duplicate with a fresh id.
 type PersonaForm struct {
-	app    *App
-	Form   *tview.Form
-	Layout *tview.Flex
+	resourceFormBase
 
 	id          *tview.InputField
 	version     *tview.InputField
@@ -35,9 +33,6 @@ type PersonaForm struct {
 	goalsList *tview.List
 	goalInput *tview.TextArea
 	goalsHint *tview.TextView
-
-	saveButton   *tview.Button
-	cancelButton *tview.Button
 
 	creatingNow bool
 	path        string
@@ -104,8 +99,8 @@ func (a *App) ShowPersonaCreate() (*PersonaForm, error) {
 
 func (a *App) newPersonaForm(creating bool) *PersonaForm {
 	form := &PersonaForm{
-		app: a, Form: tview.NewForm(), Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		id: tview.NewInputField(), version: tview.NewInputField(), name: tview.NewInputField(),
+		resourceFormBase: newResourceFormBase(a),
+		id:               tview.NewInputField(), version: tview.NewInputField(), name: tview.NewInputField(),
 		description: tview.NewTextArea(), experience: tview.NewTextArea(),
 		goalsList: tview.NewList(), goalInput: tview.NewTextArea(), goalsHint: tview.NewTextView(),
 	}
@@ -125,18 +120,7 @@ func (a *App) newPersonaForm(creating bool) *PersonaForm {
 		AddFormItem(form.name).
 		AddFormItem(form.description).
 		AddFormItem(form.experience)
-	form.Form.AddButton(a.iconText(iconSave, l10n.Tr("tui.save")), func() {
-		if err := form.save(); err != nil {
-			a.setError(err)
-		}
-	}).
-		AddButton(a.iconText(iconCancel, l10n.Tr("tui.cancel")), form.cancel)
-	form.Form.SetButtonsAlign(tview.AlignCenter)
-	form.Form.SetBorder(true)
-	form.saveButton = form.Form.GetButton(0)
-	form.cancelButton = form.Form.GetButton(1)
-	a.styleForm(form.Form)
-
+	form.addSaveCancelButtons(form.save, form.cancel)
 	form.buildGoalsPanel()
 	form.Layout.SetInputCapture(form.inputCapture)
 	return form
@@ -462,10 +446,9 @@ func (f *PersonaForm) close() {
 }
 
 func (f *PersonaForm) show(title string) {
-	f.Form.SetTitle(f.app.symbolTitle(iconForAction(ActionDocuments), title))
+	f.setTitle(ActionDocuments, title)
 	f.app.activePersonaForm = f
-	f.app.Pages.AddAndSwitchToPage("persona-form", f.Layout, true)
-	f.app.Application.SetFocus(f.Form)
+	f.resourceFormBase.show("persona-form", f.Form)
 }
 
 func (f *PersonaForm) showPreview() {

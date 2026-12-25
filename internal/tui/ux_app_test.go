@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -488,7 +489,8 @@ func TestUXAgentFixturePermissionsUseExplicitDecisions(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = app.CloseUX() })
-	app.queueUpdate = func(update func()) { update() }
+	var ui sync.Mutex
+	app.queueUpdate = func(update func()) { ui.Lock(); defer ui.Unlock(); update() }
 	agents, _ := acpclient.AgentsFromConfig(app.Config)
 	start := app.agentFactory(agents["secure"], "")
 	session, updates, closeSession, err := start(context.Background())

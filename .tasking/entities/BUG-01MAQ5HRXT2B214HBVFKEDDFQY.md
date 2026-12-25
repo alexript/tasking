@@ -5,9 +5,10 @@ kind: bug
 title: 'Флаки TestSearchEnterFromQueryOpensTopResult: падает в полном прогоне пакета internal/tui, зелёный в изоляции'
 priority: 10
 parent: TSK-01MAP1RH35TK6SEKS4JHCD1BH2
+result: 'Источник недетерминизма найден и устранён. Воспроизведение: go test ./internal/tui/ -count=4..16, падение ~1 из 4–6 прогонов; диагностика в тесте показала query="Task" count=2. Причина: sahilm/fuzzy матчит регистронезависимо, а ULID — заглавные буквы Crockford base32 (без I, L, O, U), поэтому запрос «Task» случайно собирался из букв свежесгенерированного ID epic/story в newTestApp и давал второй результат. Исправление в search_test.go: запрос «ask ti» (буква ''i'' невозможна в ULID) — детерминированно сводит результаты к задаче; сообщение об ошибке теперь включает фактический запрос и count. Проверка: 16 полных прогонов пакета (-count=16) зелёные, целевой тест ×3 зелёный, go vet и go build . ок. Продуктовое поведение (fuzzy по ID) не менялось — это документированная функция.'
 created_at: 2026-12-25T17:56:30.778180443Z
-updated_at: 2026-12-25T17:56:30.778180443Z
-completed_at: null
+updated_at: 2026-12-25T19:00:26.237767804Z
+completed_at: 2026-12-25T19:00:26.237767804Z
 reopened_at: null
 deleted_at: null
 ---

@@ -73,37 +73,10 @@ func (s *Store) Save(report Report) (ReportPaths, error) {
 
 	canonical := report.Canonical()
 	removeGeneratedEvidence(&canonical)
-	snapshots, err := snapshotArtifacts(canonical)
+	files, err := buildReportFiles(canonical)
 	if err != nil {
 		return ReportPaths{}, err
 	}
-	stepsData, err := encodeSteps(canonical.Steps)
-	if err != nil {
-		return ReportPaths{}, fmt.Errorf("encode steps: %w", err)
-	}
-	eventsData, err := encodeEvents(canonical.Events)
-	if err != nil {
-		return ReportPaths{}, fmt.Errorf("encode events: %w", err)
-	}
-	addArtifactEvidence(&canonical, snapshots, stepsData, eventsData)
-	canonical = canonical.Canonical()
-	if err := canonical.Validate(); err != nil {
-		return ReportPaths{}, fmt.Errorf("validate report artifacts: %w", err)
-	}
-	files := map[string][]byte{
-		"steps.jsonl":  stepsData,
-		"events.jsonl": eventsData,
-		"report.md":    renderReportMarkdown(canonical),
-	}
-	for _, artifact := range snapshots {
-		files[artifact.path] = artifact.data
-	}
-	reportData, err := marshalReportJSON(canonical)
-	if err != nil {
-		return ReportPaths{}, fmt.Errorf("encode report: %w", err)
-	}
-	files["report.json"] = reportData
-
 	manifest := buildArchiveManifest(report.ID, files)
 	unchanged, err := archiveMatchesManifest(paths.Archive, manifest)
 	if err != nil {
@@ -129,6 +102,43 @@ func (s *Store) Save(report Report) (ReportPaths, error) {
 		}
 	}
 	return paths, nil
+}
+
+// buildReportFiles embeds generated evidence into the canonical report,
+// re-validates it, and returns the full set of archive files keyed by their
+// path inside the report archive.
+func buildReportFiles(report Report) (map[string][]byte, error) {
+	snapshots, err := snapshotArtifacts(report)
+	if err != nil {
+		return nil, err
+	}
+	stepsData, err := encodeSteps(report.Steps)
+	if err != nil {
+		return nil, fmt.Errorf("encode steps: %w", err)
+	}
+	eventsData, err := encodeEvents(report.Events)
+	if err != nil {
+		return nil, fmt.Errorf("encode events: %w", err)
+	}
+	addArtifactEvidence(&report, snapshots, stepsData, eventsData)
+	report = report.Canonical()
+	if err := report.Validate(); err != nil {
+		return nil, fmt.Errorf("validate report artifacts: %w", err)
+	}
+	files := map[string][]byte{
+		"steps.jsonl":  stepsData,
+		"events.jsonl": eventsData,
+		"report.md":    renderReportMarkdown(report),
+	}
+	for _, artifact := range snapshots {
+		files[artifact.path] = artifact.data
+	}
+	reportData, err := marshalReportJSON(report)
+	if err != nil {
+		return nil, fmt.Errorf("encode report: %w", err)
+	}
+	files["report.json"] = reportData
+	return files, nil
 }
 
 func archiveMatchesManifest(path string, manifest ArchiveManifest) (bool, error) {
@@ -696,98 +706,122 @@ func withoutFingerprintMarkers(data []byte) []byte {
 
 func renderReportMarkdown(report Report) []byte {
 	var builder strings.Builder
-	fmt.Fprintf(&builder, "# UX report %s\n\n", report.ID)
-	fmt.Fprintf(&builder, "- Scenario: `%s` (version %d)\n", report.ScenarioID, report.ScenarioVersion)
-	fmt.Fprintf(&builder, "- Persona: `%s`\n", report.PersonaID)
-	fmt.Fprintf(&builder, "- Fixture version: %d\n", report.FixtureVersion)
-	fmt.Fprintf(&builder, "- Rules version: %d\n", report.RulesVersion)
-	fmt.Fprintf(&builder, "- Started: %s\n", report.StartedAt.UTC().Format(time.RFC3339Nano))
-	fmt.Fprintf(&builder, "- Finished: %s\n", report.FinishedAt.UTC().Format(time.RFC3339Nano))
-	fmt.Fprintf(&builder, "- Goal achieved: %t\n", report.GoalAchieved)
-	fmt.Fprintf(&builder, "- End reason: %s\n", report.EndReason)
+	renderReportMarkdownHeader(&builder, report)
+	renderReportMarkdownCriteria(&builder, report)
+	renderReportMarkdownSteps(&builder, report)
+	renderReportMarkdownFindings(&builder, report)
+	renderReportMarkdownEvents(&builder, report)
+	renderReportMarkdownEvidence(&builder, report)
+	return []byte(builder.String())
+}
+
+func renderReportMarkdownHeader(builder *strings.Builder, report Report) {
+	fmt.Fprintf(builder, "# UX report %s\n\n", report.ID)
+	fmt.Fprintf(builder, "- Scenario: `%s` (version %d)\n", report.ScenarioID, report.ScenarioVersion)
+	fmt.Fprintf(builder, "- Persona: `%s`\n", report.PersonaID)
+	fmt.Fprintf(builder, "- Fixture version: %d\n", report.FixtureVersion)
+	fmt.Fprintf(builder, "- Rules version: %d\n", report.RulesVersion)
+	fmt.Fprintf(builder, "- Started: %s\n", report.StartedAt.UTC().Format(time.RFC3339Nano))
+	fmt.Fprintf(builder, "- Finished: %s\n", report.FinishedAt.UTC().Format(time.RFC3339Nano))
+	fmt.Fprintf(builder, "- Goal achieved: %t\n", report.GoalAchieved)
+	fmt.Fprintf(builder, "- End reason: %s\n", report.EndReason)
 	if report.ReplayOfReportID != "" {
-		fmt.Fprintf(&builder, "- Replay of: `%s`\n", report.ReplayOfReportID)
+		fmt.Fprintf(builder, "- Replay of: `%s`\n", report.ReplayOfReportID)
 	}
-	fmt.Fprintf(&builder, "\n## Summary\n\n%s\n", report.Summary)
+	fmt.Fprintf(builder, "\n## Summary\n\n%s\n", report.Summary)
+}
+
+func renderReportMarkdownCriteria(builder *strings.Builder, report Report) {
 	builder.WriteString("\n## Success criteria\n\n")
 	for _, criterion := range report.Criteria {
-		fmt.Fprintf(&builder, "- `%s`: achieved=%t", criterion.CriterionID, criterion.Achieved)
+		fmt.Fprintf(builder, "- `%s`: achieved=%t", criterion.CriterionID, criterion.Achieved)
 		if criterion.Actual != "" {
-			fmt.Fprintf(&builder, "; actual: %s", criterion.Actual)
+			fmt.Fprintf(builder, "; actual: %s", criterion.Actual)
 		}
 		if len(criterion.EvidenceIDs) > 0 {
-			fmt.Fprintf(&builder, "; evidence: `%s`", strings.Join(criterion.EvidenceIDs, "`, `"))
+			fmt.Fprintf(builder, "; evidence: `%s`", strings.Join(criterion.EvidenceIDs, "`, `"))
 		}
 		builder.WriteByte('\n')
 	}
+}
+
+func renderReportMarkdownSteps(builder *strings.Builder, report Report) {
 	builder.WriteString("\n## Steps\n\n")
 	for _, step := range report.Steps {
-		fmt.Fprintf(&builder, "### Step %d\n\n", step.Number)
-		fmt.Fprintf(&builder, "- Expectation: %s\n", step.Expectation)
-		fmt.Fprintf(&builder, "- Action: %s\n", formatAction(step.Action))
-		fmt.Fprintf(&builder, "- Timestamp: %s\n", step.Timestamp.UTC().Format(time.RFC3339Nano))
+		fmt.Fprintf(builder, "### Step %d\n\n", step.Number)
+		fmt.Fprintf(builder, "- Expectation: %s\n", step.Expectation)
+		fmt.Fprintf(builder, "- Action: %s\n", formatAction(step.Action))
+		fmt.Fprintf(builder, "- Timestamp: %s\n", step.Timestamp.UTC().Format(time.RFC3339Nano))
 		if len(step.EvidenceIDs) > 0 {
-			fmt.Fprintf(&builder, "- Evidence: `%s`\n", strings.Join(step.EvidenceIDs, "`, `"))
+			fmt.Fprintf(builder, "- Evidence: `%s`\n", strings.Join(step.EvidenceIDs, "`, `"))
 		}
 		for _, change := range step.StateChanges {
-			fmt.Fprintf(&builder, "- State `%s`: %q → %q\n", change.Path, change.Before, change.After)
+			fmt.Fprintf(builder, "- State `%s`: %q → %q\n", change.Path, change.Before, change.After)
 		}
 		if step.LimitReached {
 			builder.WriteString("- Step limit reached\n")
 		}
 		builder.WriteByte('\n')
 	}
+}
+
+func renderReportMarkdownFindings(builder *strings.Builder, report Report) {
 	builder.WriteString("## Findings\n\n")
 	for _, finding := range report.Findings {
-		fmt.Fprintf(&builder, "### %s\n\n", finding.ID)
-		fmt.Fprintf(&builder, "- Origin: %s\n", finding.Origin)
+		fmt.Fprintf(builder, "### %s\n\n", finding.ID)
+		fmt.Fprintf(builder, "- Origin: %s\n", finding.Origin)
 		if finding.RuleID != "" {
-			fmt.Fprintf(&builder, "- Rule: `%s` (version %d)\n", finding.RuleID, finding.RulesVersion)
+			fmt.Fprintf(builder, "- Rule: `%s` (version %d)\n", finding.RuleID, finding.RulesVersion)
 		}
-		fmt.Fprintf(&builder, "- Category: %s\n- Severity: %s\n", finding.Category, finding.Severity)
-		fmt.Fprintf(&builder, "- Screen: `%s`\n", finding.Screen)
+		fmt.Fprintf(builder, "- Category: %s\n- Severity: %s\n", finding.Category, finding.Severity)
+		fmt.Fprintf(builder, "- Screen: `%s`\n", finding.Screen)
 		if finding.ControlID != "" {
-			fmt.Fprintf(&builder, "- Control: `%s`\n", finding.ControlID)
+			fmt.Fprintf(builder, "- Control: `%s`\n", finding.ControlID)
 		}
-		fmt.Fprintf(&builder, "- Expected: %s\n- Actual: %s\n- Impact: %s\n", finding.Expected, finding.Actual, finding.Impact)
+		fmt.Fprintf(builder, "- Expected: %s\n- Actual: %s\n- Impact: %s\n", finding.Expected, finding.Actual, finding.Impact)
 		if finding.Suggestion != "" {
-			fmt.Fprintf(&builder, "- Suggestion: %s\n", finding.Suggestion)
+			fmt.Fprintf(builder, "- Suggestion: %s\n", finding.Suggestion)
 		}
 		if finding.Fingerprint != "" {
-			fmt.Fprintf(&builder, "- Fingerprint: `%s`\n", finding.Fingerprint)
-			fmt.Fprintf(&builder, "<!-- tasking-ux:fingerprint=%s -->\n", finding.Fingerprint)
+			fmt.Fprintf(builder, "- Fingerprint: `%s`\n", finding.Fingerprint)
+			fmt.Fprintf(builder, "<!-- tasking-ux:fingerprint=%s -->\n", finding.Fingerprint)
 		}
-		fmt.Fprintf(&builder, "- Evidence: `%s`\n\n", strings.Join(finding.EvidenceIDs, "`, `"))
+		fmt.Fprintf(builder, "- Evidence: `%s`\n\n", strings.Join(finding.EvidenceIDs, "`, `"))
 	}
+}
+
+func renderReportMarkdownEvents(builder *strings.Builder, report Report) {
 	builder.WriteString("## Service events\n\n")
 	for _, event := range report.Events {
-		fmt.Fprintf(&builder, "- %d %s `%s` success=%t", event.Sequence, event.Timestamp.UTC().Format(time.RFC3339Nano), event.Operation, event.Success)
+		fmt.Fprintf(builder, "- %d %s `%s` success=%t", event.Sequence, event.Timestamp.UTC().Format(time.RFC3339Nano), event.Operation, event.Success)
 		if event.EntityID != "" {
-			fmt.Fprintf(&builder, " entity=`%s`", event.EntityID)
+			fmt.Fprintf(builder, " entity=`%s`", event.EntityID)
 		}
 		if event.Message != "" {
-			fmt.Fprintf(&builder, " message=%s", event.Message)
+			fmt.Fprintf(builder, " message=%s", event.Message)
 		}
 		if event.Error != "" {
-			fmt.Fprintf(&builder, " error=%s", event.Error)
+			fmt.Fprintf(builder, " error=%s", event.Error)
 		}
 		builder.WriteByte('\n')
 	}
+}
+
+func renderReportMarkdownEvidence(builder *strings.Builder, report Report) {
 	builder.WriteString("\n## Evidence\n\n")
 	for _, evidence := range report.Evidence {
-		fmt.Fprintf(&builder, "- `%s` (%s)", evidence.ID, evidence.Kind)
+		fmt.Fprintf(builder, "- `%s` (%s)", evidence.ID, evidence.Kind)
 		if evidence.Path != "" {
-			fmt.Fprintf(&builder, ": `%s`", evidence.Path)
+			fmt.Fprintf(builder, ": `%s`", evidence.Path)
 		}
 		if evidence.StepNumber > 0 {
-			fmt.Fprintf(&builder, ", step %d", evidence.StepNumber)
+			fmt.Fprintf(builder, ", step %d", evidence.StepNumber)
 		}
 		if evidence.Description != "" {
-			fmt.Fprintf(&builder, " — %s", evidence.Description)
+			fmt.Fprintf(builder, " — %s", evidence.Description)
 		}
 		builder.WriteByte('\n')
 	}
-	return []byte(builder.String())
 }
 
 func formatAction(action Action) string {

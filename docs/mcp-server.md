@@ -63,7 +63,54 @@ Tools:
 
 Document tools use typed inputs and outputs with `id`, `title`, `entity_id`, `content`, timestamps, and `deleted_at`; reads and mutations also include canonical Markdown. `tasking_document_list` requires `entity_id` and returns only active documents linked to that entity, sorted by creation time and ID. Update accepts optional `title` and `content`; delete preserves the file and sets `deleted_at`.
 
+`tasking_find_similar` ranks task, subtask, and bug candidates related by content or context to the source `id`, without network or LLM calls. Optional filters are `kinds`, `ancestor_id`, `min_score`, `limit`, `include_done`, and `include_deleted`; defaults are task/subtask/bug, `min_score: 0`, `limit: 10`, and false for both inclusion flags. Each candidate carries a [0,1] `score`, `already_related`, and explainable `reasons` with factor `name`, `weight`, factor `score`, matched `terms`, and `distinctive_terms`. Ranking is deterministic: descending score, smaller numeric priority, earlier creation, then ID. `related_to` is a symmetric non-blocking relation, unlike the directional and completion-blocking `depends_on`; adding a relation can change later related-neighbor scores, so candidate search should be rerun after linking.
+
+```json
+{
+  "id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  "min_score": 0.45,
+  "limit": 3
+}
+```
+
+An abridged response is:
+
+```json
+{
+  "source": {"id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV"},
+  "candidates": [
+    {
+      "entity": {"id": "BUG-01ARZ3NDEKTSV4RRFFQ69G5FAV"},
+      "score": 0.62,
+      "already_related": false,
+      "reasons": [
+        {"name": "title", "weight": 0.4, "score": 0.8, "terms": ["login"], "distinctive_terms": ["login"]}
+      ]
+    }
+  ],
+  "defaults": {"limit": 3, "min_score": 0.45, "kinds": ["task", "subtask", "bug"], "include_done": false, "include_deleted": false}
+}
+```
+
 `tasking_related` lists the task, subtask, or bug entities related to the given ID regardless of which side stores the relation, each with the canonical pair IDs (`holder` is the lexicographically smaller ID, `other` the counterpart). Related entities keep their real state: a deleted counterpart is still listed as `deleted` instead of being hidden, and an entity without relations returns an empty list. Epics and stories cannot hold relations and return a structured error.
+
+```json
+{
+  "id": "BUG-01ARZ3NDEKTSV4RRFFQ69G5FAV"
+}
+```
+
+```json
+{
+  "source": {"id": "BUG-01ARZ3NDEKTSV4RRFFQ69G5FAV"},
+  "relations": [
+    {
+      "entity": {"id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV", "state": "ready"},
+      "pair": {"holder": "BUG-01ARZ3NDEKTSV4RRFFQ69G5FAV", "other": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV"}
+    }
+  ]
+}
+```
 
 `tasking_analyze_priorities` performs a read-only, deterministic priority analysis of a single entity (`id`), a branch (`ancestor_id` restricts the scope to descendants), or the whole project. Observations report hierarchy and dependency anomalies (missing parent, parent cycle, non-epic ancestor, missing or invalid dependency) with stable IDs and `critical`, `warning`, or `info` severity. Recommendations reuse the priority heuristics and carry stable IDs, current and suggested values, score, reasons, and numeric factors, sorted by score with deterministic tie-breakers. The response echoes the applied defaults for `kinds`, `min_score`, and `limit`; unknown IDs and invalid filters return structured errors.
 
@@ -83,7 +130,40 @@ Document tools use typed inputs and outputs with `id`, `title`, `entity_id`, `co
 
 `tasking_link_related` connects two task, subtask, or bug entities as related (`id`, `related_id`, optional `expected_version` of the `id` entity) and returns `created`, the canonical pair (`holder` is the lexicographically smaller ID), and fresh views with versions of both sides. The call is idempotent in both directions: an existing pair, in either direction, returns `created=false` without writing anything; self-links, epic or story sources or counterparts, deleted entities, unknown IDs, and stale versions return structured `invalid_argument`, `not_found`, or `version_conflict` errors without partial writes, and dependencies and parents are never modified.
 
+```json
+{
+  "id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  "related_id": "BUG-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  "expected_version": {"digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "exists": true}
+}
+```
+
+```json
+{
+  "created": true,
+  "pair": {"holder": "BUG-01ARZ3NDEKTSV4RRFFQ69G5FAV", "other": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV"},
+  "source": {"id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV"},
+  "other": {"id": "BUG-01ARZ3NDEKTSV4RRFFQ69G5FAV"}
+}
+```
+
 `tasking_unlink_related` removes the relation between two entities with the same inputs and returns `removed`, the canonical pair, the source view with its fresh version, and the current relation list of the source. Removing an absent pair is a safe no-op with `removed=false` in either direction, self-links are rejected with `invalid_argument`, and unknown IDs and stale versions return `not_found` and `version_conflict` without changing any Markdown; only the relation is removed, entities, dependencies, and parents stay untouched.
+
+```json
+{
+  "id": "BUG-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  "related_id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV"
+}
+```
+
+```json
+{
+  "removed": true,
+  "pair": {"holder": "BUG-01ARZ3NDEKTSV4RRFFQ69G5FAV", "other": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV"},
+  "source": {"id": "BUG-01ARZ3NDEKTSV4RRFFQ69G5FAV"},
+  "relations": []
+}
+```
 
 `tasking_adjust_priorities` previews or atomically applies a batch of priority changes from explicit `{id, priority, expected_version}` items or `recommendation_ids` from `tasking_analyze_priorities`; `dry_run` defaults to true and `dry_run: false` is the explicit confirmation that applies the batch. Every entry reports per-entity before/after priority metrics, the entity view with its version, and the applied recommendation ID; the response separates preview, no-ops, and applied changes and carries the ranking impact across sibling, branch, ready-work, and pick-work orderings. The batch is revalidated under the project lock, so any stale version or invalid item rejects the whole operation without partial writes, unknown or vanished recommendations return structured errors, and repeating the same apply is an idempotent no-op.
 

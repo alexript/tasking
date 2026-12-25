@@ -5,9 +5,10 @@ kind: task
 title: Устранить дублирование атомарной записи localetl vs storage
 priority: 40
 parent: STO-01MAP1NXQ3YVSV1KVXAYP9CGHN
+result: 'Store.Save переведён на storage.WriteFileAtomic (expected=nil — без version conflict; дедуп по неизменному контенту сохранён). Дублированная логика удалена (-44 строки): tempfile+chmod+write+sync+close+rename+fsync теперь живёт только в storage, плюс localetl бесплатно получает rename-retry на Windows. Зависимость cmd/localetl → storage допустима (storage тянет domain+l10n, циклов нет). Особенности: права нового файла 0o644; при перезаписи сохраняются текущие права файла (WriteFileAtomic) вместо прежнего принудительного 0o644 — семантика совпадает со storage-записью сущностей; тесты прав не ломает. Создание отсутствующей родительской директории теперь выполняется (раньше — ошибка CreateTemp). Проверки: gofmt, go vet ./internal/localetl ./cmd/..., go build, go test ./internal/localetl ./cmd/... — ок; полный прогон — в конце пачки. Коммит e1b2c60.'
 created_at: 2026-12-25T07:30:13.178181596Z
-updated_at: 2026-12-25T07:30:13.178181596Z
-completed_at: null
+updated_at: 2026-12-25T11:21:15.866033941Z
+completed_at: 2026-12-25T11:21:15.866033941Z
 reopened_at: null
 deleted_at: null
 ---

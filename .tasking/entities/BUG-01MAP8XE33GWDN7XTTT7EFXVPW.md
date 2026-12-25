@@ -5,9 +5,10 @@ kind: bug
 title: 'Флаки TestUXAgentFixturePermissionsUseExplicitDecisions: зависание модалки permission под полным прогоном'
 priority: 10
 parent: TSK-01MAP5GD9AQYP7NE89X6SZNQBH
+result: 'Причина гонки: тест назначал app.queueUpdate = синхронную функцию без синхронизации, при этом модалка permission собирается в горутине Prompt (authorizeAgent через queueUpdate), а waitPermissionModal опрашивает Pages.GetFrontPage из тест-горутины — одновременный доступ к Pages. Исправление по паттерну других agent-тестов: общий sync.Mutex вокруг queueUpdate (internal/tui/ux_app_test.go:492), что сериализует все операции Pages. Проверки: go test -race -run TestUXAgentFixturePermissionsUseExplicitDecisions -count=3 — 0 гонок; go test -race ./internal/tui/ — ок 60.9s; go vet, go test ./internal/tui/ — ок. Коммит 6d9d869. Зависание под полным прогоном — та же недетерминированность; стоит понаблюдать в полных прогонах.'
 created_at: 2026-12-25T09:36:04.195813174Z
-updated_at: 2026-12-25T09:38:49.554574852Z
-completed_at: null
+updated_at: 2026-12-25T09:43:17.012491562Z
+completed_at: 2026-12-25T09:43:17.012491562Z
 reopened_at: null
 deleted_at: null
 ---

@@ -5,9 +5,10 @@ kind: bug
 title: 'UX dependencies-edit: After filtering the Candidates list, pressing Enter (advertised as ''Enter adds'' in the Candidates header and ''a add'' in the footer) adds the highlighted/first candidate, or Down/Tab moves focus into the list'
 priority: 10
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: 'Исправлено в internal/tui/dependencies.go: SetDoneFunc на поле fuzzy-фильтра добавляет верхнего отфильтрованного кандидата по Enter; InputCapture Layout переводит фокус: Down/Tab из фильтра в список кандидатов, Tab/Backtab циклируют фильтр → кандидаты → текущие зависимости; refreshCandidates сбрасывает выделение на первый матч. Footer и docs/keyboard-controls.md дополнены. Тесты: TestDependencyEditorEnterAddsFilteredCandidateAndDownMovesFocus, TestDependencyEditorTabCyclesFocus. Проверки: go test ./... зелёный; go vet и go build . ок. Baseline dependencies-edit НЕ обновлён: replay в текущем окружении идёт в локали ru-RU, а исходный baseline на en-US — записано несовместимость в BUG-01MAQ7X3BYNF1BG6XM62GHVXFD; baseline обновить после её исправления или перезапуска MCP-сервера в en-US.'
 created_at: 2026-12-25T14:33:41.573440055Z
-updated_at: 2026-12-25T14:33:41.573440055Z
-completed_at: null
+updated_at: 2026-12-25T18:37:58.706585215Z
+completed_at: 2026-12-25T18:37:58.706585215Z
 reopened_at: null
 deleted_at: null
 ---

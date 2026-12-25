@@ -21,244 +21,42 @@ Type "clear" Enter
 Show
 
 Type "tasking --root /tmp/tasking-demo --locale en-US" Enter
-Sleep 5s
+Sleep 14s
+
 Type "n"
-Sleep 800ms
+Sleep 4s
 Type "n"
-Sleep 1500ms
+Sleep 4s
 Type "u"
-Sleep 500ms
-Ctrl+Left
-Sleep 1000ms
-Ctrl+Right
-Sleep 1000ms
+Sleep 4s
+Type "Space"
+Sleep 4s
+Type "Space"
+Sleep 4s
 
-Type "G"
-Sleep 800ms
-Type "Research"
-Sleep 500ms
-Tab
-Enter
-Sleep 1200ms
-Type "R"
-Sleep 800ms
-Ctrl+U
-Type "Delivery"
-Sleep 500ms
-Tab
-Enter
-Sleep 1200ms
-Delete
-Sleep 1200ms
-Enter
-Sleep 1200ms
-Type "T"
-Sleep 1200ms
-Type "r"
-Sleep 1000ms
-Escape
-Sleep 1000ms
-
-Type "u"
-Sleep 500ms
-Type "M"
-Sleep 800ms
-Down
-Sleep 800ms
-Enter
-Tab
-Enter
-Sleep 1500ms
-Type "M"
-Sleep 800ms
-Up
-Sleep 800ms
-Enter
-Tab
-Enter
-Sleep 1500ms
-
-Type "r"
-Sleep 2000ms
-Escape
-Sleep 1000ms
-
-Type "/"
-Sleep 1000ms
-Type "Record"
-Sleep 1000ms
-Tab
-Sleep 1000ms
-Escape
-Sleep 1000ms
-
-Type "q"
-Sleep 1500ms
-
-Hide
-Type "mkdir -p /tmp/tasking-demo/.tasking/ux/personas /tmp/tasking-demo/.tasking/ux/scenarios /tmp/tasking-demo/.agents/skills/ux-researcher" Enter
-Type "printf '%s\n' 'id: researcher' 'version: 1' 'name: Researcher' 'description: Studies the interface through observable behavior' 'experience: Expert usability researcher' 'goals:' '  - Verify the checkout flow' > /tmp/tasking-demo/.tasking/ux/personas/researcher.yaml" Enter
-Type "printf '%s\n' 'id: checkout' 'version: 1' 'goal: Finish the checkout flow' 'fixture:' '  version: 1' '  entities: []' 'success_criteria:' '  - id: c1' '    description: The order is confirmed' 'max_steps: 12' > /tmp/tasking-demo/.tasking/ux/scenarios/checkout.yaml" Enter
-Type "printf '# Session loop\n\nStart, act, observe, finish.\n' > /tmp/tasking-demo/.agents/skills/ux-researcher/loop.md" Enter
-Type "clear" Enter
-Show
-
-Type "tasking --root /tmp/tasking-demo --locale en-US" Enter
-Sleep 3s
-
-Type "U"
-Sleep 2000ms
-Type "checkout"
-Sleep 1200ms
-Backspace
-Backspace
-Backspace
-Backspace
-Backspace
-Backspace
-Backspace
-Backspace
-Sleep 1200ms
-Enter
-Sleep 2000ms
-Ctrl+P
-Sleep 2000ms
-Escape
-Sleep 1200ms
-Escape
-Sleep 1200ms
-Escape
-Sleep 1000ms
-
-Type "s"
-Sleep 2500ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Tab
-Sleep 100ms
-Sleep 1500ms
-Shift+Tab
-Sleep 200ms
-Shift+Tab
-Sleep 200ms
-Enter
-Sleep 500ms
-Enter
-Sleep 1500ms
-Escape
-Sleep 500ms
-Escape
-Sleep 1000ms
-
-Type "?"
-Sleep 2000ms
-Type "q"
-Sleep 1500ms
-
-Hide
-Type "clear" Enter
-Show
-Type "tasking --root /tmp/tasking-demo --locale en-US" Enter
-Sleep 3s
-Type "n"
-Sleep 500ms
-Type "n"
-Sleep 500ms
-Type "g"
-Sleep 1200ms
 Insert
-Sleep 1200ms
-Type "Checkout regression"
-Sleep 500ms
+Sleep 2s
 Tab
-Sleep 300ms
-Type "Release checks"
-Sleep 500ms
+Sleep 1s
+Type "Write the quick-start guide"
+Sleep 1s
 Tab
-Sleep 300ms
-Tab
-Sleep 300ms
+Sleep 1s
+Type "Draft the first-run section"
+Sleep 1s
 Tab
 Sleep 800ms
-Type "n"
-Sleep 1000ms
-Ctrl+D
-Sleep 1000ms
-Ctrl+Up
-Sleep 1500ms
-Ctrl+P
-Sleep 1800ms
-Escape
+Tab
 Sleep 800ms
 Tab
-Sleep 300ms
-Tab
-Sleep 300ms
-Tab
-Sleep 300ms
+Sleep 1s
 Enter
-Sleep 1800ms
-Enter
-Sleep 1000ms
+Sleep 3s
+
 Type "r"
-Sleep 1200ms
-Type "n"
-Sleep 1500ms
-Ctrl+S
-Sleep 1800ms
-Type "h"
-Sleep 1500ms
-Enter
-Sleep 2000ms
+Sleep 10s
 Escape
-Sleep 800ms
-Escape
-Sleep 800ms
-Escape
-Sleep 800ms
-Escape
-Sleep 800ms
+Sleep 2s
+
 Type "q"
-Sleep 1200ms
+Sleep 4s

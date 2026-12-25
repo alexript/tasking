@@ -112,7 +112,40 @@ An abridged response is:
 }
 ```
 
-`tasking_analyze_priorities` performs a read-only, deterministic priority analysis of a single entity (`id`), a branch (`ancestor_id` restricts the scope to descendants), or the whole project. Observations report hierarchy and dependency anomalies (missing parent, parent cycle, non-epic ancestor, missing or invalid dependency) with stable IDs and `critical`, `warning`, or `info` severity. Recommendations reuse the priority heuristics and carry stable IDs, current and suggested values, score, reasons, and numeric factors, sorted by score with deterministic tie-breakers. The response echoes the applied defaults for `kinds`, `min_score`, and `limit`; unknown IDs and invalid filters return structured errors.
+`tasking_analyze_priorities` performs a read-only, deterministic priority analysis of a single entity (`id`), a branch (`ancestor_id` restricts the scope to descendants), or the whole project. Observations report hierarchy and dependency anomalies (missing parent, parent cycle, non-epic ancestor, missing or invalid dependency) with stable IDs and `critical`, `warning`, or `info` severity. Recommendations reuse the priority heuristics and carry stable IDs, current and suggested values, score, reasons, and numeric factors, sorted by score with deterministic tie-breakers. Smaller numeric priority means higher urgency, so recommendations decrease the number. The response echoes the applied defaults: all five kinds, `min_score: 0`, `limit: 10`, and false for `include_done` and `include_deleted`; unknown IDs and invalid filters return structured errors.
+
+```json
+{
+  "ancestor_id": "EPI-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  "kinds": ["task", "subtask", "bug"],
+  "min_score": 0.3,
+  "limit": 5
+}
+```
+
+An abridged response is:
+
+```json
+{
+  "scope": {"ancestor_id": "EPI-01ARZ3NDEKTSV4RRFFQ69G5FAV", "entities": 4},
+  "algorithm_version": "priority-recommendations-v1",
+  "observations": [],
+  "recommendations": [
+    {
+      "id": "PR1:ready_order:TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "algorithm_version": "priority-recommendations-v1",
+      "rule": "ready_order",
+      "entity": {"id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV"},
+      "current_priority": 50,
+      "suggested_priority": 10,
+      "score": 0.28,
+      "reasons": ["A ready task with lower impact should retain the later position."],
+      "factors": [{"name": "priority_gap", "value": 0.4, "weight": 0.7, "contribution": 0.28}]
+    }
+  ],
+  "defaults": {"limit": 5, "min_score": 0.3, "kinds": ["task", "subtask", "bug"], "include_done": false, "include_deleted": false}
+}
+```
 
 `tasking_find_parent_candidates` ranks existing entities as parents for a new `task` or `bug` draft (`kind` and `title` required, optional `description`, `ancestor_id`, `min_score`, `limit`). Task drafts are matched against active stories and bug drafts against active tasks; done and deleted entities are excluded, and epics or stories appear only as ancestor context in the full ancestor chain, never as a direct parent contrary to the hierarchy rules. Scoring reuses the local deterministic similarity service (Unicode/case/whitespace normalization, title and description with IDF weighting, kind compatibility, and branch closeness through ancestor titles) without LLM or network calls. Each candidate carries the proposed `parent_id`, a full entity view, the ancestor chain, the score, and explainable reasons; results are sorted by score with deterministic tie-breakers, the response echoes the applied defaults, and the tool never creates entities or changes parents. Unsupported kinds and empty titles return structured errors.
 
@@ -166,6 +199,41 @@ An abridged response is:
 ```
 
 `tasking_adjust_priorities` previews or atomically applies a batch of priority changes from explicit `{id, priority, expected_version}` items or `recommendation_ids` from `tasking_analyze_priorities`; `dry_run` defaults to true and `dry_run: false` is the explicit confirmation that applies the batch. Every entry reports per-entity before/after priority metrics, the entity view with its version, and the applied recommendation ID; the response separates preview, no-ops, and applied changes and carries the ranking impact across sibling, branch, ready-work, and pick-work orderings. The batch is revalidated under the project lock, so any stale version or invalid item rejects the whole operation without partial writes, unknown or vanished recommendations return structured errors, and repeating the same apply is an idempotent no-op.
+
+```json
+{
+  "changes": [
+    {
+      "id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "priority": 10,
+      "expected_version": {"digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "exists": true}
+    }
+  ],
+  "dry_run": true
+}
+```
+
+An abridged dry-run response is:
+
+```json
+{
+  "dry_run": true,
+  "preview": [
+    {
+      "entity": {"id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV"},
+      "previous_priority": 50,
+      "priority": 10,
+      "before": {"priority": 50, "state": "ready"},
+      "after": {"priority": 10, "state": "ready"},
+      "no_op": false
+    }
+  ],
+  "no_ops": [],
+  "applied": []
+}
+```
+
+Set `dry_run` to false with the same explicit changes or recommendation IDs to write the validated batch atomically; the response then places changed entries in `applied` instead of `preview`.
 
 `tasking_decompose_task` creates the subtasks of a decomposition plan for an active task or splits a childless subtask into sibling subtasks of its parent task (`id`, optional `expected_version` of the parent task, or of the source subtask when decomposing a subtask, `fingerprint` from `tasking_plan_decomposition`, optional `refinement` with the same clarification text the plan was built from so the fingerprint can be reproduced, explicit `subtasks` the agent may edit, optional `source_result` overriding the default `Decomposed` result recorded on a decomposed subtask, `dry_run` true by default). An empty subtasks list with a matching fingerprint applies the planned drafts as-is; a mismatching fingerprint reports the current plan fingerprint and reminds the caller to pass the same refinement, a stale parent or source version, duplicate draft titles, an ambiguous dedup marker, a decomposed subtask with unfinished dependencies, or an empty draft list rejects the whole operation. The output names the source entity being decomposed separately from the parent task that receives the drafts. The preview reports each draft as `create`, `no_op` with an existing child ID and state when the plan was already applied, or `conflict` when a dedup marker matches several existing subtasks, plus the dependency graph by batch index, the parent metrics, and the impact: the parent leaves the pick-work leaf ranking once it has active subtasks and its projected state becomes `open`. Applying creates the whole batch in one transaction under the project lock, validates non-empty unique titles, applies `default_priority.subtask` when no explicit priority is given, resolves `depends_on` indexes into real subtask IDs with cycle detection, keeps the parent title, description, priority, and state untouched, and stamps each created subtask with a plan fingerprint marker so repeating the same plan reports the existing children as no-ops instead of creating duplicates. Decomposing a subtask completes the source with the decomposition result in the same transaction, so the parent task completes automatically when every remaining child is done; a done or deleted source and a subtask with active children return structured errors.
 

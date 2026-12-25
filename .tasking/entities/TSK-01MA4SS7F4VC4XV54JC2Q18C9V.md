@@ -6,8 +6,8 @@ title: Сквозные тесты декомпозиции
 priority: 800
 parent: STO-01MA4RJVAM2KD4FRC6PYYXWC3D
 created_at: 2026-12-18T14:44:32.35688942Z
-updated_at: 2026-12-25T01:10:50.8498125Z
-completed_at: null
+updated_at: 2026-12-25T01:16:52.6045435Z
+completed_at: 2026-12-25T01:16:52.6045435Z
 reopened_at: 2026-12-25T01:10:50.8498125Z
 deleted_at: null
 ---

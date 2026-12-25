@@ -13,7 +13,7 @@ Default actions on the main tree:
 | `+` / `Ctrl+Right` | Expand the selected branch |
 | `-` / `Ctrl+Left` | Collapse the selected branch |
 | `[` / `]` | Shorten / grow the tree panel vertically and save the proportions |
-| `d` | Select first dependency |
+| `d` | Select a dependency, preferring the first incomplete one; repeated presses cycle through the dependencies |
 | `b` | Select first entity blocked by the current entity |
 | `Insert` | Create an entity |
 | `Enter` | Edit title, description, and priority; subtasks and bugs also expose Result required for completion |

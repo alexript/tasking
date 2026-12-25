@@ -55,6 +55,46 @@ func TestNavigationActions(t *testing.T) {
 	}
 }
 
+func TestDependencyJumpPrefersBlockingDependencyAndCycles(t *testing.T) {
+	app, task := newTestApp(t)
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	app.Application.SetScreen(screen)
+	storyID := app.Service.Tree(task.ID)[0].Entity.ParentID
+	first, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "Ready dependency", ParentID: storyID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	blocking, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "Open dependency", ParentID: storyID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := app.Service.AddDependencies(t.Context(), task.ID, []domain.ID{first.ID, blocking.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.Service.Complete(t.Context(), first.ID); err != nil {
+		t.Fatal(err)
+	}
+	app.Refresh()
+	app.Select(task.ID)
+	pressD := func() { app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModNone)) }
+	pressD()
+	if app.selected != blocking.ID {
+		t.Fatalf("first d jump = %s, want blocking dependency %s", app.selected, blocking.ID)
+	}
+	pressD()
+	if app.selected != first.ID {
+		t.Fatalf("second d jump = %s, want cycle to %s", app.selected, first.ID)
+	}
+	pressD()
+	if app.selected != blocking.ID {
+		t.Fatalf("third d jump = %s, want cycle back to %s", app.selected, blocking.ID)
+	}
+}
+
 func TestApplyBindingsConflictLeavesRegistryUnchanged(t *testing.T) {
 	registry := NewActionRegistry()
 	firstCalls := 0

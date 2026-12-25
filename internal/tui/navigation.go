@@ -8,7 +8,16 @@ import (
 	"github.com/rivo/tview"
 )
 
+// dependencyJumpState remembers the last d-jump so repeated presses cycle
+// through the dependencies of the same base entity instead of re-selecting
+// the first one.
+type dependencyJumpState struct {
+	base  domain.ID
+	index int
+}
+
 func (a *App) registerDefaultActions() {
+	jump := dependencyJumpState{}
 	actions := []Action{
 		{ID: ActionParent, Label: l10n.Tr("action.parent"), Keys: []KeyBinding{runeBinding('u')}, Run: func() {
 			if entity, err := a.Service.Get(a.selected); err == nil && entity.ParentID != "" {
@@ -34,9 +43,34 @@ func (a *App) registerDefaultActions() {
 			a.resizeTree(1)
 		}},
 		{ID: ActionDependency, Label: l10n.Tr("action.dependency"), Keys: []KeyBinding{runeBinding('d')}, Run: func() {
-			if entity, err := a.Service.Get(a.selected); err == nil && len(entity.DependsOn) > 0 {
-				a.selectNode(entity.DependsOn[0])
+			if jump.base != "" {
+				if base, err := a.Service.Get(jump.base); err == nil {
+					for i, id := range base.DependsOn {
+						if id == a.selected {
+							next := (i + 1) % len(base.DependsOn)
+							jump = dependencyJumpState{base: jump.base, index: next}
+							a.selectNode(base.DependsOn[next])
+							return
+						}
+					}
+				}
 			}
+			entity, err := a.Service.Get(a.selected)
+			if err != nil || len(entity.DependsOn) == 0 {
+				return
+			}
+			dependencies := entity.DependsOn
+			index := 0
+			if blocked := domain.BlockedDependencies(a.Service.Entities(), entity.ID); len(blocked) > 0 {
+				for i, id := range dependencies {
+					if id == blocked[0] {
+						index = i
+						break
+					}
+				}
+			}
+			jump = dependencyJumpState{base: entity.ID, index: index}
+			a.selectNode(dependencies[index])
 		}},
 		{ID: ActionBlocked, Label: l10n.Tr("action.blocked"), Keys: []KeyBinding{runeBinding('b')}, Run: func() {
 			blocked := domain.Blocks(a.Service.Entities(), a.selected)

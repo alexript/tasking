@@ -8,6 +8,7 @@ Set LineHeight 1.2
 Set Padding 24
 Set TypingSpeed 30ms
 Set CursorBlink false
+Set PlaybackSpeed 2
 
 Hide
 Type "export XDG_STATE_HOME=/tmp/tasking-demo-state XDG_CONFIG_HOME=/tmp/tasking-demo-config XDG_CONFIG_DIRS=/tmp/tasking-demo-config-system" Enter

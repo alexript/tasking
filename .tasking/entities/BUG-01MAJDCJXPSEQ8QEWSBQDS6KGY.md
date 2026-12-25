@@ -5,9 +5,10 @@ kind: bug
 title: TUI не запускается через VHS на Windows arm64
 priority: 1000
 parent: TSK-01MA4VC5EJEM89M1HAYR5C29CB
+result: 'Под vhs 2.0.1 на windows/arm64 ошибка не воспроизводится. Актуальный master собран в изолированный .crush/ux-agent/tasking.exe; минимальный tape инициализировал проект, запустил TUI и завершил его по q. Контактный лист кадров подтверждает отрисованное дерево и отсутствие ReadDirectoryChanges. Основной demo.gif не перезаписывался, временные файлы удалены. Гайд обновлён: native Windows рекомендован для v2, WSL оставлен fallback. Коммит c75c3c7.'
 created_at: 2026-12-23T21:37:17.2385962Z
-updated_at: 2026-12-24T14:43:32.72771179Z
-completed_at: null
+updated_at: 2026-12-25T03:45:33.5782047Z
+completed_at: 2026-12-25T03:45:33.5782047Z
 reopened_at: null
 deleted_at: null
 ---

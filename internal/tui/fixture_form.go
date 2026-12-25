@@ -24,10 +24,9 @@ var fixtureStates = []string{"", "open", "ready", "blocked", "done", "deleted"}
 // saving the scenario persists the fixture through the service without any
 // manual YAML editing.
 type FixtureForm struct {
-	app    *App
-	List   *tview.List
-	Form   *tview.Form
-	Layout *tview.Flex
+	resourceFormBase
+
+	List *tview.List
 
 	scenario *ScenarioForm
 
@@ -53,10 +52,10 @@ type FixtureForm struct {
 
 func (a *App) newFixtureForm(scenario *ScenarioForm) *FixtureForm {
 	form := &FixtureForm{
-		app: a, List: tview.NewList(), Form: tview.NewForm(),
-		Layout:   tview.NewFlex().SetDirection(tview.FlexRow),
-		scenario: scenario,
-		kind:     tview.NewDropDown(), id: tview.NewInputField(), title: tview.NewInputField(),
+		resourceFormBase: newResourceFormBase(a),
+		List:             tview.NewList(),
+		scenario:         scenario,
+		kind:             tview.NewDropDown(), id: tview.NewInputField(), title: tview.NewInputField(),
 		parent: tview.NewDropDown(), priority: tview.NewInputField(), state: tview.NewDropDown(),
 		description: tview.NewTextArea(), dependsOn: tview.NewInputField(),
 		hint: tview.NewTextView(), usage: tview.NewTextView(),
@@ -85,9 +84,7 @@ func (a *App) newFixtureForm(scenario *ScenarioForm) *FixtureForm {
 		AddFormItem(a.formItem(form.state)).
 		AddFormItem(form.description).
 		AddFormItem(form.dependsOn)
-	form.Form.SetBorder(true)
-	form.Form.SetTitle(a.symbolTitle(iconForAction(ActionDocuments), l10n.Tr("tui.fixture_entity_heading")))
-	a.styleForm(form.Form)
+	form.setTitle(ActionDocuments, l10n.Tr("tui.fixture_entity_heading"))
 
 	form.scenario.version.SetChangedFunc(func(_ string) { form.refreshHint() })
 	form.List.SetBorder(false)
@@ -568,22 +565,20 @@ func (f *FixtureForm) nextButton(current tview.Primitive, delta int) tview.Primi
 func (f *FixtureForm) show(title string) {
 	f.app.activeFixtureForm = f
 	f.listPanel.SetTitle(f.app.symbolTitle(iconForAction(ActionDocuments), title))
-	f.app.Pages.AddAndSwitchToPage("fixture-form", f.Layout, true)
-	if len(f.scenario.fixture.Entities) == 0 {
-		f.app.Application.SetFocus(f.Form)
-		return
+	focus := tview.Primitive(f.Form)
+	if len(f.scenario.fixture.Entities) > 0 {
+		focus = f.List
 	}
-	f.app.Application.SetFocus(f.List)
+	f.resourceFormBase.show("fixture-form", focus)
 }
 
 func (f *FixtureForm) close() {
-	f.app.Pages.RemovePage("fixture-form")
 	f.app.activeFixtureForm = nil
 	if f.app.Pages.HasPage("scenario-form") {
+		f.app.Pages.RemovePage("fixture-form")
 		f.app.Pages.SwitchToPage("scenario-form")
 		f.app.Application.SetFocus(f.scenario.Form)
 		return
 	}
-	f.app.Pages.SwitchToPage("main")
-	f.app.Application.SetFocus(f.app.Tree)
+	f.resourceFormBase.closeToMain("fixture-form")
 }

@@ -5,9 +5,10 @@ kind: task
 title: Tape навигации и клавиатуры для главы keyboard-controls
 priority: 30
 parent: STO-01MAP372EFYN7X1JCNWK30K96K
+result: 'Создан docs/images/navigation.tape: изолированный проект, запуск TUI, навигация по дереву (n — к первому ребёнку, u — к родителю, Space — свернуть/развернуть ветку, Ctrl+Left/Ctrl+Right — collapse/expand), экран готовой работы (r), экран справки (?), выход. Сгенерирован navigation.gif (27,4 с, ~232 КБ), ключевые кадры проверены: ready work и help открываются. Gif встроен в docs/keyboard-controls.md сразу после таблицы навигационных привязок. Согласовано с фактическими key bindings (документированы в той же главе). Коммит: 62cefb4 docs: add navigation tape and gif to keyboard controls chapter'
 created_at: 2026-12-25T07:57:18.335174866Z
-updated_at: 2026-12-25T07:57:18.335174866Z
-completed_at: null
+updated_at: 2026-12-25T08:50:01.42753632Z
+completed_at: 2026-12-25T08:50:01.42753632Z
 reopened_at: null
 deleted_at: null
 ---

@@ -269,6 +269,14 @@ CLI-флаги применяются к текущему запуску и не
 - временное положение экрана;
 - другие данные, которые не должны создавать изменения в репозитории.
 
+### 4.1. Пользовательские группы эпиков
+
+Пользовательская группа имеет стабильный `GRP-<ULID>`, нормализованное уникальное среди активных групп имя (без учёта регистра), позицию и created/updated/deleted timestamps. Определения групп общие для всех проектов пользователя и хранятся в `$XDG_STATE_HOME/tasking/groups/groups/<GRP-ID>.json` (по умолчанию `$HOME/.local/state/tasking/groups/groups/<GRP-ID>.json`). Membership каждого эпика хранится отдельно по проекту в `$XDG_STATE_HOME/tasking/groups/memberships/<SHA-256-project-root>.json`; записи содержат project hash, EPI-ID, GRP-ID и optional deleted_at, сортируются по EPI-ID и сохраняют tombstone-историю перемещений.
+
+Новый эпик по умолчанию находится в вычисляемой секции `Ungrouped`. `CreateGroup`, `RenameGroup`, `DeleteGroup`, `RestoreGroup`, `AssignEpic`, `MoveEpic` и `UnassignEpic` проходят общий service, но меняют только XDG user state: project `.tasking`, entity Markdown, версии сущностей и Git history не затрагиваются, проектные коммиты не создаются. Assign не разрешает вторую активную группу, Move заменяет её с сохранением истории, Unassign возвращает эпик в Ungrouped. Удаление группы является мягким и не переписывает memberships: интерфейс временно показывает её эпики в Ungrouped, а Restore возвращает прежние назначения. Пустые и удалённые группы различаются; duplicate/empty names отклоняются до записи.
+
+`state.GroupStore` использует отдельный user-state lock, атомарную запись и optimistic StateVersion для групп и memberships, поэтому параллельные writers не теряют эпиков. События create/rename/delete/restore/assign/move/unassign обновляют открытое дерево, а restart восстанавливает группы, memberships, выбранную ветвь и expanded/collapsed состояние из XDG. Эта персональная группировка не входит в проектную иерархию, dependencies, readiness или PickWork.
+
 Проектный `.tasking/config.yaml` содержит версию схемы, общие настройки данных и явные проектные переопределения настроек.
 
 ## 5. Прикладной сервис и поиск

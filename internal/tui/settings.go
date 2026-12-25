@@ -29,6 +29,8 @@ var gitTemplateOperations = []string{
 	"document.create", "document.update", "document.delete", "config", "ux.update", "ux.save_baseline", "ux.update_baseline", "batch",
 }
 
+var settingsResetKeys = []string{"theme", "nerdfont", "scrollbars", "git.auto_commit", "default_priority", "search.sort", "search.group", "search.limit", "work.selection_mode", "agents", "keys", "locale"}
+
 type settingsFormPanel struct {
 	*tview.Form
 	scrollbars bool
@@ -148,6 +150,21 @@ func (a *App) registerSettingsAction() {
 }
 
 func (a *App) ShowSettings() *SettingsScreen {
+	screen := a.newSettingsScreen()
+	screen.buildSettingsForm()
+	screen.buildSettingsButtons()
+	screen.buildSettingsLayout()
+	screen.Layout.SetInputCapture(screen.inputCapture)
+	screen.refreshAgents()
+	screen.refreshSources()
+	screen.initial, _ = screen.values()
+	a.activeSettings = screen
+	a.Pages.AddAndSwitchToPage("settings", screen.Layout, true)
+	a.Application.SetFocus(screen.Form)
+	return screen
+}
+
+func (a *App) newSettingsScreen() *SettingsScreen {
 	languages := l10n.Languages()
 	languageNames := make([]string, len(languages))
 	currentLanguage := 0
@@ -183,137 +200,182 @@ func (a *App) ShowSettings() *SettingsScreen {
 		DefaultPriorities: priorityFields,
 		themes:            availableThemes,
 	}
-	screen.Scope.SetLabel(l10n.Tr("tui.save_scope")).SetOptions([]string{l10n.Tr("tui.scope_user"), l10n.Tr("tui.scope_project")}, nil)
-	screen.Locale.SetLabel(l10n.Tr("tui.language")).SetOptions(languageNames, nil).SetCurrentOption(currentLanguage)
-	screen.Theme.SetLabel(l10n.Tr("tui.theme")).SetOptions(themeLabels, nil).SetCurrentOption(currentTheme)
-	screen.NerdFont.SetLabel(l10n.Tr("tui.nerdfont")).SetOptions([]string{l10n.Tr("tui.nerdfont_auto"), l10n.Tr("tui.nerdfont_never"), l10n.Tr("tui.nerdfont_always")}, nil)
-	screen.NerdFont.SetCurrentOption(max(indexOf([]string{"auto", "never", "always"}, a.Config.String("nerdfont")), 0))
-	screen.Scrollbars.SetLabel(l10n.Tr("tui.scrollbars")).SetChecked(a.Config.Bool("scrollbars"))
-	gitSettings, _ := a.Config.GitAutoCommit()
-	screen.GitAutoCommit.SetLabel(l10n.Tr("tui.git_auto_commit")).SetChecked(gitSettings.Enabled)
-	screen.GitAuthorName.SetLabel(l10n.Tr("tui.git_author_name")).SetText(gitSettings.Author.Name)
-	screen.GitAuthorEmail.SetLabel(l10n.Tr("tui.git_author_email")).SetText(gitSettings.Author.Email)
-	screen.GitCommitterName.SetLabel(l10n.Tr("tui.git_committer_name")).SetText(gitSettings.Committer.Name)
-	screen.GitCommitterEmail.SetLabel(l10n.Tr("tui.git_committer_email")).SetText(gitSettings.Committer.Email)
+	screen.configureGeneral(languageNames, themeLabels, currentLanguage, currentTheme)
+	screen.configureGit()
+	screen.configureSearch()
+	screen.configurePriorities()
+	screen.configureAgentsAndKeys()
+	return screen
+}
+
+// configureGeneral wires the appearance widgets: save scope, locale, theme,
+// nerd font glyphs, and form scrollbars.
+func (s *SettingsScreen) configureGeneral(languageNames, themeLabels []string, currentLanguage, currentTheme int) {
+	s.Scope.SetLabel(l10n.Tr("tui.save_scope")).SetOptions([]string{l10n.Tr("tui.scope_user"), l10n.Tr("tui.scope_project")}, nil)
+	s.Locale.SetLabel(l10n.Tr("tui.language")).SetOptions(languageNames, nil).SetCurrentOption(currentLanguage)
+	s.Theme.SetLabel(l10n.Tr("tui.theme")).SetOptions(themeLabels, nil).SetCurrentOption(currentTheme)
+	s.NerdFont.SetLabel(l10n.Tr("tui.nerdfont")).SetOptions([]string{l10n.Tr("tui.nerdfont_auto"), l10n.Tr("tui.nerdfont_never"), l10n.Tr("tui.nerdfont_always")}, nil)
+	s.NerdFont.SetCurrentOption(max(indexOf([]string{"auto", "never", "always"}, s.app.Config.String("nerdfont")), 0))
+	s.Scrollbars.SetLabel(l10n.Tr("tui.scrollbars")).SetChecked(s.app.Config.Bool("scrollbars"))
+}
+
+// configureGit wires the git auto-commit widgets: the toggle, author and
+// committer fields, the template editor with its operation selector, and the
+// template preview pane.
+func (s *SettingsScreen) configureGit() {
+	gitSettings, _ := s.app.Config.GitAutoCommit()
+	s.GitAutoCommit.SetLabel(l10n.Tr("tui.git_auto_commit")).SetChecked(gitSettings.Enabled)
+	s.GitAuthorName.SetLabel(l10n.Tr("tui.git_author_name")).SetText(gitSettings.Author.Name)
+	s.GitAuthorEmail.SetLabel(l10n.Tr("tui.git_author_email")).SetText(gitSettings.Author.Email)
+	s.GitCommitterName.SetLabel(l10n.Tr("tui.git_committer_name")).SetText(gitSettings.Committer.Name)
+	s.GitCommitterEmail.SetLabel(l10n.Tr("tui.git_committer_email")).SetText(gitSettings.Committer.Email)
 	templateData, _ := yaml.Marshal(gitSettings.Templates)
-	screen.GitTemplates.SetLabel(l10n.Tr("tui.git_templates")).SetText(string(templateData), true)
-	screen.GitTemplateOperation.SetLabel(l10n.Tr("tui.git_templates")).SetOptions(gitTemplateOperations, nil).SetCurrentOption(0)
-	screen.GitTemplatePreview.SetBorder(true).SetTitle(l10n.Tr("tui.preview"))
-	screen.SearchSort.SetLabel(l10n.Tr("tui.search_sort")).SetText(a.Config.String("search.sort"))
-	screen.SearchGroup.SetLabel(l10n.Tr("tui.search_group")).SetText(a.Config.String("search.group"))
-	screen.SearchLimit.SetLabel(l10n.Tr("tui.search_limit")).SetText(strconv.Itoa(a.configInt("search.limit")))
-	screen.WorkSelectionMode.SetLabel(l10n.Tr("tui.work_selection_mode")).SetOptions([]string{l10n.Tr("tui.work_selection_mode_default"), l10n.Tr("tui.work_selection_mode_bugs_first")}, nil)
-	screen.WorkSelectionMode.SetCurrentOption(max(indexOf([]string{"default", "bugs-first"}, a.Config.String("work.selection_mode")), 0))
+	s.GitTemplates.SetLabel(l10n.Tr("tui.git_templates")).SetText(string(templateData), true)
+	s.GitTemplateOperation.SetLabel(l10n.Tr("tui.git_templates")).SetOptions(gitTemplateOperations, nil).SetCurrentOption(0)
+	s.GitTemplatePreview.SetBorder(true).SetTitle(l10n.Tr("tui.preview"))
+}
+
+// configureSearch wires the search defaults (sort, group, limit) and the work
+// selection mode selector.
+func (s *SettingsScreen) configureSearch() {
+	s.SearchSort.SetLabel(l10n.Tr("tui.search_sort")).SetText(s.app.Config.String("search.sort"))
+	s.SearchGroup.SetLabel(l10n.Tr("tui.search_group")).SetText(s.app.Config.String("search.group"))
+	s.SearchLimit.SetLabel(l10n.Tr("tui.search_limit")).SetText(strconv.Itoa(s.app.configInt("search.limit")))
+	s.WorkSelectionMode.SetLabel(l10n.Tr("tui.work_selection_mode")).SetOptions([]string{l10n.Tr("tui.work_selection_mode_default"), l10n.Tr("tui.work_selection_mode_bugs_first")}, nil)
+	s.WorkSelectionMode.SetCurrentOption(max(indexOf([]string{"default", "bugs-first"}, s.app.Config.String("work.selection_mode")), 0))
+}
+
+// configurePriorities fills the per-kind default priority inputs from the
+// effective configuration.
+func (s *SettingsScreen) configurePriorities() {
 	for _, kind := range defaultPriorityKinds {
 		key := "default_priority." + string(kind)
-		screen.DefaultPriorities[kind].SetLabel(l10n.Tr("tui.default_priority", kindLabel(kind))).SetText(strconv.Itoa(a.configInt(key)))
+		s.DefaultPriorities[kind].SetLabel(l10n.Tr("tui.default_priority", kindLabel(kind))).SetText(strconv.Itoa(s.app.configInt(key)))
 	}
-	agents, _ := a.Config.Value("agents")
+}
+
+// configureAgentsAndKeys fills the agents and key bindings YAML editors and the
+// reset-key selector.
+func (s *SettingsScreen) configureAgentsAndKeys() {
+	agents, _ := s.app.Config.Value("agents")
 	agentData, _ := yaml.Marshal(agents)
-	screen.Agents.SetText(string(agentData), true)
-	screen.AgentsList.SetLabel(l10n.Tr("tui.agents"))
-	keys, _ := a.Config.Value("keys")
+	s.Agents.SetText(string(agentData), true)
+	s.AgentsList.SetLabel(l10n.Tr("tui.agents"))
+	keys, _ := s.app.Config.Value("keys")
 	keyData, _ := yaml.Marshal(keys)
-	screen.Keys.SetText(string(keyData), true)
-	screen.ResetKey.SetLabel(l10n.Tr("tui.project_reset_key")).SetOptions([]string{"theme", "nerdfont", "scrollbars", "git.auto_commit", "default_priority", "search.sort", "search.group", "search.limit", "work.selection_mode", "agents", "keys", "locale"}, nil)
-	screen.Form.SetItemPadding(0)
-	screen.Form.SetBorderPadding(1, 1, 1, 2)
-	screen.formPanel = &settingsFormPanel{Form: screen.Form, scrollbars: a.Config.Bool("scrollbars")}
-	for _, item := range []tview.FormItem{screen.Scope, screen.Locale, screen.Theme, screen.NerdFont, screen.Scrollbars, screen.GitAutoCommit, screen.GitAuthorName, screen.GitAuthorEmail, screen.GitCommitterName, screen.GitCommitterEmail, screen.SearchSort, screen.SearchGroup, screen.SearchLimit, screen.WorkSelectionMode} {
-		screen.Form.AddFormItem(a.formItem(item))
+	s.Keys.SetText(string(keyData), true)
+	s.ResetKey.SetLabel(l10n.Tr("tui.project_reset_key")).SetOptions(settingsResetKeys, nil)
+}
+
+// buildSettingsForm assembles the scrollable settings form in display order:
+// general and search fields, per-kind priorities, then the YAML editors and
+// the reset-key selector.
+func (s *SettingsScreen) buildSettingsForm() {
+	s.Form.SetItemPadding(0)
+	s.Form.SetBorderPadding(1, 1, 1, 2)
+	s.formPanel = &settingsFormPanel{Form: s.Form, scrollbars: s.app.Config.Bool("scrollbars")}
+	for _, item := range []tview.FormItem{s.Scope, s.Locale, s.Theme, s.NerdFont, s.Scrollbars, s.GitAutoCommit, s.GitAuthorName, s.GitAuthorEmail, s.GitCommitterName, s.GitCommitterEmail, s.SearchSort, s.SearchGroup, s.SearchLimit, s.WorkSelectionMode} {
+		s.Form.AddFormItem(s.app.formItem(item))
 	}
 	for _, kind := range defaultPriorityKinds {
-		screen.Form.AddFormItem(screen.DefaultPriorities[kind])
+		s.Form.AddFormItem(s.DefaultPriorities[kind])
 	}
-	for _, item := range []tview.FormItem{screen.GitTemplateOperation, screen.GitTemplates, screen.AgentsList, screen.Keys, screen.ResetKey} {
-		screen.Form.AddFormItem(a.formItem(item))
+	for _, item := range []tview.FormItem{s.GitTemplateOperation, s.GitTemplates, s.AgentsList, s.Keys, s.ResetKey} {
+		s.Form.AddFormItem(s.app.formItem(item))
 	}
-	screen.ButtonBar.AddButton(a.iconText(iconSave, l10n.Tr("tui.save")), func() {
-		if err := screen.Save(); err != nil {
-			a.setError(err)
+}
+
+// buildSettingsButtons wires the button bar: save, apply session, reset,
+// cancel, and template preview.
+func (s *SettingsScreen) buildSettingsButtons() {
+	s.ButtonBar.AddButton(s.app.iconText(iconSave, l10n.Tr("tui.save")), func() {
+		if err := s.Save(); err != nil {
+			s.app.setError(err)
 		}
-	}).AddButton(a.iconText(iconApply, l10n.Tr("tui.apply_session")), func() {
-		if err := screen.ApplySession(); err != nil {
-			a.setError(err)
+	}).AddButton(s.app.iconText(iconApply, l10n.Tr("tui.apply_session")), func() {
+		if err := s.ApplySession(); err != nil {
+			s.app.setError(err)
 		}
-	}).AddButton(a.iconText(iconReset, l10n.Tr("tui.reset_project_key")), func() {
-		if err := screen.Reset(); err != nil {
-			a.setError(err)
+	}).AddButton(s.app.iconText(iconReset, l10n.Tr("tui.reset_project_key")), func() {
+		if err := s.Reset(); err != nil {
+			s.app.setError(err)
 		}
-	}).AddButton(a.iconText(iconCancel, l10n.Tr("tui.cancel")), screen.Close).
+	}).AddButton(s.app.iconText(iconCancel, l10n.Tr("tui.cancel")), s.Close).
 		AddButton(l10n.Tr("tui.preview"), func() {
-			if err := screen.Preview(); err != nil {
-				a.setError(err)
+			if err := s.Preview(); err != nil {
+				s.app.setError(err)
 			}
 		})
-	screen.saveButton = screen.ButtonBar.GetButton(0)
-	screen.applySessionButton = screen.ButtonBar.GetButton(1)
-	screen.resetButton = screen.ButtonBar.GetButton(2)
-	screen.cancelButton = screen.ButtonBar.GetButton(3)
-	screen.previewButton = screen.ButtonBar.GetButton(4)
-	screen.ButtonBar.SetBorderPadding(0, 0, 0, 0)
-	screen.Form.SetBorder(true)
-	screen.Form.SetTitle(a.symbolTitle(iconForAction(ActionSettings), l10n.Tr("tui.settings")))
-	a.styleForm(screen.Form)
-	a.styleForm(screen.ButtonBar)
-	screen.Sources.SetBorder(true)
-	screen.Sources.SetTitle(l10n.Tr("tui.sources"))
+	s.saveButton = s.ButtonBar.GetButton(0)
+	s.applySessionButton = s.ButtonBar.GetButton(1)
+	s.resetButton = s.ButtonBar.GetButton(2)
+	s.cancelButton = s.ButtonBar.GetButton(3)
+	s.previewButton = s.ButtonBar.GetButton(4)
+	s.ButtonBar.SetBorderPadding(0, 0, 0, 0)
+}
+
+// buildSettingsLayout arranges the form, the sources/template preview column,
+// the button bar, and the footer into the screen layout.
+func (s *SettingsScreen) buildSettingsLayout() {
+	s.Form.SetBorder(true)
+	s.Form.SetTitle(s.app.symbolTitle(iconForAction(ActionSettings), l10n.Tr("tui.settings")))
+	s.app.styleForm(s.Form)
+	s.app.styleForm(s.ButtonBar)
+	s.Sources.SetBorder(true)
+	s.Sources.SetTitle(l10n.Tr("tui.sources"))
 	right := tview.NewFlex().SetDirection(tview.FlexRow).
-		AddItem(screen.Sources, 0, 2, false).
-		AddItem(screen.GitTemplatePreview, 0, 1, false)
-	body := tview.NewFlex().AddItem(screen.formPanel, 0, 1, true).AddItem(right, 55, 0, false)
-	screen.Footer = tview.NewTextView().SetText(l10n.Tr("tui.esc_cancel"))
-	screen.Layout.AddItem(body, 0, 1, true).AddItem(screen.ButtonBar, 1, 0, false).AddItem(screen.Footer, 1, 0, false)
-	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
-		if event.Key() == tcell.KeyEscape {
-			screen.Close()
+		AddItem(s.Sources, 0, 2, false).
+		AddItem(s.GitTemplatePreview, 0, 1, false)
+	body := tview.NewFlex().AddItem(s.formPanel, 0, 1, true).AddItem(right, 55, 0, false)
+	s.Footer = tview.NewTextView().SetText(l10n.Tr("tui.esc_cancel"))
+	s.Layout.AddItem(body, 0, 1, true).AddItem(s.ButtonBar, 1, 0, false).AddItem(s.Footer, 1, 0, false)
+}
+
+// inputCapture owns focus traversal between the form fields and the button
+// bar: Tab/Shift-Tab cycle in display order, arrows jump between the last form
+// field and the first button, and Esc closes the screen.
+func (s *SettingsScreen) inputCapture(event *tcell.EventKey) *tcell.EventKey {
+	if event.Key() == tcell.KeyEscape {
+		s.Close()
+		return nil
+	}
+	focus := baseFormPrimitive(s.app.Application.GetFocus())
+	buttons := s.buttons()
+	buttonIndex := s.buttonIndex(focus)
+	switch event.Key() {
+	case tcell.KeyTab, tcell.KeyDown:
+		if focus == s.ResetKey {
+			s.app.Application.SetFocus(s.saveButton)
 			return nil
 		}
-		focus := baseFormPrimitive(a.Application.GetFocus())
-		buttons := screen.buttons()
-		buttonIndex := screen.buttonIndex(focus)
-		switch event.Key() {
-		case tcell.KeyTab, tcell.KeyDown:
-			if focus == screen.ResetKey {
-				a.Application.SetFocus(screen.saveButton)
-				return nil
+		if buttonIndex >= 0 {
+			if buttonIndex == len(buttons)-1 {
+				s.app.Application.SetFocus(s.Scope)
+			} else {
+				s.app.Application.SetFocus(buttons[buttonIndex+1])
 			}
-			if buttonIndex >= 0 {
-				if buttonIndex == len(buttons)-1 {
-					a.Application.SetFocus(screen.Scope)
-				} else {
-					a.Application.SetFocus(buttons[buttonIndex+1])
-				}
-				return nil
-			}
-		case tcell.KeyBacktab:
-			if focus == screen.Scope {
-				a.Application.SetFocus(screen.previewButton)
-				return nil
-			}
-			if buttonIndex >= 0 {
-				if buttonIndex == 0 {
-					a.Application.SetFocus(screen.ResetKey)
-				} else {
-					a.Application.SetFocus(buttons[buttonIndex-1])
-				}
-				return nil
-			}
-		case tcell.KeyUp:
-			if buttonIndex >= 0 {
-				a.Application.SetFocus(screen.ResetKey)
-				return nil
-			}
+			return nil
 		}
-		return event
-	})
-	screen.refreshAgents()
-	screen.refreshSources()
-	screen.initial, _ = screen.values()
-	a.activeSettings = screen
-	a.Pages.AddAndSwitchToPage("settings", screen.Layout, true)
-	a.Application.SetFocus(screen.Form)
-	return screen
+	case tcell.KeyBacktab:
+		if focus == s.Scope {
+			s.app.Application.SetFocus(s.previewButton)
+			return nil
+		}
+		if buttonIndex >= 0 {
+			if buttonIndex == 0 {
+				s.app.Application.SetFocus(s.ResetKey)
+			} else {
+				s.app.Application.SetFocus(buttons[buttonIndex-1])
+			}
+			return nil
+		}
+	case tcell.KeyUp:
+		if buttonIndex >= 0 {
+			s.app.Application.SetFocus(s.ResetKey)
+			return nil
+		}
+	}
+	return event
 }
 
 func (s *SettingsScreen) ApplySession() error {
@@ -517,7 +579,7 @@ func changedValues(current, initial map[string]any) map[string]any {
 
 func (s *SettingsScreen) Reset() error {
 	index, _ := s.ResetKey.GetCurrentOption()
-	keys := []string{"theme", "nerdfont", "scrollbars", "git.auto_commit", "default_priority", "search.sort", "search.group", "search.limit", "work.selection_mode", "agents", "keys", "locale"}
+	keys := settingsResetKeys
 	if index < 0 || index >= len(keys) {
 		return nil
 	}

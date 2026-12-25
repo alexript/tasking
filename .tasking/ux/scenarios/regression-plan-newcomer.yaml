@@ -1,0 +1,47 @@
+id: regression-plan-newcomer
+version: 1
+title: Create and run a regression plan as a newcomer
+goal: Starting at 120x40, discover the regression browser from the selected task, create a plan, add and edit a case, recover from a visible validation error, record a run with a blocked result, open its history, and resize the active screens to 80x24 without losing the entered content.
+max_steps: 120
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Newcomer regression epic
+    - id: story
+      kind: story
+      title: Newcomer regression story
+      parent_id: epic
+    - id: task
+      kind: task
+      title: Newcomer login task
+      description: Create and execute a regression plan for the login flow.
+      parent_id: story
+      state: ready
+      priority: 20
+success_criteria:
+  - id: validation_error_visible
+    description: An invalid enabled case produces a visible validation error and preserves the form for correction.
+    expected: "Error:"
+  - id: plan_created
+    description: The created regression plan is visible.
+    expected: Newcomer regression
+  - id: case_content_visible
+    description: The edited case title and expected result remain readable.
+    expected: Login works
+  - id: run_summary_visible
+    description: The recorded run contains the user's summary.
+    expected: Newcomer run summary
+  - id: blocked_outcome_visible
+    description: The run history exposes the blocked outcome.
+    expected: blocked
+  - id: history_visible
+    description: The run history is reachable after recording.
+    page: regression-run-history
+  - id: narrow_history_readable
+    description: The run detail remains readable after resizing to 80x24.
+    expected: Login works
+  - id: entity_preserved
+    description: Regression work preserves the original task hierarchy.
+    state_min_entities: 3

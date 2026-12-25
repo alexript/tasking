@@ -1,0 +1,50 @@
+id: regression-plan-experienced
+version: 1
+title: Efficient regression plan workflow for an experienced user
+goal: Starting at 80x24, open an existing task's regression plans, create a plan with two cases, preserve their stable order while editing, record mixed pass and fail outcomes, open the newest run from history with the mouse, and resize to 120x40 to verify the stored digest and case results.
+max_steps: 100
+fixture:
+  version: 1
+  entities:
+    - id: epic
+      kind: epic
+      title: Experienced regression epic
+    - id: story
+      kind: story
+      title: Experienced regression story
+      parent_id: epic
+    - id: task
+      kind: task
+      title: Experienced checkout task
+      description: Verify the checkout regression workflow.
+      parent_id: story
+      state: ready
+      priority: 10
+success_criteria:
+  - id: plan_created
+    description: The created regression plan is visible in the browser.
+    expected: Experienced regression
+  - id: first_case_visible
+    description: The first case remains visible after editing.
+    expected: Pay order
+  - id: second_case_visible
+    description: The second case remains visible after editing.
+    expected: Empty cart
+  - id: mixed_outcomes_visible
+    description: The summary contains pass and fail outcomes.
+    expected: fail
+  - id: run_summary_visible
+    description: The recorded run contains the release summary.
+    expected: Experienced release summary
+  - id: history_visible
+    description: The run history is reachable after recording.
+    page: regression-run-history
+  - id: run_digest_visible
+    description: The run detail exposes the immutable plan digest.
+    expected: Digest
+  - id: wide_detail_readable
+    description: The selected run remains readable after resizing to 120x40.
+    expected: Empty cart
+  - id: entity_preserved
+    description: Regression work preserves the original task hierarchy.
+    state_min_entities: 3

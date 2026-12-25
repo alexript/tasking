@@ -5,9 +5,10 @@ kind: bug
 title: tasking_search через MCP возвращает неполный список историй
 priority: 10
 parent: TSK-01MAP2A39PQQEM65FMX63YVWPZ
+result: 'Исправлено коммитом da55665. Причина: паттерн "*" трактовался буквально — префильтр-кандидат (hasSubsequence) и fuzzy-матчер требовали символ "*" в тексте сущности, поэтому выживала лишь одна история. Лечение: в query-слое (internal/query/fuzzy.go, normalizePattern) паттерн, состоящий только из "*", приводится к пустому = match-all; в смешанных паттернах ("stor*") "*" удаляется, что даёт glob-поведение префикса. Исправление общее для MCP, TUI и CLI. Тесты: TestFuzzyWildcardPatternMatchesAll, TestIndexSearchWildcardPatternMatchesFilteredKind, TestSearchWildcardPatternReturnsAllFilteredEntities (MCP-уровень, через реальный tool handler). Проверки: gofmt, go vet, go build, go test ./... — зелёные; go test -race по затронутым пакетам (query, service, mcpserver) — зелёные. Примечание: работающий процесс MCP-сервера использует старый бинарь — для применения фикса его нужно перезапустить.'
 created_at: 2026-12-25T17:41:07.361566564Z
-updated_at: 2026-12-25T19:39:21.349622731Z
-completed_at: null
+updated_at: 2026-12-25T19:58:04.650213677Z
+completed_at: 2026-12-25T19:58:04.650213677Z
 reopened_at: null
 deleted_at: null
 ---

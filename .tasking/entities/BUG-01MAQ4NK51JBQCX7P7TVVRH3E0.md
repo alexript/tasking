@@ -3,10 +3,10 @@ schema: 1
 id: BUG-01MAQ4NK51JBQCX7P7TVVRH3E0
 kind: bug
 title: tasking_search через MCP возвращает неполный список историй
-priority: 80
+priority: 10
 parent: TSK-01MAP2A39PQQEM65FMX63YVWPZ
 created_at: 2026-12-25T17:41:07.361566564Z
-updated_at: 2026-12-25T17:41:07.361566564Z
+updated_at: 2026-12-25T19:39:21.349622731Z
 completed_at: null
 reopened_at: null
 deleted_at: null

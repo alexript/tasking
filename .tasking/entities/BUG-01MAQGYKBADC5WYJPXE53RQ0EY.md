@@ -5,9 +5,17 @@ kind: bug
 title: 'UX dependencies-validation: The remove shortcut acts on the row the user is looking at, or is disabled when the Candidates panel is focused'
 priority: 10
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: |-
+    Исправлено в коммите 1b2808f (internal/tui/dependencies.go).
+
+    Поведение: `a` теперь срабатывает только при фокусе панели Candidates (раньше добавлял невидимый выделенный кандидат при фокусе Current). `r` при фокусе Candidates удаляет выделенного кандидата, только если он является текущей зависимостью (иначе no-op); при фокусе Current работает как раньше — удаляет выбранную строку. Общая логика удаления выделена в removeDependency; добавлен метод RemoveHighlightedCandidate. Подсказка в футере («Enter/↓/a add · r remove · Esc close») остаётся корректной.
+
+    Проверки: новые тесты TestDependencyEditorRWithCandidatesFocusRemovesHighlightedDependency (r на не-зависимости — no-op; на зависимости — удаление) и TestDependencyEditorAWithCurrentFocusDoesNotAddInvisibleCandidate. Все 8 тестов DependencyEditor зелёные, go test ./... зелёный, -race по tui (DependencyEditor)/domain/service/mcpserver зелёный. Единственный -race провал ./internal/tui — пресуществующая гонка TestConfirmDeleteButtonsAreSeparatedAndSafeToClick по BUG-01MAQ7F97ESREEPTJA8EWE0CN1, не связана с изменением.
+
+    Ограничение верификации: сессионный MCP-сервер собран до коммита; UX-уровень проверен тестами SimulationScreen. После перезапуска сервера хостом затронутый baseline dependencies-validation стоит перезаписать (его шаг-снапшоты фиксируют старое поведение r); критерии сценария на это не завязаны.
 created_at: 2026-12-25T21:15:45.386888615Z
-updated_at: 2026-12-25T21:15:45.386888615Z
-completed_at: null
+updated_at: 2026-12-25T21:43:08.355384777Z
+completed_at: 2026-12-25T21:43:08.355384777Z
 reopened_at: null
 deleted_at: null
 ---

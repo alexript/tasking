@@ -222,11 +222,156 @@ An abridged response is:
 
 `tasking_regression_plan_list` (`entity_id`, `include_deleted`; deleted plans hidden by default) and `tasking_regression_plan_get` (`id`, optional `include_runs`) return deterministic regression plan views: cases with IDs, steps, priorities, and enabled flags, the latest run with pass/fail/blocked/skipped/not_run counts and overall status, and the plan file version; get additionally returns the canonical Markdown and, with `include_runs`, the full run history sorted by creation time and ID. Plans keep their stored data regardless of the target entity state, an unknown parent filter returns an empty list, and unknown plan IDs return structured `not_found` errors.
 
+List request and abridged response:
+
+```json
+{"entity_id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV", "include_deleted": false}
+```
+
+```json
+{
+  "entity_id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  "include_deleted": false,
+  "plans": [
+    {
+      "id": "RPL-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "entity_id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "title": "Login regression",
+      "cases": [{"id": "RLC-01ARZ3NDEKTSV4RRFFQ69G5FAV", "title": "Valid login", "enabled": true}],
+      "version": {"digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "exists": true}
+    }
+  ]
+}
+```
+
+Get request with history and its abridged response:
+
+```json
+{"id": "RPL-01ARZ3NDEKTSV4RRFFQ69G5FAV", "include_runs": true}
+```
+
+```json
+{
+  "plan": {"id": "RPL-01ARZ3NDEKTSV4RRFFQ69G5FAV", "title": "Login regression"},
+  "markdown": "---\nschema: 1\n",
+  "version": {"digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "exists": true},
+  "latest_run": {"id": "RRN-01ARZ3NDEKTSV4RRFFQ69G5FAV", "overall_status": "pass"},
+  "runs": [{"id": "RRN-01ARZ3NDEKTSV4RRFFQ69G5FAV", "overall_status": "pass"}]
+}
+```
+
 `tasking_regression_plan_create` creates a regression plan for an active task, subtask, or bug (`entity_id`, `title`, optional `description` and `cases` with `title`, `preconditions`, `steps`, `expected`, `priority`, `enabled`; cases default to priority 0 and enabled). The response returns the created plan ID, the full plan view with the file version, the canonical Markdown, and a computed case summary (`total`/`enabled`/`disabled`). An unknown or deleted target, an unsupported target kind, an empty title, or an invalid case (enabled cases need a title, an expected result, and at least one non-empty step) rejects the whole call with structured errors and creates no plan file or index entry.
+
+```json
+{
+  "entity_id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  "title": "Login regression",
+  "description": "Check the login flow",
+  "cases": [
+    {"title": "Valid login", "preconditions": "User exists", "steps": ["Open login", "Submit"], "expected": "Dashboard opens", "priority": 10}
+  ]
+}
+```
+
+An abridged create response is:
+
+```json
+{
+  "plan": {"id": "RPL-01ARZ3NDEKTSV4RRFFQ69G5FAV", "title": "Login regression", "cases": [{"id": "RLC-01ARZ3NDEKTSV4RRFFQ69G5FAV", "title": "Valid login"}]},
+  "markdown": "---\nschema: 1\n",
+  "version": {"digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "exists": true},
+  "case_summary": {"total": 1, "enabled": 1, "disabled": 0}
+}
+```
 
 `tasking_regression_plan_update` replaces plan metadata and the full ordered case list (`id`, optional `expected_version`, optional `title`, `description`, and `cases`; omitted fields stay unchanged, omitted `cases` keep the existing list). Cases passed with their existing IDs keep them across the update so run results stay addressable; cases without an ID receive fresh IDs. A repeated identical update returns `changed=false` without writing, a stale `expected_version` returns `version_conflict`, and invalid cases reject the whole write; run history is never modified. `tasking_regression_plan_delete` and `tasking_regression_plan_restore` soft-delete and restore plans with `id` and optional `expected_version`; repeats return `changed=false` and both keep the plan file and its run history intact.
 
+Update request preserving the case ID and its abridged response:
+
+```json
+{
+  "id": "RPL-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  "expected_version": {"digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "exists": true},
+  "title": "Login regression v2",
+  "cases": [
+    {"id": "RLC-01ARZ3NDEKTSV4RRFFQ69G5FAV", "title": "Valid login", "steps": ["Open login", "Submit"], "expected": "Dashboard opens", "enabled": true}
+  ]
+}
+```
+
+```json
+{
+  "changed": true,
+  "plan": {"id": "RPL-01ARZ3NDEKTSV4RRFFQ69G5FAV", "title": "Login regression v2"},
+  "markdown": "---\nschema: 1\n",
+  "version": {"digest": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789", "exists": true},
+  "case_summary": {"total": 1, "enabled": 1, "disabled": 0}
+}
+```
+
+Soft-delete and restore requests use the same version contract:
+
+```json
+{
+  "id": "RPL-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  "expected_version": {"digest": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789", "exists": true}
+}
+```
+
+A delete response contains `changed: true`, a non-null `plan.deleted_at`, and the fresh `version`; a repeated delete returns `changed=false` without rewriting the file:
+
+```json
+{
+  "changed": true,
+  "plan": {"id": "RPL-01ARZ3NDEKTSV4RRFFQ69G5FAV", "deleted_at": "2026-12-25T12:00:00Z"},
+  "version": {"digest": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210", "exists": true}
+}
+```
+
+Pass the current version to `tasking_regression_plan_restore` to clear `deleted_at` while preserving cases and history:
+
+```json
+{
+  "changed": true,
+  "plan": {"id": "RPL-01ARZ3NDEKTSV4RRFFQ69G5FAV", "deleted_at": null},
+  "version": {"digest": "456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123", "exists": true}
+}
+```
+
 `tasking_regression_run_record` appends a run to a plan (`plan_id`, optional `expected_version` of the plan file, optional `started_at`/`finished_at` defaulting to the current time, per-case `results` with `case_id`, `status` (`pass`, `fail`, `blocked`, `skipped`, `not_run`), and `note`, optional Markdown `summary`). Every enabled case must appear exactly once with a valid status, disabled cases accept only `skipped` or `not_run` and default to `skipped`. The response returns the run ID, the plan digest it was recorded against, the full results, and computed pass/fail/blocked/skipped/not_run counts with the overall status. Unknown plans return `not_found`, a deleted plan, an unknown or duplicate case, a missing result for an enabled case, or an invalid status return structured errors, and a stale plan version returns `version_conflict`; failed calls write no run.
+
+```json
+{
+  "plan_id": "RPL-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  "expected_version": {"digest": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789", "exists": true},
+  "started_at": "2026-12-25T10:00:00Z",
+  "finished_at": "2026-12-25T10:05:00Z",
+  "results": [
+    {"case_id": "RLC-01ARZ3NDEKTSV4RRFFQ69G5FAV", "status": "pass", "note": "Dashboard opened"}
+  ],
+  "summary": "Release check passed"
+}
+```
+
+An abridged append-only run response is:
+
+```json
+{
+  "run": {
+    "id": "RRN-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "plan_id": "RPL-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "entity_id": "TSK-01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "plan_digest": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+    "counts": {"pass": 1, "fail": 0, "blocked": 0, "skipped": 0, "not_run": 0},
+    "overall_status": "pass",
+    "summary": "Release check passed",
+    "results": [{"case_id": "RLC-01ARZ3NDEKTSV4RRFFQ69G5FAV", "status": "pass", "note": "Dashboard opened"}],
+    "started_at": "2026-12-25T10:00:00Z",
+    "finished_at": "2026-12-25T10:05:00Z",
+    "created_at": "2026-12-25T10:05:00Z"
+  }
+}
+```
 
 `tasking_link_related` connects two task, subtask, or bug entities as related (`id`, `related_id`, optional `expected_version` of the `id` entity) and returns `created`, the canonical pair (`holder` is the lexicographically smaller ID), and fresh views with versions of both sides. The call is idempotent in both directions: an existing pair, in either direction, returns `created=false` without writing anything; self-links, epic or story sources or counterparts, deleted entities, unknown IDs, and stale versions return structured `invalid_argument`, `not_found`, or `version_conflict` errors without partial writes, and dependencies and parents are never modified.
 

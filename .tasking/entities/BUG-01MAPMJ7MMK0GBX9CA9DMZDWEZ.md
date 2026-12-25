@@ -5,9 +5,10 @@ kind: bug
 title: 'Модаль подтверждения удаления: область нажатия Delete перекрывает Cancel — промах подтверждает удаление'
 priority: 20
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: "Исправлено. Кнопки Delete и Cancel в модалах подтверждения удаления (сущностей и групп) были смежны и без видимого фона — область нажатия Delete примыкала к Cancel вплотную. Изменения (internal/tui/lifecycle.go, group_lifecycle.go):\n\n- Общий helper App.newConfirmModal: метки кнопок с явным padding (« \U000F01B4 Delete  » / « \U000F073A Cancel  »), видимый фон ContrastBackgroundColor у обеих кнопок (независимо от фокуса), активный стиль как в styleForm.\n- Фокус по умолчанию на Cancel (SetFocus(1)): Enter без навигации отменяет удаление.\n- ConfirmDelete и ConfirmDeleteGroup переведены на helper.\n\nТест TestConfirmDeleteButtonsAreSeparatedAndSafeToClick (internal/tui/navigation_test.go): реальный event loop на SimulationScreen — проверяет зазор между метками кнопок (≥4 ячеек), клик по Cancel закрывает модаль без удаления, Enter с дефолтным фокусом не удаляет, клик по Delete подтверждает удаление. Заодно выяснено, что tview генерирует MouseLeftClick на отпускании кнопки — тест шлёт press+release.\n\nПроверки: gofmt, go vet ./..., go build ., go test ./internal/tui/ ./internal/mcpserver/ — зелёные. Коммит 99fee5a."
 created_at: 2026-12-25T12:59:40.052591147Z
-updated_at: 2026-12-25T12:59:40.052591147Z
-completed_at: null
+updated_at: 2026-12-25T13:17:03.162033744Z
+completed_at: 2026-12-25T13:17:03.162033744Z
 reopened_at: null
 deleted_at: null
 ---

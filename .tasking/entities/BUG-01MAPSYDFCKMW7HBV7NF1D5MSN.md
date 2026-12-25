@@ -3,10 +3,10 @@ schema: 1
 id: BUG-01MAPSYDFCKMW7HBV7NF1D5MSN
 kind: bug
 title: 'UX dependencies-edit: Clicking a row in the Current dependencies list selects/removes exactly the clicked entity'
-priority: 10
+priority: 30
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
 created_at: 2026-12-25T14:33:42.12402529Z
-updated_at: 2026-12-25T14:33:42.12402529Z
+updated_at: 2026-12-25T14:34:27.839152772Z
 completed_at: null
 reopened_at: null
 deleted_at: null

@@ -261,6 +261,40 @@ func TestEntityFormDescriptionResizesWithAvailableHeight(t *testing.T) {
 	}
 }
 
+func TestParentDropdownOrderDeterministicByContent(t *testing.T) {
+	app, task := newTestApp(t)
+	storyID := app.Service.Tree(task.ID)[0].Entity.ParentID
+	epicID := app.Service.Tree(storyID)[0].Entity.ParentID
+	// Create in an order that differs from any content-based ordering.
+	low, high := int64(30), int64(10)
+	if _, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindStory, Title: "Zebra story", ParentID: epicID, Priority: &low}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindStory, Title: "Alpha story", ParentID: epicID, Priority: &high}); err != nil {
+		t.Fatal(err)
+	}
+	move := app.ShowMove(task.ID)
+	defer move.cancel()
+	if len(move.parentIDs) < 3 {
+		t.Fatalf("parent dropdown = %#v", move.parentIDs)
+	}
+	entities := app.Service.Entities()
+	for i := 1; i < len(move.parentIDs); i++ {
+		prev, next := entities[move.parentIDs[i-1]], entities[move.parentIDs[i]]
+		if kindIndex(prev.Kind) > kindIndex(next.Kind) ||
+			(prev.Kind == next.Kind && prev.Title > next.Title) ||
+			(prev.Kind == next.Kind && prev.Title == next.Title && prev.Priority > next.Priority) {
+			t.Fatalf("parent dropdown not content-ordered at %d: %s %q after %s %q", i, next.Kind, next.Title, prev.Kind, prev.Title)
+		}
+	}
+	if entities[move.parentIDs[0]].Title != "Alpha story" {
+		t.Fatalf("first option = %q, want Alpha story", entities[move.parentIDs[0]].Title)
+	}
+	if last := entities[move.parentIDs[len(move.parentIDs)-1]]; last.Kind != domain.KindStory || last.Title != "Zebra story" {
+		t.Fatalf("last option = %s %q, want story Zebra story", last.Kind, last.Title)
+	}
+}
+
 func selectParent(t *testing.T, form *EntityForm, id domain.ID) {
 	t.Helper()
 	for index, candidate := range form.parentIDs {

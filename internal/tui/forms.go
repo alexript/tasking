@@ -347,7 +347,19 @@ func (f *EntityForm) updateParents() {
 		return
 	}
 	options := make([]string, 0, len(ids))
-	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	sort.Slice(ids, func(i, j int) bool {
+		left, right := entities[ids[i]], entities[ids[j]]
+		if left.Kind != right.Kind {
+			return kindIndex(left.Kind) < kindIndex(right.Kind)
+		}
+		if left.Title != right.Title {
+			return left.Title < right.Title
+		}
+		if left.Priority != right.Priority {
+			return left.Priority < right.Priority
+		}
+		return ids[i] < ids[j]
+	})
 	f.parentIDs = append([]domain.ID(nil), ids...)
 	current := 0
 	for index, id := range ids {

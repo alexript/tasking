@@ -3,10 +3,10 @@ schema: 1
 id: BUG-01MAPSYD78694QXJA3A52Y2X16
 kind: bug
 title: 'UX dependencies-edit: Characters typed into the focused Fuzzy filter input are inserted literally; single-letter shortcuts (a/r) only act when the input is not focused'
-priority: 10
+priority: 30
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
 created_at: 2026-12-25T14:33:41.864535308Z
-updated_at: 2026-12-25T14:33:41.864535308Z
+updated_at: 2026-12-25T14:34:27.021274416Z
 completed_at: null
 reopened_at: null
 deleted_at: null

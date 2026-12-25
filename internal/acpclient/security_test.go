@@ -146,7 +146,12 @@ func TestTerminalExitDoesNotWaitForGrandchild(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	// The helper spawns a grandchild that sleeps for 10s, so a correct
+	// implementation returns as soon as the direct child exits while a
+	// regression waiting for the grandchild blocks for the full 10s. The
+	// timeout stays below the grandchild sleep to keep that distinction, with
+	// enough margin for process startup under a loaded race build.
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
 	exit, err := handler.WaitForTerminalExit(ctx, acp.WaitForTerminalExitRequest{TerminalId: created.TerminalId})
 	if err != nil || exit.ExitCode == nil || *exit.ExitCode != 0 {

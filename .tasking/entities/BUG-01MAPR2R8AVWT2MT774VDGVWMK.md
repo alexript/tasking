@@ -5,9 +5,10 @@ kind: bug
 title: 'UX move-entity: The parent dropdown for a task move lists only valid parents; completed stories are excluded or shown disabled'
 priority: 10
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: 'Коммит 1580b88. В updateParents (internal/tui/forms.go) из списка кандидатов родителя исключаются завершённые сущности (domain.IsDone); текущий родитель перемещаемой сущности остаётся в списке, чтобы форма сохраняла текущую выбранную позицию. Удалённые родители уже фильтровались через IsHidden. Тест TestParentDropdownExcludesDoneParents: done-стори не появляется в dropdown move/create-форм, открытая story на месте, для ребёнка done-стори текущий родитель остаётся выбранным. Baseline UX-сценария move-entity перезаписан из свежего прогона с фиксом (RPT-01MAQ5CXWK8N67GX7R6VNSJVJ1): все критерии совпали с прежним baseline. Проверки: gofmt, go test ./... (зелёный; одно ложное падание TestSearchEnterFromQueryOpensTopResult при первом прогоне, зелёное при повторе — заведён BUG-01MAQ5HRXT2B214HBVFKEDDFQY), race по затронутым тестам, go vet, go build. Зафиксирован баг о недетерминизме replay (BUG-01MAQ5FV08SBXHJBZDVKWX5JT5): порядок опций dropdown зависит от случайных ULID fixture, replay move-entity расходится независимо от фикса.'
 created_at: 2026-12-25T14:01:07.082538311Z
-updated_at: 2026-12-25T14:01:07.082538311Z
-completed_at: null
+updated_at: 2026-12-25T17:58:44.460313453Z
+completed_at: 2026-12-25T17:58:44.460313453Z
 reopened_at: null
 deleted_at: null
 ---

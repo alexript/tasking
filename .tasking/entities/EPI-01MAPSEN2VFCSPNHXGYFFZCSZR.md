@@ -5,7 +5,7 @@ kind: epic
 title: Вынос бизнеслогики сущностей на lisp
 priority: 2000
 created_at: 2026-12-25T14:25:05.627321915Z
-updated_at: 2026-12-25T14:25:05.627321915Z
+updated_at: 2026-12-25T14:27:52.162800918Z
 completed_at: null
 reopened_at: null
 deleted_at: null
@@ -44,6 +44,28 @@ deleted_at: null
 ### 6. Правила расширения и переопределения
 - Определить, какие точки бизнеслогики расширяемы (hook-точки), а какие переопределяются целиком.
 - Ошибки загрузки lisp-исходников диагностируются с файлом, позицией и причиной; некорректный верхний слой не ломает запуск — действует предыдущий слой, но ошибка не маскируется молча.
+
+## Проверенные кандидаты (исследование 2026-12-25)
+
+### Интерпретаторы на Go
+- **github.com/glycerine/zygomys** — BSD-2-Clause, активен (v9.x): встраиваемый Clojure-подобный Lisp, макросы (defmac, syntax-quote), регистрация Go-функций (env.AddGlobal/AddFunction). Основной кандидат.
+- github.com/SteelSeries/golisp — BSD-3-Clause: Scheme-диалект для встраивания, MakePrimitiveFunction для Go-примитивов, макросы; не активен с 2021.
+- github.com/spy16/slurp — MIT: toolkit для построения собственного диалекта, интероп с Go, макросы; последняя активность 2023.
+- github.com/rasteric/z3s5-lisp — MIT, активен: defmacro, Interp.Def/Interp.EvalString; малая экосистема.
+- github.com/zhemao/glisp — BSD-2-Clause, заброшен (2020).
+- Отклонены: jcla1/gisp (мёртв, компилятор в Go AST, не библиотека-интерпретатор), jig/lisp (MPL-2.0, слабый копилефт), leinonen/go-lisp (регистрация Go-функций не документирована), janne/go-lisp (мёртв, без макросов), nukata/lisp-in-go (нет файла LICENSE, мёртв), aziis98/go-lisp-interpreter (AGPL-3.0), spy16/sabre (GPL-3.0, archived).
+
+### Редактор и подсветка (tview/tcell)
+- **github.com/pgavlin/femto** — MIT: готовый редактор-виджет для tview (производный от micro), грамматики micro включают lisp.yaml (.lisp/.scm/.ss/.rkt/.el) и clojure.yaml. Основной кандидат.
+- github.com/sedwards2009/femto — MIT, форк активнее, но привязан к форку tview (nuview).
+- github.com/malivvan/editor — MIT, свежий виджет с подсветкой, но зависимость tcell/v3 — несовместим с tview (tcell v2) без адаптера.
+- github.com/alecthomas/chroma — MIT, активен: лексеры common_lisp/scheme/racket/emacslisp/clojure и др.; это подсветка, а не виджет; tview-форматтера нет — использовать tview.TranslateANSI (terminal256/16m) или ручное маппирование токенов в color tags; вариант резервного редактора на tview.TextArea + chroma.
+- micro-editor/micro — MIT: только standalone-приложение; переиспользуемо ядро pkg/highlight с runtime/syntax/lisp.yaml и clojure.yaml.
+- github.com/zyedidia/highlight — MIT, заморожен (2023).
+
+### Совместимость интерпретатора и подсветки
+- zygomys — Clojure-подобный синтаксис: подсветка через chroma lexer clojure или грамматику clojure.yaml (femto/micro); для общих lisp-файлов есть common_lisp/scheme лексеры и lisp.yaml.
+- Альтернативная связка: SteelSeries/golisp (Scheme) + chroma scheme или femto lisp.yaml.
 
 ## Ограничения
 - Исходники — человекочитаемые текстовые файлы; детерминированный порядок загрузки и сериализации, стабильные диффы файлов.

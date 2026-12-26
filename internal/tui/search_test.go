@@ -65,17 +65,61 @@ func TestSearchScreenFiltersNavigationAndPreview(t *testing.T) {
 	}
 }
 
-func TestSearchGroupHeaderClearsPreview(t *testing.T) {
+func TestSearchGroupHeaderRendersLabelAndSelectsFirstResult(t *testing.T) {
 	app, _ := newTestApp(t)
 	screen := app.ShowSearch()
 	defer screen.Close()
 	if preview := screen.Preview.GetText(true); preview == "" {
 		t.Fatal("initial preview is empty")
 	}
-	screen.group.SetCurrentOption(2)
-	if preview := screen.Preview.GetText(true); preview != "" {
-		t.Fatalf("group header preview = %q", preview)
+	assertHeader := func(want string) {
+		t.Helper()
+		header := screen.Results.GetCell(1, 0)
+		if header.Text != tview.Escape(want) {
+			t.Fatalf("group header cell = %q, want %q", header.Text, tview.Escape(want))
+		}
+		if !header.NotSelectable {
+			t.Fatal("group header cell is selectable")
+		}
+		if _, ok := screen.rowResults[1]; ok {
+			t.Fatal("group header row mapped to a result")
+		}
 	}
+	firstResultRow := func() int {
+		t.Helper()
+		first := -1
+		for row := range screen.rowResults {
+			if first == -1 || row < first {
+				first = row
+			}
+		}
+		if first == -1 {
+			t.Fatal("no result rows")
+		}
+		return first
+	}
+	assertFirstResultSelected := func() {
+		t.Helper()
+		if row, _ := screen.Results.GetSelection(); row != firstResultRow() {
+			t.Fatalf("selected row = %d, want first result row %d", row, firstResultRow())
+		}
+		if preview := screen.Preview.GetText(true); preview == "" {
+			t.Fatal("preview empty after grouping")
+		}
+	}
+
+	screen.group.SetCurrentOption(2) // kind
+	assertHeader("[" + kindLabel(domain.Kind(screen.result.Groups[0].Key)) + "]")
+	assertFirstResultSelected()
+
+	screen.group.SetCurrentOption(1) // parent
+	entities := app.Service.Entities()
+	want := screen.result.Groups[0].Key
+	if entity, ok := entities[domain.ID(want)]; ok {
+		want = entity.Title
+	}
+	assertHeader("[" + want + "]")
+	assertFirstResultSelected()
 }
 
 func TestSearchHighlightsIDAndDescription(t *testing.T) {

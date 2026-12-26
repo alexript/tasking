@@ -189,7 +189,6 @@ func (s *SearchScreen) Refresh() {
 	}
 	filter.MinPriority = parsePriorityFilter(s.minPriority.GetText())
 	filter.MaxPriority = parsePriorityFilter(s.maxPriority.GetText())
-	groupIndex, _ := s.group.GetCurrentOption()
 	sortIndex, _ := s.sort.GetCurrentOption()
 	s.result = s.app.Service.Search(service.SearchInput{
 		Pattern: s.Query.GetText(), Filter: filter,
@@ -197,7 +196,7 @@ func (s *SearchScreen) Refresh() {
 			Field:      []query.SortField{query.SortRelevance, query.SortPriority, query.SortTitle, query.SortID, query.SortCreated, query.SortUpdated, query.SortDependencies}[max(sortIndex, 0)],
 			Descending: s.descending.IsChecked(),
 		},
-		Group: query.GroupOptions{Field: []query.GroupField{query.GroupNone, query.GroupParent, query.GroupKind, query.GroupState, query.GroupPriority}[max(groupIndex, 0)]},
+		Group: query.GroupOptions{Field: s.groupField()},
 		Limit: s.app.configInt("search.limit"),
 	})
 	s.renderResults()
@@ -210,18 +209,51 @@ func (s *SearchScreen) showFilterError(name string, err error) {
 	s.Preview.SetText(l10n.Tr("tui.invalid_date_range", l10n.Tr("tui."+name), err))
 }
 
+// searchGroupHeaderMaxWidth caps the group header cell so a long parent title
+// cannot squeeze the result columns.
+const searchGroupHeaderMaxWidth = 24
+
+func (s *SearchScreen) groupField() query.GroupField {
+	index, _ := s.group.GetCurrentOption()
+	return []query.GroupField{query.GroupNone, query.GroupParent, query.GroupKind, query.GroupState, query.GroupPriority}[max(index, 0)]
+}
+
+// groupHeaderLabel translates a group key into a display label: parent groups
+// show the parent entity title, kind and state groups their localized labels.
+func (s *SearchScreen) groupHeaderLabel(key string, entities map[domain.ID]*domain.Entity) string {
+	switch s.groupField() {
+	case query.GroupParent:
+		if entity, ok := entities[domain.ID(key)]; ok {
+			return entity.Title
+		}
+		return key
+	case query.GroupKind:
+		return kindLabel(domain.Kind(key))
+	case query.GroupState:
+		return stateLabel(domain.State(key))
+	default:
+		return key
+	}
+}
+
 func (s *SearchScreen) renderResults() {
 	s.Results.Clear()
 	s.rowResults = map[int]int{}
-	for column, title := range []string{strings.TrimSuffix(l10n.Tr("tui.kind"), ":"), strings.TrimSuffix(l10n.Tr("tui.title"), ": "), strings.TrimSuffix(l10n.Tr("tui.priority"), ":"), strings.TrimSuffix(l10n.Tr("tui.state"), ":"), strings.TrimSuffix(l10n.Tr("tui.id"), ":")} {
+	columns := []string{strings.TrimSuffix(l10n.Tr("tui.kind"), ":"), strings.TrimSuffix(l10n.Tr("tui.title"), ": "), strings.TrimSuffix(l10n.Tr("tui.priority"), ":"), strings.TrimSuffix(l10n.Tr("tui.state"), ":"), strings.TrimSuffix(l10n.Tr("tui.id"), ":")}
+	for column, title := range columns {
 		s.Results.SetCell(0, column, tview.NewTableCell(title).SetTextColor(s.app.ColorTheme.Highlight).SetSelectable(false))
 	}
 	entities := s.app.Service.Entities()
 	row := 1
 	flatIndex := 0
+	firstResult := -1
 	for _, group := range s.result.Groups {
 		if len(s.result.Groups) > 1 || group.Key != "" {
-			s.Results.SetCell(row, 0, tview.NewTableCell("["+group.Key+"]").SetTextColor(s.app.ColorTheme.Accent).SetSelectable(false))
+			header := tview.Escape("[" + s.groupHeaderLabel(group.Key, entities) + "]")
+			s.Results.SetCell(row, 0, tview.NewTableCell(header).SetTextColor(s.app.ColorTheme.Accent).SetSelectable(false).SetMaxWidth(searchGroupHeaderMaxWidth))
+			for column := 1; column < len(columns); column++ {
+				s.Results.SetCell(row, column, tview.NewTableCell("").SetSelectable(false))
+			}
 			row++
 		}
 		for _, result := range group.Results {
@@ -233,13 +265,16 @@ func (s *SearchScreen) renderResults() {
 			s.Results.SetCell(row, 3, tview.NewTableCell(stateLabel(state)).SetTextColor(s.app.ColorTheme.StateColor(string(state))))
 			s.Results.SetCellSimple(row, 4, highlightText(string(entity.ID), result.Highlights[query.MatchID], s.app.ColorTheme.Highlight))
 			s.rowResults[row] = flatIndex
+			if firstResult == -1 {
+				firstResult = row
+			}
 			row++
 			flatIndex++
 		}
 	}
-	if row > 1 {
-		s.Results.Select(1, 0)
-		s.preview(1)
+	if firstResult >= 0 {
+		s.Results.Select(firstResult, 0)
+		s.preview(firstResult)
 	} else {
 		s.Preview.SetText(l10n.Tr("tui.no_results"))
 	}

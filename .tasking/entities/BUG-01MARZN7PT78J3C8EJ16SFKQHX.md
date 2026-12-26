@@ -5,9 +5,22 @@ kind: bug
 title: tasking_ux_replay/save_baseline не предупреждают об устаревшем MCP-сервере; baseline, записанный через stale-сервер, фиксирует недетерминированное поведение
 priority: 30
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: |-
+    Исправлено коммитом a17771b.
+
+    ## Что сделано
+
+    1. **tasking_ux_replay**: в UXReplayOutput добавлены поля `server_stale` и `warning` — при устаревшем бинарнике ответ явно несёт hint с коммитами (сборка vs HEAD).
+    2. **tasking_ux_save_baseline**: новый входной флаг `allow_stale_server`. При server_stale без флага запись отклоняется ошибкой invalid_argument с текстом hint и указанием пересобрать/перезапустить сервер или передать флаг; с флагом baseline пишется, а вывод несёт server_stale/warning для аудита.
+    3. **AGENTS.md** (раздел UX baselines): зафиксирована рутина — перед массовым обновлением baselines проверять tasking_server_info; при server_stale пересобрать (go install .) и перезапустить MCP-сервер; описаны warning-поле и защитный флаг.
+
+    ## Проверки
+
+    - Новые тесты internal/mcpserver/ux_stale_server_test.go: save_baseline отклоняет stale-запись без флага (файл baseline не создаётся, сообщение содержит путь обхода) и пишет с allow_stale_server=true; replay на stale-сервере возвращает server_stale=true и warning. Сетап через реальный git-репозиторий во временном проекте и подмену buildinfo.Commit (тот же шов, что в server_info_test).
+    - go build ., go vet ./..., go test ./internal/mcpserver/ ./internal/ux/ ./internal/tui/ — зелёно; существующие тесты инструментов не пострадали (во временных root нет git → stale не определяется).
 created_at: 2026-12-26T10:52:01.626519949Z
-updated_at: 2026-12-26T10:52:01.626519949Z
-completed_at: null
+updated_at: 2026-12-26T12:22:26.167175231Z
+completed_at: 2026-12-26T12:22:26.167175231Z
 reopened_at: null
 deleted_at: null
 ---

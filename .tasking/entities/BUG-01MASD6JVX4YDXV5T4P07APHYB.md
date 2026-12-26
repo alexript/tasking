@@ -5,9 +5,10 @@ kind: bug
 title: 'UX settings-display: With Nerd Font set to never, all borders remain single-line rectangular (┌─┐) everywhere, including when a form control is focused'
 priority: 10
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: 'Не дефект, работает как задумано (после технической проверки). Двойная рамка (╔═╗) — это универсальный индикатор фокуса tview (HorizontalFocus/VerticalFocus, tview.Borders по умолчанию), применяемый во всех режимах: в always фокусная рамка — ╭═╮ (скруглённые углы, те же двойные линии, наблюдалось в шаге 12 отчёта RPT-01MASCSFFV2EJX9R4Z2BAED1MF), в never — ╔═╗. applyBorderStyle (internal/tui/symbols.go:71) меняет только угловые символы; замысел подтверждён исходным коммитом a6488db «feat: add Nerd Font icons and rounded borders» и ранее принятыми UX-baselines (complete-reopen-hierarchy, dependencies-validation и др. содержат ╔═══ для фокусных панелей). Обещание never «rectangular borders» не нарушено: все нефокусные рамки — одинарные ┌─┐, фокусная рамка прямоугольна (двойная). Предлагаемый фикс (одинарная рамка фокуса в never) разрушил бы видимость фокуса и сделало бы never отличным от always. Код не менялся.'
 created_at: 2026-12-26T14:48:41.597966159Z
-updated_at: 2026-12-26T14:48:41.597966159Z
-completed_at: null
+updated_at: 2026-12-26T14:51:18.599407518Z
+completed_at: 2026-12-26T14:51:18.599407518Z
 reopened_at: null
 deleted_at: null
 ---

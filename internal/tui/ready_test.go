@@ -21,7 +21,9 @@ func TestReadyScreenRankingNavigationAndExternalRefresh(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindSubtask, Title: "Excluded subtask", ParentID: task.ID}); err != nil {
+	subtaskPriority := int64(30)
+	subtask, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindSubtask, Title: "Ready subtask", ParentID: task.ID, Priority: &subtaskPriority})
+	if err != nil {
 		t.Fatal(err)
 	}
 	secondPriority := int64(20)
@@ -45,7 +47,7 @@ func TestReadyScreenRankingNavigationAndExternalRefresh(t *testing.T) {
 	}
 	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModNone))
 	screen := app.activeReady
-	if screen == nil || len(screen.entities) != 2 || screen.entities[0].ID != bug.ID || screen.entities[1].ID != second.ID {
+	if screen == nil || len(screen.entities) != 3 || screen.entities[0].ID != bug.ID || screen.entities[1].ID != second.ID || screen.entities[2].ID != subtask.ID {
 		t.Fatalf("ready entities = %#v", screen.entities)
 	}
 	if details := screen.Details.GetText(true); !strings.Contains(details, "Ready bug") || !strings.Contains(details, "Bug") {
@@ -61,12 +63,12 @@ func TestReadyScreenRankingNavigationAndExternalRefresh(t *testing.T) {
 	app.Layout().Draw(simulation)
 	simulation.Show()
 	content := simulationText(simulation, 120, 40)
-	for _, wanted := range []string{"Ready tasks and bugs", "Ready bug", "Second ready task"} {
+	for _, wanted := range []string{"Ready tasks and bugs", "Ready bug", "Second ready task", "Ready subtask"} {
 		if !strings.Contains(content, wanted) {
 			t.Fatalf("ready screen does not contain %q:\n%s", wanted, content)
 		}
 	}
-	for _, unwanted := range []string{"Excluded subtask", "Blocked task", "Done task"} {
+	for _, unwanted := range []string{"Blocked task", "Done task"} {
 		if strings.Contains(content, unwanted) {
 			t.Fatalf("ready screen contains %q:\n%s", unwanted, content)
 		}
@@ -89,7 +91,7 @@ func TestReadyScreenRankingNavigationAndExternalRefresh(t *testing.T) {
 	version, _ := storage.FileVersion(storage.EntityPath(app.Service.Root(), bug.ID))
 	app.queueUpdate = func(update func()) { update() }
 	app.handleExternal(storage.WatchEvent{Path: storage.EntityPath(app.Service.Root(), bug.ID), Entity: updated, Version: version})
-	if len(screen.entities) != 2 || screen.entities[0].ID != second.ID || screen.entities[1].ID != blocked.ID {
+	if len(screen.entities) != 3 || screen.entities[0].ID != second.ID || screen.entities[1].ID != blocked.ID || screen.entities[2].ID != subtask.ID {
 		t.Fatalf("ready after external completion = %#v", screen.entities)
 	}
 	if err := external.Complete(t.Context(), second.ID); err != nil {
@@ -98,7 +100,7 @@ func TestReadyScreenRankingNavigationAndExternalRefresh(t *testing.T) {
 	updated, _ = external.Get(second.ID)
 	version, _ = storage.FileVersion(storage.EntityPath(app.Service.Root(), second.ID))
 	app.handleExternal(storage.WatchEvent{Path: storage.EntityPath(app.Service.Root(), second.ID), Entity: updated, Version: version})
-	if len(screen.entities) != 1 || screen.entities[0].ID != blocked.ID {
+	if len(screen.entities) != 2 || screen.entities[0].ID != blocked.ID || screen.entities[1].ID != subtask.ID {
 		t.Fatalf("newly unblocked entity = %#v", screen.entities)
 	}
 	if err := external.Complete(t.Context(), blocked.ID); err != nil {
@@ -107,6 +109,16 @@ func TestReadyScreenRankingNavigationAndExternalRefresh(t *testing.T) {
 	updated, _ = external.Get(blocked.ID)
 	version, _ = storage.FileVersion(storage.EntityPath(app.Service.Root(), blocked.ID))
 	app.handleExternal(storage.WatchEvent{Path: storage.EntityPath(app.Service.Root(), blocked.ID), Entity: updated, Version: version})
+	if len(screen.entities) != 1 || screen.entities[0].ID != subtask.ID {
+		t.Fatalf("remaining ready entity = %#v", screen.entities)
+	}
+	subtaskResult := "Subtask done"
+	if err := external.CompleteWithResult(t.Context(), subtask.ID, &subtaskResult); err != nil {
+		t.Fatal(err)
+	}
+	updated, _ = external.Get(subtask.ID)
+	version, _ = storage.FileVersion(storage.EntityPath(app.Service.Root(), subtask.ID))
+	app.handleExternal(storage.WatchEvent{Path: storage.EntityPath(app.Service.Root(), subtask.ID), Entity: updated, Version: version})
 	if len(screen.entities) != 0 || !strings.Contains(screen.Details.GetText(true), "No ready work candidates") {
 		t.Fatalf("empty ready state = %#v, %q", screen.entities, screen.Details.GetText(true))
 	}

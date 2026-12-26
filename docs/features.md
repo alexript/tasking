@@ -14,7 +14,7 @@
 - Layered XDG and project configuration with source reporting.
 - Nine embedded interface locales with immediate language switching in the TUI.
 - MCP resources and typed read/write tools over stdio.
-- Deterministic next-work recommendations through `tasking_pick_work` and a ready task/bug list in the TUI.
+- Deterministic next-work recommendations through `tasking_pick_work` and a ready task/subtask/bug list in the TUI.
 - External ACP agents with streaming output, cancellation, filesystem and terminal permission prompts, and Tasking MCP access.
 - A built-in UX researcher: personas, scenarios, isolated TUI sessions with evidence-backed findings, deterministic replay, and versioned baselines, managed from the UX resources browser.
 

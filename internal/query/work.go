@@ -48,7 +48,7 @@ func ReadyWork(entities map[domain.ID]*domain.Entity) ([]*domain.Entity, error) 
 }
 
 func ReadyWorkWithMode(entities map[domain.ID]*domain.Entity, mode domain.WorkSelectionMode) ([]*domain.Entity, error) {
-	result, err := PickWork(entities, PickWorkInput{Kinds: []domain.Kind{domain.KindTask, domain.KindBug}, Limit: math.MaxInt, SelectionMode: mode})
+	result, err := PickWork(entities, PickWorkInput{Kinds: []domain.Kind{domain.KindTask, domain.KindSubtask, domain.KindBug}, Limit: math.MaxInt, SelectionMode: mode})
 	if err != nil {
 		return nil, err
 	}

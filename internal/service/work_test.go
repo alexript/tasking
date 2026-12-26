@@ -125,8 +125,14 @@ func TestReadyWorkMatchesPickWorkRanking(t *testing.T) {
 	}
 	bug.Priority = 5
 	entities[bug.ID] = bug
+	subtask, err := domain.NewEntity(domain.KindSubtask, "Ready subtask", highImpact.ID, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	subtask.Priority = 15
+	entities[subtask.ID] = subtask
 
-	result, err := PickWork(entities, PickWorkInput{Kinds: []domain.Kind{domain.KindTask, domain.KindBug}, Limit: math.MaxInt})
+	result, err := PickWork(entities, PickWorkInput{Kinds: []domain.Kind{domain.KindTask, domain.KindSubtask, domain.KindBug}, Limit: math.MaxInt})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,10 +145,17 @@ func TestReadyWorkMatchesPickWorkRanking(t *testing.T) {
 	if len(ready) != len(expected) {
 		t.Fatalf("ready count = %d, want %d", len(ready), len(expected))
 	}
+	foundSubtask := false
 	for index := range ready {
-		if ready[index].ID != expected[index].ID || ready[index].Kind == domain.KindSubtask {
+		if ready[index].ID != expected[index].ID {
 			t.Fatalf("ready order = %#v", ready)
 		}
+		if ready[index].Kind == domain.KindSubtask {
+			foundSubtask = true
+		}
+	}
+	if !foundSubtask {
+		t.Fatalf("ready work does not include subtasks: %#v", ready)
 	}
 	if ready[0].ID != bug.ID {
 		t.Fatalf("priority did not dominate: %s", ready[0].ID)
@@ -242,7 +255,7 @@ func TestBugsFirstSelectionMode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(ready) != 3 || ready[0].ID != highBug.ID || ready[1].ID != lowBug.ID || ready[2].ID != task.ID {
+	if len(ready) != 4 || ready[0].ID != highBug.ID || ready[1].ID != lowBug.ID || ready[2].ID != task.ID || ready[3].ID != subtask.ID {
 		t.Fatalf("ready bugs-first = %#v", ready)
 	}
 	for range 20 {

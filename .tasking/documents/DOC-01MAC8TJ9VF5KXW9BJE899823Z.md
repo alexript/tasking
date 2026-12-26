@@ -4,7 +4,7 @@ id: DOC-01MAC8TJ9VF5KXW9BJE899823Z
 title: План продукта и реализации (PLAN)
 entity_id: EPI-01MAC8TJ3DM3SRTC08BMSQBVAG
 created_at: 2026-12-21T12:22:05.883519754Z
-updated_at: 2026-12-21T12:22:05.883519754Z
+updated_at: 2026-12-26T21:25:00.000000000Z
 deleted_at: null
 ---
 
@@ -429,7 +429,7 @@ Fuzzy-поиск выполняется по ID, названию и Markdown-о
 
 `work.selection_mode` поддерживает `default` (компаратор выше без изменений) и `bugs-first` (сначала все допустимые bug, затем task/subtask общей группой, с прежними tie-breakers внутри групп). Режим применяется к одному набору кандидатов и не меняет фильтры, readiness или сущности. Значение проходит все слои конфигурации и CLI `--work-selection-mode`; Settings показывает effective value/source, Apply session и Save, отклоняя unknown mode. Query возвращает `selection_mode` и `selection_group` (`all`, `bug`, `task_subtask`) в WorkReason; MCP `tasking_pick_work`, TUI ReadyWork и ACP `W` используют один service comparator. Изменение режима обновляет открытый ReadyWork без перезапуска и не записывает Markdown.
 
-`ReadyWork` возвращает полный ранжированный список только готовых листовых task/bug через тот же алгоритм `PickWork`, без отдельного TUI-компаратора. TUI показывает этот список с деталями, навигацией, мышью, переходом в дерево, пустым состоянием и обновлением после локальных и внешних изменений.
+`ReadyWork` возвращает полный ранжированный список только готовых листовых task/subtask/bug через тот же алгоритм `PickWork`, без отдельного TUI-компаратора. Родительские сущности с активными детьми не выводятся, но их готовые листовые субтаски входят в список наравне с task и bug. TUI показывает этот список с деталями, навигацией, мышью, переходом в дерево, пустым состоянием и обновлением после локальных и внешних изменений.
 
 `query.EntityPriorityMetrics` и общий service-метод `PriorityMetrics` вычисляют контекст сущности без записи: текущий priority, состояние `domain.EntityState`, глубину от корневого epic, direct/transitive unblock impact и однобазовые позиции среди siblings, ветви корневого epic, проекта и кандидатов `PickWork`. Относительные priority-позиции сортируются по возрастанию priority и затем по ID; `PickWork` использует тот же query-компаратор и подсчёт impact, что и выбор работы. По умолчанию done и deleted исключаются из relative positions, а `include_done`/`include_deleted` разрешают явно включить их. Позиция `PickWork` отсутствует для неподходящего кандидата. Глубина epic равна 0; при отсутствующем родителе или цикле `depth_known=false`, `depth=-1`, а причина перечисляется в `issues`.
 

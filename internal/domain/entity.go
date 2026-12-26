@@ -125,11 +125,20 @@ func (k Kind) CanHaveRelations() bool {
 	return k == KindTask || k == KindSubtask || k == KindBug
 }
 
+// entityIDEntropy keeps ULIDs strictly increasing when several entities are
+// created within the same millisecond, so ID-ordered views (tree, trash,
+// dependencies) follow creation order instead of random entropy. Without it,
+// same-millisecond siblings order unpredictably, which makes UX replay
+// sessions of one fixture produce different trees on every run.
+var entityIDEntropy = &ulid.LockedMonotonicReader{
+	MonotonicReader: ulid.Monotonic(rand.Reader, 0),
+}
+
 func NewID(kind Kind, now time.Time) (ID, error) {
 	if !kind.Valid() {
 		return "", fmt.Errorf("%s", l10n.Tr("domain.invalid_kind", kind))
 	}
-	value, err := ulid.New(ulid.Timestamp(now), rand.Reader)
+	value, err := ulid.New(ulid.Timestamp(now), entityIDEntropy)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", l10n.Tr("domain.generate_id"), err)
 	}

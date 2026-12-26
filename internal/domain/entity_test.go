@@ -6,6 +6,21 @@ import (
 	"time"
 )
 
+func TestNewIDIsMonotonicWithinOneMillisecond(t *testing.T) {
+	now := time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC)
+	previous := ID("")
+	for index := 0; index < 8; index++ {
+		id, err := NewID(KindTask, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if previous != "" && id <= previous {
+			t.Fatalf("ID %d = %q is not greater than %q for the same timestamp", index, id, previous)
+		}
+		previous = id
+	}
+}
+
 func TestNewEntityKinds(t *testing.T) {
 	now := time.Date(2026, 12, 16, 12, 0, 0, 0, time.FixedZone("test", 3600))
 	tests := []struct {

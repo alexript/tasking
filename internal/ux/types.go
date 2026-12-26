@@ -232,20 +232,51 @@ func (f Fixture) Validate() error {
 	if err := minimumVersionError(f.Version, OldestSupportedFixtureVersion); err != nil {
 		return err
 	}
+	indexes, err := f.validateEntities()
+	if err != nil {
+		return err
+	}
+	if err := f.validateHierarchy(indexes); err != nil {
+		return err
+	}
+	if err := f.validateDependencyCycles(indexes); err != nil {
+		return err
+	}
+	if err := f.validateStates(indexes); err != nil {
+		return err
+	}
+	if err := f.validateDocuments(indexes); err != nil {
+		return err
+	}
+	if err := f.validateThemes(); err != nil {
+		return err
+	}
+	return validateFixtureConfiguration(f.Configuration)
+}
+
+// validateEntities validates each entity and indexes them by id, rejecting
+// duplicate ids.
+func (f Fixture) validateEntities() (map[string]int, error) {
 	seen := make(map[string]struct{}, len(f.Entities))
-	entityIndexes := make(map[string]int, len(f.Entities))
+	indexes := make(map[string]int, len(f.Entities))
 	for i, entity := range f.Entities {
 		if err := entity.Validate(); err != nil {
-			return fmt.Errorf("entities[%d]: %w", i, err)
+			return nil, fmt.Errorf("entities[%d]: %w", i, err)
 		}
 		if remember(seen, entity.ID) {
-			return fmt.Errorf("entities[%d]: duplicate id %q", i, entity.ID)
+			return nil, fmt.Errorf("entities[%d]: duplicate id %q", i, entity.ID)
 		}
-		entityIndexes[entity.ID] = i
+		indexes[entity.ID] = i
 	}
+	return indexes, nil
+}
+
+// validateHierarchy checks parent existence and kind-to-parent rules and
+// validates the dependency declarations of every entity.
+func (f Fixture) validateHierarchy(indexes map[string]int) error {
 	for i, entity := range f.Entities {
 		if entity.ParentID != "" {
-			if _, ok := seen[entity.ParentID]; !ok {
+			if _, ok := indexes[entity.ParentID]; !ok {
 				return fmt.Errorf("entities[%d].parent_id: unknown entity %q", i, entity.ParentID)
 			}
 		}
@@ -260,7 +291,7 @@ func (f Fixture) Validate() error {
 			if expectedParent == "" {
 				return fmt.Errorf("entities[%d].parent_id: epic must not have a parent", i)
 			}
-			parent := f.Entities[entityIndexes[entity.ParentID]]
+			parent := f.Entities[indexes[entity.ParentID]]
 			if parent.Kind != expectedParent {
 				return fmt.Errorf("entities[%d].parent_id: %s requires parent %s, got %s", i, entity.Kind, expectedParent, parent.Kind)
 			}
@@ -269,7 +300,7 @@ func (f Fixture) Validate() error {
 			return fmt.Errorf("entities[%d].depends_on: %s cannot have dependencies", i, entity.Kind)
 		}
 		for _, dependencyID := range entity.DependsOn {
-			dependencyIndex, ok := entityIndexes[dependencyID]
+			dependencyIndex, ok := indexes[dependencyID]
 			if !ok {
 				return fmt.Errorf("entities[%d].depends_on: unknown entity %q", i, dependencyID)
 			}
@@ -282,21 +313,35 @@ func (f Fixture) Validate() error {
 			}
 		}
 	}
+	return nil
+}
+
+func (f Fixture) validateDependencyCycles(indexes map[string]int) error {
 	states := make(map[string]int, len(f.Entities))
 	for i, entity := range f.Entities {
-		if fixtureDependencyCycle(entity.ID, f.Entities, entityIndexes, states) {
+		if fixtureDependencyCycle(entity.ID, f.Entities, indexes, states) {
 			return fmt.Errorf("entities[%d].depends_on: dependency cycle detected", i)
 		}
 	}
+	return nil
+}
+
+// validateStates checks that the declared state of every visible entity
+// matches the state derived from the hierarchy.
+func (f Fixture) validateStates(indexes map[string]int) error {
 	for i, entity := range f.Entities {
-		if entity.State == "" || fixtureEntityHidden(entity.ID, f.Entities, entityIndexes) {
+		if entity.State == "" || fixtureEntityHidden(entity.ID, f.Entities, indexes) {
 			continue
 		}
-		derived := fixtureEntityState(entity.ID, f.Entities, entityIndexes)
+		derived := fixtureEntityState(entity.ID, f.Entities, indexes)
 		if entity.State != derived {
 			return fmt.Errorf("entities[%d].state: declared %s, derived %s", i, entity.State, derived)
 		}
 	}
+	return nil
+}
+
+func (f Fixture) validateDocuments(indexes map[string]int) error {
 	documentIDs := make(map[string]struct{}, len(f.Documents))
 	for i, document := range f.Documents {
 		if requiredString(document.ID) {
@@ -308,10 +353,14 @@ func (f Fixture) Validate() error {
 		if requiredString(document.Title) {
 			return fmt.Errorf("documents[%d].title: title is required", i)
 		}
-		if _, ok := entityIndexes[document.EntityID]; !ok {
+		if _, ok := indexes[document.EntityID]; !ok {
 			return fmt.Errorf("documents[%d].entity_id: unknown entity %q", i, document.EntityID)
 		}
 	}
+	return nil
+}
+
+func (f Fixture) validateThemes() error {
 	themeIDs := make(map[string]struct{}, len(f.Themes))
 	for i, theme := range f.Themes {
 		if !safePathComponent(theme.ID) {
@@ -323,9 +372,6 @@ func (f Fixture) Validate() error {
 		if requiredString(theme.Content) {
 			return fmt.Errorf("themes[%d].content: content is required", i)
 		}
-	}
-	if err := validateFixtureConfiguration(f.Configuration); err != nil {
-		return err
 	}
 	return nil
 }
@@ -940,12 +986,61 @@ type Report struct {
 }
 
 func (r Report) Validate() error {
+	if err := r.validateIdentifiers(); err != nil {
+		return err
+	}
+	if err := r.validateVersions(); err != nil {
+		return err
+	}
+	if err := r.validateRequiredFields(); err != nil {
+		return err
+	}
+	if err := r.validateTimestamps(); err != nil {
+		return err
+	}
+	evidenceIDs, err := r.validateEvidence()
+	if err != nil {
+		return err
+	}
+	if err := r.validateSteps(evidenceIDs); err != nil {
+		return err
+	}
+	if err := r.validateFindings(evidenceIDs); err != nil {
+		return err
+	}
+	if err := r.validateCriteria(evidenceIDs); err != nil {
+		return err
+	}
+	if err := validateEvents(r.Events); err != nil {
+		return fmt.Errorf("events: %w", err)
+	}
+	if r.InitialSnapshot != nil {
+		if err := r.InitialSnapshot.Validate(); err != nil {
+			return fmt.Errorf("initial_snapshot: %w", err)
+		}
+	}
+	if r.FinalSnapshot != nil {
+		if err := r.FinalSnapshot.Validate(); err != nil {
+			return fmt.Errorf("final_snapshot: %w", err)
+		}
+	}
+	return nil
+}
+
+// validateIdentifiers checks the report id and its path safety.
+func (r Report) validateIdentifiers() error {
 	if err := requiredError("id", r.ID); err != nil {
 		return err
 	}
 	if !safePathComponent(r.ID) {
 		return fmt.Errorf("id must be a safe single path component")
 	}
+	return nil
+}
+
+// validateVersions checks the report and rules versions against the supported
+// ones and requires positive scenario and fixture versions.
+func (r Report) validateVersions() error {
 	for _, field := range []struct {
 		name      string
 		value     int
@@ -972,6 +1067,10 @@ func (r Report) Validate() error {
 			return err
 		}
 	}
+	return nil
+}
+
+func (r Report) validateRequiredFields() error {
 	for _, field := range []struct {
 		name  string
 		value string
@@ -984,6 +1083,10 @@ func (r Report) Validate() error {
 			return err
 		}
 	}
+	return nil
+}
+
+func (r Report) validateTimestamps() error {
 	if r.StartedAt.IsZero() {
 		return fmt.Errorf("started_at is required")
 	}
@@ -993,15 +1096,25 @@ func (r Report) Validate() error {
 	if r.FinishedAt.Before(r.StartedAt) {
 		return fmt.Errorf("finished_at cannot precede started_at")
 	}
+	return nil
+}
+
+// validateEvidence validates the evidence records and returns their ids for
+// the reference checks of steps, findings, and criteria.
+func (r Report) validateEvidence() (map[string]struct{}, error) {
 	evidenceIDs := make(map[string]struct{}, len(r.Evidence))
 	for i, evidence := range r.Evidence {
 		if err := evidence.Validate(); err != nil {
-			return fmt.Errorf("evidence[%d]: %w", i, err)
+			return nil, fmt.Errorf("evidence[%d]: %w", i, err)
 		}
 		if remember(evidenceIDs, evidence.ID) {
-			return fmt.Errorf("evidence[%d]: duplicate id %q", i, evidence.ID)
+			return nil, fmt.Errorf("evidence[%d]: duplicate id %q", i, evidence.ID)
 		}
 	}
+	return evidenceIDs, nil
+}
+
+func (r Report) validateSteps(evidenceIDs map[string]struct{}) error {
 	for i, step := range r.Steps {
 		if err := step.Validate(); err != nil {
 			return fmt.Errorf("steps[%d]: %w", i, err)
@@ -1013,6 +1126,10 @@ func (r Report) Validate() error {
 			return fmt.Errorf("steps[%d].evidence_ids: %w", i, err)
 		}
 	}
+	return nil
+}
+
+func (r Report) validateFindings(evidenceIDs map[string]struct{}) error {
 	findingIDs := make(map[string]struct{}, len(r.Findings))
 	for i, finding := range r.Findings {
 		if err := finding.Validate(); err != nil {
@@ -1025,6 +1142,10 @@ func (r Report) Validate() error {
 			return fmt.Errorf("findings[%d].evidence_ids: %w", i, err)
 		}
 	}
+	return nil
+}
+
+func (r Report) validateCriteria(evidenceIDs map[string]struct{}) error {
 	criterionIDs := make(map[string]struct{}, len(r.Criteria))
 	for i, criterion := range r.Criteria {
 		if err := criterion.Validate(); err != nil {
@@ -1035,19 +1156,6 @@ func (r Report) Validate() error {
 		}
 		if err := validateEvidenceRefs(criterion.EvidenceIDs, evidenceIDs); err != nil {
 			return fmt.Errorf("criteria[%d].evidence_ids: %w", i, err)
-		}
-	}
-	if err := validateEvents(r.Events); err != nil {
-		return fmt.Errorf("events: %w", err)
-	}
-	if r.InitialSnapshot != nil {
-		if err := r.InitialSnapshot.Validate(); err != nil {
-			return fmt.Errorf("initial_snapshot: %w", err)
-		}
-	}
-	if r.FinalSnapshot != nil {
-		if err := r.FinalSnapshot.Validate(); err != nil {
-			return fmt.Errorf("final_snapshot: %w", err)
 		}
 	}
 	return nil

@@ -1,5 +1,5 @@
 id: ready-work-ranking
-version: 1
+version: 2
 title: Rank ready work by priority and unblock impact
 goal: Open Ready Work with r. Verify ranking by priority, transitive and direct unblock impact, created_at, and stable ID using High priority bug, Direct blocker, Transitive blocker, and the equal-priority older candidates. Use Up/Down and a mouse click to update the selected candidate, its details, and the ranking explanation. Press Enter to open a candidate in the correct tree branch. Close and reopen Ready Work twice and confirm identical ordering, explanations, and unchanged entity data.
 max_steps: 100
@@ -86,7 +86,7 @@ success_criteria:
   - id: priority_ranking
     description: High priority bug appears at the highest-priority rank.
     page: ready
-    expected: p100
+    expected: '100'
   - id: direct_unblock_impact
     description: Direct blocker includes its direct unblock impact in the explanation.
     page: ready

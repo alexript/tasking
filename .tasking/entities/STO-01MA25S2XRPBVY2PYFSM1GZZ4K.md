@@ -6,8 +6,9 @@ title: Семантические снимки и UX-правила
 priority: 30
 parent: EPI-01MA25QS6FDCG5H45R1AAG43QH
 created_at: 2026-12-17T14:16:27.320399096Z
-updated_at: 2026-12-18T09:40:37.846355999Z
-completed_at: 2026-12-18T09:40:37.846355999Z
+updated_at: 2026-12-26T21:03:40.727164738Z
+completed_at: null
+reopened_at: 2026-12-26T21:03:40.727164738Z
 deleted_at: null
 ---
 

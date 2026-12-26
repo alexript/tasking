@@ -6,8 +6,9 @@ title: Добавить список готовых к разработке за
 priority: 50
 parent: STO-01MA25S2XRPBVY2PYFSM1GZZ4K
 created_at: 2026-12-17T15:19:17.47330488Z
-updated_at: 2026-12-18T09:40:37.846351099Z
-completed_at: 2026-12-18T09:40:37.846351099Z
+updated_at: 2026-12-26T21:03:40.727164738Z
+completed_at: null
+reopened_at: 2026-12-26T21:03:40.727164738Z
 deleted_at: null
 ---
 

@@ -5,9 +5,18 @@ kind: bug
 title: 'Поиск: grouped-вид обрезает заголовки, пустые заголовки групп и пустой Preview'
 priority: 10
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: |-
+    Исправлено в internal/tui/search.go (renderResults, groupField, groupHeaderLabel):
+    1. Пустые заголовки групп: текст "["+key+"]" интерпретировался tview как цветовой тег (например, [blocked] → ColorDefault). Теперь заголовок экранируется через tview.Escape, подпись группы всегда видна ([epic], [blocked], [high] и т.д.).
+    2. Пустой Preview: renderResults безусловно выбирал строку 1, которая в grouped-виде — строка заголовка группы. Теперь выбирается первая строка результата; все ячейки строки заголовка помечены SetSelectable(false), выделение на них не встаёт.
+    3. Обрезка названий при Group=parent: в заголовок группы подставлялся 33-символьный ID родителя, раздувавший колонку Kind. Теперь для parent-групп показывается название родителя (с MaxWidth 24 у заголовка), kind/state — локализованные метки.
+
+    Тест TestSearchGroupHeaderClearsPreview (фиксировал багованное поведение) переписан в TestSearchGroupHeaderRendersLabelAndSelectsFirstResult: проверяет экранированный заголовок для kind и parent, не-selectable строку заголовка и выбор первого результата с непустым Preview. go test ./... и go test -race (кроме известной гонки BUG-01MAQ7F97ESREEPTJA8EWE0CN1), go vet, go build — зелёные.
+
+    Проверено через UX-сценарий search-group-sort на пересобранном бинарнике (сессия UXS-01MARFYQ95B99WMS92PYJPKSWF, report RPT-01MARFYQ95B99WMS92PYJPKSWF): group_parent/kind/state/priority — заголовки видны, названия полные, Preview заполнен. Baseline search-group-sort перезаписан из свежего прогона, replay 15/15 критериев без ошибок.
 created_at: 2026-12-25T22:45:42.530001488Z
-updated_at: 2026-12-25T22:45:42.530001488Z
-completed_at: null
+updated_at: 2026-12-26T06:38:10.167101393Z
+completed_at: 2026-12-26T06:38:10.167101393Z
 reopened_at: null
 deleted_at: null
 ---

@@ -5,9 +5,21 @@ kind: bug
 title: 'Flaky DATA RACE: tview Box.SetRect из Flex.Draw при полном go test -race ./...'
 priority: 40
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: |-
+    Гонка воспроизведена и исправлена (коммит a1252c9).
+
+    Виновник: тест-хелпер clickListRow (internal/tui/mouse_selection_test.go) вызывал layout.Draw(screen) на горутине теста после запуска app.Run() в фоне. Event loop и тест одновременно рисовали одно дерево layout: гонка detailsPanel.Draw → TextView.ScrollTo (запись, горутина теста) против detailsPanel.Draw → TextView.GetScrollOffset (чтение, event loop), адрес 0x...8268/0x...8278; исходный обрезанный стек (Box.SetRect из Flex.Draw) — та же гонка.
+
+    Воспроизведение: 8 последовательных полных прогонов go test -race ./... (параллельные 6 прогонов OOM-убиты, на машине 3.8 ГБ RAM) — гонка поймана в прогоне 5 в TestDocumentsMouseClickOpensClickedRow, полный лог сохранён.
+
+    Проверка кода: остальные тесты с прямым Draw (mouse_test, agent_test, search_test и др.) рисуют в тестах, где app.Run() не запущен; watcher, spinner и session timer мутируют примитивы только через queueUpdate. Единственное нарушение — clickListRow.
+
+    Исправление: settle-draw и чтение GetInnerRect перенесены в один QueueUpdateDraw-колбэк — вся мутация layout теперь в UI event loop.
+
+    Проверки: целевые тесты ×5 под -race — ок; 2 полных прогона go test -race ./... — ок (exit=0); go vet ./... — ок; go build . — ок.
 created_at: 2026-12-26T19:03:27.580896075Z
-updated_at: 2026-12-26T19:16:57.825547955Z
-completed_at: null
+updated_at: 2026-12-26T19:59:45.599806936Z
+completed_at: 2026-12-26T19:59:45.599806936Z
 reopened_at: null
 deleted_at: null
 ---

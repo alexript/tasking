@@ -5,9 +5,17 @@ kind: bug
 title: 'UX replay/compare: метрика deadlocks нестабильна между прогонами одного action-лога и даёт шумные диффы'
 priority: 10
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: |-
+    Исправлено коммитом 0959baa.
+
+    Причина нестабильности: порядок сиблингов в дереве сортировался по (priority, ID), а ID сущностей фикстуры — случайные ULID (random entropy), причём все сущности создаются в одну миллисекунду. Каждая UX-сессия получала случайный порядок детей, реплей одного action-лога ходил по разным деревьям, и метрика deadlocks прыгала между прогонами (воспроизведено тестом: 6 vs 0 на логе move-entity из 48 шагов; compare по находкам при этом чистый).
+
+    Исправление: domain.NewID теперь использует процессный монотонный источник энтропии (ulid.Monotonic через LockedMonotonicReader) — ULID строго возрастают в пределах одной миллисекунды, ID-упорядоченные представления следуют порядку создания. Поведение продукта не изменилось, улучшена и детерминированность реального приложения для сущностей, созданных в одну миллисекунду.
+
+    Проверки: новый тест TestUXReplayIsDeterministicAcrossRuns (internal/tui) дважды прогоняет записанный лог baseline move-entity через реальный TUI-драйвер и сравнивает пошаговые change paths и метрики отчётов — 10 повторов без расхождений; deadlocks=0 в обоих прогонах. Юнит-тест TestNewIDIsMonotonicWithinOneMillisecond в internal/domain. gofmt, go vet, go build, go test ./... — зелёно; go test -race чист для затронутых пакетов (domain, ux, service, mcpserver, tui кроме пресуществующей гонки BUG-01MAQ7F97ESREEPTJA8EWE0CN1).
 created_at: 2026-12-26T09:59:12.299015587Z
-updated_at: 2026-12-26T09:59:12.299015587Z
-completed_at: null
+updated_at: 2026-12-26T10:36:29.693290716Z
+completed_at: 2026-12-26T10:36:29.693290716Z
 reopened_at: null
 deleted_at: null
 ---

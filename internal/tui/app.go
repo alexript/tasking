@@ -61,7 +61,7 @@ type App struct {
 	activeUXBaseline         *UXBaselineScreen
 	activeUXBaselineSave     *UXBaselineSaveScreen
 	activeReady              *ReadyScreen
-	activeDocument           *tview.TextView
+	activeDocument           *detailsPanel
 	activeDocumentID         domain.DocumentID
 	activeRegressions        *RegressionPlansScreen
 	activeRegression         *detailsPanel

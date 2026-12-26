@@ -64,6 +64,49 @@ func TestDocumentsListAndMarkdownViewer(t *testing.T) {
 	screen.Close()
 }
 
+func TestDocumentsMarkdownWrapsAtPaneWidth(t *testing.T) {
+	app, task := newTestApp(t)
+	content := "## Structure and navigation\n\n" +
+		"| Section | Purpose |\n| --- | --- |\n| Verify | Verify code rendering |\n\n" +
+		"A reasonably long paragraph of text that should wrap near the pane width and not at fifteen columns.\n"
+	if _, err := app.Service.CreateDocument(t.Context(), service.DocumentCreateInput{EntityID: task.ID, Title: "Guide", Content: content}); err != nil {
+		t.Fatal(err)
+	}
+	screen := app.ShowDocuments(task.ID)
+	simulation := tcell.NewSimulationScreen("UTF-8")
+	if err := simulation.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer simulation.Fini()
+	draw := func(width, height int) string {
+		t.Helper()
+		simulation.SetSize(width, height)
+		app.Layout().SetRect(0, 0, width, height)
+		app.Layout().Draw(simulation)
+		simulation.Show()
+		return simulationText(simulation, width, height)
+	}
+	draw(120, 40)
+	preview := screen.Preview.GetText(true)
+	if !strings.Contains(preview, "Verify code rendering") {
+		t.Fatalf("preview table cell truncated at 120x40:\n%s", preview)
+	}
+	viewer := screen.OpenSelected()
+	if viewer == nil {
+		t.Fatal("no viewer")
+	}
+	wide := draw(120, 40)
+	if !strings.Contains(wide, "Verify code rendering") || !strings.Contains(wide, "Structure and navigation") {
+		t.Fatalf("viewer hard-wrapped at 120x40:\n%s", wide)
+	}
+	narrow := draw(80, 24)
+	if !strings.Contains(narrow, "Verify code rendering") {
+		t.Fatalf("viewer did not re-render at 80x24:\n%s", narrow)
+	}
+	app.closeDocument()
+	screen.Close()
+}
+
 func TestDocumentsEmptyState(t *testing.T) {
 	app, task := newTestApp(t)
 	app.Select(task.ID)

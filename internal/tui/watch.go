@@ -51,7 +51,7 @@ func (a *App) handleExternal(event storage.WatchEvent) {
 			if a.activeDocument != nil {
 				if document, err := a.Service.GetDocument(a.activeDocumentID); err == nil {
 					a.activeDocument.SetTitle(a.symbolTitle(iconForAction(ActionDocuments), l10n.Tr("tui.document", tview.Escape(document.Title))))
-					a.activeDocument.SetText(renderMarkdown(document.Content, textViewWidth(a.activeDocument), a.ColorTheme))
+					a.activeDocument.SetText(renderMarkdown(document.Content, textViewWidth(a.activeDocument.TextView), a.ColorTheme))
 				}
 			}
 			return

@@ -5,9 +5,10 @@ kind: bug
 title: 'Форма переноса: done-сущности доступны в селекторе родителя, отказ только при Save'
 priority: 40
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: 'Дубликат BUG-01MAPR2R8AVWT2MT774VDGVWMK, исправленного коммитом 1580b88 (2026-12-25): в updateParents (internal/tui/forms.go:335) done-сущности исключены из кандидатов родителя, кроме текущего родителя перемещаемой сущности (он остаётся в списке для корректного отображения). Проверено: TestParentDropdownExcludesDoneParents (internal/tui/forms_test.go) проходит — формы create/move не содержат done-родителей, SimulationScreen-тест добавлен в 1580b88. Отдельный коммит не требуется.'
 created_at: 2026-12-25T13:40:01.267966303Z
-updated_at: 2026-12-25T13:40:01.267966303Z
-completed_at: null
+updated_at: 2026-12-26T12:58:41.694929382Z
+completed_at: 2026-12-26T12:58:41.694929382Z
 reopened_at: null
 deleted_at: null
 ---

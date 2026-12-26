@@ -5,8 +5,10 @@ kind: subtask
 title: Fallback на координаты в реплее клика и e2e-тест со сдвигом вёрстки
 priority: 30
 parent: TSK-01MAT2VPJ8SN8QMDW0S49K39GM
+depends_on:
+    - SUB-01MAT2WMZT8RGGMX8ZSG8TDC0N
 created_at: 2026-12-26T21:07:45.086871692Z
-updated_at: 2026-12-26T21:07:45.086871692Z
+updated_at: 2026-12-26T21:08:02.995629719Z
 completed_at: null
 reopened_at: null
 deleted_at: null

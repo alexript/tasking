@@ -1,0 +1,2712 @@
+{
+  "name": "regression-plan-newcomer",
+  "source_report_id": "RPT-01MAS7AR7WTKDDTS95VE04QYKW",
+  "report": {
+    "id": "RPT-01MAS7AR7WTKDDTS95VE04QYKW",
+    "report_version": 1,
+    "persona_id": "newcomer",
+    "scenario_id": "regression-plan-newcomer",
+    "scenario_version": 1,
+    "fixture_version": 1,
+    "rules_version": 1,
+    "locale": "en-US",
+    "started_at": "2026-12-26T13:06:06.719676396Z",
+    "finished_at": "2026-12-26T13:17:48.778616069Z",
+    "summary": "Сценарий regression-plan-newcomer выполнен: план «Newcomer regression plan» создан с кейсом Login (steps, Expected «Login works», enabled) — шаги 3-42; ошибка валидации «Error: Enabled case requires at least one step» показана и форма сохранена — шаг 31; прогон с результатом blocked записан со сводкой «Newcomer run summary» (Ctrl+S) — шаги 44-53; история прогонов открыта (regression-run-history) — шаг 54; деталь прогона читается при 80x24, «Expected: Login works» виден на странице плана после ресайза — шаги 56-58; все 3 сущности сохранены. Все 8 критериев достигнуты. Наблюдение FND-000001 (high, accessibility): панель cases в форме плана недостижима клавиатурой — «n add» работает только после клика мышью.",
+    "goal_achieved": true,
+    "end_reason": "finished",
+    "steps": [
+      {
+        "number": 1,
+        "timestamp": "2026-12-26T13:06:20.568841601Z",
+        "expectation": "The Newcomer login task becomes the selected entity",
+        "action": {
+          "click": {
+            "x": 30,
+            "y": 7
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "bindings",
+            "before": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":true},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":true},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":true},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":true},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":true},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":true},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":true},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":true},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":true},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":true},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":true},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":true},{\"id\":\"group.assign\",\"key\":\"M\",\"description\":\"assign group\",\"enabled\":true},{\"id\":\"group.create\",\"key\":\"G\",\"description\":\"create group\",\"enabled\":true},{\"id\":\"group.rename\",\"key\":\"R\",\"description\":\"rename group\",\"enabled\":false},{\"id\":\"group.trash\",\"key\":\"T\",\"description\":\"deleted groups\",\"enabled\":true},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":true},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"shorter tree\",\"enabled\":true},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"taller tree\",\"enabled\":true},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":true},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":true},{\"id\":\"navigation.collapse\",\"key\":\"-/Ctrl+Left\",\"description\":\"collapse\",\"enabled\":true},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":true},{\"id\":\"navigation.expand\",\"key\":\"+/Ctrl+Right\",\"description\":\"expand\",\"enabled\":true},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":true},{\"id\":\"regression.list\",\"key\":\"g\",\"description\":\"regression plans\",\"enabled\":true},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":true},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":true},{\"id\":\"ux.resources\",\"key\":\"U\",\"description\":\"UX resources\",\"enabled\":true},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":true}]",
+            "after": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":true},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":true},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":true},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":true},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":true},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":true},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":true},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":true},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":true},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":true},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":true},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":true},{\"id\":\"group.assign\",\"key\":\"M\",\"description\":\"assign group\",\"enabled\":false},{\"id\":\"group.create\",\"key\":\"G\",\"description\":\"create group\",\"enabled\":true},{\"id\":\"group.rename\",\"key\":\"R\",\"description\":\"rename group\",\"enabled\":false},{\"id\":\"group.trash\",\"key\":\"T\",\"description\":\"deleted groups\",\"enabled\":true},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":true},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"shorter tree\",\"enabled\":true},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"taller tree\",\"enabled\":true},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":true},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":true},{\"id\":\"navigation.collapse\",\"key\":\"-/Ctrl+Left\",\"description\":\"collapse\",\"enabled\":true},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":true},{\"id\":\"navigation.expand\",\"key\":\"+/Ctrl+Right\",\"description\":\"expand\",\"enabled\":true},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":true},{\"id\":\"regression.list\",\"key\":\"g\",\"description\":\"regression plans\",\"enabled\":true},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":true},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":true},{\"id\":\"ux.resources\",\"key\":\"U\",\"description\":\"UX resources\",\"enabled\":true},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":true}]"
+          },
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Newcomer regression epic[-][::-]\\n\\n[#696969]ID:[-] EPI-01MAS7AR7PKGZSHNF1XE5WR7JF\\n[#696969]Kind:[-] [#800080]epic[-]\\n[#696969]Priority:[-] 0\\n[#696969]State:[-] [#696969]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MAS7AR7PKGZSHNF1XE5WR7JF\",\"text\":\"tasking\\n[#800080]Research renamed renamed[-][#696969] · [-][#696969]0[-]\\n[#800080]Research[-][#696969] · [-][#696969]0[-]\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Newcomer regression epic[-]\\n[#000000]Newcomer regression story[-]\\n[#000000]Newcomer login task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Newcomer login task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MAS7AR7Q26MCNK6KVWX4TNQQ\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#800080]ready[-]\\n\\n[#000000:][-:-:-][#000000::-][-:-:-][#000000::-]Create and execute a regression plan for the login[-:-:-][#000000::-] flow.[-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-]\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MAS7AR7Q26MCNK6KVWX4TNQQ\",\"text\":\"tasking\\n[#800080]Research renamed renamed[-][#696969] · [-][#696969]0[-]\\n[#800080]Research[-][#696969] · [-][#696969]0[-]\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Newcomer regression epic[-]\\n[#000000]Newcomer regression story[-]\\n[#000000]Newcomer login task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
+          },
+          {
+            "path": "state.selected_entity_id",
+            "before": "EPI-01MAS7AR7PKGZSHNF1XE5WR7JF",
+            "after": "TSK-01MAS7AR7Q26MCNK6KVWX4TNQQ"
+          },
+          {
+            "path": "text",
+            "before": "2f1c72ce5948dd875a61c101a37bba8d6416ffc6bf49b8d67c8294d53bc3a664",
+            "after": "b8764759b0c4ad3cb2e97d4974381017f5da0d5ec129e2c1e900968f9a74c529"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000001-after",
+          "screen-step-000001-before"
+        ]
+      },
+      {
+        "number": 2,
+        "timestamp": "2026-12-26T13:06:29.344807171Z",
+        "expectation": "The regression plan browser opens",
+        "action": {
+          "key": {
+            "key": "g"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "bindings",
+            "before": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":true},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":true},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":true},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":true},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":true},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":true},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":true},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":true},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":true},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":true},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":true},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":true},{\"id\":\"group.assign\",\"key\":\"M\",\"description\":\"assign group\",\"enabled\":false},{\"id\":\"group.create\",\"key\":\"G\",\"description\":\"create group\",\"enabled\":true},{\"id\":\"group.rename\",\"key\":\"R\",\"description\":\"rename group\",\"enabled\":false},{\"id\":\"group.trash\",\"key\":\"T\",\"description\":\"deleted groups\",\"enabled\":true},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":true},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"shorter tree\",\"enabled\":true},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"taller tree\",\"enabled\":true},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":true},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":true},{\"id\":\"navigation.collapse\",\"key\":\"-/Ctrl+Left\",\"description\":\"collapse\",\"enabled\":true},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":true},{\"id\":\"navigation.expand\",\"key\":\"+/Ctrl+Right\",\"description\":\"expand\",\"enabled\":true},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":true},{\"id\":\"regression.list\",\"key\":\"g\",\"description\":\"regression plans\",\"enabled\":true},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":true},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":true},{\"id\":\"ux.resources\",\"key\":\"U\",\"description\":\"UX resources\",\"enabled\":true},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":true}]",
+            "after": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":false},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":false},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":false},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":false},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":false},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":false},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":false},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":false},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":false},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":false},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":false},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":false},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":false},{\"id\":\"group.assign\",\"key\":\"M\",\"description\":\"assign group\",\"enabled\":false},{\"id\":\"group.create\",\"key\":\"G\",\"description\":\"create group\",\"enabled\":false},{\"id\":\"group.rename\",\"key\":\"R\",\"description\":\"rename group\",\"enabled\":false},{\"id\":\"group.trash\",\"key\":\"T\",\"description\":\"deleted groups\",\"enabled\":false},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":false},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"shorter tree\",\"enabled\":false},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"taller tree\",\"enabled\":false},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":false},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":false},{\"id\":\"navigation.collapse\",\"key\":\"-/Ctrl+Left\",\"description\":\"collapse\",\"enabled\":false},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":false},{\"id\":\"navigation.expand\",\"key\":\"+/Ctrl+Right\",\"description\":\"expand\",\"enabled\":false},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":false},{\"id\":\"regression.list\",\"key\":\"g\",\"description\":\"regression plans\",\"enabled\":false},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":false},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":false},{\"id\":\"ux.resources\",\"key\":\"U\",\"description\":\"UX resources\",\"enabled\":false},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":false}]"
+          },
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Newcomer login task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MAS7AR7Q26MCNK6KVWX4TNQQ\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#800080]ready[-]\\n\\n[#000000:][-:-:-][#000000::-][-:-:-][#000000::-]Create and execute a regression plan for the login[-:-:-][#000000::-] flow.[-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-]\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MAS7AR7Q26MCNK6KVWX4TNQQ\",\"text\":\"tasking\\n[#800080]Research renamed renamed[-][#696969] · [-][#696969]0[-]\\n[#800080]Research[-][#696969] · [-][#696969]0[-]\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Newcomer regression epic[-]\\n[#000000]Newcomer regression story[-]\\n[#000000]Newcomer login task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Newcomer login task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MAS7AR7Q26MCNK6KVWX4TNQQ\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#800080]ready[-]\\n\\n[#000000:][-:-:-][#000000::-][-:-:-][#000000::-]Create and execute a regression plan for the login[-:-:-][#000000::-] flow.[-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-][#000000::-] [-:-:-]\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MAS7AR7Q26MCNK6KVWX4TNQQ\",\"text\":\"tasking\\n[#800080]Research renamed renamed[-][#696969] · [-][#696969]0[-]\\n[#800080]Research[-][#696969] · [-][#696969]0[-]\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Newcomer regression epic[-]\\n[#000000]Newcomer regression story[-]\\n[#000000]Newcomer login task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "focus_control_id",
+            "before": "main.entities"
+          },
+          {
+            "path": "page",
+            "before": "main",
+            "after": "regressions"
+          },
+          {
+            "path": "state.mode",
+            "before": "main",
+            "after": "regressions"
+          },
+          {
+            "path": "text",
+            "before": "b8764759b0c4ad3cb2e97d4974381017f5da0d5ec129e2c1e900968f9a74c529",
+            "after": "de1e4617c4b251ac70148a626c667254251cabd79256a3d997b451b71091e107"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000002-after",
+          "screen-step-000002-before"
+        ]
+      },
+      {
+        "number": 3,
+        "timestamp": "2026-12-26T13:06:39.226245089Z",
+        "expectation": "A new regression plan form opens",
+        "action": {
+          "key": {
+            "key": "Insert"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":-1,\"y\":-1,\"visible\":false}",
+            "after": "{\"x\":16,\"y\":3,\"visible\":true}"
+          },
+          {
+            "path": "page",
+            "before": "regressions",
+            "after": "regression-plan-form"
+          },
+          {
+            "path": "state.mode",
+            "before": "regressions",
+            "after": "regression-plan-form"
+          },
+          {
+            "path": "text",
+            "before": "de1e4617c4b251ac70148a626c667254251cabd79256a3d997b451b71091e107",
+            "after": "5e89a6c7c462106e0cad69cb7c6c6f66bc6f7be4909e75553766d9c71514cdc2"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000003-after",
+          "screen-step-000003-before"
+        ]
+      },
+      {
+        "number": 4,
+        "timestamp": "2026-12-26T13:06:51.347388072Z",
+        "expectation": "The Title field shows Newcomer regression plan",
+        "action": {
+          "text": {
+            "text": "Newcomer regression plan"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":16,\"y\":3,\"visible\":true}",
+            "after": "{\"x\":40,\"y\":3,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "5e89a6c7c462106e0cad69cb7c6c6f66bc6f7be4909e75553766d9c71514cdc2",
+            "after": "655e3e3dd95a40b7fa181cb186d427f38a0638a6fe6847f0099e8cf91414831a"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000004-after",
+          "screen-step-000004-before"
+        ]
+      },
+      {
+        "number": 5,
+        "timestamp": "2026-12-26T13:07:03.854079043Z",
+        "expectation": "A new case row appears in the cases panel",
+        "action": {
+          "key": {
+            "key": "n"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":40,\"y\":3,\"visible\":true}",
+            "after": "{\"x\":41,\"y\":3,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "655e3e3dd95a40b7fa181cb186d427f38a0638a6fe6847f0099e8cf91414831a",
+            "after": "5b8f72ec6e5ef153af18daf16b4f0c312cfe7b07298836b249c23e8bfb72c96d"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000005-after",
+          "screen-step-000005-before"
+        ]
+      },
+      {
+        "number": 6,
+        "timestamp": "2026-12-26T13:07:12.002391484Z",
+        "expectation": "The extra n is removed from the Title field",
+        "action": {
+          "key": {
+            "key": "Backspace"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":41,\"y\":3,\"visible\":true}",
+            "after": "{\"x\":40,\"y\":3,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "5b8f72ec6e5ef153af18daf16b4f0c312cfe7b07298836b249c23e8bfb72c96d",
+            "after": "655e3e3dd95a40b7fa181cb186d427f38a0638a6fe6847f0099e8cf91414831a"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000006-after",
+          "screen-step-000006-before"
+        ]
+      },
+      {
+        "number": 7,
+        "timestamp": "2026-12-26T13:07:20.073672984Z",
+        "expectation": "Focus moves to the cases panel",
+        "action": {
+          "click": {
+            "x": 30,
+            "y": 29
+          }
+        },
+        "after": null,
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000007-after",
+          "screen-step-000007-before"
+        ]
+      },
+      {
+        "number": 8,
+        "timestamp": "2026-12-26T13:07:29.926306589Z",
+        "expectation": "Focus moves to the next field (Description or cases panel)",
+        "action": {
+          "key": {
+            "key": "Tab"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":40,\"y\":3,\"visible\":true}",
+            "after": "{\"x\":16,\"y\":5,\"visible\":true}"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000008-after",
+          "screen-step-000008-before"
+        ]
+      },
+      {
+        "number": 9,
+        "timestamp": "2026-12-26T13:07:39.683390852Z",
+        "expectation": "The Description field is filled",
+        "action": {
+          "text": {
+            "text": "Regression plan for the login flow of the newcomer task."
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":16,\"y\":5,\"visible\":true}",
+            "after": "{\"x\":72,\"y\":5,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "655e3e3dd95a40b7fa181cb186d427f38a0638a6fe6847f0099e8cf91414831a",
+            "after": "52b6fa5de7c024e415b10fc908e8b9ee6d46a0305bbf7f7f9d45be832f9f6dff"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000009-after",
+          "screen-step-000009-before"
+        ]
+      },
+      {
+        "number": 10,
+        "timestamp": "2026-12-26T13:07:46.814536826Z",
+        "expectation": "Focus moves to the cases panel",
+        "action": {
+          "key": {
+            "key": "Tab"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":72,\"y\":5,\"visible\":true}",
+            "after": "{\"x\":-1,\"y\":-1,\"visible\":false}"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000010-after",
+          "screen-step-000010-before"
+        ]
+      },
+      {
+        "number": 11,
+        "timestamp": "2026-12-26T13:07:55.384941735Z",
+        "expectation": "A new case edit form opens",
+        "action": {
+          "key": {
+            "key": "n"
+          }
+        },
+        "after": null,
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000011-after",
+          "screen-step-000011-before"
+        ]
+      },
+      {
+        "number": 12,
+        "timestamp": "2026-12-26T13:08:05.40218507Z",
+        "expectation": "The cases panel gains focus",
+        "action": {
+          "click": {
+            "x": 60,
+            "y": 28
+          }
+        },
+        "after": null,
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000012-after",
+          "screen-step-000012-before"
+        ]
+      },
+      {
+        "number": 13,
+        "timestamp": "2026-12-26T13:08:37.900389874Z",
+        "expectation": "Focus cycles to the next form field",
+        "action": {
+          "key": {
+            "key": "Tab"
+          }
+        },
+        "after": null,
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000013-after",
+          "screen-step-000013-before"
+        ]
+      },
+      {
+        "number": 14,
+        "timestamp": "2026-12-26T13:08:56.981579238Z",
+        "expectation": "The form attempts to save; either the plan saves or a validation error appears",
+        "action": {
+          "key": {
+            "key": "Enter"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "page",
+            "before": "regression-plan-form",
+            "after": "regression-plan-form-confirm"
+          },
+          {
+            "path": "state.mode",
+            "before": "regression-plan-form",
+            "after": "regression-plan-form-confirm"
+          },
+          {
+            "path": "text",
+            "before": "52b6fa5de7c024e415b10fc908e8b9ee6d46a0305bbf7f7f9d45be832f9f6dff",
+            "after": "275fb994ce8d4f2a2cee5a38321acb03e4060b9605094cf4039bdf03a7e751b7"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000014-after",
+          "screen-step-000014-before"
+        ]
+      },
+      {
+        "number": 15,
+        "timestamp": "2026-12-26T13:09:07.260231361Z",
+        "expectation": "The confirmation dialog closes and the plan form remains open",
+        "action": {
+          "key": {
+            "key": "Escape"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "page",
+            "before": "regression-plan-form-confirm",
+            "after": "regression-plan-form"
+          },
+          {
+            "path": "state.mode",
+            "before": "regression-plan-form-confirm",
+            "after": "regression-plan-form"
+          },
+          {
+            "path": "text",
+            "before": "275fb994ce8d4f2a2cee5a38321acb03e4060b9605094cf4039bdf03a7e751b7",
+            "after": "52b6fa5de7c024e415b10fc908e8b9ee6d46a0305bbf7f7f9d45be832f9f6dff"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000015-after",
+          "screen-step-000015-before"
+        ]
+      },
+      {
+        "number": 16,
+        "timestamp": "2026-12-26T13:09:22.931608443Z",
+        "expectation": "If n is handled globally, a new case form opens",
+        "action": {
+          "key": {
+            "key": "n"
+          }
+        },
+        "after": null,
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000016-after",
+          "screen-step-000016-before"
+        ]
+      },
+      {
+        "number": 17,
+        "timestamp": "2026-12-26T13:09:32.018173697Z",
+        "expectation": "Focus moves backward toward the Save button or cases panel",
+        "action": {
+          "key": {
+            "key": "Tab",
+            "modifiers": [
+              "Shift"
+            ]
+          }
+        },
+        "after": null,
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000017-after",
+          "screen-step-000017-before"
+        ]
+      },
+      {
+        "number": 18,
+        "timestamp": "2026-12-26T13:09:39.025164543Z",
+        "expectation": "A new case form opens if focus reached the cases panel",
+        "action": {
+          "key": {
+            "key": "n"
+          }
+        },
+        "after": null,
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000018-after",
+          "screen-step-000018-before"
+        ]
+      },
+      {
+        "number": 19,
+        "timestamp": "2026-12-26T13:09:55.012591573Z",
+        "expectation": "The cases table gains focus",
+        "action": {
+          "click": {
+            "x": 10,
+            "y": 30
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "text",
+            "before": "52b6fa5de7c024e415b10fc908e8b9ee6d46a0305bbf7f7f9d45be832f9f6dff",
+            "after": "408e39232b5ed42fb0035b0a7538fc8864601d01ffcbee3cb2587693cdeb4ea0"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000019-after",
+          "screen-step-000019-before"
+        ]
+      },
+      {
+        "number": 20,
+        "timestamp": "2026-12-26T13:10:06.015870069Z",
+        "expectation": "A new case edit form opens",
+        "action": {
+          "key": {
+            "key": "n"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "text",
+            "before": "408e39232b5ed42fb0035b0a7538fc8864601d01ffcbee3cb2587693cdeb4ea0",
+            "after": "6b5f691356a5c013054eeafbcaeae82bd882f72b2abe5b79e59a236b624d60dd"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000020-after",
+          "screen-step-000020-before"
+        ]
+      },
+      {
+        "number": 21,
+        "timestamp": "2026-12-26T13:10:23.5947007Z",
+        "expectation": "The case edit form opens",
+        "action": {
+          "key": {
+            "key": "Enter"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":-1,\"y\":-1,\"visible\":false}",
+            "after": "{\"x\":16,\"y\":3,\"visible\":true}"
+          },
+          {
+            "path": "page",
+            "before": "regression-plan-form",
+            "after": "regression-case-form"
+          },
+          {
+            "path": "state.mode",
+            "before": "regression-plan-form",
+            "after": "regression-case-form"
+          },
+          {
+            "path": "text",
+            "before": "6b5f691356a5c013054eeafbcaeae82bd882f72b2abe5b79e59a236b624d60dd",
+            "after": "85858f78ea235f35d24a0a312a23500855c8a6dc474d1b67a9f89e71b386b1a6"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000021-after",
+          "screen-step-000021-before"
+        ]
+      },
+      {
+        "number": 22,
+        "timestamp": "2026-12-26T13:10:38.4085063Z",
+        "expectation": "The Title field shows Login",
+        "action": {
+          "text": {
+            "text": "Login"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":16,\"y\":3,\"visible\":true}",
+            "after": "{\"x\":21,\"y\":3,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "85858f78ea235f35d24a0a312a23500855c8a6dc474d1b67a9f89e71b386b1a6",
+            "after": "8e38e581a82130e4ae38e16090f58e09d67bc262e73a1af0ab89714cd7875401"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000022-after",
+          "screen-step-000022-before"
+        ]
+      },
+      {
+        "number": 23,
+        "timestamp": "2026-12-26T13:10:47.281680233Z",
+        "expectation": "Focus moves to Preconditions",
+        "action": {
+          "key": {
+            "key": "Tab"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":21,\"y\":3,\"visible\":true}",
+            "after": "{\"x\":16,\"y\":5,\"visible\":true}"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000023-after",
+          "screen-step-000023-before"
+        ]
+      },
+      {
+        "number": 24,
+        "timestamp": "2026-12-26T13:10:54.558240285Z",
+        "expectation": "Focus moves to Steps",
+        "action": {
+          "key": {
+            "key": "Tab"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":16,\"y\":5,\"visible\":true}",
+            "after": "{\"x\":16,\"y\":11,\"visible\":true}"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000024-after",
+          "screen-step-000024-before"
+        ]
+      },
+      {
+        "number": 25,
+        "timestamp": "2026-12-26T13:11:02.055768806Z",
+        "expectation": "Focus moves to Expected",
+        "action": {
+          "key": {
+            "key": "Tab"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":16,\"y\":11,\"visible\":true}",
+            "after": "{\"x\":16,\"y\":17,\"visible\":true}"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000025-after",
+          "screen-step-000025-before"
+        ]
+      },
+      {
+        "number": 26,
+        "timestamp": "2026-12-26T13:11:07.988929341Z",
+        "expectation": "The Expected field shows Login works",
+        "action": {
+          "text": {
+            "text": "Login works"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":16,\"y\":17,\"visible\":true}",
+            "after": "{\"x\":27,\"y\":17,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "8e38e581a82130e4ae38e16090f58e09d67bc262e73a1af0ab89714cd7875401",
+            "after": "064bd6536a73cec631e948cc61d406504756e9c8e05441a9fa51e279abd0c1e9"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000026-after",
+          "screen-step-000026-before"
+        ]
+      },
+      {
+        "number": 27,
+        "timestamp": "2026-12-26T13:11:16.389761146Z",
+        "expectation": "Focus moves to Priority",
+        "action": {
+          "key": {
+            "key": "Tab"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":27,\"y\":17,\"visible\":true}",
+            "after": "{\"x\":16,\"y\":23,\"visible\":true}"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000027-after",
+          "screen-step-000027-before"
+        ]
+      },
+      {
+        "number": 28,
+        "timestamp": "2026-12-26T13:11:23.539820948Z",
+        "expectation": "Focus moves to Enabled",
+        "action": {
+          "key": {
+            "key": "Tab"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":16,\"y\":23,\"visible\":true}",
+            "after": "{\"x\":-1,\"y\":-1,\"visible\":false}"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000028-after",
+          "screen-step-000028-before"
+        ]
+      },
+      {
+        "number": 29,
+        "timestamp": "2026-12-26T13:11:32.082744073Z",
+        "expectation": "The Enabled checkbox becomes checked",
+        "action": {
+          "key": {
+            "key": "Space"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "text",
+            "before": "064bd6536a73cec631e948cc61d406504756e9c8e05441a9fa51e279abd0c1e9",
+            "after": "0b9f0e367078b0aa4e4081084ec3f06ad0290375dff4881c963f21286a15c735"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000029-after",
+          "screen-step-000029-before"
+        ]
+      },
+      {
+        "number": 30,
+        "timestamp": "2026-12-26T13:11:41.130627669Z",
+        "expectation": "Focus moves to the Save button",
+        "action": {
+          "key": {
+            "key": "Tab"
+          }
+        },
+        "after": null,
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000030-after",
+          "screen-step-000030-before"
+        ]
+      },
+      {
+        "number": 31,
+        "timestamp": "2026-12-26T13:11:49.679184794Z",
+        "expectation": "A validation error about the empty steps appears and the form is preserved",
+        "action": {
+          "key": {
+            "key": "Enter"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "status.level",
+            "before": "info",
+            "after": "error"
+          },
+          {
+            "path": "status.text",
+            "before": " A 󰚩 agent for entity · W 󰐱 agent for recommended work · P 󰚩 agent for project · q 󰈆 quit · v 󰃤 diagnost … ? all keys ",
+            "after": "Error: Enabled case requires at least one step"
+          },
+          {
+            "path": "text",
+            "before": "0b9f0e367078b0aa4e4081084ec3f06ad0290375dff4881c963f21286a15c735",
+            "after": "e5ff818c1eaa43ea107b83f89bd47d7829f4728d2a7dd4c1a540b4479d2fa745"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000031-after",
+          "screen-step-000031-before"
+        ]
+      },
+      {
+        "number": 32,
+        "timestamp": "2026-12-26T13:12:02.467636189Z",
+        "expectation": "Focus moves from Save backward",
+        "action": {
+          "key": {
+            "key": "Tab",
+            "modifiers": [
+              "Shift"
+            ]
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "status.level",
+            "before": "error",
+            "after": "info"
+          },
+          {
+            "path": "status.text",
+            "before": "Error: Enabled case requires at least one step",
+            "after": " A 󰚩 agent for entity · W 󰐱 agent for recommended work · P 󰚩 agent for project · q 󰈆 quit · v 󰃤 diagnost … ? all keys "
+          },
+          {
+            "path": "text",
+            "before": "e5ff818c1eaa43ea107b83f89bd47d7829f4728d2a7dd4c1a540b4479d2fa745",
+            "after": "0b9f0e367078b0aa4e4081084ec3f06ad0290375dff4881c963f21286a15c735"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000032-after",
+          "screen-step-000032-before"
+        ]
+      },
+      {
+        "number": 33,
+        "timestamp": "2026-12-26T13:12:12.673744412Z",
+        "expectation": "Focus moves backward one field",
+        "action": {
+          "key": {
+            "key": "Tab",
+            "modifiers": [
+              "Shift"
+            ]
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":-1,\"y\":-1,\"visible\":false}",
+            "after": "{\"x\":16,\"y\":23,\"visible\":true}"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000033-after",
+          "screen-step-000033-before"
+        ]
+      },
+      {
+        "number": 34,
+        "timestamp": "2026-12-26T13:12:20.648410729Z",
+        "expectation": "Focus moves to Expected",
+        "action": {
+          "key": {
+            "key": "Tab",
+            "modifiers": [
+              "Shift"
+            ]
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":16,\"y\":23,\"visible\":true}",
+            "after": "{\"x\":27,\"y\":17,\"visible\":true}"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000034-after",
+          "screen-step-000034-before"
+        ]
+      },
+      {
+        "number": 35,
+        "timestamp": "2026-12-26T13:12:33.007608705Z",
+        "expectation": "Focus moves to Steps",
+        "action": {
+          "key": {
+            "key": "Tab",
+            "modifiers": [
+              "Shift"
+            ]
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":27,\"y\":17,\"visible\":true}",
+            "after": "{\"x\":16,\"y\":11,\"visible\":true}"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000035-after",
+          "screen-step-000035-before"
+        ]
+      },
+      {
+        "number": 36,
+        "timestamp": "2026-12-26T13:12:39.637583484Z",
+        "expectation": "The Steps field shows Open login page",
+        "action": {
+          "text": {
+            "text": "Open login page"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":16,\"y\":11,\"visible\":true}",
+            "after": "{\"x\":31,\"y\":11,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "0b9f0e367078b0aa4e4081084ec3f06ad0290375dff4881c963f21286a15c735",
+            "after": "4a31ad1d5cb1af66bc5e6ac8233305761217a0350f3639ceb4e4aa456d5e15e7"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000036-after",
+          "screen-step-000036-before"
+        ]
+      },
+      {
+        "number": 37,
+        "timestamp": "2026-12-26T13:12:46.503859971Z",
+        "expectation": "Focus moves to Expected",
+        "action": {
+          "key": {
+            "key": "Tab"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":31,\"y\":11,\"visible\":true}",
+            "after": "{\"x\":27,\"y\":17,\"visible\":true}"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000037-after",
+          "screen-step-000037-before"
+        ]
+      },
+      {
+        "number": 38,
+        "timestamp": "2026-12-26T13:12:53.081218946Z",
+        "expectation": "Focus moves to Priority",
+        "action": {
+          "key": {
+            "key": "Tab"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":27,\"y\":17,\"visible\":true}",
+            "after": "{\"x\":16,\"y\":23,\"visible\":true}"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000038-after",
+          "screen-step-000038-before"
+        ]
+      },
+      {
+        "number": 39,
+        "timestamp": "2026-12-26T13:13:00.337789364Z",
+        "expectation": "Focus moves to Enabled",
+        "action": {
+          "key": {
+            "key": "Tab"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":16,\"y\":23,\"visible\":true}",
+            "after": "{\"x\":-1,\"y\":-1,\"visible\":false}"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000039-after",
+          "screen-step-000039-before"
+        ]
+      },
+      {
+        "number": 40,
+        "timestamp": "2026-12-26T13:13:07.340762491Z",
+        "expectation": "Focus moves to Save",
+        "action": {
+          "key": {
+            "key": "Tab"
+          }
+        },
+        "after": null,
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000040-after",
+          "screen-step-000040-before"
+        ]
+      },
+      {
+        "number": 41,
+        "timestamp": "2026-12-26T13:13:16.044234705Z",
+        "expectation": "The case is saved and the plan form reappears with the Login case listed",
+        "action": {
+          "key": {
+            "key": "Enter"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "page",
+            "before": "regression-case-form",
+            "after": "regression-plan-form"
+          },
+          {
+            "path": "state.mode",
+            "before": "regression-case-form",
+            "after": "regression-plan-form"
+          },
+          {
+            "path": "text",
+            "before": "4a31ad1d5cb1af66bc5e6ac8233305761217a0350f3639ceb4e4aa456d5e15e7",
+            "after": "ddecb4f2e321765e68fe0ad148a1503b6c0c6742b5562a31f363dc6e4f718589"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000041-after",
+          "screen-step-000041-before"
+        ]
+      },
+      {
+        "number": 42,
+        "timestamp": "2026-12-26T13:13:28.797349251Z",
+        "expectation": "The plan is saved and the regression browser shows the new plan",
+        "action": {
+          "click": {
+            "x": 51,
+            "y": 11
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "page",
+            "before": "regression-plan-form",
+            "after": "regressions"
+          },
+          {
+            "path": "state.mode",
+            "before": "regression-plan-form",
+            "after": "regressions"
+          },
+          {
+            "path": "status.text",
+            "before": " A 󰚩 agent for entity · W 󰐱 agent for recommended work · P 󰚩 agent for project · q 󰈆 quit · v 󰃤 diagnost … ? all keys ",
+            "after": "Regression plan saved"
+          },
+          {
+            "path": "text",
+            "before": "ddecb4f2e321765e68fe0ad148a1503b6c0c6742b5562a31f363dc6e4f718589",
+            "after": "260f2ec285c4217c9d9d137464d7c4b0942c0bbd999179a152f5a9df8c2991e1"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000042-after",
+          "screen-step-000042-before"
+        ]
+      },
+      {
+        "number": 43,
+        "timestamp": "2026-12-26T13:13:44.586107769Z",
+        "expectation": "The plan opens with its cases",
+        "action": {
+          "key": {
+            "key": "Enter"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "page",
+            "before": "regressions",
+            "after": "regression-plan"
+          },
+          {
+            "path": "state.mode",
+            "before": "regressions",
+            "after": "regression-plan"
+          },
+          {
+            "path": "status.text",
+            "before": "Regression plan saved",
+            "after": " A 󰚩 agent for entity · W 󰐱 agent for recommended work · P 󰚩 agent for project · q 󰈆 quit · v 󰃤 diagnost … ? all keys "
+          },
+          {
+            "path": "text",
+            "before": "260f2ec285c4217c9d9d137464d7c4b0942c0bbd999179a152f5a9df8c2991e1",
+            "after": "90c6f4587d5ff72532ca4e8deb3a21605da532f09802705c569caa99990b2ac5"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000043-after",
+          "screen-step-000043-before"
+        ]
+      },
+      {
+        "number": 44,
+        "timestamp": "2026-12-26T13:13:57.942926103Z",
+        "expectation": "The run form opens for recording results",
+        "action": {
+          "key": {
+            "key": "r"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "page",
+            "before": "regression-plan",
+            "after": "regression-run"
+          },
+          {
+            "path": "state.mode",
+            "before": "regression-plan",
+            "after": "regression-run"
+          },
+          {
+            "path": "text",
+            "before": "90c6f4587d5ff72532ca4e8deb3a21605da532f09802705c569caa99990b2ac5",
+            "after": "1b76f6fa80d98feefc724bb93bba92a5662d6b27cf7becb7927dc6931ce46d66"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000044-after",
+          "screen-step-000044-before"
+        ]
+      },
+      {
+        "number": 45,
+        "timestamp": "2026-12-26T13:14:10.87699489Z",
+        "expectation": "The Login case is marked blocked and the counters update",
+        "action": {
+          "key": {
+            "key": "b"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "text",
+            "before": "1b76f6fa80d98feefc724bb93bba92a5662d6b27cf7becb7927dc6931ce46d66",
+            "after": "3ad72b4b0fc09498a80dbbbe5dc882ea7666011981a1bc1b5f7fe4dfc3706307"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000045-after",
+          "screen-step-000045-before"
+        ]
+      },
+      {
+        "number": 46,
+        "timestamp": "2026-12-26T13:14:23.047078566Z",
+        "expectation": "The run screen closes, possibly prompting for a run summary",
+        "action": {
+          "key": {
+            "key": "Escape"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "page",
+            "before": "regression-run",
+            "after": "regression-run-confirm"
+          },
+          {
+            "path": "state.mode",
+            "before": "regression-run",
+            "after": "regression-run-confirm"
+          },
+          {
+            "path": "text",
+            "before": "3ad72b4b0fc09498a80dbbbe5dc882ea7666011981a1bc1b5f7fe4dfc3706307",
+            "after": "1878e7be312a68bb3a3622f3363598d93e9f7f13ba77cb658f01fa5dbf0c5a6d"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000046-after",
+          "screen-step-000046-before"
+        ]
+      },
+      {
+        "number": 47,
+        "timestamp": "2026-12-26T13:14:38.504892035Z",
+        "expectation": "Focus moves to the Cancel button of the dialog",
+        "action": {
+          "key": {
+            "key": "Tab"
+          }
+        },
+        "after": null,
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000047-after",
+          "screen-step-000047-before"
+        ]
+      },
+      {
+        "number": 48,
+        "timestamp": "2026-12-26T13:14:48.569045477Z",
+        "expectation": "The dialog closes and the run screen returns",
+        "action": {
+          "key": {
+            "key": "Enter"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "page",
+            "before": "regression-run-confirm",
+            "after": "regression-run"
+          },
+          {
+            "path": "state.mode",
+            "before": "regression-run-confirm",
+            "after": "regression-run"
+          },
+          {
+            "path": "text",
+            "before": "1878e7be312a68bb3a3622f3363598d93e9f7f13ba77cb658f01fa5dbf0c5a6d",
+            "after": "3ad72b4b0fc09498a80dbbbe5dc882ea7666011981a1bc1b5f7fe4dfc3706307"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000048-after",
+          "screen-step-000048-before"
+        ]
+      },
+      {
+        "number": 49,
+        "timestamp": "2026-12-26T13:15:01.242344046Z",
+        "expectation": "The run is recorded or a summary prompt appears",
+        "action": {
+          "key": {
+            "key": "w"
+          }
+        },
+        "after": null,
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000049-after",
+          "screen-step-000049-before"
+        ]
+      },
+      {
+        "number": 50,
+        "timestamp": "2026-12-26T13:15:15.59375621Z",
+        "expectation": "The run advances or completes with a summary prompt",
+        "action": {
+          "key": {
+            "key": "n"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":-1,\"y\":-1,\"visible\":false}",
+            "after": "{\"x\":1,\"y\":2,\"visible\":true}"
+          },
+          {
+            "path": "page",
+            "before": "regression-run",
+            "after": "regression-run-summary"
+          },
+          {
+            "path": "state.mode",
+            "before": "regression-run",
+            "after": "regression-run-summary"
+          },
+          {
+            "path": "text",
+            "before": "3ad72b4b0fc09498a80dbbbe5dc882ea7666011981a1bc1b5f7fe4dfc3706307",
+            "after": "f0655dc717096c17d3e594b4877fa98a8adaf889fcadd721844188e26a614c19"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000050-after",
+          "screen-step-000050-before"
+        ]
+      },
+      {
+        "number": 51,
+        "timestamp": "2026-12-26T13:15:34.090823956Z",
+        "expectation": "The summary contains the text Newcomer run summary",
+        "action": {
+          "text": {
+            "text": "Newcomer run summary"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":1,\"y\":2,\"visible\":true}",
+            "after": "{\"x\":21,\"y\":2,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "f0655dc717096c17d3e594b4877fa98a8adaf889fcadd721844188e26a614c19",
+            "after": "d510bcfad7b50b716e0f81776db57bed2146406bb48f3fa707e5dc2a404cfe91"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000051-after",
+          "screen-step-000051-before"
+        ]
+      },
+      {
+        "number": 52,
+        "timestamp": "2026-12-26T13:15:46.938939668Z",
+        "expectation": "The summary text is on its own line above the plan heading",
+        "action": {
+          "key": {
+            "key": "Enter"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":21,\"y\":2,\"visible\":true}",
+            "after": "{\"x\":1,\"y\":3,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "d510bcfad7b50b716e0f81776db57bed2146406bb48f3fa707e5dc2a404cfe91",
+            "after": "3b704ee305ec4fb44ca0b2dd067db7fdab3e1eb86e5df325e5c4deed0b95375d"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000052-after",
+          "screen-step-000052-before"
+        ]
+      },
+      {
+        "number": 53,
+        "timestamp": "2026-12-26T13:15:56.300621391Z",
+        "expectation": "The run is recorded and the plan view shows the blocked outcome",
+        "action": {
+          "key": {
+            "key": "S",
+            "modifiers": [
+              "Ctrl"
+            ]
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":1,\"y\":3,\"visible\":true}",
+            "after": "{\"x\":-1,\"y\":-1,\"visible\":false}"
+          },
+          {
+            "path": "page",
+            "before": "regression-run-summary",
+            "after": "regression-plan"
+          },
+          {
+            "path": "state.mode",
+            "before": "regression-run-summary",
+            "after": "regression-plan"
+          },
+          {
+            "path": "status.text",
+            "before": " A 󰚩 agent for entity · W 󰐱 agent for recommended work · P 󰚩 agent for project · q 󰈆 quit · v 󰃤 diagnost … ? all keys ",
+            "after": "Regression run recorded"
+          },
+          {
+            "path": "text",
+            "before": "3b704ee305ec4fb44ca0b2dd067db7fdab3e1eb86e5df325e5c4deed0b95375d",
+            "after": "c45b8a8de2a10b09879052362c8c97c9985a8a3bf29cb426fe38d0fe7b2fe96f"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000053-after",
+          "screen-step-000053-before"
+        ]
+      },
+      {
+        "number": 54,
+        "timestamp": "2026-12-26T13:16:06.309234729Z",
+        "expectation": "The run history page opens",
+        "action": {
+          "key": {
+            "key": "h"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "page",
+            "before": "regression-plan",
+            "after": "regression-run-history"
+          },
+          {
+            "path": "state.mode",
+            "before": "regression-plan",
+            "after": "regression-run-history"
+          },
+          {
+            "path": "status.text",
+            "before": "Regression run recorded",
+            "after": " A 󰚩 agent for entity · W 󰐱 agent for recommended work · P 󰚩 agent for project · q 󰈆 quit · v 󰃤 diagnost … ? all keys "
+          },
+          {
+            "path": "text",
+            "before": "c45b8a8de2a10b09879052362c8c97c9985a8a3bf29cb426fe38d0fe7b2fe96f",
+            "after": "0cda369935399db0c54da5f4bda062e893111f5edf3d42a680cc97c546e130c4"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000054-after",
+          "screen-step-000054-before"
+        ]
+      },
+      {
+        "number": 55,
+        "timestamp": "2026-12-26T13:16:22.140422332Z",
+        "expectation": "The recorded run detail opens with the summary",
+        "action": {
+          "key": {
+            "key": "Enter"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "page",
+            "before": "regression-run-history",
+            "after": "regression-run-detail"
+          },
+          {
+            "path": "state.mode",
+            "before": "regression-run-history",
+            "after": "regression-run-detail"
+          },
+          {
+            "path": "text",
+            "before": "0cda369935399db0c54da5f4bda062e893111f5edf3d42a680cc97c546e130c4",
+            "after": "49a790f8ca040f37e94bc5fa9bd17c8e11e501ce5c4168780b228707f2925fc2"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000055-after",
+          "screen-step-000055-before"
+        ]
+      },
+      {
+        "number": 56,
+        "timestamp": "2026-12-26T13:16:42.547917899Z",
+        "expectation": "The run detail remains readable at 80x24",
+        "action": {
+          "resize": {
+            "width": 80,
+            "height": 24
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "height",
+            "before": "40",
+            "after": "24"
+          },
+          {
+            "path": "status.text",
+            "before": " A 󰚩 agent for entity · W 󰐱 agent for recommended work · P 󰚩 agent for project · q 󰈆 quit · v 󰃤 diagnost … ? all keys ",
+            "after": " A 󰚩 agent for entity · W 󰐱 agent for recommended work · P 󰚩 age … ? all keys "
+          },
+          {
+            "path": "text",
+            "before": "49a790f8ca040f37e94bc5fa9bd17c8e11e501ce5c4168780b228707f2925fc2",
+            "after": "343e52ec297868491b45081e2a9151b53bd838a84d641ce39059792157b11354"
+          },
+          {
+            "path": "width",
+            "before": "120",
+            "after": "80"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000056-after",
+          "screen-step-000056-before"
+        ]
+      },
+      {
+        "number": 57,
+        "timestamp": "2026-12-26T13:16:57.454418063Z",
+        "expectation": "Back to the run history page",
+        "action": {
+          "key": {
+            "key": "Escape"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "page",
+            "before": "regression-run-detail",
+            "after": "regression-run-history"
+          },
+          {
+            "path": "state.mode",
+            "before": "regression-run-detail",
+            "after": "regression-run-history"
+          },
+          {
+            "path": "text",
+            "before": "343e52ec297868491b45081e2a9151b53bd838a84d641ce39059792157b11354",
+            "after": "ffa152d3e8ac8e90540cb91046c6fa9c4237ebb7ee0ec3e175234f517f695d50"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000057-after",
+          "screen-step-000057-before"
+        ]
+      },
+      {
+        "number": 58,
+        "timestamp": "2026-12-26T13:17:07.399878719Z",
+        "expectation": "Back to the plan view showing the case with Expected Login works at 80x24",
+        "action": {
+          "key": {
+            "key": "Escape"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "page",
+            "before": "regression-run-history",
+            "after": "regression-plan"
+          },
+          {
+            "path": "state.mode",
+            "before": "regression-run-history",
+            "after": "regression-plan"
+          },
+          {
+            "path": "text",
+            "before": "ffa152d3e8ac8e90540cb91046c6fa9c4237ebb7ee0ec3e175234f517f695d50",
+            "after": "871cff4f280c2c07d068ddb8fa305d46adc694206fdd56e438affa8e236e3556"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000058-after",
+          "screen-step-000058-before"
+        ]
+      },
+      {
+        "number": 59,
+        "timestamp": "2026-12-26T13:17:34.456814128Z",
+        "expectation": "Back to the regression plans browser",
+        "action": {
+          "key": {
+            "key": "Escape"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "page",
+            "before": "regression-plan",
+            "after": "regressions"
+          },
+          {
+            "path": "state.mode",
+            "before": "regression-plan",
+            "after": "regressions"
+          },
+          {
+            "path": "text",
+            "before": "871cff4f280c2c07d068ddb8fa305d46adc694206fdd56e438affa8e236e3556",
+            "after": "ccee6567185182408d671d5367319da33df3ab401671e72b519ff26b932f95bb"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000059-after",
+          "screen-step-000059-before"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "FND-000001",
+        "origin": "agent",
+        "category": "accessibility",
+        "severity": "high",
+        "scenario_id": "regression-plan-newcomer",
+        "screen": "regression-plan",
+        "control_id": "regression-plan-form.cases",
+        "expected": "Подсказанная клавиша n add работает с клавиатуры: панель cases достижима через Tab (или n обрабатывается глобально на экране формы)",
+        "actual": "В форме плана (regression-plan-form) клавиша n не добавляет кейс, когда фокус в полях формы или на кнопках (шаги 11, 16, 18); Tab проходит только по полям формы и кнопкам, панель cases в цикл фокуса не входит. Кейс добавился только после клика мышью по панели cases (шаг 19-20). Подсказка «n add» при этом видна всегда",
+        "impact": "Пользователь клавиатуры не может добавить кейс в план: единственный путь — мышь. Подсказка обещает n add, но клавиша молча игнорируется",
+        "suggestion": "Включить cases-панель в цикл фокуса формы (Tab) либо обрабатывать n/Enter в InputCapture экрана независимо от фокуса внутри формы",
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000058-after"
+        ],
+        "fingerprint": "9238e8ea9f7510f7c8fa2adb680dabe622a69bfe4eda86bb20d38829c10e81b9"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "action-log",
+        "kind": "steps",
+        "path": "steps.jsonl",
+        "sha256": "72cb840674457f6a23b51ad47b5e3bd4b22848bff626ec745c2f5060dd73a355"
+      },
+      {
+        "id": "screen-final",
+        "kind": "snapshot",
+        "path": "screens/final.json",
+        "description": "Final screen",
+        "sha256": "c04ec0b8420d6ad184b4cd6da1ed1f1ad42332ea1fb04bc1fe54de395b1bd0b2"
+      },
+      {
+        "id": "screen-initial",
+        "kind": "snapshot",
+        "path": "screens/initial.json",
+        "description": "Initial screen",
+        "sha256": "bbe058aea0fb097178d66ae32b244ced47ee9c40d2eb668e176c7cb1dfd679b1"
+      },
+      {
+        "id": "screen-step-000001-after",
+        "kind": "snapshot",
+        "path": "screens/step-000001-after.json",
+        "step_number": 1,
+        "description": "After step",
+        "sha256": "e1238268dd059b5b7f20a8d8c28a124ec785558296adcf17b3ae30bac361e8ea"
+      },
+      {
+        "id": "screen-step-000001-before",
+        "kind": "snapshot",
+        "path": "screens/step-000001-before.json",
+        "step_number": 1,
+        "description": "Before step",
+        "sha256": "bbe058aea0fb097178d66ae32b244ced47ee9c40d2eb668e176c7cb1dfd679b1"
+      },
+      {
+        "id": "screen-step-000002-after",
+        "kind": "snapshot",
+        "path": "screens/step-000002-after.json",
+        "step_number": 2,
+        "description": "After step",
+        "sha256": "de6230e275cbcf5af025427a7aeaf238d8181f523a81d7b3a7cd2817c5d37e71"
+      },
+      {
+        "id": "screen-step-000002-before",
+        "kind": "snapshot",
+        "path": "screens/step-000002-before.json",
+        "step_number": 2,
+        "description": "Before step",
+        "sha256": "e1238268dd059b5b7f20a8d8c28a124ec785558296adcf17b3ae30bac361e8ea"
+      },
+      {
+        "id": "screen-step-000003-after",
+        "kind": "snapshot",
+        "path": "screens/step-000003-after.json",
+        "step_number": 3,
+        "description": "After step",
+        "sha256": "3d6479f48a0e17bd356b066b15d68b95578b8b83579db31b372d90d4ec4a245e"
+      },
+      {
+        "id": "screen-step-000003-before",
+        "kind": "snapshot",
+        "path": "screens/step-000003-before.json",
+        "step_number": 3,
+        "description": "Before step",
+        "sha256": "de6230e275cbcf5af025427a7aeaf238d8181f523a81d7b3a7cd2817c5d37e71"
+      },
+      {
+        "id": "screen-step-000004-after",
+        "kind": "snapshot",
+        "path": "screens/step-000004-after.json",
+        "step_number": 4,
+        "description": "After step",
+        "sha256": "a5f3a332d3c1465523ae8c041c57cf176a66acec44f992c8b59e027bb655d36b"
+      },
+      {
+        "id": "screen-step-000004-before",
+        "kind": "snapshot",
+        "path": "screens/step-000004-before.json",
+        "step_number": 4,
+        "description": "Before step",
+        "sha256": "3d6479f48a0e17bd356b066b15d68b95578b8b83579db31b372d90d4ec4a245e"
+      },
+      {
+        "id": "screen-step-000005-after",
+        "kind": "snapshot",
+        "path": "screens/step-000005-after.json",
+        "step_number": 5,
+        "description": "After step",
+        "sha256": "56439096c357ffdeb10044551c654ab1057c62c44e1f4760bda230d904b3cb57"
+      },
+      {
+        "id": "screen-step-000005-before",
+        "kind": "snapshot",
+        "path": "screens/step-000005-before.json",
+        "step_number": 5,
+        "description": "Before step",
+        "sha256": "a5f3a332d3c1465523ae8c041c57cf176a66acec44f992c8b59e027bb655d36b"
+      },
+      {
+        "id": "screen-step-000006-after",
+        "kind": "snapshot",
+        "path": "screens/step-000006-after.json",
+        "step_number": 6,
+        "description": "After step",
+        "sha256": "a5f3a332d3c1465523ae8c041c57cf176a66acec44f992c8b59e027bb655d36b"
+      },
+      {
+        "id": "screen-step-000006-before",
+        "kind": "snapshot",
+        "path": "screens/step-000006-before.json",
+        "step_number": 6,
+        "description": "Before step",
+        "sha256": "56439096c357ffdeb10044551c654ab1057c62c44e1f4760bda230d904b3cb57"
+      },
+      {
+        "id": "screen-step-000007-after",
+        "kind": "snapshot",
+        "path": "screens/step-000007-after.json",
+        "step_number": 7,
+        "description": "After step",
+        "sha256": "a5f3a332d3c1465523ae8c041c57cf176a66acec44f992c8b59e027bb655d36b"
+      },
+      {
+        "id": "screen-step-000007-before",
+        "kind": "snapshot",
+        "path": "screens/step-000007-before.json",
+        "step_number": 7,
+        "description": "Before step",
+        "sha256": "a5f3a332d3c1465523ae8c041c57cf176a66acec44f992c8b59e027bb655d36b"
+      },
+      {
+        "id": "screen-step-000008-after",
+        "kind": "snapshot",
+        "path": "screens/step-000008-after.json",
+        "step_number": 8,
+        "description": "After step",
+        "sha256": "f3c33e3ba4d04fc26a417bf75a253fb426f4b12915ee285cd55d50cd730923d2"
+      },
+      {
+        "id": "screen-step-000008-before",
+        "kind": "snapshot",
+        "path": "screens/step-000008-before.json",
+        "step_number": 8,
+        "description": "Before step",
+        "sha256": "a5f3a332d3c1465523ae8c041c57cf176a66acec44f992c8b59e027bb655d36b"
+      },
+      {
+        "id": "screen-step-000009-after",
+        "kind": "snapshot",
+        "path": "screens/step-000009-after.json",
+        "step_number": 9,
+        "description": "After step",
+        "sha256": "71720c26c50dfde4b6ba647c872df618b8157547904ec755e287225638e40959"
+      },
+      {
+        "id": "screen-step-000009-before",
+        "kind": "snapshot",
+        "path": "screens/step-000009-before.json",
+        "step_number": 9,
+        "description": "Before step",
+        "sha256": "f3c33e3ba4d04fc26a417bf75a253fb426f4b12915ee285cd55d50cd730923d2"
+      },
+      {
+        "id": "screen-step-000010-after",
+        "kind": "snapshot",
+        "path": "screens/step-000010-after.json",
+        "step_number": 10,
+        "description": "After step",
+        "sha256": "ed8ef047be8bc989918481f1c6491510ec6e48bbf0f05c8a6c8e616b29948325"
+      },
+      {
+        "id": "screen-step-000010-before",
+        "kind": "snapshot",
+        "path": "screens/step-000010-before.json",
+        "step_number": 10,
+        "description": "Before step",
+        "sha256": "71720c26c50dfde4b6ba647c872df618b8157547904ec755e287225638e40959"
+      },
+      {
+        "id": "screen-step-000011-after",
+        "kind": "snapshot",
+        "path": "screens/step-000011-after.json",
+        "step_number": 11,
+        "description": "After step",
+        "sha256": "ed8ef047be8bc989918481f1c6491510ec6e48bbf0f05c8a6c8e616b29948325"
+      },
+      {
+        "id": "screen-step-000011-before",
+        "kind": "snapshot",
+        "path": "screens/step-000011-before.json",
+        "step_number": 11,
+        "description": "Before step",
+        "sha256": "ed8ef047be8bc989918481f1c6491510ec6e48bbf0f05c8a6c8e616b29948325"
+      },
+      {
+        "id": "screen-step-000012-after",
+        "kind": "snapshot",
+        "path": "screens/step-000012-after.json",
+        "step_number": 12,
+        "description": "After step",
+        "sha256": "ed8ef047be8bc989918481f1c6491510ec6e48bbf0f05c8a6c8e616b29948325"
+      },
+      {
+        "id": "screen-step-000012-before",
+        "kind": "snapshot",
+        "path": "screens/step-000012-before.json",
+        "step_number": 12,
+        "description": "Before step",
+        "sha256": "ed8ef047be8bc989918481f1c6491510ec6e48bbf0f05c8a6c8e616b29948325"
+      },
+      {
+        "id": "screen-step-000013-after",
+        "kind": "snapshot",
+        "path": "screens/step-000013-after.json",
+        "step_number": 13,
+        "description": "After step",
+        "sha256": "ed8ef047be8bc989918481f1c6491510ec6e48bbf0f05c8a6c8e616b29948325"
+      },
+      {
+        "id": "screen-step-000013-before",
+        "kind": "snapshot",
+        "path": "screens/step-000013-before.json",
+        "step_number": 13,
+        "description": "Before step",
+        "sha256": "ed8ef047be8bc989918481f1c6491510ec6e48bbf0f05c8a6c8e616b29948325"
+      },
+      {
+        "id": "screen-step-000014-after",
+        "kind": "snapshot",
+        "path": "screens/step-000014-after.json",
+        "step_number": 14,
+        "description": "After step",
+        "sha256": "9d33e00765f82ca65a5f0a38a2041363d93f90a1ab183cf1b1291e108ba328b4"
+      },
+      {
+        "id": "screen-step-000014-before",
+        "kind": "snapshot",
+        "path": "screens/step-000014-before.json",
+        "step_number": 14,
+        "description": "Before step",
+        "sha256": "ed8ef047be8bc989918481f1c6491510ec6e48bbf0f05c8a6c8e616b29948325"
+      },
+      {
+        "id": "screen-step-000015-after",
+        "kind": "snapshot",
+        "path": "screens/step-000015-after.json",
+        "step_number": 15,
+        "description": "After step",
+        "sha256": "ed8ef047be8bc989918481f1c6491510ec6e48bbf0f05c8a6c8e616b29948325"
+      },
+      {
+        "id": "screen-step-000015-before",
+        "kind": "snapshot",
+        "path": "screens/step-000015-before.json",
+        "step_number": 15,
+        "description": "Before step",
+        "sha256": "9d33e00765f82ca65a5f0a38a2041363d93f90a1ab183cf1b1291e108ba328b4"
+      },
+      {
+        "id": "screen-step-000016-after",
+        "kind": "snapshot",
+        "path": "screens/step-000016-after.json",
+        "step_number": 16,
+        "description": "After step",
+        "sha256": "ed8ef047be8bc989918481f1c6491510ec6e48bbf0f05c8a6c8e616b29948325"
+      },
+      {
+        "id": "screen-step-000016-before",
+        "kind": "snapshot",
+        "path": "screens/step-000016-before.json",
+        "step_number": 16,
+        "description": "Before step",
+        "sha256": "ed8ef047be8bc989918481f1c6491510ec6e48bbf0f05c8a6c8e616b29948325"
+      },
+      {
+        "id": "screen-step-000017-after",
+        "kind": "snapshot",
+        "path": "screens/step-000017-after.json",
+        "step_number": 17,
+        "description": "After step",
+        "sha256": "ed8ef047be8bc989918481f1c6491510ec6e48bbf0f05c8a6c8e616b29948325"
+      },
+      {
+        "id": "screen-step-000017-before",
+        "kind": "snapshot",
+        "path": "screens/step-000017-before.json",
+        "step_number": 17,
+        "description": "Before step",
+        "sha256": "ed8ef047be8bc989918481f1c6491510ec6e48bbf0f05c8a6c8e616b29948325"
+      },
+      {
+        "id": "screen-step-000018-after",
+        "kind": "snapshot",
+        "path": "screens/step-000018-after.json",
+        "step_number": 18,
+        "description": "After step",
+        "sha256": "ed8ef047be8bc989918481f1c6491510ec6e48bbf0f05c8a6c8e616b29948325"
+      },
+      {
+        "id": "screen-step-000018-before",
+        "kind": "snapshot",
+        "path": "screens/step-000018-before.json",
+        "step_number": 18,
+        "description": "Before step",
+        "sha256": "ed8ef047be8bc989918481f1c6491510ec6e48bbf0f05c8a6c8e616b29948325"
+      },
+      {
+        "id": "screen-step-000019-after",
+        "kind": "snapshot",
+        "path": "screens/step-000019-after.json",
+        "step_number": 19,
+        "description": "After step",
+        "sha256": "c1c8a530f3100de3e439115beff135dd95c5140c5995d679b9fb2e2dcb6486c5"
+      },
+      {
+        "id": "screen-step-000019-before",
+        "kind": "snapshot",
+        "path": "screens/step-000019-before.json",
+        "step_number": 19,
+        "description": "Before step",
+        "sha256": "ed8ef047be8bc989918481f1c6491510ec6e48bbf0f05c8a6c8e616b29948325"
+      },
+      {
+        "id": "screen-step-000020-after",
+        "kind": "snapshot",
+        "path": "screens/step-000020-after.json",
+        "step_number": 20,
+        "description": "After step",
+        "sha256": "81521540f6e20ac30b3607f0a0533901bdfcf41e040e9b19b73098dbf62fec57"
+      },
+      {
+        "id": "screen-step-000020-before",
+        "kind": "snapshot",
+        "path": "screens/step-000020-before.json",
+        "step_number": 20,
+        "description": "Before step",
+        "sha256": "c1c8a530f3100de3e439115beff135dd95c5140c5995d679b9fb2e2dcb6486c5"
+      },
+      {
+        "id": "screen-step-000021-after",
+        "kind": "snapshot",
+        "path": "screens/step-000021-after.json",
+        "step_number": 21,
+        "description": "After step",
+        "sha256": "18adfc0aae834c5c40049ff5e7c0f8f3cbb3fd22acdff3f4b7d984b73a8aa107"
+      },
+      {
+        "id": "screen-step-000021-before",
+        "kind": "snapshot",
+        "path": "screens/step-000021-before.json",
+        "step_number": 21,
+        "description": "Before step",
+        "sha256": "81521540f6e20ac30b3607f0a0533901bdfcf41e040e9b19b73098dbf62fec57"
+      },
+      {
+        "id": "screen-step-000022-after",
+        "kind": "snapshot",
+        "path": "screens/step-000022-after.json",
+        "step_number": 22,
+        "description": "After step",
+        "sha256": "cd351a34557ebc6939477930ef17ed79e46e1a961325144b38832cac407a05e2"
+      },
+      {
+        "id": "screen-step-000022-before",
+        "kind": "snapshot",
+        "path": "screens/step-000022-before.json",
+        "step_number": 22,
+        "description": "Before step",
+        "sha256": "18adfc0aae834c5c40049ff5e7c0f8f3cbb3fd22acdff3f4b7d984b73a8aa107"
+      },
+      {
+        "id": "screen-step-000023-after",
+        "kind": "snapshot",
+        "path": "screens/step-000023-after.json",
+        "step_number": 23,
+        "description": "After step",
+        "sha256": "8e50431c343bba3c5cf691e8f250c3ccd151f92a79ff6bbaacde846fd6e6b644"
+      },
+      {
+        "id": "screen-step-000023-before",
+        "kind": "snapshot",
+        "path": "screens/step-000023-before.json",
+        "step_number": 23,
+        "description": "Before step",
+        "sha256": "cd351a34557ebc6939477930ef17ed79e46e1a961325144b38832cac407a05e2"
+      },
+      {
+        "id": "screen-step-000024-after",
+        "kind": "snapshot",
+        "path": "screens/step-000024-after.json",
+        "step_number": 24,
+        "description": "After step",
+        "sha256": "c1bd47bdad0bed6568132e787fc8b94c5974158c0620f5b88afbc55186503acf"
+      },
+      {
+        "id": "screen-step-000024-before",
+        "kind": "snapshot",
+        "path": "screens/step-000024-before.json",
+        "step_number": 24,
+        "description": "Before step",
+        "sha256": "8e50431c343bba3c5cf691e8f250c3ccd151f92a79ff6bbaacde846fd6e6b644"
+      },
+      {
+        "id": "screen-step-000025-after",
+        "kind": "snapshot",
+        "path": "screens/step-000025-after.json",
+        "step_number": 25,
+        "description": "After step",
+        "sha256": "0f49db415670ec19dcc828487cd7c556af2947086624a9b7ac7a0cea0b0e871c"
+      },
+      {
+        "id": "screen-step-000025-before",
+        "kind": "snapshot",
+        "path": "screens/step-000025-before.json",
+        "step_number": 25,
+        "description": "Before step",
+        "sha256": "c1bd47bdad0bed6568132e787fc8b94c5974158c0620f5b88afbc55186503acf"
+      },
+      {
+        "id": "screen-step-000026-after",
+        "kind": "snapshot",
+        "path": "screens/step-000026-after.json",
+        "step_number": 26,
+        "description": "After step",
+        "sha256": "95369ad8e1f6fe02124fcc6efdef8576d315ac5c1f5d2306daa1f1894e7a0a52"
+      },
+      {
+        "id": "screen-step-000026-before",
+        "kind": "snapshot",
+        "path": "screens/step-000026-before.json",
+        "step_number": 26,
+        "description": "Before step",
+        "sha256": "0f49db415670ec19dcc828487cd7c556af2947086624a9b7ac7a0cea0b0e871c"
+      },
+      {
+        "id": "screen-step-000027-after",
+        "kind": "snapshot",
+        "path": "screens/step-000027-after.json",
+        "step_number": 27,
+        "description": "After step",
+        "sha256": "cb256bcb7bbe086d6af88f134a23f0f55e6e5924e91a42453714fa3ba335f81d"
+      },
+      {
+        "id": "screen-step-000027-before",
+        "kind": "snapshot",
+        "path": "screens/step-000027-before.json",
+        "step_number": 27,
+        "description": "Before step",
+        "sha256": "95369ad8e1f6fe02124fcc6efdef8576d315ac5c1f5d2306daa1f1894e7a0a52"
+      },
+      {
+        "id": "screen-step-000028-after",
+        "kind": "snapshot",
+        "path": "screens/step-000028-after.json",
+        "step_number": 28,
+        "description": "After step",
+        "sha256": "367e3ab6f715afce3fd122a4440c07568d9819178176d1a6e883beeff9ed4ab6"
+      },
+      {
+        "id": "screen-step-000028-before",
+        "kind": "snapshot",
+        "path": "screens/step-000028-before.json",
+        "step_number": 28,
+        "description": "Before step",
+        "sha256": "cb256bcb7bbe086d6af88f134a23f0f55e6e5924e91a42453714fa3ba335f81d"
+      },
+      {
+        "id": "screen-step-000029-after",
+        "kind": "snapshot",
+        "path": "screens/step-000029-after.json",
+        "step_number": 29,
+        "description": "After step",
+        "sha256": "4938a5e6a89ad46a319d04170b9945df36a14dcdd1009d7e307be31d3cc8f1d2"
+      },
+      {
+        "id": "screen-step-000029-before",
+        "kind": "snapshot",
+        "path": "screens/step-000029-before.json",
+        "step_number": 29,
+        "description": "Before step",
+        "sha256": "367e3ab6f715afce3fd122a4440c07568d9819178176d1a6e883beeff9ed4ab6"
+      },
+      {
+        "id": "screen-step-000030-after",
+        "kind": "snapshot",
+        "path": "screens/step-000030-after.json",
+        "step_number": 30,
+        "description": "After step",
+        "sha256": "4938a5e6a89ad46a319d04170b9945df36a14dcdd1009d7e307be31d3cc8f1d2"
+      },
+      {
+        "id": "screen-step-000030-before",
+        "kind": "snapshot",
+        "path": "screens/step-000030-before.json",
+        "step_number": 30,
+        "description": "Before step",
+        "sha256": "4938a5e6a89ad46a319d04170b9945df36a14dcdd1009d7e307be31d3cc8f1d2"
+      },
+      {
+        "id": "screen-step-000031-after",
+        "kind": "snapshot",
+        "path": "screens/step-000031-after.json",
+        "step_number": 31,
+        "description": "After step",
+        "sha256": "316144a025091a738833378c5874f5a11923a7815ea6b7060f7f13536706a8c3"
+      },
+      {
+        "id": "screen-step-000031-before",
+        "kind": "snapshot",
+        "path": "screens/step-000031-before.json",
+        "step_number": 31,
+        "description": "Before step",
+        "sha256": "4938a5e6a89ad46a319d04170b9945df36a14dcdd1009d7e307be31d3cc8f1d2"
+      },
+      {
+        "id": "screen-step-000032-after",
+        "kind": "snapshot",
+        "path": "screens/step-000032-after.json",
+        "step_number": 32,
+        "description": "After step",
+        "sha256": "4938a5e6a89ad46a319d04170b9945df36a14dcdd1009d7e307be31d3cc8f1d2"
+      },
+      {
+        "id": "screen-step-000032-before",
+        "kind": "snapshot",
+        "path": "screens/step-000032-before.json",
+        "step_number": 32,
+        "description": "Before step",
+        "sha256": "316144a025091a738833378c5874f5a11923a7815ea6b7060f7f13536706a8c3"
+      },
+      {
+        "id": "screen-step-000033-after",
+        "kind": "snapshot",
+        "path": "screens/step-000033-after.json",
+        "step_number": 33,
+        "description": "After step",
+        "sha256": "b701e0a529bd8e0d5b2d0f4bc95bf8297dc2db0a3955512c674db911820fb3f6"
+      },
+      {
+        "id": "screen-step-000033-before",
+        "kind": "snapshot",
+        "path": "screens/step-000033-before.json",
+        "step_number": 33,
+        "description": "Before step",
+        "sha256": "4938a5e6a89ad46a319d04170b9945df36a14dcdd1009d7e307be31d3cc8f1d2"
+      },
+      {
+        "id": "screen-step-000034-after",
+        "kind": "snapshot",
+        "path": "screens/step-000034-after.json",
+        "step_number": 34,
+        "description": "After step",
+        "sha256": "f07d8d011163db7f88269a787723e82dfaf95c70b0f07aa74127977309813150"
+      },
+      {
+        "id": "screen-step-000034-before",
+        "kind": "snapshot",
+        "path": "screens/step-000034-before.json",
+        "step_number": 34,
+        "description": "Before step",
+        "sha256": "b701e0a529bd8e0d5b2d0f4bc95bf8297dc2db0a3955512c674db911820fb3f6"
+      },
+      {
+        "id": "screen-step-000035-after",
+        "kind": "snapshot",
+        "path": "screens/step-000035-after.json",
+        "step_number": 35,
+        "description": "After step",
+        "sha256": "cf25f8b1a85fb696a0082d33b76a76b4f2d0a417fbf8137078f914bc2a4ea026"
+      },
+      {
+        "id": "screen-step-000035-before",
+        "kind": "snapshot",
+        "path": "screens/step-000035-before.json",
+        "step_number": 35,
+        "description": "Before step",
+        "sha256": "f07d8d011163db7f88269a787723e82dfaf95c70b0f07aa74127977309813150"
+      },
+      {
+        "id": "screen-step-000036-after",
+        "kind": "snapshot",
+        "path": "screens/step-000036-after.json",
+        "step_number": 36,
+        "description": "After step",
+        "sha256": "d2ff329a0650ec3fb8460edf83034302627bb02bcc63b97223b84bde205e7c0c"
+      },
+      {
+        "id": "screen-step-000036-before",
+        "kind": "snapshot",
+        "path": "screens/step-000036-before.json",
+        "step_number": 36,
+        "description": "Before step",
+        "sha256": "cf25f8b1a85fb696a0082d33b76a76b4f2d0a417fbf8137078f914bc2a4ea026"
+      },
+      {
+        "id": "screen-step-000037-after",
+        "kind": "snapshot",
+        "path": "screens/step-000037-after.json",
+        "step_number": 37,
+        "description": "After step",
+        "sha256": "3457bd4a534ac536ab25ce0cdee8bf48e2a46442a990214e7300897e0ac2e7f1"
+      },
+      {
+        "id": "screen-step-000037-before",
+        "kind": "snapshot",
+        "path": "screens/step-000037-before.json",
+        "step_number": 37,
+        "description": "Before step",
+        "sha256": "d2ff329a0650ec3fb8460edf83034302627bb02bcc63b97223b84bde205e7c0c"
+      },
+      {
+        "id": "screen-step-000038-after",
+        "kind": "snapshot",
+        "path": "screens/step-000038-after.json",
+        "step_number": 38,
+        "description": "After step",
+        "sha256": "208fc323c5da772f5025928df4a7159139326e044b901e0acb38790037a64853"
+      },
+      {
+        "id": "screen-step-000038-before",
+        "kind": "snapshot",
+        "path": "screens/step-000038-before.json",
+        "step_number": 38,
+        "description": "Before step",
+        "sha256": "3457bd4a534ac536ab25ce0cdee8bf48e2a46442a990214e7300897e0ac2e7f1"
+      },
+      {
+        "id": "screen-step-000039-after",
+        "kind": "snapshot",
+        "path": "screens/step-000039-after.json",
+        "step_number": 39,
+        "description": "After step",
+        "sha256": "28f8e8099d62763cf0b9f66e01c61f037197ccb736242e0f4a92060187c1f35a"
+      },
+      {
+        "id": "screen-step-000039-before",
+        "kind": "snapshot",
+        "path": "screens/step-000039-before.json",
+        "step_number": 39,
+        "description": "Before step",
+        "sha256": "208fc323c5da772f5025928df4a7159139326e044b901e0acb38790037a64853"
+      },
+      {
+        "id": "screen-step-000040-after",
+        "kind": "snapshot",
+        "path": "screens/step-000040-after.json",
+        "step_number": 40,
+        "description": "After step",
+        "sha256": "28f8e8099d62763cf0b9f66e01c61f037197ccb736242e0f4a92060187c1f35a"
+      },
+      {
+        "id": "screen-step-000040-before",
+        "kind": "snapshot",
+        "path": "screens/step-000040-before.json",
+        "step_number": 40,
+        "description": "Before step",
+        "sha256": "28f8e8099d62763cf0b9f66e01c61f037197ccb736242e0f4a92060187c1f35a"
+      },
+      {
+        "id": "screen-step-000041-after",
+        "kind": "snapshot",
+        "path": "screens/step-000041-after.json",
+        "step_number": 41,
+        "description": "After step",
+        "sha256": "bf8ab3a8d05fcce8cbde3c83e1c6d706bfe68315530198f860e01dab9a056704"
+      },
+      {
+        "id": "screen-step-000041-before",
+        "kind": "snapshot",
+        "path": "screens/step-000041-before.json",
+        "step_number": 41,
+        "description": "Before step",
+        "sha256": "28f8e8099d62763cf0b9f66e01c61f037197ccb736242e0f4a92060187c1f35a"
+      },
+      {
+        "id": "screen-step-000042-after",
+        "kind": "snapshot",
+        "path": "screens/step-000042-after.json",
+        "step_number": 42,
+        "description": "After step",
+        "sha256": "2e65b530a17284264c58d16bb6d3df31969c2d0eb5e3663d753f8dbfe9b4d6f3"
+      },
+      {
+        "id": "screen-step-000042-before",
+        "kind": "snapshot",
+        "path": "screens/step-000042-before.json",
+        "step_number": 42,
+        "description": "Before step",
+        "sha256": "bf8ab3a8d05fcce8cbde3c83e1c6d706bfe68315530198f860e01dab9a056704"
+      },
+      {
+        "id": "screen-step-000043-after",
+        "kind": "snapshot",
+        "path": "screens/step-000043-after.json",
+        "step_number": 43,
+        "description": "After step",
+        "sha256": "85bafa43851f99df1b5836a670edadea96086a5d64e80ee70abe0cd9842527ab"
+      },
+      {
+        "id": "screen-step-000043-before",
+        "kind": "snapshot",
+        "path": "screens/step-000043-before.json",
+        "step_number": 43,
+        "description": "Before step",
+        "sha256": "2e65b530a17284264c58d16bb6d3df31969c2d0eb5e3663d753f8dbfe9b4d6f3"
+      },
+      {
+        "id": "screen-step-000044-after",
+        "kind": "snapshot",
+        "path": "screens/step-000044-after.json",
+        "step_number": 44,
+        "description": "After step",
+        "sha256": "e106ca2c28b795e6e79a04b50cc03232bc4cfae8984e2d1d67e938fe4265119b"
+      },
+      {
+        "id": "screen-step-000044-before",
+        "kind": "snapshot",
+        "path": "screens/step-000044-before.json",
+        "step_number": 44,
+        "description": "Before step",
+        "sha256": "85bafa43851f99df1b5836a670edadea96086a5d64e80ee70abe0cd9842527ab"
+      },
+      {
+        "id": "screen-step-000045-after",
+        "kind": "snapshot",
+        "path": "screens/step-000045-after.json",
+        "step_number": 45,
+        "description": "After step",
+        "sha256": "789fe03bbc93bc425b821d138961393d79c7bd8ac775beea3143a782c6df58bc"
+      },
+      {
+        "id": "screen-step-000045-before",
+        "kind": "snapshot",
+        "path": "screens/step-000045-before.json",
+        "step_number": 45,
+        "description": "Before step",
+        "sha256": "e106ca2c28b795e6e79a04b50cc03232bc4cfae8984e2d1d67e938fe4265119b"
+      },
+      {
+        "id": "screen-step-000046-after",
+        "kind": "snapshot",
+        "path": "screens/step-000046-after.json",
+        "step_number": 46,
+        "description": "After step",
+        "sha256": "f511b6a527c9bf103101a75ce152ec85a4a9958d128a212df107388b673ddaa7"
+      },
+      {
+        "id": "screen-step-000046-before",
+        "kind": "snapshot",
+        "path": "screens/step-000046-before.json",
+        "step_number": 46,
+        "description": "Before step",
+        "sha256": "789fe03bbc93bc425b821d138961393d79c7bd8ac775beea3143a782c6df58bc"
+      },
+      {
+        "id": "screen-step-000047-after",
+        "kind": "snapshot",
+        "path": "screens/step-000047-after.json",
+        "step_number": 47,
+        "description": "After step",
+        "sha256": "f511b6a527c9bf103101a75ce152ec85a4a9958d128a212df107388b673ddaa7"
+      },
+      {
+        "id": "screen-step-000047-before",
+        "kind": "snapshot",
+        "path": "screens/step-000047-before.json",
+        "step_number": 47,
+        "description": "Before step",
+        "sha256": "f511b6a527c9bf103101a75ce152ec85a4a9958d128a212df107388b673ddaa7"
+      },
+      {
+        "id": "screen-step-000048-after",
+        "kind": "snapshot",
+        "path": "screens/step-000048-after.json",
+        "step_number": 48,
+        "description": "After step",
+        "sha256": "789fe03bbc93bc425b821d138961393d79c7bd8ac775beea3143a782c6df58bc"
+      },
+      {
+        "id": "screen-step-000048-before",
+        "kind": "snapshot",
+        "path": "screens/step-000048-before.json",
+        "step_number": 48,
+        "description": "Before step",
+        "sha256": "f511b6a527c9bf103101a75ce152ec85a4a9958d128a212df107388b673ddaa7"
+      },
+      {
+        "id": "screen-step-000049-after",
+        "kind": "snapshot",
+        "path": "screens/step-000049-after.json",
+        "step_number": 49,
+        "description": "After step",
+        "sha256": "789fe03bbc93bc425b821d138961393d79c7bd8ac775beea3143a782c6df58bc"
+      },
+      {
+        "id": "screen-step-000049-before",
+        "kind": "snapshot",
+        "path": "screens/step-000049-before.json",
+        "step_number": 49,
+        "description": "Before step",
+        "sha256": "789fe03bbc93bc425b821d138961393d79c7bd8ac775beea3143a782c6df58bc"
+      },
+      {
+        "id": "screen-step-000050-after",
+        "kind": "snapshot",
+        "path": "screens/step-000050-after.json",
+        "step_number": 50,
+        "description": "After step",
+        "sha256": "9690f8bb91a6c91162a13a875cd429c89a5721be6b3abe21c5e5c7f068a248ec"
+      },
+      {
+        "id": "screen-step-000050-before",
+        "kind": "snapshot",
+        "path": "screens/step-000050-before.json",
+        "step_number": 50,
+        "description": "Before step",
+        "sha256": "789fe03bbc93bc425b821d138961393d79c7bd8ac775beea3143a782c6df58bc"
+      },
+      {
+        "id": "screen-step-000051-after",
+        "kind": "snapshot",
+        "path": "screens/step-000051-after.json",
+        "step_number": 51,
+        "description": "After step",
+        "sha256": "a709d4ed360dc3d36a9a32656dfc38dde78b453c3906c751f5466916c012ed5a"
+      },
+      {
+        "id": "screen-step-000051-before",
+        "kind": "snapshot",
+        "path": "screens/step-000051-before.json",
+        "step_number": 51,
+        "description": "Before step",
+        "sha256": "9690f8bb91a6c91162a13a875cd429c89a5721be6b3abe21c5e5c7f068a248ec"
+      },
+      {
+        "id": "screen-step-000052-after",
+        "kind": "snapshot",
+        "path": "screens/step-000052-after.json",
+        "step_number": 52,
+        "description": "After step",
+        "sha256": "9ec27774fa1d8dd4d9db1ec05b7934926a8f347dee5e3ddea063c67c584f3adb"
+      },
+      {
+        "id": "screen-step-000052-before",
+        "kind": "snapshot",
+        "path": "screens/step-000052-before.json",
+        "step_number": 52,
+        "description": "Before step",
+        "sha256": "a709d4ed360dc3d36a9a32656dfc38dde78b453c3906c751f5466916c012ed5a"
+      },
+      {
+        "id": "screen-step-000053-after",
+        "kind": "snapshot",
+        "path": "screens/step-000053-after.json",
+        "step_number": 53,
+        "description": "After step",
+        "sha256": "541551c843b2bca7962aa866c212edf29c2c1e16e5a466a15a14b2e702ca0ba6"
+      },
+      {
+        "id": "screen-step-000053-before",
+        "kind": "snapshot",
+        "path": "screens/step-000053-before.json",
+        "step_number": 53,
+        "description": "Before step",
+        "sha256": "9ec27774fa1d8dd4d9db1ec05b7934926a8f347dee5e3ddea063c67c584f3adb"
+      },
+      {
+        "id": "screen-step-000054-after",
+        "kind": "snapshot",
+        "path": "screens/step-000054-after.json",
+        "step_number": 54,
+        "description": "After step",
+        "sha256": "a359392a4a79a5f8d1e18e596b702f095e25ef67ce9d717fc938ad07654d65d7"
+      },
+      {
+        "id": "screen-step-000054-before",
+        "kind": "snapshot",
+        "path": "screens/step-000054-before.json",
+        "step_number": 54,
+        "description": "Before step",
+        "sha256": "541551c843b2bca7962aa866c212edf29c2c1e16e5a466a15a14b2e702ca0ba6"
+      },
+      {
+        "id": "screen-step-000055-after",
+        "kind": "snapshot",
+        "path": "screens/step-000055-after.json",
+        "step_number": 55,
+        "description": "After step",
+        "sha256": "54f2c0cf7943386c4aace2bb7244f58cfa13c07be2286e156549789943b6a0c5"
+      },
+      {
+        "id": "screen-step-000055-before",
+        "kind": "snapshot",
+        "path": "screens/step-000055-before.json",
+        "step_number": 55,
+        "description": "Before step",
+        "sha256": "a359392a4a79a5f8d1e18e596b702f095e25ef67ce9d717fc938ad07654d65d7"
+      },
+      {
+        "id": "screen-step-000056-after",
+        "kind": "snapshot",
+        "path": "screens/step-000056-after.json",
+        "step_number": 56,
+        "description": "After step",
+        "sha256": "2686e88d05df69fa46c13e81383e3aacb13408c90e5d6172ad8c6b38f3b839da"
+      },
+      {
+        "id": "screen-step-000056-before",
+        "kind": "snapshot",
+        "path": "screens/step-000056-before.json",
+        "step_number": 56,
+        "description": "Before step",
+        "sha256": "54f2c0cf7943386c4aace2bb7244f58cfa13c07be2286e156549789943b6a0c5"
+      },
+      {
+        "id": "screen-step-000057-after",
+        "kind": "snapshot",
+        "path": "screens/step-000057-after.json",
+        "step_number": 57,
+        "description": "After step",
+        "sha256": "5b6dc12c3fee2ee3a5bd29ac822f601e1299c98cd1b9f33bdf395858b54f723e"
+      },
+      {
+        "id": "screen-step-000057-before",
+        "kind": "snapshot",
+        "path": "screens/step-000057-before.json",
+        "step_number": 57,
+        "description": "Before step",
+        "sha256": "2686e88d05df69fa46c13e81383e3aacb13408c90e5d6172ad8c6b38f3b839da"
+      },
+      {
+        "id": "screen-step-000058-after",
+        "kind": "snapshot",
+        "path": "screens/step-000058-after.json",
+        "step_number": 58,
+        "description": "After step",
+        "sha256": "bcbfde80414cbd332169e84fb8ad105752e8b4946967e253884d1227dc21c029"
+      },
+      {
+        "id": "screen-step-000058-before",
+        "kind": "snapshot",
+        "path": "screens/step-000058-before.json",
+        "step_number": 58,
+        "description": "Before step",
+        "sha256": "5b6dc12c3fee2ee3a5bd29ac822f601e1299c98cd1b9f33bdf395858b54f723e"
+      },
+      {
+        "id": "screen-step-000059-after",
+        "kind": "snapshot",
+        "path": "screens/step-000059-after.json",
+        "step_number": 59,
+        "description": "After step",
+        "sha256": "c04ec0b8420d6ad184b4cd6da1ed1f1ad42332ea1fb04bc1fe54de395b1bd0b2"
+      },
+      {
+        "id": "screen-step-000059-before",
+        "kind": "snapshot",
+        "path": "screens/step-000059-before.json",
+        "step_number": 59,
+        "description": "Before step",
+        "sha256": "bcbfde80414cbd332169e84fb8ad105752e8b4946967e253884d1227dc21c029"
+      },
+      {
+        "id": "service-events",
+        "kind": "events",
+        "path": "events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "criteria": [
+      {
+        "criterion_id": "blocked_outcome_visible",
+        "achieved": true,
+        "actual": "regressions",
+        "evidence_ids": [
+          "screen-final"
+        ]
+      },
+      {
+        "criterion_id": "case_content_visible",
+        "achieved": true,
+        "actual": "regression-case-form",
+        "evidence_ids": [
+          "screen-step-000026-after"
+        ]
+      },
+      {
+        "criterion_id": "entity_preserved",
+        "achieved": true,
+        "actual": "regressions",
+        "evidence_ids": [
+          "screen-final"
+        ]
+      },
+      {
+        "criterion_id": "history_visible",
+        "achieved": true,
+        "actual": "regression-run-history",
+        "evidence_ids": [
+          "screen-step-000054-after"
+        ]
+      },
+      {
+        "criterion_id": "narrow_history_readable",
+        "achieved": true,
+        "actual": "regression-case-form",
+        "evidence_ids": [
+          "screen-step-000026-after"
+        ]
+      },
+      {
+        "criterion_id": "plan_created",
+        "achieved": true,
+        "actual": "regressions",
+        "evidence_ids": [
+          "screen-final"
+        ]
+      },
+      {
+        "criterion_id": "run_summary_visible",
+        "achieved": true,
+        "actual": "regression-run-summary",
+        "evidence_ids": [
+          "screen-step-000051-after"
+        ]
+      },
+      {
+        "criterion_id": "validation_error_visible",
+        "achieved": true,
+        "actual": "regression-case-form",
+        "evidence_ids": [
+          "screen-step-000031-after"
+        ]
+      }
+    ]
+  }
+}

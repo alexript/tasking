@@ -5,9 +5,10 @@ kind: bug
 title: 'DATA RACE: Pages.RemovePage против event loop в delete-confirm (TestConfirmDeleteButtonsAreSeparatedAndSafeToClick падает под -race)'
 priority: 40
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: 'Дубликат BUG-01MAQ7F97ESREEPTJA8EWE0CN1 — та же гонка в TestConfirmDeleteButtonsAreSeparatedAndSafeToClick (Pages.RemovePage в event loop против GetFrontPage из тест-горутины). Исправлено коммитом 4b4e9c9: within() маршаллит проверки в UI-горутину через QueueUpdateDraw; `go test -race ./...` стабильно зелёный (-count=10 на целевом тесте, полный прогон без WARNING). Отдельных действий не требуется.'
 created_at: 2026-12-25T15:38:25.98765533Z
-updated_at: 2026-12-25T15:38:25.98765533Z
-completed_at: null
+updated_at: 2026-12-26T12:31:58.727841338Z
+completed_at: 2026-12-26T12:31:58.727841338Z
 reopened_at: null
 deleted_at: null
 ---

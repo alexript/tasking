@@ -7,9 +7,10 @@ priority: 40
 parent: TSK-01MAT2VPJ8SN8QMDW0S49K39GM
 depends_on:
     - SUB-01MAT2WN9YVKW6BJ8C03R5CNQW
+result: 'AGENTS.md (раздел UX baselines): задокументировано, что записанные клики хранят control_id (хит-тест по координатам против before-снимка) вместе с координатами, реплей привязывает клик к текущей позиции контрола и падает на координаты при неразрешимом control_id; отчёты до изменения реплятся по координатам как раньше. docs/mcp-server.md: в описание tasking_ux_action добавлена семантика control_id/x/y клика. go test ./..., go vet ./..., go build . — зелёные.'
 created_at: 2026-12-26T21:07:45.367307504Z
-updated_at: 2026-12-26T21:08:03.378319168Z
-completed_at: null
+updated_at: 2026-12-26T21:16:35.063138161Z
+completed_at: 2026-12-26T21:16:35.063138161Z
 reopened_at: null
 deleted_at: null
 ---

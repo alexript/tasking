@@ -6,8 +6,8 @@ title: Выбор и подключение lisp-интерпретатора
 priority: 2010
 parent: EPI-01MAPSEN2VFCSPNHXGYFFZCSZR
 created_at: 2026-12-25T14:31:47.381902696Z
-updated_at: 2026-12-25T14:31:47.381902696Z
-completed_at: null
+updated_at: 2026-12-26T23:37:31.560070239Z
+completed_at: 2026-12-26T23:37:31.560070239Z
 reopened_at: null
 deleted_at: null
 ---

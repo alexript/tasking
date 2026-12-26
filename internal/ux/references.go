@@ -85,20 +85,40 @@ func referencesKey(kind ResourceKind, id string) string {
 // baseline names keep their first entry, and baseline references with a blank
 // persona or scenario ID are ignored.
 func BuildReferences(baselines []BaselineSource, reports []ListedReport) *References {
-	index := &References{
+	builder := newReferenceIndexBuilder()
+	builder.addBaselines(baselines)
+	builder.addReports(reports)
+	builder.finalize()
+	return builder.index
+}
+
+// referenceIndexBuilder accumulates baselines, reports, and inbound usages
+// into a References index.
+type referenceIndexBuilder struct {
+	index *References
+}
+
+func newReferenceIndexBuilder() *referenceIndexBuilder {
+	return &referenceIndexBuilder{index: &References{
 		usages:    map[string][]ReferenceUsage{},
 		baselines: map[string]BaselineInfo{},
 		reports:   map[string]ReportInfo{},
-	}
-	for _, source := range baselines {
+	}}
+}
+
+// addBaselines indexes each baseline by stable name, keeping the first entry
+// for duplicate names, and records inbound usages for its persona and
+// scenario.
+func (b *referenceIndexBuilder) addBaselines(sources []BaselineSource) {
+	for _, source := range sources {
 		if source.Name == "" {
 			continue
 		}
-		if _, ok := index.baselines[source.Name]; ok {
+		if _, ok := b.index.baselines[source.Name]; ok {
 			continue
 		}
 		report := source.Baseline.Report
-		info := BaselineInfo{
+		b.index.baselines[source.Name] = BaselineInfo{
 			Name:            source.Name,
 			Path:            source.Path,
 			PersonaID:       report.PersonaID,
@@ -108,42 +128,40 @@ func BuildReferences(baselines []BaselineSource, reports []ListedReport) *Refere
 			RulesVersion:    report.RulesVersion,
 			ReportID:        source.Baseline.SourceReportID,
 		}
-		index.baselines[source.Name] = info
-		index.baselineID = append(index.baselineID, source.Name)
+		b.index.baselineID = append(b.index.baselineID, source.Name)
 		if report.PersonaID != "" {
-			index.usages[referencesKey(ResourcePersona, report.PersonaID)] = append(
-				index.usages[referencesKey(ResourcePersona, report.PersonaID)],
-				ReferenceUsage{
-					Source: ReferenceBaseline, Name: source.Name, Path: source.Path,
-					ID: report.PersonaID, Version: report.ScenarioVersion,
-					ScenarioID: report.ScenarioID, ScenarioVersion: report.ScenarioVersion,
-					FixtureVersion: report.FixtureVersion, RulesVersion: report.RulesVersion,
-					ReportID: source.Baseline.SourceReportID,
-				},
-			)
+			b.addUsage(ResourcePersona, report.PersonaID, ReferenceUsage{
+				Source: ReferenceBaseline, Name: source.Name, Path: source.Path,
+				ID: report.PersonaID, Version: report.ScenarioVersion,
+				ScenarioID: report.ScenarioID, ScenarioVersion: report.ScenarioVersion,
+				FixtureVersion: report.FixtureVersion, RulesVersion: report.RulesVersion,
+				ReportID: source.Baseline.SourceReportID,
+			})
 		}
 		if report.ScenarioID != "" {
-			index.usages[referencesKey(ResourceScenario, report.ScenarioID)] = append(
-				index.usages[referencesKey(ResourceScenario, report.ScenarioID)],
-				ReferenceUsage{
-					Source: ReferenceBaseline, Name: source.Name, Path: source.Path,
-					ID: report.ScenarioID, Version: report.ScenarioVersion,
-					ScenarioID: report.ScenarioID, ScenarioVersion: report.ScenarioVersion,
-					FixtureVersion: report.FixtureVersion, RulesVersion: report.RulesVersion,
-					ReportID: source.Baseline.SourceReportID,
-				},
-			)
+			b.addUsage(ResourceScenario, report.ScenarioID, ReferenceUsage{
+				Source: ReferenceBaseline, Name: source.Name, Path: source.Path,
+				ID: report.ScenarioID, Version: report.ScenarioVersion,
+				ScenarioID: report.ScenarioID, ScenarioVersion: report.ScenarioVersion,
+				FixtureVersion: report.FixtureVersion, RulesVersion: report.RulesVersion,
+				ReportID: source.Baseline.SourceReportID,
+			})
 		}
 	}
+}
+
+// addReports indexes each readable report by ID, keeping the first entry for
+// duplicate IDs, and records inbound usages for its persona and scenario.
+func (b *referenceIndexBuilder) addReports(reports []ListedReport) {
 	for _, listed := range reports {
 		if listed.Error != nil || listed.ID == "" {
 			continue
 		}
-		if _, ok := index.reports[listed.ID]; ok {
+		if _, ok := b.index.reports[listed.ID]; ok {
 			continue
 		}
 		report := listed.Report
-		info := ReportInfo{
+		b.index.reports[listed.ID] = ReportInfo{
 			ID:              listed.ID,
 			PersonaID:       report.PersonaID,
 			ScenarioID:      report.ScenarioID,
@@ -152,37 +170,40 @@ func BuildReferences(baselines []BaselineSource, reports []ListedReport) *Refere
 			RulesVersion:    report.RulesVersion,
 			ReplayOf:        report.ReplayOfReportID,
 		}
-		index.reports[listed.ID] = info
-		index.reportID = append(index.reportID, listed.ID)
+		b.index.reportID = append(b.index.reportID, listed.ID)
 		if report.PersonaID != "" {
-			index.usages[referencesKey(ResourcePersona, report.PersonaID)] = append(
-				index.usages[referencesKey(ResourcePersona, report.PersonaID)],
-				ReferenceUsage{
-					Source: ReferenceReport, Name: listed.ID,
-					ID: report.PersonaID, Version: report.ScenarioVersion,
-					ScenarioID: report.ScenarioID, ScenarioVersion: report.ScenarioVersion,
-					FixtureVersion: report.FixtureVersion, RulesVersion: report.RulesVersion,
-					ReportID: listed.ID, ReplayOf: report.ReplayOfReportID,
-				},
-			)
+			b.addUsage(ResourcePersona, report.PersonaID, ReferenceUsage{
+				Source: ReferenceReport, Name: listed.ID,
+				ID: report.PersonaID, Version: report.ScenarioVersion,
+				ScenarioID: report.ScenarioID, ScenarioVersion: report.ScenarioVersion,
+				FixtureVersion: report.FixtureVersion, RulesVersion: report.RulesVersion,
+				ReportID: listed.ID, ReplayOf: report.ReplayOfReportID,
+			})
 		}
 		if report.ScenarioID != "" {
-			index.usages[referencesKey(ResourceScenario, report.ScenarioID)] = append(
-				index.usages[referencesKey(ResourceScenario, report.ScenarioID)],
-				ReferenceUsage{
-					Source: ReferenceReport, Name: listed.ID,
-					ID: report.ScenarioID, Version: report.ScenarioVersion,
-					ScenarioID: report.ScenarioID, ScenarioVersion: report.ScenarioVersion,
-					FixtureVersion: report.FixtureVersion, RulesVersion: report.RulesVersion,
-					ReportID: listed.ID, ReplayOf: report.ReplayOfReportID,
-				},
-			)
+			b.addUsage(ResourceScenario, report.ScenarioID, ReferenceUsage{
+				Source: ReferenceReport, Name: listed.ID,
+				ID: report.ScenarioID, Version: report.ScenarioVersion,
+				ScenarioID: report.ScenarioID, ScenarioVersion: report.ScenarioVersion,
+				FixtureVersion: report.FixtureVersion, RulesVersion: report.RulesVersion,
+				ReportID: listed.ID, ReplayOf: report.ReplayOfReportID,
+			})
 		}
 	}
-	sort.Strings(index.baselineID)
-	sort.Strings(index.reportID)
-	for key := range index.usages {
-		usages := index.usages[key]
+}
+
+func (b *referenceIndexBuilder) addUsage(kind ResourceKind, id string, usage ReferenceUsage) {
+	key := referencesKey(kind, id)
+	b.index.usages[key] = append(b.index.usages[key], usage)
+}
+
+// finalize sorts the indexed IDs and usages into the deterministic order
+// exposed by the References lookups: baselines before reports, then by name.
+func (b *referenceIndexBuilder) finalize() {
+	sort.Strings(b.index.baselineID)
+	sort.Strings(b.index.reportID)
+	for key := range b.index.usages {
+		usages := b.index.usages[key]
 		sort.Slice(usages, func(i, j int) bool {
 			left, right := usages[i], usages[j]
 			if left.Source != right.Source {
@@ -191,7 +212,6 @@ func BuildReferences(baselines []BaselineSource, reports []ListedReport) *Refere
 			return left.Name < right.Name
 		})
 	}
-	return index
 }
 
 // Usages returns the inbound references of the persona or scenario resource

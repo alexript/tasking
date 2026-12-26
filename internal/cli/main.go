@@ -157,94 +157,139 @@ func writeUsage(output io.Writer) error {
 	return err
 }
 
+// cliFlags holds every command-line flag pointer so the parse steps can stay
+// separate.
+type cliFlags struct {
+	root              *string
+	locale            *string
+	theme             *string
+	nerdfont          *string
+	scrollbars        *bool
+	gitAutoCommit     *bool
+	gitAuthorName     *string
+	gitAuthorEmail    *string
+	gitCommitterName  *string
+	gitCommitterEmail *string
+	gitTemplates      gitTemplateFlags
+	searchGroup       *string
+	searchSort        *string
+	searchLimit       *int
+	workSelectionMode *string
+	projectLockWait   *int
+	defaultPriority   map[string]*int
+}
+
 func parseFlags(args []string) (string, string, map[string]any, error) {
-	flags := flag.NewFlagSet("tasking", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
-	root := flags.String("root", "", l10n.Tr("cli.flag_root"))
-	locale := flags.String("locale", "", l10n.Tr("cli.flag_locale"))
-	theme := flags.String("theme", "", l10n.Tr("cli.flag_theme"))
-	nerdfont := flags.String("nerdfont", "", "Nerd Font mode: auto, never, or always")
-	scrollbars := flags.Bool("scrollbars", false, "show scrollbars")
-	gitAutoCommit := flags.Bool("git-auto-commit", true, "automatic Git commits")
-	gitAuthorName := flags.String("git-author-name", "", "Git author name override")
-	gitAuthorEmail := flags.String("git-author-email", "", "Git author email override")
-	gitCommitterName := flags.String("git-committer-name", "", "Git committer name override")
-	gitCommitterEmail := flags.String("git-committer-email", "", "Git committer email override")
-	gitTemplates := gitTemplateFlags{values: map[string]string{}}
-	flags.Var(&gitTemplates, "git-template", "Git commit message template override")
-	searchGroup := flags.String("search-group", "", "search grouping")
-	searchSort := flags.String("search-sort", "", "search sorting")
-	searchLimit := flags.Int("search-limit", 0, "maximum search results")
-	workSelectionMode := flags.String("work-selection-mode", "", "work selection mode")
-	projectLockWait := flags.Int("project-lock-wait", 0, "project lock wait in seconds; 0 waits indefinitely")
-	defaultPriority := map[string]*int{}
-	for _, kind := range []string{"epic", "story", "task", "subtask", "bug"} {
-		defaultPriority[kind] = flags.Int("default-priority-"+kind, 0, "default "+kind+" priority")
-	}
-	parseErr := flags.Parse(args)
+	flags, defs := newCLIFlags()
+	command, parseErr := parseCLICommand(flags, args)
 	if parseErr != nil && !errors.Is(parseErr, flag.ErrHelp) {
 		return "", "", nil, parseErr
+	}
+	return *defs.root, command, cliConfigOverrides(flags, defs), parseErr
+}
+
+// newCLIFlags registers the tasking command-line flags.
+func newCLIFlags() (*flag.FlagSet, *cliFlags) {
+	flags := flag.NewFlagSet("tasking", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	defs := &cliFlags{gitTemplates: gitTemplateFlags{values: map[string]string{}}, defaultPriority: map[string]*int{}}
+	defs.root = flags.String("root", "", l10n.Tr("cli.flag_root"))
+	defs.locale = flags.String("locale", "", l10n.Tr("cli.flag_locale"))
+	defs.theme = flags.String("theme", "", l10n.Tr("cli.flag_theme"))
+	defs.nerdfont = flags.String("nerdfont", "", "Nerd Font mode: auto, never, or always")
+	defs.scrollbars = flags.Bool("scrollbars", false, "show scrollbars")
+	defs.gitAutoCommit = flags.Bool("git-auto-commit", true, "automatic Git commits")
+	defs.gitAuthorName = flags.String("git-author-name", "", "Git author name override")
+	defs.gitAuthorEmail = flags.String("git-author-email", "", "Git author email override")
+	defs.gitCommitterName = flags.String("git-committer-name", "", "Git committer name override")
+	defs.gitCommitterEmail = flags.String("git-committer-email", "", "Git committer email override")
+	flags.Var(&defs.gitTemplates, "git-template", "Git commit message template override")
+	defs.searchGroup = flags.String("search-group", "", "search grouping")
+	defs.searchSort = flags.String("search-sort", "", "search sorting")
+	defs.searchLimit = flags.Int("search-limit", 0, "maximum search results")
+	defs.workSelectionMode = flags.String("work-selection-mode", "", "work selection mode")
+	defs.projectLockWait = flags.Int("project-lock-wait", 0, "project lock wait in seconds; 0 waits indefinitely")
+	for _, kind := range []string{"epic", "story", "task", "subtask", "bug"} {
+		defs.defaultPriority[kind] = flags.Int("default-priority-"+kind, 0, "default "+kind+" priority")
+	}
+	return flags, defs
+}
+
+// parseCLICommand parses the arguments and resolves the command: the first
+// positional argument selects the command and the rest is parsed as its
+// flags. It defaults to the TUI and reports unknown commands and leftover
+// arguments.
+func parseCLICommand(flags *flag.FlagSet, args []string) (string, error) {
+	parseErr := flags.Parse(args)
+	if parseErr != nil && !errors.Is(parseErr, flag.ErrHelp) {
+		return "", parseErr
 	}
 	command := "tui"
 	if parseErr == nil && flags.NArg() > 0 {
 		command = flags.Arg(0)
 		parseErr = flags.Parse(flags.Args()[1:])
 		if parseErr != nil && !errors.Is(parseErr, flag.ErrHelp) {
-			return "", "", nil, parseErr
+			return "", parseErr
 		}
 	}
 	if parseErr == nil && !knownCommand(command) {
-		return "", "", nil, errors.New(l10n.Tr("error.unknown_command", command))
+		return "", errors.New(l10n.Tr("error.unknown_command", command))
 	}
 	if parseErr == nil && flags.NArg() > 0 {
-		return "", "", nil, errors.New(l10n.Tr("error.command_arguments", command))
+		return "", errors.New(l10n.Tr("error.command_arguments", command))
 	}
+	return command, parseErr
+}
+
+// cliConfigOverrides builds the configuration override map from the flags
+// the user actually set.
+func cliConfigOverrides(flags *flag.FlagSet, defs *cliFlags) map[string]any {
 	cli := map[string]any{}
 	flags.Visit(func(visited *flag.Flag) {
 		switch visited.Name {
 		case "locale":
-			cli["locale"] = *locale
+			cli["locale"] = *defs.locale
 		case "theme":
-			cli["theme"] = *theme
+			cli["theme"] = *defs.theme
 		case "nerdfont":
-			cli["nerdfont"] = *nerdfont
+			cli["nerdfont"] = *defs.nerdfont
 		case "scrollbars":
-			cli["scrollbars"] = *scrollbars
+			cli["scrollbars"] = *defs.scrollbars
 		case "git-auto-commit":
-			setCLIPath(cli, *gitAutoCommit, "git", "auto_commit", "enabled")
+			setCLIPath(cli, *defs.gitAutoCommit, "git", "auto_commit", "enabled")
 		case "git-author-name":
-			setCLIPath(cli, *gitAuthorName, "git", "auto_commit", "author", "name")
+			setCLIPath(cli, *defs.gitAuthorName, "git", "auto_commit", "author", "name")
 		case "git-author-email":
-			setCLIPath(cli, *gitAuthorEmail, "git", "auto_commit", "author", "email")
+			setCLIPath(cli, *defs.gitAuthorEmail, "git", "auto_commit", "author", "email")
 		case "git-committer-name":
-			setCLIPath(cli, *gitCommitterName, "git", "auto_commit", "committer", "name")
+			setCLIPath(cli, *defs.gitCommitterName, "git", "auto_commit", "committer", "name")
 		case "git-committer-email":
-			setCLIPath(cli, *gitCommitterEmail, "git", "auto_commit", "committer", "email")
+			setCLIPath(cli, *defs.gitCommitterEmail, "git", "auto_commit", "committer", "email")
 		case "git-template":
 			templates := map[string]any{}
-			for operation, template := range gitTemplates.values {
+			for operation, template := range defs.gitTemplates.values {
 				templates[operation] = template
 			}
 			setCLIPath(cli, templates, "git", "auto_commit", "templates")
 		case "search-group":
-			setNestedCLIValue(cli, "search", "group", *searchGroup)
+			setNestedCLIValue(cli, "search", "group", *defs.searchGroup)
 		case "search-sort":
-			setNestedCLIValue(cli, "search", "sort", *searchSort)
+			setNestedCLIValue(cli, "search", "sort", *defs.searchSort)
 		case "search-limit":
-			setNestedCLIValue(cli, "search", "limit", *searchLimit)
+			setNestedCLIValue(cli, "search", "limit", *defs.searchLimit)
 		case "work-selection-mode":
-			setNestedCLIValue(cli, "work", "selection_mode", *workSelectionMode)
+			setNestedCLIValue(cli, "work", "selection_mode", *defs.workSelectionMode)
 		case "project-lock-wait":
-			setCLIPath(cli, *projectLockWait, "lock", "project_wait_seconds")
+			setCLIPath(cli, *defs.projectLockWait, "lock", "project_wait_seconds")
 		default:
-			for kind, value := range defaultPriority {
+			for kind, value := range defs.defaultPriority {
 				if visited.Name == "default-priority-"+kind {
 					setNestedCLIValue(cli, "default_priority", kind, *value)
 				}
 			}
 		}
 	})
-	return *root, command, cli, parseErr
+	return cli
 }
 
 func loadCommandLocale(root string, cli map[string]any) error {

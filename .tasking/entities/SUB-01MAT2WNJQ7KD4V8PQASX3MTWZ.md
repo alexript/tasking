@@ -5,8 +5,10 @@ kind: subtask
 title: Документация control_id-поведения реплея в AGENTS.md
 priority: 40
 parent: TSK-01MAT2VPJ8SN8QMDW0S49K39GM
+depends_on:
+    - SUB-01MAT2WN9YVKW6BJ8C03R5CNQW
 created_at: 2026-12-26T21:07:45.367307504Z
-updated_at: 2026-12-26T21:07:45.367307504Z
+updated_at: 2026-12-26T21:08:03.378319168Z
 completed_at: null
 reopened_at: null
 deleted_at: null

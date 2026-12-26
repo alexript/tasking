@@ -270,6 +270,30 @@ func TestSearchScreenPrioritySortAndDeletedFilter(t *testing.T) {
 	search.Close()
 }
 
+func TestSearchScreenHasChildrenFilter(t *testing.T) {
+	app, task := newTestApp(t)
+	search := app.ShowSearch()
+	if len(search.result.Results) != 3 {
+		t.Fatalf("default results = %d", len(search.result.Results))
+	}
+	search.hasChildren.SetCurrentOption(2)
+	search.Refresh()
+	if len(search.result.Results) != 1 || search.result.Results[0].Entity.ID != task.ID {
+		t.Fatalf("leaf results = %#v", search.result.Results)
+	}
+	search.hasChildren.SetCurrentOption(1)
+	search.Refresh()
+	if len(search.result.Results) != 2 {
+		t.Fatalf("parent results = %#v", search.result.Results)
+	}
+	search.hasChildren.SetCurrentOption(0)
+	search.Refresh()
+	if len(search.result.Results) != 3 {
+		t.Fatalf("reset results = %d", len(search.result.Results))
+	}
+	search.Close()
+}
+
 func TestSearchEnterFromQueryOpensTopResult(t *testing.T) {
 	app, task := newTestApp(t)
 	screen := tcell.NewSimulationScreen("UTF-8")
@@ -412,7 +436,7 @@ func TestSearchKeyboardNavigationRealEventLoop(t *testing.T) {
 		return count == 1
 	}, "kind filter did not reduce results to the task")
 	for _, item := range []tview.FormItem{
-		search.state, search.parent, search.minPriority, search.maxPriority,
+		search.state, search.hasChildren, search.parent, search.minPriority, search.maxPriority,
 		search.createdFrom, search.createdTo, search.updatedFrom, search.updatedTo,
 		search.completedFrom, search.completedTo, search.group, search.sort, search.descending, search.includeDeleted, search.limit,
 	} {

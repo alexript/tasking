@@ -24,6 +24,7 @@ type SearchScreen struct {
 	Controls       *focusedForm
 	kind           *tview.DropDown
 	state          *tview.DropDown
+	hasChildren    *tview.DropDown
 	parent         *tview.InputField
 	minPriority    *tview.InputField
 	maxPriority    *tview.InputField
@@ -56,7 +57,7 @@ func (a *App) ShowSearch() *SearchScreen {
 	screen := &SearchScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
 		Query: tview.NewInputField(), Controls: newFocusedForm(a), kind: tview.NewDropDown(),
-		state: tview.NewDropDown(), parent: tview.NewInputField(), minPriority: tview.NewInputField(),
+		state: tview.NewDropDown(), hasChildren: tview.NewDropDown(), parent: tview.NewInputField(), minPriority: tview.NewInputField(),
 		maxPriority: tview.NewInputField(), limit: tview.NewInputField(), createdFrom: tview.NewInputField(), createdTo: tview.NewInputField(),
 		updatedFrom: tview.NewInputField(), updatedTo: tview.NewInputField(),
 		completedFrom: tview.NewInputField(), completedTo: tview.NewInputField(),
@@ -68,6 +69,7 @@ func (a *App) ShowSearch() *SearchScreen {
 	refresh := func(string, int) { screen.Refresh() }
 	screen.kind.SetLabel(l10n.Tr("tui.kind")+" ").SetOptions(append([]string{l10n.Tr("tui.all")}, localizedKindOptions()...), refresh)
 	screen.state.SetLabel(l10n.Tr("tui.state")+" ").SetOptions([]string{l10n.Tr("tui.all"), stateLabel(domain.StateOpen), stateLabel(domain.StateReady), stateLabel(domain.StateBlocked), stateLabel(domain.StateDone), stateLabel(domain.StateDeleted)}, refresh)
+	screen.hasChildren.SetLabel(l10n.Tr("tui.has_children")).SetOptions([]string{l10n.Tr("tui.all"), l10n.Tr("tui.with_children"), l10n.Tr("tui.without_children")}, refresh)
 	screen.parent.SetLabel(l10n.Tr("tui.parent_id")).SetChangedFunc(func(string) { screen.Refresh() })
 	screen.minPriority.SetLabel(l10n.Tr("tui.min_priority")).SetChangedFunc(func(string) { screen.Refresh() })
 	screen.maxPriority.SetLabel(l10n.Tr("tui.max_priority")).SetChangedFunc(func(string) { screen.Refresh() })
@@ -93,7 +95,7 @@ func (a *App) ShowSearch() *SearchScreen {
 	screen.descending.SetLabel(l10n.Tr("tui.descending")).SetChangedFunc(func(bool) { screen.Refresh() })
 	screen.includeDeleted.SetLabel(l10n.Tr("tui.include_deleted")).SetChangedFunc(func(bool) { screen.Refresh() })
 	for _, item := range []tview.FormItem{
-		screen.kind, screen.state, screen.parent, screen.minPriority, screen.maxPriority,
+		screen.kind, screen.state, screen.hasChildren, screen.parent, screen.minPriority, screen.maxPriority,
 		screen.createdFrom, screen.createdTo, screen.updatedFrom, screen.updatedTo, screen.completedFrom, screen.completedTo,
 		screen.group, screen.sort, screen.descending, screen.includeDeleted, screen.limit,
 	} {
@@ -188,6 +190,10 @@ func (s *SearchScreen) Refresh() {
 	}
 	if index, _ := s.state.GetCurrentOption(); index > 0 {
 		filter.States = []domain.State{domain.State([]string{"open", "ready", "blocked", "done", "deleted"}[index-1])}
+	}
+	if index, _ := s.hasChildren.GetCurrentOption(); index > 0 {
+		value := index == 1
+		filter.HasChildren = &value
 	}
 	filter.MinPriority = parsePriorityFilter(s.minPriority.GetText())
 	filter.MaxPriority = parsePriorityFilter(s.maxPriority.GetText())

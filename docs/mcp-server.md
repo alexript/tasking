@@ -529,5 +529,7 @@ For `subtask` and `bug`, `tasking_complete` requires a non-whitespace `result`, 
 
 Every `tasking_search` response also includes a `counts` object: `total` is the number of matches before `limit` truncation, and `states` and `kinds` counter maps aggregate the same match set. Aggregated questions, such as how many open tasks exist, are therefore answerable from a limited response without fetching full entities.
 
+`tasking_search` accepts a `has_children` boolean filter over active (not deleted) children: `true` keeps only parents, `false` keeps leaf entities without active children. Deleted children never count, so for kinds that cannot have dependencies a leaf entity is exactly one that can become `ready`. Asking how many stories have no tasks is therefore a single call: `"kinds": ["story"], "has_children": false`.
+
 `tasking_pick_work` selects a ready task without active children, subtask, or bug. It accepts optional `ancestor_id`, `kinds`, `limit`, and `exclude_ids` filters. Candidates are ranked deterministically by priority, number of transitively unblocked entities, number of directly unblocked entities, creation time, and ID. The response includes the selected entity, alternatives, ranking reasons, and blocked candidates with their blocking dependencies. The operation only recommends work; it does not mutate storage.
 

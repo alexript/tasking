@@ -199,6 +199,40 @@ func TestSearchLimitConfiguration(t *testing.T) {
 	}
 }
 
+func TestSearchHasChildrenTool(t *testing.T) {
+	root := t.TempDir()
+	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	entityService, _ := service.Open(root)
+	epic, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindEpic, Title: "Epic"})
+	story, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindStory, Title: "Story with task", ParentID: epic.ID})
+	empty, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindStory, Title: "Empty story", ParentID: epic.ID})
+	if _, err := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: "Task", ParentID: story.ID}); err != nil {
+		t.Fatal(err)
+	}
+	disposable, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: "Disposable", ParentID: empty.ID})
+	if err := entityService.Delete(context.Background(), disposable.ID); err != nil {
+		t.Fatal(err)
+	}
+	session := connectTestServer(t, root)
+	defer session.Close()
+
+	leafStories := testutil.CallTool[mcpserver.SearchOutput](t, session, "tasking_search", map[string]any{"pattern": "", "kinds": []string{"story"}, "has_children": false})
+	if len(leafStories.Results) != 1 || leafStories.Results[0].Entity.ID != empty.ID {
+		t.Fatalf("leaf story search = %#v", leafStories.Results)
+	}
+	parents := testutil.CallTool[mcpserver.SearchOutput](t, session, "tasking_search", map[string]any{"pattern": "", "has_children": true})
+	if len(parents.Results) != 2 {
+		t.Fatalf("parent search = %#v", parents.Results)
+	}
+	for _, match := range parents.Results {
+		if match.Entity.ID != epic.ID && match.Entity.ID != story.ID {
+			t.Fatalf("unexpected parent: %#v", match.Entity)
+		}
+	}
+}
+
 func callTestTool(t *testing.T, session *mcp.ClientSession, name string, arguments map[string]any, output any) {
 	t.Helper()
 	raw := testutil.CallTool[json.RawMessage](t, session, name, arguments)

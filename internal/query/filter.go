@@ -19,12 +19,18 @@ type Filter struct {
 	MinPriority     *int64
 	MaxPriority     *int64
 	HasDependencies *bool
+	HasChildren     *bool
 	DependsOn       domain.ID
 	Blocks          domain.ID
 	Created         DateRange
 	Updated         DateRange
 	Completed       DateRange
 	IncludeDeleted  bool
+
+	// activeParents precomputes the set of entity IDs with at least one
+	// active (not deleted) child. Index fills it from the ByParent index;
+	// nil means FilterEntityIDs computes it from the entities map.
+	activeParents map[domain.ID]bool
 }
 
 func FilterEntities(entities map[domain.ID]*domain.Entity, filter Filter) map[domain.ID]*domain.Entity {
@@ -37,6 +43,10 @@ func FilterEntities(entities map[domain.ID]*domain.Entity, filter Filter) map[do
 
 func FilterEntityIDs(entities map[domain.ID]*domain.Entity, ids []domain.ID, filter Filter) map[domain.ID]*domain.Entity {
 	includeDeleted := filter.IncludeDeleted || containsState(filter.States, domain.StateDeleted)
+	activeParents := filter.activeParents
+	if filter.HasChildren != nil && activeParents == nil {
+		activeParents = parentsWithActiveChildren(entities)
+	}
 	result := map[domain.ID]*domain.Entity{}
 	for _, id := range ids {
 		entity := entities[id]
@@ -67,6 +77,9 @@ func FilterEntityIDs(entities map[domain.ID]*domain.Entity, ids []domain.ID, fil
 		if filter.HasDependencies != nil && (len(entity.DependsOn) > 0) != *filter.HasDependencies {
 			continue
 		}
+		if filter.HasChildren != nil && activeParents[id] != *filter.HasChildren {
+			continue
+		}
 		if filter.DependsOn != "" && !containsID(entity.DependsOn, filter.DependsOn) {
 			continue
 		}
@@ -91,6 +104,16 @@ func FilterEntityIDs(entities map[domain.ID]*domain.Entity, ids []domain.ID, fil
 
 func Search(entities map[domain.ID]*domain.Entity, filter Filter, pattern string) []Result {
 	return Fuzzy(FilterEntities(entities, filter), pattern)
+}
+
+func parentsWithActiveChildren(entities map[domain.ID]*domain.Entity) map[domain.ID]bool {
+	parents := map[domain.ID]bool{}
+	for _, entity := range entities {
+		if entity.ParentID != "" && entity.DeletedAt == nil {
+			parents[entity.ParentID] = true
+		}
+	}
+	return parents
 }
 
 func hasAncestor(entity *domain.Entity, ancestor domain.ID, entities map[domain.ID]*domain.Entity) bool {

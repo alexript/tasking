@@ -139,8 +139,27 @@ func (i *Index) Snapshot() map[domain.ID]*domain.Entity {
 func (i *Index) Search(filter Filter, pattern string) []Result {
 	i.mu.RLock()
 	defer i.mu.RUnlock()
+	if filter.HasChildren != nil {
+		filter.activeParents = i.parentsWithActiveChildren()
+	}
 	ids := i.candidateIDs(filter, pattern)
 	return Fuzzy(FilterEntityIDs(i.entities, ids, filter), pattern)
+}
+
+// parentsWithActiveChildren walks the ByParent index, so entities without
+// children are never inspected, and returns the set of parent IDs that have
+// at least one active (not deleted) child.
+func (i *Index) parentsWithActiveChildren() map[domain.ID]bool {
+	parents := map[domain.ID]bool{}
+	for parent, children := range i.ByParent {
+		for child := range children {
+			if entity := i.entities[child]; entity != nil && entity.DeletedAt == nil {
+				parents[parent] = true
+				break
+			}
+		}
+	}
+	return parents
 }
 
 func (i *Index) candidateIDs(filter Filter, pattern string) []domain.ID {

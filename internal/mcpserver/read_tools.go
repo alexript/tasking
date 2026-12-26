@@ -28,6 +28,7 @@ type SearchInput struct {
 	MinPriority     *int64          `json:"min_priority,omitempty"`
 	MaxPriority     *int64          `json:"max_priority,omitempty"`
 	HasDependencies *bool           `json:"has_dependencies,omitempty"`
+	HasChildren     *bool           `json:"has_children,omitempty" jsonschema:"filter by active (not deleted) children: true keeps parents, false keeps leaf entities"`
 	DependsOn       domain.ID       `json:"depends_on,omitempty"`
 	Blocks          domain.ID       `json:"blocks,omitempty"`
 	Created         *DateRangeInput `json:"created,omitempty"`
@@ -86,7 +87,7 @@ type ValidateOutput struct {
 }
 
 func (s *Server) registerReadTools() {
-	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_search", Description: "Fuzzy search with filters, grouping, and sorting"}, s.searchTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_search", Description: "Fuzzy search with filters, grouping, and sorting. The has_children filter selects parents (true) or leaf entities without active children (false); deleted children never count, so a leaf entity without blocking dependencies matches states=[\"ready\"]"}, s.searchTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_get", Description: "Get an entity by ID"}, s.getTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_tree", Description: "Get the entity hierarchy", OutputSchema: treeOutputSchema()}, s.treeTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ready", Description: "List entities ready for work"}, s.readyTool)
@@ -154,7 +155,8 @@ func (s *Server) searchTool(_ context.Context, _ *mcp.CallToolRequest, input Sea
 		Filter: query.Filter{
 			Kinds: input.Kinds, States: input.States, ParentID: input.ParentID, AncestorID: input.AncestorID,
 			MinPriority: input.MinPriority, MaxPriority: input.MaxPriority, HasDependencies: input.HasDependencies,
-			DependsOn: input.DependsOn, Blocks: input.Blocks, Created: created, Updated: updated, Completed: completed,
+			HasChildren: input.HasChildren,
+			DependsOn:   input.DependsOn, Blocks: input.Blocks, Created: created, Updated: updated, Completed: completed,
 			IncludeDeleted: input.IncludeDeleted,
 		},
 		Sort: query.SortSpec{Field: sortField, Descending: input.Descending}, Group: query.GroupOptions{Field: groupField}, Limit: limit, IncludeCounts: true,

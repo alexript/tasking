@@ -56,6 +56,32 @@ func TestThemesNerdFontHelpAndKeyOverrides(t *testing.T) {
 	app.ApplyPreferences()
 }
 
+func TestHelpListsKeysForActions(t *testing.T) {
+	app, _ := newTestApp(t)
+	help := app.ShowHelp()
+	defer app.Pages.RemovePage("help")
+	rows := map[string]string{
+		"settings.open":       " s ",
+		"navigation.collapse": "-/Ctrl+Left",
+	}
+	found := map[string]bool{}
+	for _, line := range strings.Split(help.GetText(true), "\n") {
+		for id, key := range rows {
+			if strings.Contains(line, id) {
+				found[id] = true
+				if !strings.Contains(line, key) {
+					t.Fatalf("help action row %s lacks its key %q: %q", id, key, line)
+				}
+			}
+		}
+	}
+	for id := range rows {
+		if !found[id] {
+			t.Fatalf("help has no %s row", id)
+		}
+	}
+}
+
 func TestConfiguredKeyConflictIsRejected(t *testing.T) {
 	app, _ := newTestApp(t)
 	app.Config.Values["keys"] = map[string]any{

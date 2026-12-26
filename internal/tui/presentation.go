@@ -247,7 +247,11 @@ func (a *App) ShowHelp() *tview.TextView {
 		if action.Available != nil && !action.Available() {
 			continue
 		}
-		fmt.Fprintf(&text, "%-28s %s\n", action.ID, action.Label)
+		names := make([]string, len(action.Keys))
+		for index, key := range action.Keys {
+			names[index] = keyBindingName(key)
+		}
+		fmt.Fprintf(&text, "%-28s %-12s %s\n", action.ID, strings.Join(names, "/"), action.Label)
 	}
 	text.WriteString("\n" + l10n.Tr("tui.help_bindings") + "\n")
 	text.WriteString(a.Actions.Hints())

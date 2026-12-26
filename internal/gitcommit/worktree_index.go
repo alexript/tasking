@@ -84,80 +84,125 @@ func (c *WorktreeCommitter) synchronizeCommittedIndex(commitHash string, changes
 // processes between snapshots are never dropped, and compare-and-swap write
 // rejects the attempt when another writer slips in between read and write.
 func (c *WorktreeCommitter) synchronizeCommittedIndexAttempt(commitHash string, changes []domain.CommitChange, base map[string]indexBaseEntry) error {
+	state, err := c.loadIndexSyncState(commitHash)
+	if err != nil {
+		return err
+	}
+	updated, err := c.applyCommittedIndexChanges(state, changes, base)
+	if err != nil {
+		return err
+	}
+	if !updated {
+		return nil
+	}
+	return writeCommittedIndex(state.path, state.index, state.version)
+}
+
+// indexSyncState carries everything an index synchronization attempt loads
+// before touching the index.
+type indexSyncState struct {
+	path    string
+	index   *index.Index
+	version internalstorage.Version
+	tree    *object.Tree
+}
+
+// loadIndexSyncState resolves the on-disk index path, its compare-and-swap
+// version, the loaded index, and the committed tree to synchronize against.
+func (c *WorktreeCommitter) loadIndexSyncState(commitHash string) (*indexSyncState, error) {
 	indexPath, err := c.gitIndexPath()
 	if err != nil {
-		return fmt.Errorf("%w: %w", ErrIndexUpdate, err)
+		return nil, fmt.Errorf("%w: %w", ErrIndexUpdate, err)
 	}
 	if err := validateGitIndexForUpdate(indexPath); err != nil {
-		return fmt.Errorf("%w: %w", ErrIndexUpdate, err)
+		return nil, fmt.Errorf("%w: %w", ErrIndexUpdate, err)
 	}
 	idx, err := c.worktree.Repository.Storer.Index()
 	if err != nil {
-		return fmt.Errorf("%w: %w", ErrIndexUpdate, err)
+		return nil, fmt.Errorf("%w: %w", ErrIndexUpdate, err)
 	}
 	version, err := internalstorage.FileVersion(indexPath)
 	if err != nil {
-		return fmt.Errorf("%w: %w", ErrIndexUpdate, err)
+		return nil, fmt.Errorf("%w: %w", ErrIndexUpdate, err)
 	}
 	commit, err := c.worktree.Repository.CommitObject(plumbing.NewHash(commitHash))
 	if err != nil {
-		return fmt.Errorf("%w: %w", ErrIndexUpdate, err)
+		return nil, fmt.Errorf("%w: %w", ErrIndexUpdate, err)
 	}
 	tree, err := commit.Tree()
 	if err != nil {
-		return fmt.Errorf("%w: %w", ErrIndexUpdate, err)
+		return nil, fmt.Errorf("%w: %w", ErrIndexUpdate, err)
 	}
+	return &indexSyncState{path: indexPath, index: idx, version: version, tree: tree}, nil
+}
+
+// applyCommittedIndexChanges updates the in-memory index entries for the
+// committed changes whose worktree files still match the committed content;
+// it reports whether the index changed.
+func (c *WorktreeCommitter) applyCommittedIndexChanges(state *indexSyncState, changes []domain.CommitChange, base map[string]indexBaseEntry) (bool, error) {
 	updated := false
 	for _, change := range changes {
-		if !cleanIndexEntry(idx, change.Path, base[change.Path]) {
+		if !cleanIndexEntry(state.index, change.Path, base[change.Path]) {
 			continue
 		}
 		matches, err := c.worktreeMatchesChange(change)
 		if err != nil {
-			return fmt.Errorf("%w: %w", ErrIndexUpdate, err)
+			return false, fmt.Errorf("%w: %w", ErrIndexUpdate, err)
 		}
 		if !matches {
 			continue
 		}
 		if change.Remove {
-			if _, err := idx.Remove(change.Path); err == nil {
+			if _, err := state.index.Remove(change.Path); err == nil {
 				updated = true
 			}
 			continue
 		}
-		entry, err := tree.FindEntry(change.Path)
+		entry, err := state.tree.FindEntry(change.Path)
 		if err != nil {
-			return fmt.Errorf("%w: %w", ErrIndexUpdate, err)
+			return false, fmt.Errorf("%w: %w", ErrIndexUpdate, err)
 		}
-		path := filepath.Join(c.worktree.Root, filepath.FromSlash(change.Path))
-		info, err := os.Lstat(path)
-		if err != nil {
-			return fmt.Errorf("%w: %w", ErrIndexUpdate, err)
+		if err := updateIndexEntry(state.index, change.Path, entry, c.worktree.Root); err != nil {
+			return false, err
 		}
-		indexEntry, err := idx.Entry(change.Path)
-		if errors.Is(err, index.ErrEntryNotFound) {
-			indexEntry = idx.Add(change.Path)
-		} else if err != nil {
-			return fmt.Errorf("%w: %w", ErrIndexUpdate, err)
-		}
-		indexEntry.Hash = entry.Hash
-		indexEntry.Mode = entry.Mode
-		indexEntry.ModifiedAt = info.ModTime()
-		indexEntry.Dev = 0
-		indexEntry.Inode = 0
-		indexEntry.UID = 0
-		indexEntry.GID = 0
-		fillIndexEntrySystemInfo(indexEntry, info.Sys())
-		if indexEntry.CreatedAt.IsZero() {
-			indexEntry.CreatedAt = info.ModTime()
-		}
-		indexEntry.Size = uint32(info.Size())
-		indexEntry.Stage = 0
 		updated = true
 	}
-	if !updated {
-		return nil
+	return updated, nil
+}
+
+// updateIndexEntry points the index entry at the committed blob and refreshes
+// its stat data from the worktree file, adding the entry when missing.
+func updateIndexEntry(idx *index.Index, path string, treeEntry *object.TreeEntry, root string) error {
+	fullPath := filepath.Join(root, filepath.FromSlash(path))
+	info, err := os.Lstat(fullPath)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrIndexUpdate, err)
 	}
+	indexEntry, err := idx.Entry(path)
+	if errors.Is(err, index.ErrEntryNotFound) {
+		indexEntry = idx.Add(path)
+	} else if err != nil {
+		return fmt.Errorf("%w: %w", ErrIndexUpdate, err)
+	}
+	indexEntry.Hash = treeEntry.Hash
+	indexEntry.Mode = treeEntry.Mode
+	indexEntry.ModifiedAt = info.ModTime()
+	indexEntry.Dev = 0
+	indexEntry.Inode = 0
+	indexEntry.UID = 0
+	indexEntry.GID = 0
+	fillIndexEntrySystemInfo(indexEntry, info.Sys())
+	if indexEntry.CreatedAt.IsZero() {
+		indexEntry.CreatedAt = info.ModTime()
+	}
+	indexEntry.Size = uint32(info.Size())
+	indexEntry.Stage = 0
+	return nil
+}
+
+// writeCommittedIndex sorts the index entries, drops cached extensions, and
+// writes the index back with a compare-and-swap against the loaded version.
+func writeCommittedIndex(path string, idx *index.Index, version internalstorage.Version) error {
 	sort.Slice(idx.Entries, func(i, j int) bool {
 		if idx.Entries[i].Name != idx.Entries[j].Name {
 			return idx.Entries[i].Name < idx.Entries[j].Name
@@ -170,7 +215,7 @@ func (c *WorktreeCommitter) synchronizeCommittedIndexAttempt(commitHash string, 
 	if err := index.NewEncoder(&data).Encode(idx); err != nil {
 		return fmt.Errorf("%w: %w", ErrIndexUpdate, err)
 	}
-	if _, err := internalstorage.WriteFileAtomic(indexPath, data.Bytes(), &version); err != nil {
+	if _, err := internalstorage.WriteFileAtomic(path, data.Bytes(), &version); err != nil {
 		return fmt.Errorf("%w: %w", ErrIndexUpdate, err)
 	}
 	return nil

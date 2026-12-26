@@ -203,7 +203,7 @@ func (m *SessionManager) Action(ctx context.Context, sessionID, expectation stri
 	}
 	step := Step{
 		Number: len(session.Steps) + 1, Timestamp: time.Now().UTC(), Expectation: expectation,
-		Action: action.Canonical(), Before: snapshotPointer(before), After: snapshotPointer(after),
+		Action: resolveClickControlID(action, before), Before: snapshotPointer(before), After: snapshotPointer(after),
 		StateChanges: DiffSnapshots(before, after),
 	}
 	step.LimitReached = step.Number == session.Scenario.MaxSteps
@@ -211,6 +211,26 @@ func (m *SessionManager) Action(ctx context.Context, sessionID, expectation stri
 	session.Steps = append(session.Steps, step)
 	m.resetTimerLocked(0)
 	return step, nil
+}
+
+// resolveClickControlID enriches a coordinate-only click with the control
+// under the cursor in the pre-action snapshot, so recorded steps stay stable
+// across layout shifts. Execution still uses the original coordinates; only
+// the recorded action gains the control id, with coordinates kept as a
+// fallback for replays where the control no longer exists.
+func resolveClickControlID(action Action, before UXSnapshot) Action {
+	recorded := action.Canonical()
+	if action.Click == nil || action.Click.ControlID != "" {
+		return recorded
+	}
+	control, ok := ControlAtPoint(before, action.Click.X, action.Click.Y)
+	if !ok {
+		return recorded
+	}
+	click := *recorded.Click
+	click.ControlID = control.ControlID
+	recorded.Click = &click
+	return recorded
 }
 
 type Observation struct {

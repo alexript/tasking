@@ -5,9 +5,10 @@ kind: bug
 title: 'Race: TestConfirmDeleteButtonsAreSeparatedAndSafeToClick — конкурентный доступ к tview.Pages (RemovePage vs GetFrontPage)'
 priority: 40
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: 'Дубликат BUG-01MAQ7F97ESREEPTJA8EWE0CN1 — та же гонка (RemovePage/HasFocus Pages против опроса GetFrontPage из тест-горутины в TestConfirmDeleteButtonsAreSeparatedAndSafeToClick). Исправлено коммитом 4b4e9c9: within() выполняет проверки в UI-горутине через QueueUpdateDraw; полный `go test -race ./...` зелёный end-to-end. Отдельных действий не требуется.'
 created_at: 2026-12-25T15:14:48.828948766Z
-updated_at: 2026-12-25T15:14:48.828948766Z
-completed_at: null
+updated_at: 2026-12-26T12:31:40.849092586Z
+completed_at: 2026-12-26T12:31:40.849092586Z
 reopened_at: null
 deleted_at: null
 ---

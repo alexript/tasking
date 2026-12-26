@@ -5,9 +5,10 @@ kind: task
 title: Обновить сценарий ready-work-empty-refresh под субтаски в ReadyWork и перезаписать baseline
 priority: 15
 parent: STO-01MAP2PKZFNPBYYS74VSK9Q2MV
+result: 'Выполнено. Сценарий .tasking/ux/scenarios/ready-work-empty-refresh.yaml переработан под новую семантику: goal и success criteria теперь проверяют, что ready-субтаск «Blocking subtask» изначально виден в списке, после внешнего завершения (storage_write с result) исчезает, а «Dependent task» становится ready; версия сценария поднята до 2, fixture оставлена на текущей версии 1. Baseline записан свежим прогоном свежесобранного бинарника (коммиты 4d52bfc «tasking: ux.save_baseline 2 resources»): 10 шагов, 0 проваленных критериев, goal achieved; временный драйвер удалён. Особенности прогона: материализованные fixture-ID генерируются (SUB-…), поэтому внешнее завершение выполнялось чтением файла сущности из изолированного хранилища и записью его через storage_write с заполненными completed_at/result; обновление открытого списка — через Esc и повторное ''r''. Проверки: go test ./... (включая TestProjectPersonasAndScenarios и UX-integrity), go vet ./..., go build . — зелёные. Коммиты сценария: 0c72208, fd8e606.'
 created_at: 2026-12-26T21:31:24.301535628Z
-updated_at: 2026-12-26T21:31:24.301535628Z
-completed_at: null
+updated_at: 2026-12-26T21:45:48.534266205Z
+completed_at: 2026-12-26T21:45:48.534266205Z
 reopened_at: null
 deleted_at: null
 ---

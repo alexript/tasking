@@ -5,8 +5,8 @@ kind: epic
 title: Актуализация и расширение UX baselines
 priority: 60
 created_at: 2026-12-25T07:47:22.143193513Z
-updated_at: 2026-12-26T21:31:09.851584673Z
-completed_at: null
+updated_at: 2026-12-26T21:45:48.534287405Z
+completed_at: 2026-12-26T21:45:48.534287405Z
 reopened_at: 2026-12-26T21:31:09.851584673Z
 deleted_at: null
 ---

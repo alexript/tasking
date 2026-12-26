@@ -5,9 +5,10 @@ kind: subtask
 title: Исправить stale currentItem в trash и group-restore
 priority: 30
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: 'Сделано в коммите 18d8105: lifecycle.go (trash) и group_lifecycle.go — RestoreAt(index) из SetSelectedFunc, RestoreSelected() сохранён для клавиатуры (''r''). Покрыто тестом TestTrashMouseClickRestoresClickedRow (клик по второй строке восстанавливает вторую сущность; падает на коде до исправления; race-clean).'
 created_at: 2026-12-26T09:20:57.447104704Z
-updated_at: 2026-12-26T09:20:57.447104704Z
-completed_at: null
+updated_at: 2026-12-26T09:42:32.586168416Z
+completed_at: 2026-12-26T09:42:32.586168416Z
 reopened_at: null
 deleted_at: null
 ---

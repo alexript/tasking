@@ -5,9 +5,10 @@ kind: subtask
 title: Исправить stale currentItem в списке документов (documents.go)
 priority: 30
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: 'Сделано в коммите 18d8105: documents.go — SetChangedFunc/SetSelectedFunc передают индекс колбэка в previewAt(index)/OpenAt(index); клавиатурный путь сохранён через OpenSelected(). Покрыто тестом TestDocumentsMouseClickOpensClickedRow (клик по второй строке открывает второй документ; падает на коде до исправления; race-clean).'
 created_at: 2026-12-26T09:20:57.447104704Z
-updated_at: 2026-12-26T09:20:57.447104704Z
-completed_at: null
+updated_at: 2026-12-26T09:42:32.242729482Z
+completed_at: 2026-12-26T09:42:32.242729482Z
 reopened_at: null
 deleted_at: null
 ---

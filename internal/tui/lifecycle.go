@@ -128,10 +128,31 @@ func (a *App) finishDelete(entity *domain.Entity, confirmed bool) {
 	a.Application.SetFocus(a.Tree)
 }
 
+// clampingList wraps a list whose items can shrink inside a selection
+// callback (a trash restore rebuilds the list while tview handles the mouse
+// event). tview assigns the clicked index to currentItem after the callback
+// returns, which can leave the selection past the end of the rebuilt list
+// and silently disable keyboard navigation and restore; the wrapper clamps
+// the current item after every mouse event.
+type clampingList struct {
+	*tview.List
+}
+
+func (c *clampingList) MouseHandler() func(action tview.MouseAction, event *tcell.EventMouse, setFocus func(p tview.Primitive)) (bool, tview.Primitive) {
+	inner := c.List.MouseHandler()
+	return func(action tview.MouseAction, event *tcell.EventMouse, setFocus func(p tview.Primitive)) (bool, tview.Primitive) {
+		consumed, capture := inner(action, event, setFocus)
+		if count := c.List.GetItemCount(); c.List.GetCurrentItem() >= count {
+			c.List.SetCurrentItem(max(0, count-1))
+		}
+		return consumed, capture
+	}
+}
+
 func (a *App) ShowTrash() *TrashView {
 	trash := &TrashView{app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), List: tview.NewList()}
 	trash.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionTrash), l10n.Tr("tui.deleted_entities")))
-	trash.Layout.AddItem(trash.List, 0, 1, true).
+	trash.Layout.AddItem(&clampingList{List: trash.List}, 0, 1, true).
 		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.restore_footer")), 1, 0, false)
 	trash.List.SetSelectedFunc(func(index int, _, _ string, _ rune) { _ = trash.RestoreAt(index) })
 	trash.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
@@ -204,7 +225,14 @@ func (t *TrashView) Refresh() {
 }
 
 func (t *TrashView) RestoreSelected() error {
-	return t.RestoreAt(t.List.GetCurrentItem())
+	index := t.List.GetCurrentItem()
+	if index >= len(t.ids) {
+		index = len(t.ids) - 1
+	}
+	if index < 0 {
+		return nil
+	}
+	return t.RestoreAt(index)
 }
 
 // RestoreAt restores the entry at the given list index. Selection callbacks

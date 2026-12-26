@@ -63,8 +63,10 @@ func (a *App) closeDeleteGroup() {
 func (a *App) ShowDeletedGroups() *DeletedGroupsView {
 	view := &DeletedGroupsView{app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), List: tview.NewList()}
 	view.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionTrash), l10n.Tr("tui.deleted_groups")))
-	view.Layout.AddItem(view.List, 0, 1, true).
+	view.Layout.AddItem(&clampingList{List: view.List}, 0, 1, true).
 		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.restore_footer")), 1, 0, false)
+	// Queued for the same reason as the entity trash restore: the restore
+	// rebuilds the list and tview assigns currentItem after the callback.
 	view.List.SetSelectedFunc(func(index int, _, _ string, _ rune) { _ = view.RestoreAt(index) })
 	view.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
@@ -102,7 +104,14 @@ func (v *DeletedGroupsView) Refresh() {
 }
 
 func (v *DeletedGroupsView) RestoreSelected() error {
-	return v.RestoreAt(v.List.GetCurrentItem())
+	index := v.List.GetCurrentItem()
+	if index >= len(v.ids) {
+		index = len(v.ids) - 1
+	}
+	if index < 0 {
+		return nil
+	}
+	return v.RestoreAt(index)
 }
 
 // RestoreAt restores the group at the given list index. Selection callbacks

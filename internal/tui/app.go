@@ -176,14 +176,40 @@ func newAppWithDependencies(service *service.Service, options config.LoadOptions
 	if dependencies.locale != "" {
 		_ = l10n.SetLocale(dependencies.locale)
 	}
-	selectedTheme, themeExists := themeRegistry.Get(loadedConfig.String("theme"))
+	selectedTheme, themeErr := resolveAppTheme(themeRegistry, loadedConfig, themeErr)
+	tview.Styles = selectedTheme.Styles
+	app := newAppBase(service, options, dependencies, loadedConfig, themeRegistry, selectedTheme, session)
+	app.configurePanels()
+	app.buildLayout(session)
+	app.registerActions()
+	if err := app.applyConfiguredKeys(); err != nil {
+		app.setError(err)
+	}
+	app.ApplyPreferences()
+	if sessionErr != nil {
+		app.setError(sessionErr)
+	}
+	if configErr != nil {
+		app.setError(configErr)
+	}
+	if themeErr != nil {
+		app.setError(themeErr)
+	}
+	return app
+}
+
+func resolveAppTheme(themes *theme.Registry, loadedConfig *config.Config, themeErr error) (theme.Theme, error) {
+	selectedTheme, themeExists := themes.Get(loadedConfig.String("theme"))
 	if !themeExists {
 		if themeErr == nil {
 			themeErr = fmt.Errorf("%s", l10n.Tr("error.unknown_theme", loadedConfig.String("theme")))
 		}
 		selectedTheme = theme.Default()
 	}
-	tview.Styles = selectedTheme.Styles
+	return selectedTheme, themeErr
+}
+
+func newAppBase(service *service.Service, options config.LoadOptions, dependencies appDependencies, loadedConfig *config.Config, themeRegistry *theme.Registry, selectedTheme theme.Theme, session state.Session) *App {
 	app := &App{
 		Service:          service,
 		Config:           loadedConfig,
@@ -218,76 +244,72 @@ func newAppWithDependencies(service *service.Service, options config.LoadOptions
 	})
 	app.agentFactory = app.startAgentSession
 	app.uxSessionDriverFactory = app.startUXReplayDriver
-	app.Header.SetText("tasking · " + service.Root()).SetTextColor(tcell.ColorAqua)
-	app.Tree.SetBorder(true).SetTitle(app.symbolTitle(kindIcons[domain.KindEpic], l10n.Tr("tui.entities")))
-	app.Tree.SetTopLevel(1)
-	app.Details.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(app.symbolTitle(kindIcons[domain.KindStory], l10n.Tr("tui.details")))
-	app.Dependencies.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(app.symbolTitle(iconForAction(ActionDependencies), l10n.Tr("tui.dependencies")))
-	app.Status.SetTextColor(tcell.ColorYellow)
-	app.detailsPanel = &detailsPanel{TextView: app.Details}
-	app.detailsPanel.onResize = func() {
-		if app.selected != "" {
-			app.Select(app.selected)
+	return app
+}
+
+func (a *App) configurePanels() {
+	a.Header.SetText("tasking · " + a.Service.Root()).SetTextColor(tcell.ColorAqua)
+	a.Tree.SetBorder(true).SetTitle(a.symbolTitle(kindIcons[domain.KindEpic], l10n.Tr("tui.entities")))
+	a.Tree.SetTopLevel(1)
+	a.Details.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(a.symbolTitle(kindIcons[domain.KindStory], l10n.Tr("tui.details")))
+	a.Dependencies.SetDynamicColors(true).SetWrap(true).SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionDependencies), l10n.Tr("tui.dependencies")))
+	a.Status.SetTextColor(tcell.ColorYellow)
+	a.detailsPanel = &detailsPanel{TextView: a.Details}
+	a.detailsPanel.onResize = func() {
+		if a.selected != "" {
+			a.Select(a.selected)
 		}
 	}
+}
+
+func (a *App) buildLayout(session state.Session) {
 	right := tview.NewFlex().
-		AddItem(app.detailsPanel, 0, 2, false).
-		AddItem(app.Dependencies, 0, session.DependencyProportion, false)
-	app.detailPanels = right
+		AddItem(a.detailsPanel, 0, 2, false).
+		AddItem(a.Dependencies, 0, session.DependencyProportion, false)
+	a.detailPanels = right
 	body := tview.NewFlex().SetDirection(tview.FlexRow).
-		AddItem(app.Tree, 0, session.TreeProportion, true).
+		AddItem(a.Tree, 0, session.TreeProportion, true).
 		AddItem(right, 0, session.DetailProportion, false)
-	app.body = body
-	footer := tview.NewFlex().
-		AddItem(app.Status, 0, 1, false).
-		AddItem(app.Spinner, 2, 0, false)
-	app.layout = tview.NewFlex().SetDirection(tview.FlexRow).
+	a.body = body
+	a.layout = tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(body, 0, 1, true)
-	app.Tree.SetChangedFunc(func(node *tview.TreeNode) {
-		app.selectTreeNode(node)
+	a.Tree.SetChangedFunc(func(node *tview.TreeNode) {
+		a.selectTreeNode(node)
 	})
-	app.Tree.SetSelectedFunc(func(node *tview.TreeNode) {
-		app.selectTreeNode(node)
-		app.toggleSelectedBranch(node)
+	a.Tree.SetSelectedFunc(func(node *tview.TreeNode) {
+		a.selectTreeNode(node)
+		a.toggleSelectedBranch(node)
 	})
-	app.registerDefaultActions()
-	app.registerFormActions()
-	app.registerGroupActions()
-	app.registerDependencyAction()
-	app.registerLifecycleActions()
-	app.registerSearchAction()
-	app.registerSettingsAction()
-	app.registerAgentAction()
-	app.registerDiagnosticsAction()
-	app.registerDocumentsAction()
-	app.registerRegressionsAction()
-	app.registerUXResourcesAction()
-	app.registerReadyAction()
-	app.registerHelpAction()
-	app.defaultBindings = app.Actions.Bindings()
-	app.Status.SetHints(app.Actions.Hints())
-	app.Application.SetInputCapture(app.handleKey)
-	app.Pages = newAppPages(app)
-	app.Pages.AddPage("main", app.layout, true, true)
-	app.rootLayout = tview.NewFlex().SetDirection(tview.FlexRow).
-		AddItem(app.Header, 1, 0, false).
-		AddItem(app.Pages, 0, 1, true).
+}
+
+func (a *App) registerActions() {
+	a.registerDefaultActions()
+	a.registerFormActions()
+	a.registerGroupActions()
+	a.registerDependencyAction()
+	a.registerLifecycleActions()
+	a.registerSearchAction()
+	a.registerSettingsAction()
+	a.registerAgentAction()
+	a.registerDiagnosticsAction()
+	a.registerDocumentsAction()
+	a.registerRegressionsAction()
+	a.registerUXResourcesAction()
+	a.registerReadyAction()
+	a.registerHelpAction()
+	a.defaultBindings = a.Actions.Bindings()
+	a.Status.SetHints(a.Actions.Hints())
+	a.Application.SetInputCapture(a.handleKey)
+	a.Pages = newAppPages(a)
+	a.Pages.AddPage("main", a.layout, true, true)
+	footer := tview.NewFlex().
+		AddItem(a.Status, 0, 1, false).
+		AddItem(a.Spinner, 2, 0, false)
+	a.rootLayout = tview.NewFlex().SetDirection(tview.FlexRow).
+		AddItem(a.Header, 1, 0, false).
+		AddItem(a.Pages, 0, 1, true).
 		AddItem(footer, 1, 0, false)
-	app.Application.SetRoot(app.rootLayout, true)
-	if err := app.applyConfiguredKeys(); err != nil {
-		app.setError(err)
-	}
-	app.ApplyPreferences()
-	if sessionErr != nil {
-		app.setError(sessionErr)
-	}
-	if configErr != nil {
-		app.setError(configErr)
-	}
-	if themeErr != nil {
-		app.setError(themeErr)
-	}
-	return app
+	a.Application.SetRoot(a.rootLayout, true)
 }
 
 func (a *App) Run() error {

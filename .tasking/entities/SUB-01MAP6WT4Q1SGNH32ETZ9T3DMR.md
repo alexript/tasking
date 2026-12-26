@@ -5,9 +5,25 @@ kind: subtask
 title: Декомпозиция stageSubtaskBatch в internal/service/decompose.go
 priority: 40
 parent: TSK-01MAP1QS9E6TB2C3FWA4FKEVEN
+result: |-
+    Выполнено коммитом e5bcb75.
+
+    ## Что сделано
+
+    stageSubtaskBatch (internal/service/decompose.go) разбит на именованные фазы с точным сохранением поведения:
+    - `matchBatchDedupMarkers` — разметка no-op драфтов по маркеру среди существующих детей + ошибка неоднозначности маркера;
+    - `buildBatchEntities` — материализация новых сабтасок (нормализация описания, суффикс-маркер, приоритет из драфта или конфига default_priority.subtask);
+    - `wireBatchDependencies` — связи внутри батча по индексам драфтов (пропуск no-op/внешних целей) и валидация сущностей;
+    - `persistBatchEntities` — атомарная запись файлов, накопление changeset, обновление project/Versions/index.
+
+    Основная функция читается как последовательность этапов: гарды (parent/expected-version/availability) → дедуп → валидация драфтов (существующая validateSubtaskBatch) → построение → связи → персист созданных → завершение источника с каскадной синхронизацией → persistChangedEntities. Порядок операций, обёртки ошибок (WithEntityID), reloadLocked при сбоях записи и состав ChangeSet не изменены.
+
+    ## Проверки
+
+    gofmt, go vet ./..., go build, go test ./... (все пакеты, включая service и mcpserver) — зелёно. Чистый рефакторинг, поведение не менялось.
 created_at: 2026-12-25T09:00:46.615881196Z
-updated_at: 2026-12-25T09:00:46.615881196Z
-completed_at: null
+updated_at: 2026-12-26T12:33:28.299882282Z
+completed_at: 2026-12-26T12:33:28.299882282Z
 reopened_at: null
 deleted_at: null
 ---

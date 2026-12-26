@@ -62,8 +62,8 @@ func (a *App) ShowDependencies(id domain.ID) *DependencyEditor {
 		AddItem(lists, 0, 1, false).
 		AddItem(editor.Summary, 8, 0, false).
 		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.dependencies_footer")), 1, 0, false)
-	editor.Candidates.SetSelectedFunc(func(int, string, string, rune) { _ = editor.AddSelected() })
-	editor.Current.SetSelectedFunc(func(int, string, string, rune) { _ = editor.RemoveSelected() })
+	editor.Candidates.SetSelectedFunc(func(index int, _, _ string, _ rune) { _ = editor.AddCandidateAt(index) })
+	editor.Current.SetSelectedFunc(func(index int, _, _ string, _ rune) { _ = editor.RemoveCurrentAt(index) })
 	editor.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			editor.Close()
@@ -124,8 +124,15 @@ func (a *App) ShowDependencies(id domain.ID) *DependencyEditor {
 	return editor
 }
 
+// AddSelected adds the highlighted candidate to the entity dependencies.
 func (e *DependencyEditor) AddSelected() error {
-	index := e.Candidates.GetCurrentItem()
+	return e.AddCandidateAt(e.Candidates.GetCurrentItem())
+}
+
+// AddCandidateAt adds the candidate at the given list index. Mouse selections
+// fire before tview moves the current item, so selection callbacks must act on
+// the passed index instead of GetCurrentItem.
+func (e *DependencyEditor) AddCandidateAt(index int) error {
 	if index < 0 || index >= len(e.matches) {
 		return nil
 	}
@@ -141,8 +148,14 @@ func (e *DependencyEditor) AddSelected() error {
 	return nil
 }
 
+// RemoveSelected removes the highlighted dependency from the entity.
 func (e *DependencyEditor) RemoveSelected() error {
-	index := e.Current.GetCurrentItem()
+	return e.RemoveCurrentAt(e.Current.GetCurrentItem())
+}
+
+// RemoveCurrentAt removes the dependency at the given list index; see
+// AddCandidateAt for why mouse selection callbacks use the passed index.
+func (e *DependencyEditor) RemoveCurrentAt(index int) error {
 	if index < 0 || index >= len(e.currentIDs) {
 		return nil
 	}

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/service"
@@ -49,6 +50,88 @@ func TestDependencyEditorAddRemoveAndDuplicate(t *testing.T) {
 		t.Fatalf("dependencies after remove = %#v", entity.DependsOn)
 	}
 	editor.Close()
+}
+
+func TestDependencyEditorMouseClickRemovesClickedRow(t *testing.T) {
+	app, task := newTestApp(t)
+	storyID := app.Service.Tree(task.ID)[0].Entity.ParentID
+	first, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "First dependency", ParentID: storyID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "Second dependency", ParentID: storyID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := app.Service.AddDependencies(t.Context(), task.ID, []domain.ID{first.ID, second.ID}); err != nil {
+		t.Fatal(err)
+	}
+	editor := app.ShowDependencies(task.ID)
+	defer editor.Close()
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	screen.SetSize(120, 40)
+	app.Application.SetScreen(screen)
+	runDone := make(chan error, 1)
+	go func() { runDone <- app.Run() }()
+	defer func() {
+		app.Application.Stop()
+		if err := <-runDone; err != nil {
+			t.Fatal(err)
+		}
+	}()
+
+	type rectangle struct{ x, y int }
+	rect := make(chan rectangle, 1)
+	// SimulationScreen.Init resets the size, so resize once the event loop is
+	// running and wait for the settled layout before deriving click coordinates.
+	app.Application.QueueUpdateDraw(func() { screen.SetSize(120, 40) })
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		app.Application.QueueUpdateDraw(func() {
+			x, y, _, height := editor.Current.GetInnerRect()
+			if height > 20 {
+				rect <- rectangle{x: x, y: y}
+			}
+		})
+		select {
+		case bounds := <-rect:
+			// Items render a main and a secondary line, so the second item
+			// starts two rows below the list's inner top.
+			screen.InjectMouse(bounds.x, bounds.y+2, tcell.ButtonPrimary, tcell.ModNone)
+			screen.InjectMouse(bounds.x, bounds.y+2, tcell.ButtonNone, tcell.ModNone)
+			waitForSingleDependency(t, app, task.ID, first.ID)
+			return
+		case <-time.After(20 * time.Millisecond):
+			if time.Now().After(deadline) {
+				t.Fatal("dependency editor layout did not settle")
+			}
+		}
+	}
+}
+
+func waitForSingleDependency(t *testing.T, app *App, id domain.ID, want domain.ID) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		entity, err := app.Service.Get(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(entity.DependsOn) == 1 {
+			if entity.DependsOn[0] != want {
+				t.Fatalf("wrong dependency removed: remaining = %#v", entity.DependsOn)
+			}
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("click removed nothing: dependencies = %#v", entity.DependsOn)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
 }
 
 func TestDependencyEditorSearchAcceptsShortcutRunes(t *testing.T) {

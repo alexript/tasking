@@ -96,22 +96,53 @@ func AnalyzePriorities(index *Index, options PriorityAnalysisOptions) (PriorityA
 	if index == nil {
 		return PriorityAnalysis{}, fmt.Errorf("entity index is required")
 	}
-	for _, kind := range options.Kinds {
-		if !kind.Valid() {
-			return PriorityAnalysis{}, fmt.Errorf("invalid entity kind %q", kind)
-		}
-	}
-	if options.MinScore < 0 || options.MinScore > 1 {
-		return PriorityAnalysis{}, fmt.Errorf("min_score must be within [0,1]")
-	}
-	if options.Limit < 0 {
-		return PriorityAnalysis{}, fmt.Errorf("limit must not be negative")
-	}
-	if options.ID != "" && options.AncestorID != "" {
-		return PriorityAnalysis{}, fmt.Errorf("id and ancestor_id are mutually exclusive")
+	if err := validatePriorityAnalysisOptions(options); err != nil {
+		return PriorityAnalysis{}, err
 	}
 	effective := EffectivePriorityAnalysisOptions(options)
 	entities := index.Snapshot()
+	targets, err := priorityAnalysisTargets(index, entities, effective)
+	if err != nil {
+		return PriorityAnalysis{}, err
+	}
+	recommendations, err := priorityAnalysisRecommendations(entities, targets, effective)
+	if err != nil {
+		return PriorityAnalysis{}, err
+	}
+	return PriorityAnalysis{
+		AlgorithmVersion: PriorityAnalysisAlgorithmVersion,
+		ID:               effective.ID,
+		AncestorID:       effective.AncestorID,
+		Entities:         len(targets),
+		Observations:     priorityAnalysisObservations(entities, targets),
+		Recommendations:  recommendations,
+	}, nil
+}
+
+func validatePriorityAnalysisOptions(options PriorityAnalysisOptions) error {
+	for _, kind := range options.Kinds {
+		if !kind.Valid() {
+			return fmt.Errorf("invalid entity kind %q", kind)
+		}
+	}
+	if options.MinScore < 0 || options.MinScore > 1 {
+		return fmt.Errorf("min_score must be within [0,1]")
+	}
+	if options.Limit < 0 {
+		return fmt.Errorf("limit must not be negative")
+	}
+	if options.ID != "" && options.AncestorID != "" {
+		return fmt.Errorf("id and ancestor_id are mutually exclusive")
+	}
+	for _, kind := range options.Kinds {
+		if !kind.Valid() {
+			return fmt.Errorf("invalid entity kind %q", kind)
+		}
+	}
+	return nil
+}
+
+func priorityAnalysisTargets(index *Index, entities map[domain.ID]*domain.Entity, effective PriorityAnalysisOptions) (map[domain.ID]bool, error) {
 	kindAllowed := map[domain.Kind]bool{}
 	for _, kind := range effective.Kinds {
 		kindAllowed[kind] = true
@@ -135,14 +166,14 @@ func AnalyzePriorities(index *Index, options PriorityAnalysisOptions) (PriorityA
 	case effective.ID != "":
 		entity, ok := entities[effective.ID]
 		if !ok {
-			return PriorityAnalysis{}, domain.WithEntityID(effective.ID, domain.ErrEntityNotFound)
+			return nil, domain.WithEntityID(effective.ID, domain.ErrEntityNotFound)
 		}
 		if matches(entity) {
 			targets[entity.ID] = true
 		}
 	case effective.AncestorID != "":
 		if _, ok := entities[effective.AncestorID]; !ok {
-			return PriorityAnalysis{}, domain.WithEntityID(effective.AncestorID, domain.ErrEntityNotFound)
+			return nil, domain.WithEntityID(effective.AncestorID, domain.ErrEntityNotFound)
 		}
 		for id, entity := range entities {
 			if entity.ID != effective.AncestorID && indexIsDescendantOf(index, entity, effective.AncestorID) && matches(entity) {
@@ -156,20 +187,16 @@ func AnalyzePriorities(index *Index, options PriorityAnalysisOptions) (PriorityA
 			}
 		}
 	}
+	return targets, nil
+}
 
-	result := PriorityAnalysis{
-		AlgorithmVersion: PriorityAnalysisAlgorithmVersion,
-		ID:               effective.ID,
-		AncestorID:       effective.AncestorID,
-		Entities:         len(targets),
-		Observations:     []PriorityAnalysisObservation{},
-		Recommendations:  []PriorityRecommendation{},
-	}
+func priorityAnalysisObservations(entities map[domain.ID]*domain.Entity, targets map[domain.ID]bool) []PriorityAnalysisObservation {
+	observations := []PriorityAnalysisObservation{}
 	for _, id := range sortedTargetIDs(targets) {
-		result.Observations = append(result.Observations, priorityObservations(entities, entities[id])...)
+		observations = append(observations, priorityObservations(entities, entities[id])...)
 	}
-	sort.Slice(result.Observations, func(i, j int) bool {
-		left, right := result.Observations[i], result.Observations[j]
+	sort.Slice(observations, func(i, j int) bool {
+		left, right := observations[i], observations[j]
 		if left.Severity != right.Severity {
 			return prioritySeverityRank(left.Severity) < prioritySeverityRank(right.Severity)
 		}
@@ -181,6 +208,10 @@ func AnalyzePriorities(index *Index, options PriorityAnalysisOptions) (PriorityA
 		}
 		return left.Detail < right.Detail
 	})
+	return observations
+}
+
+func priorityAnalysisRecommendations(entities map[domain.ID]*domain.Entity, targets map[domain.ID]bool, effective PriorityAnalysisOptions) ([]PriorityRecommendation, error) {
 	active := priorityCandidates(entities, PriorityMetricsOptions{IncludeDone: effective.IncludeDone, IncludeDeleted: effective.IncludeDeleted})
 	recommendations := []PriorityRecommendation{}
 	recommendations = append(recommendations, parentChildRecommendations(active, targets)...)
@@ -188,12 +219,16 @@ func AnalyzePriorities(index *Index, options PriorityAnalysisOptions) (PriorityA
 	recommendations = append(recommendations, unblockImpactRecommendations(active, targets, entities)...)
 	readyRecommendations, err := readyOrderRecommendations(entities, targets)
 	if err != nil {
-		return PriorityAnalysis{}, err
+		return nil, err
 	}
 	recommendations = append(recommendations, readyRecommendations...)
+	return filterAndRankRecommendations(recommendations, effective.MinScore, effective.Limit), nil
+}
+
+func filterAndRankRecommendations(recommendations []PriorityRecommendation, minScore float64, limit int) []PriorityRecommendation {
 	filtered := make([]PriorityRecommendation, 0, len(recommendations))
 	for _, recommendation := range recommendations {
-		if recommendation.Score >= effective.MinScore {
+		if recommendation.Score >= minScore {
 			filtered = append(filtered, recommendation)
 		}
 	}
@@ -210,11 +245,10 @@ func AnalyzePriorities(index *Index, options PriorityAnalysisOptions) (PriorityA
 		}
 		return left.Rule < right.Rule
 	})
-	if len(filtered) > effective.Limit {
-		filtered = filtered[:effective.Limit]
+	if len(filtered) > limit {
+		filtered = filtered[:limit]
 	}
-	result.Recommendations = filtered
-	return result, nil
+	return filtered
 }
 
 func sortedTargetIDs(targets map[domain.ID]bool) []domain.ID {

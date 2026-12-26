@@ -4,6 +4,9 @@
 package logic
 
 import (
+	"fmt"
+	"strings"
+
 	zygo "github.com/glycerine/zygomys/v9/zygo"
 )
 
@@ -18,20 +21,153 @@ func New() *Engine {
 }
 
 // Load parses and runs source code, adding its definitions to the
-// environment.
+// environment. Syntax errors carry the line number in the error message.
 func (e *Engine) Load(source string) error {
 	if err := e.env.LoadString(source); err != nil {
-		return err
+		return wrapError(e.env, err)
 	}
 	_, err := e.env.Run()
-	return err
+	return wrapError(e.env, err)
 }
 
 // Eval evaluates a single expression and returns its string form.
 func (e *Engine) Eval(expression string) (string, error) {
 	value, err := e.env.EvalString(expression)
 	if err != nil {
-		return "", err
+		return "", wrapError(e.env, err)
 	}
 	return value.SexpString(nil), nil
+}
+
+// Register adds a Go primitive under the given name, callable from logic
+// source. Primitive names must be valid logic symbols: use camelCase, as
+// hyphens tokenize as the minus operator.
+func (e *Engine) Register(name string, primitive func(args []Value) (Value, error)) {
+	e.env.AddFunction(name, func(_ *zygo.Zlisp, _ string, args []zygo.Sexp) (zygo.Sexp, error) {
+		values := make([]Value, len(args))
+		for i, arg := range args {
+			values[i] = Value{sexp: arg}
+		}
+		result, err := primitive(values)
+		if err != nil {
+			return zygo.SexpNull, err
+		}
+		return result.sexp, nil
+	})
+}
+
+// Call invokes a logic function previously defined by Load, passing typed
+// values and returning the typed result.
+func (e *Engine) Call(function string, args ...Value) (Value, error) {
+	target, found := e.env.FindObject(function)
+	if !found {
+		return Value{}, &Error{Message: fmt.Sprintf("logic: undefined function %q", function)}
+	}
+	fn, ok := target.(*zygo.SexpFunction)
+	if !ok {
+		return Value{}, fmt.Errorf("logic: %q is not a logic function", function)
+	}
+	sexps := make([]zygo.Sexp, len(args))
+	for i, arg := range args {
+		sexps[i] = arg.sexp
+	}
+	result, err := e.env.Apply(fn, sexps)
+	if err != nil {
+		return Value{}, wrapError(e.env, err)
+	}
+	return Value{sexp: result}, nil
+}
+
+// Value is a logic value exchanged between Go and logic source. It is an
+// opaque handle; inspect it with the typed accessors.
+type Value struct {
+	sexp zygo.Sexp
+}
+
+// Int builds an integer logic value.
+func Int(v int64) Value {
+	return Value{sexp: &zygo.SexpInt{Val: v}}
+}
+
+// Str builds a string logic value.
+func Str(s string) Value {
+	return Value{sexp: &zygo.SexpStr{S: s}}
+}
+
+// Bool builds a boolean logic value.
+func Bool(b bool) Value {
+	return Value{sexp: &zygo.SexpBool{Val: b}}
+}
+
+// Int reads the value as an integer.
+func (v Value) Int() (int64, bool) {
+	i, ok := v.sexp.(*zygo.SexpInt)
+	if !ok {
+		return 0, false
+	}
+	return i.Val, true
+}
+
+// String reads the value as a string.
+func (v Value) String() (string, bool) {
+	s, ok := v.sexp.(*zygo.SexpStr)
+	if !ok {
+		return "", false
+	}
+	return s.S, true
+}
+
+// Bool reads the value as a boolean.
+func (v Value) Bool() (bool, bool) {
+	b, ok := v.sexp.(*zygo.SexpBool)
+	if !ok {
+		return false, false
+	}
+	return b.Val, true
+}
+
+// StringForm returns the logic-source representation of the value.
+func (v Value) StringForm() string {
+	if v.sexp == nil {
+		return "nil"
+	}
+	return v.sexp.SexpString(nil)
+}
+
+// Error describes a logic evaluation failure. Message carries the
+// interpreter message, which already includes the line number for syntax
+// errors. Position carries the source position reported for runtime errors,
+// and is empty when the interpreter does not provide one.
+type Error struct {
+	Message  string
+	Position string
+}
+
+// Error formats the failure with its position when one is known.
+func (e *Error) Error() string {
+	if e.Position == "" {
+		return e.Message
+	}
+	return e.Position + ": " + e.Message
+}
+
+func wrapError(env *zygo.Zlisp, err error) error {
+	if err == nil {
+		return nil
+	}
+	return &Error{Message: err.Error(), Position: positionFromTrace(env.GetStackTrace(err))}
+}
+
+// positionFromTrace extracts the "file:line" position from the first line of
+// an interpreter stack trace ("error in __main:16: ...").
+func positionFromTrace(trace string) string {
+	line, _, _ := strings.Cut(trace, "\n")
+	rest, ok := strings.CutPrefix(line, "error in ")
+	if !ok {
+		return ""
+	}
+	if idx := strings.LastIndex(rest, ": "); idx >= 0 {
+		return rest[:idx]
+	}
+	return ""
 }

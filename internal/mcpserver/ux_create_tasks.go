@@ -72,89 +72,150 @@ func (s *Server) uxCreateTasksTool(ctx context.Context, _ *mcp.CallToolRequest, 
 	if err != nil {
 		return nil, UXCreateTasksOutput{}, err
 	}
+	creator := newUXTaskCreator(s, input, report, minimum)
+	if err := creator.planFindings(ctx); err != nil {
+		return nil, UXCreateTasksOutput{}, err
+	}
+	if err := creator.collectReopened(); err != nil {
+		return nil, UXCreateTasksOutput{}, err
+	}
+	return nil, creator.output, nil
+}
+
+// uxTaskCreator plans and creates deduplicated bug drafts from a UX report,
+// collecting skipped findings, duplicates, conflicts, and reopened parents
+// along the way.
+type uxTaskCreator struct {
+	server   *Server
+	input    UXCreateTasksInput
+	report   ux.Report
+	minimum  int
+	dryRun   bool
+	output   UXCreateTasksOutput
+	seen     map[string]domain.ID
+	reopened map[domain.ID]bool
+	entities map[domain.ID]*domain.Entity
+}
+
+func newUXTaskCreator(server *Server, input UXCreateTasksInput, report ux.Report, minimum int) *uxTaskCreator {
 	dryRun := input.DryRun == nil || *input.DryRun
-	output := UXCreateTasksOutput{
-		DryRun: dryRun, Planned: []UXBugDraft{}, Duplicates: []UXDuplicate{}, Created: []EntityView{},
-		Skipped: []UXSkippedFinding{}, Conflicts: []UXCreationConflict{},
+	return &uxTaskCreator{
+		server: server, input: input, report: report, minimum: minimum, dryRun: dryRun,
+		output: UXCreateTasksOutput{
+			DryRun: dryRun, Planned: []UXBugDraft{}, Duplicates: []UXDuplicate{}, Created: []EntityView{},
+			Skipped: []UXSkippedFinding{}, Conflicts: []UXCreationConflict{},
+		},
+		seen:     map[string]domain.ID{},
+		reopened: map[domain.ID]bool{},
+		entities: server.Service.Entities(),
 	}
-	seen := map[string]domain.ID{}
-	reopened := map[domain.ID]bool{}
-	entities := s.Service.Entities()
-	for _, finding := range report.Findings {
-		fingerprint := finding.Fingerprint
-		if fingerprint == "" {
-			fingerprint = ux.FingerprintFinding(finding)
+}
+
+func (c *uxTaskCreator) planFindings(ctx context.Context) error {
+	for _, finding := range c.report.Findings {
+		if err := c.planFinding(ctx, finding); err != nil {
+			return err
 		}
-		rank, known := severityRank(finding.Severity)
-		if !known || rank < minimum {
-			output.Skipped = append(output.Skipped, UXSkippedFinding{FindingID: finding.ID, Fingerprint: fingerprint, Reason: "below_min_severity"})
-			continue
-		}
-		if existing := findFingerprintEntity(entities, fingerprint); existing != nil {
-			duplicate := UXDuplicate{FindingID: finding.ID, Fingerprint: fingerprint, EntityID: existing.ID, State: domain.EntityState(entities, existing.ID)}
-			if duplicate.State == domain.StateDone || duplicate.State == domain.StateDeleted {
-				output.Conflicts = append(output.Conflicts, UXCreationConflict{
-					FindingID: finding.ID, Fingerprint: fingerprint, EntityID: existing.ID, State: string(duplicate.State),
-					Error: "completed or deleted duplicate requires explicit reopen or restore",
-				})
-			} else {
-				output.Duplicates = append(output.Duplicates, duplicate)
-			}
-			continue
-		}
-		if previous, exists := seen[fingerprint]; exists {
-			output.Duplicates = append(output.Duplicates, UXDuplicate{FindingID: finding.ID, Fingerprint: fingerprint, EntityID: previous, State: domain.StateReady})
-			continue
-		}
-		var priority int64
-		if input.Priority != nil {
-			priority = *input.Priority
+	}
+	return nil
+}
+
+// planFinding classifies one finding as skipped, duplicate, conflict, or a
+// draft to create, and creates it unless the run is a dry run.
+func (c *uxTaskCreator) planFinding(ctx context.Context, finding ux.Finding) error {
+	fingerprint := finding.Fingerprint
+	if fingerprint == "" {
+		fingerprint = ux.FingerprintFinding(finding)
+	}
+	rank, known := severityRank(finding.Severity)
+	if !known || rank < c.minimum {
+		c.output.Skipped = append(c.output.Skipped, UXSkippedFinding{FindingID: finding.ID, Fingerprint: fingerprint, Reason: "below_min_severity"})
+		return nil
+	}
+	if existing := findFingerprintEntity(c.entities, fingerprint); existing != nil {
+		duplicate := UXDuplicate{FindingID: finding.ID, Fingerprint: fingerprint, EntityID: existing.ID, State: domain.EntityState(c.entities, existing.ID)}
+		if duplicate.State == domain.StateDone || duplicate.State == domain.StateDeleted {
+			c.output.Conflicts = append(c.output.Conflicts, UXCreationConflict{
+				FindingID: finding.ID, Fingerprint: fingerprint, EntityID: existing.ID, State: string(duplicate.State),
+				Error: "completed or deleted duplicate requires explicit reopen or restore",
+			})
 		} else {
-			var configured int
-			configured, err = s.Config.Int("default_priority.bug")
-			priority = int64(configured)
-			if err != nil {
-				return nil, UXCreateTasksOutput{}, err
-			}
+			c.output.Duplicates = append(c.output.Duplicates, duplicate)
 		}
-		draft := UXBugDraft{
-			FindingID: finding.ID, Fingerprint: fingerprint,
-			Title:       fmt.Sprintf("UX %s: %s", finding.ScenarioID, finding.Expected),
-			Description: uxBugMarkdown(report, finding, fingerprint), Priority: int64(priority),
-		}
-		output.Planned = append(output.Planned, draft)
-		if dryRun {
-			seen[fingerprint] = ""
-			continue
-		}
-		outcome, err := s.Service.CreateWithReopen(ctx, service.CreateInput{
-			Kind: domain.KindBug, Title: draft.Title, Description: draft.Description,
-			Priority: &draft.Priority, ParentID: input.ParentID,
-		})
-		if err != nil {
-			output.Conflicts = append(output.Conflicts, UXCreationConflict{FindingID: finding.ID, Fingerprint: fingerprint, Error: err.Error()})
-			continue
-		}
-		for _, id := range outcome.Reopened {
-			reopened[id] = true
-		}
-		seen[fingerprint] = outcome.Entity.ID
-		entities[outcome.Entity.ID] = outcome.Entity
-		output.Created = append(output.Created, s.entityView(outcome.Entity, true))
+		return nil
 	}
-	ids := make([]string, 0, len(reopened))
-	for id := range reopened {
+	if previous, exists := c.seen[fingerprint]; exists {
+		c.output.Duplicates = append(c.output.Duplicates, UXDuplicate{FindingID: finding.ID, Fingerprint: fingerprint, EntityID: previous, State: domain.StateReady})
+		return nil
+	}
+	draft, err := c.bugDraft(finding, fingerprint)
+	if err != nil {
+		return err
+	}
+	c.output.Planned = append(c.output.Planned, draft)
+	if c.dryRun {
+		c.seen[fingerprint] = ""
+		return nil
+	}
+	outcome, err := c.server.Service.CreateWithReopen(ctx, service.CreateInput{
+		Kind: domain.KindBug, Title: draft.Title, Description: draft.Description,
+		Priority: &draft.Priority, ParentID: c.input.ParentID,
+	})
+	if err != nil {
+		c.output.Conflicts = append(c.output.Conflicts, UXCreationConflict{FindingID: finding.ID, Fingerprint: fingerprint, Error: err.Error()})
+		return nil
+	}
+	for _, id := range outcome.Reopened {
+		c.reopened[id] = true
+	}
+	c.seen[fingerprint] = outcome.Entity.ID
+	c.entities[outcome.Entity.ID] = outcome.Entity
+	c.output.Created = append(c.output.Created, c.server.entityView(outcome.Entity, true))
+	return nil
+}
+
+// bugDraft builds the bug draft for a finding.
+func (c *uxTaskCreator) bugDraft(finding ux.Finding, fingerprint string) (UXBugDraft, error) {
+	priority, err := c.bugPriority()
+	if err != nil {
+		return UXBugDraft{}, err
+	}
+	return UXBugDraft{
+		FindingID: finding.ID, Fingerprint: fingerprint,
+		Title:       fmt.Sprintf("UX %s: %s", finding.ScenarioID, finding.Expected),
+		Description: uxBugMarkdown(c.report, finding, fingerprint), Priority: priority,
+	}, nil
+}
+
+// bugPriority resolves the bug priority from the input or the configured
+// default bug priority.
+func (c *uxTaskCreator) bugPriority() (int64, error) {
+	if c.input.Priority != nil {
+		return *c.input.Priority, nil
+	}
+	configured, err := c.server.Config.Int("default_priority.bug")
+	if err != nil {
+		return 0, err
+	}
+	return int64(configured), nil
+}
+
+// collectReopened loads the entities reopened by the creations in ascending
+// ID order and appends their views to the output.
+func (c *uxTaskCreator) collectReopened() error {
+	ids := make([]string, 0, len(c.reopened))
+	for id := range c.reopened {
 		ids = append(ids, string(id))
 	}
 	sort.Strings(ids)
 	for _, id := range ids {
-		entity, err := s.Service.Get(domain.ID(id))
+		entity, err := c.server.Service.Get(domain.ID(id))
 		if err != nil {
-			return nil, UXCreateTasksOutput{}, err
+			return err
 		}
-		output.Reopened = append(output.Reopened, s.entityView(entity, true))
+		c.output.Reopened = append(c.output.Reopened, c.server.entityView(entity, true))
 	}
-	return nil, output, nil
+	return nil
 }
 
 func severityRank(value string) (int, bool) {

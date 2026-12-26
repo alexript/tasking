@@ -5,8 +5,11 @@ kind: bug
 title: 'tasking_ux_replay ломается при сдвиге layout: записанные клики хранят сырые координаты вместо control_id'
 priority: 20
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+depends_on:
+    - SUB-01MAT2WN9YVKW6BJ8C03R5CNQW
+    - SUB-01MAT2WNJQ7KD4V8PQASX3MTWZ
 created_at: 2026-12-26T20:55:01.195201918Z
-updated_at: 2026-12-26T20:55:01.195201918Z
+updated_at: 2026-12-26T21:08:03.757219845Z
 completed_at: null
 reopened_at: null
 deleted_at: null

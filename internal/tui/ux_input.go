@@ -42,10 +42,19 @@ func (d *UXDriver) injectKeyEvent(ctx context.Context, key tcell.Key, character 
 func (d *UXDriver) injectClick(ctx context.Context, action ux.ClickAction) error {
 	x, y := action.X, action.Y
 	if action.ControlID != "" {
-		var err error
-		x, y, err = d.controlCenter(ctx, action.ControlID)
-		if err != nil {
+		resolvedX, resolvedY, err := d.controlCenter(ctx, action.ControlID)
+		switch {
+		case err == nil:
+			x, y = resolvedX, resolvedY
+		case x == 0 && y == 0:
+			// The recorded control no longer resolves and the step carries
+			// no fallback coordinates.
 			return err
+		default:
+			// The control moved, was renamed, or was removed since the
+			// recording: the recorded coordinates remain as the fallback
+			// target. A zero coordinate pair means "not recorded", since a
+			// click on the exact screen origin is not a meaningful target.
 		}
 	}
 	width, height := d.Screen.Size()

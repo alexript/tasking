@@ -5,9 +5,10 @@ kind: bug
 title: 'ready-work-ranking: критерий priority_ranking ожидал p100, который не рендерится на экране Ready Work'
 priority: 10
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: 'Исправлено в рамках SUB-01MAS5RJAKSMG4D3WE8PEWWFB8: .tasking/ux/scenarios/ready-work-ranking.yaml version 2, expected ''100''. Проверено повторным прогоном (10/10 критериев, findings=0) и replay без ошибок версий.'
 created_at: 2026-12-26T18:19:51.660354727Z
-updated_at: 2026-12-26T18:19:51.660354727Z
-completed_at: null
+updated_at: 2026-12-26T18:20:07.688524687Z
+completed_at: 2026-12-26T18:20:07.688524687Z
 reopened_at: null
 deleted_at: null
 ---

@@ -5,8 +5,10 @@ kind: task
 title: Фиксация выбора интерпретатора и контракта адаптера в плане проекта
 priority: 40
 parent: STO-01MAPSTXDNFM7S3NBA9WS70MWG
+depends_on:
+    - TSK-01MAT8GWX4XV5ZDEFMWJA0WR3E
 created_at: 2026-12-26T22:46:24.46970725Z
-updated_at: 2026-12-26T22:46:24.46970725Z
+updated_at: 2026-12-26T22:46:36.482480519Z
 completed_at: null
 reopened_at: null
 deleted_at: null

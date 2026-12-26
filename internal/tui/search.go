@@ -54,7 +54,22 @@ func (a *App) registerSearchAction() {
 }
 
 func (a *App) ShowSearch() *SearchScreen {
-	screen := &SearchScreen{
+	screen := a.newSearchScreen()
+	screen.configureQuery()
+	screen.configureFilters()
+	screen.configureResults()
+	screen.configurePreview()
+	screen.buildLayout()
+	screen.Layout.SetInputCapture(screen.inputCapture)
+	a.activeSearch = screen
+	a.Pages.AddAndSwitchToPage("search", screen.Layout, true)
+	a.Application.SetFocus(screen.Query)
+	screen.Refresh()
+	return screen
+}
+
+func (a *App) newSearchScreen() *SearchScreen {
+	return &SearchScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
 		Query: tview.NewInputField(), Controls: newFocusedForm(a), kind: tview.NewDropDown(),
 		state: tview.NewDropDown(), hasChildren: tview.NewDropDown(), parent: tview.NewInputField(), minPriority: tview.NewInputField(),
@@ -65,104 +80,123 @@ func (a *App) ShowSearch() *SearchScreen {
 		descending: tview.NewCheckbox(), includeDeleted: tview.NewCheckbox(),
 		Results: NewMouseTable(), Preview: tview.NewTextView(),
 	}
-	screen.Query.SetLabel(a.actionText(ActionSearch, l10n.Tr("tui.fuzzy"))).SetChangedFunc(func(string) { screen.Refresh() })
-	refresh := func(string, int) { screen.Refresh() }
-	screen.kind.SetLabel(l10n.Tr("tui.kind")+" ").SetOptions(append([]string{l10n.Tr("tui.all")}, localizedKindOptions()...), refresh)
-	screen.state.SetLabel(l10n.Tr("tui.state")+" ").SetOptions([]string{l10n.Tr("tui.all"), stateLabel(domain.StateOpen), stateLabel(domain.StateReady), stateLabel(domain.StateBlocked), stateLabel(domain.StateDone), stateLabel(domain.StateDeleted)}, refresh)
-	screen.hasChildren.SetLabel(l10n.Tr("tui.has_children")).SetOptions([]string{l10n.Tr("tui.all"), l10n.Tr("tui.with_children"), l10n.Tr("tui.without_children")}, refresh)
-	screen.parent.SetLabel(l10n.Tr("tui.parent_id")).SetChangedFunc(func(string) { screen.Refresh() })
-	screen.minPriority.SetLabel(l10n.Tr("tui.min_priority")).SetChangedFunc(func(string) { screen.Refresh() })
-	screen.maxPriority.SetLabel(l10n.Tr("tui.max_priority")).SetChangedFunc(func(string) { screen.Refresh() })
-	screen.limit.SetLabel(l10n.Tr("tui.search_limit")).SetText(strconv.Itoa(a.configInt("search.limit"))).SetChangedFunc(func(string) { screen.Refresh() })
+}
+
+// configureQuery wires the fuzzy query input to refresh the results.
+func (s *SearchScreen) configureQuery() {
+	s.Query.SetLabel(s.app.actionText(ActionSearch, l10n.Tr("tui.fuzzy"))).SetChangedFunc(func(string) { s.Refresh() })
+}
+
+// configureFilters wires the filter controls — kind, state, children, parent,
+// priorities, dates, grouping, sorting, and the toggles — into the filter
+// form.
+func (s *SearchScreen) configureFilters() {
+	refresh := func(string, int) { s.Refresh() }
+	s.kind.SetLabel(l10n.Tr("tui.kind")+" ").SetOptions(append([]string{l10n.Tr("tui.all")}, localizedKindOptions()...), refresh)
+	s.state.SetLabel(l10n.Tr("tui.state")+" ").SetOptions([]string{l10n.Tr("tui.all"), stateLabel(domain.StateOpen), stateLabel(domain.StateReady), stateLabel(domain.StateBlocked), stateLabel(domain.StateDone), stateLabel(domain.StateDeleted)}, refresh)
+	s.hasChildren.SetLabel(l10n.Tr("tui.has_children")).SetOptions([]string{l10n.Tr("tui.all"), l10n.Tr("tui.with_children"), l10n.Tr("tui.without_children")}, refresh)
+	s.parent.SetLabel(l10n.Tr("tui.parent_id")).SetChangedFunc(func(string) { s.Refresh() })
+	s.minPriority.SetLabel(l10n.Tr("tui.min_priority")).SetChangedFunc(func(string) { s.Refresh() })
+	s.maxPriority.SetLabel(l10n.Tr("tui.max_priority")).SetChangedFunc(func(string) { s.Refresh() })
+	s.limit.SetLabel(l10n.Tr("tui.search_limit")).SetText(strconv.Itoa(s.app.configInt("search.limit"))).SetChangedFunc(func(string) { s.Refresh() })
 	dateFields := []struct {
 		field *tview.InputField
 		label string
 	}{
-		{screen.createdFrom, l10n.Tr("tui.created_from")},
-		{screen.createdTo, l10n.Tr("tui.created_to")},
-		{screen.updatedFrom, l10n.Tr("tui.updated_from")},
-		{screen.updatedTo, l10n.Tr("tui.updated_to")},
-		{screen.completedFrom, l10n.Tr("tui.completed_from")},
-		{screen.completedTo, l10n.Tr("tui.completed_to")},
+		{s.createdFrom, l10n.Tr("tui.created_from")},
+		{s.createdTo, l10n.Tr("tui.created_to")},
+		{s.updatedFrom, l10n.Tr("tui.updated_from")},
+		{s.updatedTo, l10n.Tr("tui.updated_to")},
+		{s.completedFrom, l10n.Tr("tui.completed_from")},
+		{s.completedTo, l10n.Tr("tui.completed_to")},
 	}
 	for _, item := range dateFields {
-		item.field.SetLabel(item.label).SetChangedFunc(func(string) { screen.Refresh() })
+		item.field.SetLabel(item.label).SetChangedFunc(func(string) { s.Refresh() })
 	}
-	screen.group.SetLabel(l10n.Tr("tui.group")).SetOptions(localizedGroupOptions(), refresh)
-	screen.sort.SetLabel(l10n.Tr("tui.sort")).SetOptions(localizedSortOptions(), refresh)
-	screen.group.SetCurrentOption(max(indexOf([]string{"none", "parent", "kind", "state", "priority"}, a.Config.String("search.group")), 0))
-	screen.sort.SetCurrentOption(max(indexOf([]string{"relevance", "priority", "title", "id", "created", "updated", "dependencies"}, a.Config.String("search.sort")), 0))
-	screen.descending.SetLabel(l10n.Tr("tui.descending")).SetChangedFunc(func(bool) { screen.Refresh() })
-	screen.includeDeleted.SetLabel(l10n.Tr("tui.include_deleted")).SetChangedFunc(func(bool) { screen.Refresh() })
+	s.group.SetLabel(l10n.Tr("tui.group")).SetOptions(localizedGroupOptions(), refresh)
+	s.sort.SetLabel(l10n.Tr("tui.sort")).SetOptions(localizedSortOptions(), refresh)
+	s.group.SetCurrentOption(max(indexOf([]string{"none", "parent", "kind", "state", "priority"}, s.app.Config.String("search.group")), 0))
+	s.sort.SetCurrentOption(max(indexOf([]string{"relevance", "priority", "title", "id", "created", "updated", "dependencies"}, s.app.Config.String("search.sort")), 0))
+	s.descending.SetLabel(l10n.Tr("tui.descending")).SetChangedFunc(func(bool) { s.Refresh() })
+	s.includeDeleted.SetLabel(l10n.Tr("tui.include_deleted")).SetChangedFunc(func(bool) { s.Refresh() })
 	for _, item := range []tview.FormItem{
-		screen.kind, screen.state, screen.hasChildren, screen.parent, screen.minPriority, screen.maxPriority,
-		screen.createdFrom, screen.createdTo, screen.updatedFrom, screen.updatedTo, screen.completedFrom, screen.completedTo,
-		screen.group, screen.sort, screen.descending, screen.includeDeleted, screen.limit,
+		s.kind, s.state, s.hasChildren, s.parent, s.minPriority, s.maxPriority,
+		s.createdFrom, s.createdTo, s.updatedFrom, s.updatedTo, s.completedFrom, s.completedTo,
+		s.group, s.sort, s.descending, s.includeDeleted, s.limit,
 	} {
-		screen.Controls.AddFormItem(a.formItem(item))
+		s.Controls.AddFormItem(s.app.formItem(item))
 	}
-	screen.Controls.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionSearch), l10n.Tr("tui.filters")))
-	screen.Results.SetBorder(true)
-	screen.Results.SetTitle(a.symbolTitle(iconForAction(ActionSearch), l10n.Tr("tui.results")))
-	screen.Results.SetSelectable(true, false)
-	screen.Results.SetFixed(1, 0)
-	screen.Results.SetSelectionChangedFunc(func(row, _ int) { screen.preview(row) })
-	screen.Results.SetSelectedFunc(func(row, _ int) { screen.OpenRow(row) })
-	screen.Results.SetMouseActivateFunc(func(row, _ int) { screen.OpenRow(row) })
-	screen.Preview.SetBorder(true)
-	screen.Preview.SetTitle(a.symbolTitle(kindIcons[domain.KindStory], l10n.Tr("tui.preview")))
-	screen.Preview.SetWrap(true)
-	screen.Preview.SetDynamicColors(true)
+	s.Controls.SetBorder(true).SetTitle(s.app.symbolTitle(iconForAction(ActionSearch), l10n.Tr("tui.filters")))
+}
+
+func (s *SearchScreen) configureResults() {
+	s.Results.SetBorder(true)
+	s.Results.SetTitle(s.app.symbolTitle(iconForAction(ActionSearch), l10n.Tr("tui.results")))
+	s.Results.SetSelectable(true, false)
+	s.Results.SetFixed(1, 0)
+	s.Results.SetSelectionChangedFunc(func(row, _ int) { s.preview(row) })
+	s.Results.SetSelectedFunc(func(row, _ int) { s.OpenRow(row) })
+	s.Results.SetMouseActivateFunc(func(row, _ int) { s.OpenRow(row) })
+}
+
+func (s *SearchScreen) configurePreview() {
+	s.Preview.SetBorder(true)
+	s.Preview.SetTitle(s.app.symbolTitle(kindIcons[domain.KindStory], l10n.Tr("tui.preview")))
+	s.Preview.SetWrap(true)
+	s.Preview.SetDynamicColors(true)
+}
+
+// buildLayout assembles the body (filters, results, preview) inside the
+// header/footer frame.
+func (s *SearchScreen) buildLayout() {
 	body := tview.NewFlex().
-		AddItem(screen.Controls, 45, 0, true).
-		AddItem(screen.Results, 0, 1, false).
-		AddItem(screen.Preview, 0, 1, false)
-	screen.Layout.AddItem(screen.Query, 1, 0, true).AddItem(body, 0, 1, false).
+		AddItem(s.Controls, 45, 0, true).
+		AddItem(s.Results, 0, 1, false).
+		AddItem(s.Preview, 0, 1, false)
+	s.Layout.AddItem(s.Query, 1, 0, true).AddItem(body, 0, 1, false).
 		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.enter_open_esc_close")), 1, 0, false)
-	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
-		if event.Key() == tcell.KeyEscape {
-			screen.Close()
+}
+
+// inputCapture moves the focus between the query, filters, and results, opens
+// the top result on Enter in the query, and closes the screen on Escape.
+func (s *SearchScreen) inputCapture(event *tcell.EventKey) *tcell.EventKey {
+	if event.Key() == tcell.KeyEscape {
+		s.Close()
+		return nil
+	}
+	focus := baseFormPrimitive(s.app.Application.GetFocus())
+	switch event.Key() {
+	case tcell.KeyTab, tcell.KeyDown, tcell.KeyEnter:
+		if focus == s.Query {
+			if event.Key() == tcell.KeyEnter && s.openTopResult() {
+				return nil
+			}
+			s.app.Application.SetFocus(s.Controls)
 			return nil
 		}
-		focus := baseFormPrimitive(a.Application.GetFocus())
-		switch event.Key() {
-		case tcell.KeyTab, tcell.KeyDown, tcell.KeyEnter:
-			if focus == screen.Query {
-				if event.Key() == tcell.KeyEnter && screen.openTopResult() {
-					return nil
-				}
-				a.Application.SetFocus(screen.Controls)
-				return nil
-			}
-			if focus == screen.limit && event.Key() != tcell.KeyEnter {
-				a.Application.SetFocus(screen.Results)
-				return nil
-			}
-			if focus == screen.Results && event.Key() == tcell.KeyTab {
-				a.Application.SetFocus(screen.Query)
-				return nil
-			}
-		case tcell.KeyBacktab:
-			if focus == screen.Query {
-				a.Application.SetFocus(screen.Results)
-				return nil
-			}
-			if focus == screen.kind {
-				a.Application.SetFocus(screen.Query)
-				return nil
-			}
-			if focus == screen.Results {
-				a.Application.SetFocus(screen.limit)
-				return nil
-			}
+		if focus == s.limit && event.Key() != tcell.KeyEnter {
+			s.app.Application.SetFocus(s.Results)
+			return nil
 		}
-		return event
-	})
-	a.activeSearch = screen
-	a.Pages.AddAndSwitchToPage("search", screen.Layout, true)
-	a.Application.SetFocus(screen.Query)
-	screen.Refresh()
-	return screen
+		if focus == s.Results && event.Key() == tcell.KeyTab {
+			s.app.Application.SetFocus(s.Query)
+			return nil
+		}
+	case tcell.KeyBacktab:
+		if focus == s.Query {
+			s.app.Application.SetFocus(s.Results)
+			return nil
+		}
+		if focus == s.kind {
+			s.app.Application.SetFocus(s.Query)
+			return nil
+		}
+		if focus == s.Results {
+			s.app.Application.SetFocus(s.limit)
+			return nil
+		}
+	}
+	return event
 }
 
 func (s *SearchScreen) Refresh() {

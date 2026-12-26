@@ -83,6 +83,43 @@ func TestTreeViewVerticalScrollbar(t *testing.T) {
 	}
 }
 
+func TestTreeUpAtFirstEntityKeepsSelectionAndDetails(t *testing.T) {
+	app, epic, _, _, second, _ := groupedApp(t)
+	epicNode := app.nodes[epic.ID]
+	secondNode := app.nodes[second.ID]
+
+	// Up from the first row of the ungrouped section must stay on the entity:
+	// the scenario criterion expects the selection and its Details to survive
+	// a boundary Up press.
+	app.selectNode(second.ID)
+	app.Tree.InputHandler()(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone), func(tview.Primitive) {})
+	if app.Tree.GetCurrentNode() != secondNode {
+		t.Fatal("Up at the first ungrouped row moved the focus to the section header")
+	}
+	if app.selected != second.ID {
+		t.Fatalf("boundary Up changed the selection to %q", app.selected)
+	}
+	if text := app.Details.GetText(true); !strings.Contains(text, "Second epic") {
+		t.Fatalf("boundary Up replaced the entity details with the group listing:\n%s", text)
+	}
+
+	// The same boundary applies below a group header.
+	app.selectNode(epic.ID)
+	app.Tree.InputHandler()(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone), func(tview.Primitive) {})
+	if app.Tree.GetCurrentNode() != epicNode || app.selected != epic.ID {
+		t.Fatal("Up at the first grouped row moved the focus to the group header")
+	}
+	if text := app.Details.GetText(true); !strings.Contains(text, string(epic.Title)) {
+		t.Fatalf("grouped boundary Up replaced the entity details:\n%s", text)
+	}
+
+	// Up between entity rows keeps working.
+	app.Tree.InputHandler()(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone), func(tview.Primitive) {})
+	if app.Tree.GetCurrentNode() == epicNode {
+		t.Fatal("Down did not move to the next row")
+	}
+}
+
 func TestTreeRootIsHiddenFromRenderingNavigationAndSession(t *testing.T) {
 	app, _, story, _, _, groupID := groupedApp(t)
 	screen := tcell.NewSimulationScreen("UTF-8")

@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"github.com/alexript/tasking/internal/domain"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
@@ -236,9 +237,32 @@ func (t *TreeView) InputHandler() func(event *tcell.EventKey, setFocus func(p tv
 		case tcell.KeyRight:
 			t.scrollHorizontal(treeHorizontalScrollStep)
 			return
+		case tcell.KeyUp:
+			previous := t.GetCurrentNode()
+			handler(event, setFocus)
+			// A boundary Up must not move the focus from an entity onto a
+			// group or section header: the selection and the Details panel
+			// would silently switch to the group listing while the session
+			// selection keeps pointing at the entity. Headers stay reachable
+			// with Down and the mouse.
+			if current := t.GetCurrentNode(); previous != current && treeNodeIsEntity(previous) && !treeNodeIsEntity(current) {
+				t.SetCurrentNode(previous)
+			}
+			return
 		}
 		handler(event, setFocus)
 	}
+}
+
+// treeNodeIsEntity reports whether the node references an entity; group and
+// section headers reference group state, and the hidden project root carries
+// no reference at all.
+func treeNodeIsEntity(node *tview.TreeNode) bool {
+	if node == nil {
+		return false
+	}
+	_, ok := node.GetReference().(domain.ID)
+	return ok
 }
 
 func (t *TreeView) MouseHandler() func(action tview.MouseAction, event *tcell.EventMouse, setFocus func(p tview.Primitive)) (bool, tview.Primitive) {

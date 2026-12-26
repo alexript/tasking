@@ -5,8 +5,8 @@ kind: epic
 title: 'Рефакторинг кодовой базы: читаемость, дедупликация, антипаттерны'
 priority: 50
 created_at: 2026-12-25T07:28:54.840487796Z
-updated_at: 2026-12-25T07:28:54.840487796Z
-completed_at: null
+updated_at: 2026-12-26T22:43:49.038635291Z
+completed_at: 2026-12-26T22:43:49.038635291Z
 reopened_at: null
 deleted_at: null
 ---

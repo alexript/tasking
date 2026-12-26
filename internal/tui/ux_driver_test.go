@@ -349,13 +349,17 @@ func TestUXDriverUnexpectedStopAndCanceledCloseStillCleanUp(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := driver.App.Service.Root()
-	driver.Screen.InjectKey(tcell.KeyRune, 'q', tcell.ModNone)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	// Stopping the app from inside the event loop makes syncWith report the
+	// stopped application; the stop itself is what the test asserts below.
+	_ = driver.syncWith(ctx, func() { driver.App.Application.Stop() })
 	waitContext, cancelWaitForRun := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancelWaitForRun()
 	select {
 	case <-driver.runDone:
 	case <-waitContext.Done():
-		t.Fatal("application did not stop after quit event")
+		t.Fatal("application did not stop after unexpected stop")
 	}
 	canceled, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -369,6 +373,39 @@ func TestUXDriverUnexpectedStopAndCanceledCloseStillCleanUp(t *testing.T) {
 	}
 	if _, err := os.Stat(root); !os.IsNotExist(err) {
 		t.Fatalf("temporary project remains: %v", err)
+	}
+}
+
+func TestUXDriverQuitInputsDoNotStopApplication(t *testing.T) {
+	driver := startTestUXDriver(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	performUXAction(t, driver, ctx, ux.Action{Key: &ux.KeyAction{Key: "q"}})
+	if snapshot := takeUXSnapshot(t, driver, ctx); snapshot.Page != "main" {
+		t.Fatalf("main-page q changed page to %q", snapshot.Page)
+	}
+	select {
+	case <-driver.runDone:
+		t.Fatal("main-page q stopped the UX application")
+	default:
+	}
+	if err := driver.syncWith(ctx, func() { driver.App.ShowTrash() }); err != nil {
+		t.Fatal(err)
+	}
+	performUXAction(t, driver, ctx, ux.Action{Key: &ux.KeyAction{Key: "q"}})
+	if snapshot := takeUXSnapshot(t, driver, ctx); snapshot.Page != "trash" {
+		t.Fatalf("non-main-page q changed page to %q", snapshot.Page)
+	}
+	if err := driver.injectKeyEvent(ctx, tcell.KeyCtrlC, 0, tcell.ModCtrl); err != nil {
+		t.Fatal(err)
+	}
+	if snapshot := takeUXSnapshot(t, driver, ctx); snapshot.Page != "trash" {
+		t.Fatalf("Ctrl+C changed page to %q", snapshot.Page)
+	}
+	select {
+	case <-driver.runDone:
+		t.Fatal("quit inputs stopped the UX application")
+	case <-time.After(100 * time.Millisecond):
 	}
 }
 

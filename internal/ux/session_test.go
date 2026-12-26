@@ -13,10 +13,11 @@ import (
 )
 
 type fakeSessionDriver struct {
-	closed     atomic.Int32
-	actions    atomic.Int32
-	performErr error
-	closeErr   error
+	closed      atomic.Int32
+	actions     atomic.Int32
+	performErr  error
+	snapshotErr error
+	closeErr    error
 }
 
 func (d *fakeSessionDriver) Perform(context.Context, Action) error {
@@ -25,6 +26,9 @@ func (d *fakeSessionDriver) Perform(context.Context, Action) error {
 }
 
 func (d *fakeSessionDriver) Snapshot(context.Context) (UXSnapshot, error) {
+	if d.snapshotErr != nil {
+		return UXSnapshot{}, d.snapshotErr
+	}
 	return UXSnapshot{Page: "main", Width: 80, Height: 24, Text: fmt.Sprintf("actions=%d", d.actions.Load())}, nil
 }
 
@@ -238,6 +242,40 @@ func TestSessionManagerConcurrentCalls(t *testing.T) {
 		if step.Number != index+1 {
 			t.Fatalf("step order = %#v", finished.Steps)
 		}
+	}
+}
+
+func TestSessionManagerFinishWithStoppedDriverEndsSession(t *testing.T) {
+	driver := &fakeSessionDriver{}
+	manager := NewSessionManager(func(context.Context, Scenario, Persona, SessionOptions) (SessionDriver, error) { return driver, nil })
+	started, err := manager.Start(t.Context(), sessionScenario(1), Persona{}, SessionOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	driver.snapshotErr = errors.New("UX application stopped")
+	if _, err := manager.Finish(t.Context(), started.ID); err == nil {
+		t.Fatal("stopped application finish was accepted")
+	} else {
+		requireSessionCode(t, err, TUIFailure, ErrTUIFailure)
+	}
+	if driver.closed.Load() != 1 {
+		t.Fatalf("driver close calls = %d, want 1", driver.closed.Load())
+	}
+	if _, active := manager.Active(); active {
+		t.Fatal("stopped session remains active")
+	}
+	if _, err := manager.Action(t.Context(), started.ID, "after stop", Action{Key: &KeyAction{Key: "Down"}}); err == nil {
+		t.Fatal("action on stopped session succeeded")
+	} else {
+		requireSessionCode(t, err, SessionFinished, ErrSessionFinished)
+	}
+	completed, err := manager.Finish(t.Context(), started.ID)
+	if err != nil || completed.EndReason != "tui_stopped" {
+		t.Fatalf("repeated finish = %#v, %v", completed, err)
+	}
+	driver.snapshotErr = nil
+	if next, err := manager.Start(t.Context(), sessionScenario(1), Persona{}, SessionOptions{}); err != nil || next.ID == started.ID {
+		t.Fatalf("next start = %#v, %v", next, err)
 	}
 }
 

@@ -303,13 +303,16 @@ func (m *SessionManager) finish(ctx context.Context, id, reason string) (Session
 		return Session{}, sessionError(UnknownSession, id, ErrUnknownSession)
 	}
 	session := m.active
+	recordedReason := reason
+	var snapshotErr error
 	if reason == "finished" {
 		final, err := session.driver.Snapshot(ctx)
 		if err != nil {
-			m.mu.Unlock()
-			return Session{}, sessionError(TUIFailure, id, fmt.Errorf("%w: %v", ErrTUIFailure, err))
+			snapshotErr = sessionError(TUIFailure, id, fmt.Errorf("%w: %v", ErrTUIFailure, err))
+			recordedReason = "tui_stopped"
+		} else {
+			session.Final = snapshotPointer(final)
 		}
-		session.Final = snapshotPointer(final)
 	}
 	m.active = nil
 	if session.timer != nil {
@@ -317,15 +320,19 @@ func (m *SessionManager) finish(ctx context.Context, id, reason string) (Session
 	}
 	session.cancel()
 	session.FinishedAt = time.Now().UTC()
-	session.EndReason = reason
+	session.EndReason = recordedReason
 	result := session.snapshot()
 	m.completed[id] = result
 	m.mu.Unlock()
-	if err := session.driver.Close(ctx); err != nil {
-		return Session{}, sessionError(TUIFailure, id, fmt.Errorf("%w: %v", ErrTUIFailure, err))
-	}
+	closeErr := session.driver.Close(ctx)
 	if session.previousLocale != "" && session.previousLocale != l10n.Locale() {
 		_ = l10n.SetLocale(session.previousLocale)
+	}
+	if snapshotErr != nil {
+		return Session{}, snapshotErr
+	}
+	if closeErr != nil {
+		return Session{}, sessionError(TUIFailure, id, fmt.Errorf("%w: %v", ErrTUIFailure, closeErr))
 	}
 	return result, nil
 }

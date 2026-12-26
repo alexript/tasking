@@ -78,7 +78,12 @@ func (a *App) registerDefaultActions() {
 				a.selectNode(blocked[0])
 			}
 		}},
-		{ID: ActionQuit, Label: l10n.Tr("action.quit"), Keys: []KeyBinding{runeBinding('q')}, Run: a.Application.Stop},
+		{ID: ActionQuit, Label: l10n.Tr("action.quit"), Keys: []KeyBinding{runeBinding('q')}, Run: func() {
+			if a.uxProtected() {
+				return
+			}
+			a.Application.Stop()
+		}},
 	}
 	for _, action := range actions {
 		if err := a.Actions.Register(action); err != nil {
@@ -99,6 +104,9 @@ func (a *App) resizeTree(delta int) {
 
 func (a *App) handleKey(event *tcell.EventKey) *tcell.EventKey {
 	if event.Key() == tcell.KeyCtrlC {
+		if a.uxProtected() {
+			return nil
+		}
 		a.Application.Stop()
 		return nil
 	}
@@ -113,6 +121,9 @@ func (a *App) handleKey(event *tcell.EventKey) *tcell.EventKey {
 	page, _ := a.Pages.GetFrontPage()
 	if page != "main" {
 		if event.Key() == tcell.KeyRune && event.Rune() == 'q' && !acceptsRuneInput(a.Application.GetFocus()) {
+			if a.uxProtected() {
+				return event
+			}
 			a.Application.Stop()
 			return nil
 		}
@@ -125,6 +136,13 @@ func (a *App) handleKey(event *tcell.EventKey) *tcell.EventKey {
 		return nil
 	}
 	return event
+}
+
+// uxProtected reports whether the app runs inside a UX research session, where
+// quitting would kill the driver and strand the session as active, so quit
+// inputs must be ignored instead of stopping the application.
+func (a *App) uxProtected() bool {
+	return a.researchRoot != ""
 }
 
 // acceptsRuneInput reports whether the focused primitive would treat the

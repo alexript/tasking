@@ -6,8 +6,8 @@ title: Визуально отделять поля ввода в диалога
 priority: 10
 parent: STO-01MA01WBBSR8NP2KKPSRG7X5X3
 created_at: 2026-12-25T13:59:42.380017319Z
-updated_at: 2026-12-25T13:59:42.380017319Z
-completed_at: null
+updated_at: 2026-12-26T11:28:36.656398903Z
+completed_at: 2026-12-26T11:28:36.656398903Z
 reopened_at: null
 deleted_at: null
 ---

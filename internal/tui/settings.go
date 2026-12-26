@@ -263,7 +263,7 @@ func (s *SettingsScreen) configureAgentsAndKeys() {
 	s.AgentsList.SetLabel(l10n.Tr("tui.agents"))
 	keys, _ := s.app.Config.Value("keys")
 	keyData, _ := yaml.Marshal(keys)
-	s.Keys.SetText(string(keyData), true)
+	s.Keys.SetLabel(l10n.Tr("tui.key_bindings")).SetText(string(keyData), true)
 	s.ResetKey.SetLabel(l10n.Tr("tui.project_reset_key")).SetOptions(settingsResetKeys, nil)
 }
 

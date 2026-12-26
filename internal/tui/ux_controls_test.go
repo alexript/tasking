@@ -95,6 +95,11 @@ func TestUXControlsCoverMVPScenarios(t *testing.T) {
 		"settings.default-priority.epic", "settings.default-priority.story", "settings.default-priority.task",
 		"settings.default-priority.subtask", "settings.default-priority.bug",
 	)
+	for _, id := range []string{"settings.keys", "settings.agents"} {
+		if control := controlByID(t, controls, id); strings.TrimSpace(control.Label) == "" {
+			t.Errorf("control %s has no label", id)
+		}
+	}
 }
 
 func TestUXSettingsButtonsAndSourcesReportVisibility(t *testing.T) {

@@ -5,9 +5,31 @@ kind: task
 title: Проверка кандидатов lisp-интерпретаторов (лицензии, pure Go, API, зависимости)
 priority: 10
 parent: STO-01MAPSTXDNFM7S3NBA9WS70MWG
+result: |-
+    ВЫБОР: zygomys v9.6.4 (github.com/glycerine/zygomys/v9, модуль активно поддерживается, последний коммит 2026-10-13).
+
+    Лицензии дерева зависимостей (все runtime-модули, реально линкуемые в бинарь — проверено `go version -m`): zygomys BSD-2-Clause; glycerine/blake2b CC0-1.0 (public domain); glycerine/fwd, greenpack, liner, philhofer/fwd, shurcooL/go-goon, shurcooL/go, tinylib/msgp, ugorji/go — все MIT. Совместимость с MIT проекта: да. Только в module graph (не в бинаре, тестовые зависимости): goconvey MPL-2.0, gopherjs/gls BSD-3.
+
+    Pure Go: сборка прототипа с CGO_ENABLED=0 дала статический бинарь — совместимо со scripts/release.sh.
+
+    API (проверено рабочим прототипом-хостом в /tmp/zygo-proto, вне репозитория): NewZlisp / LoadString / Run / EvalString; AddFunction для регистрации доменных Go-функций (сигнатура func(env *Zlisp, name string, args []Sexp) (Sexp, error)); AddGlobal; типы SexpInt/SexpStr/...; вызов lisp-функций из Go через EvalString с чтением значения обратно — всё работает.
+
+    Макросы и ФВП: defmac + syntax-quote ^/~, макросы и функции высших порядков (передача/вызов fn) работают.
+
+    Ошибки с позицией: синтаксические/загрузочные ошибки содержат номер строки ("Error on line 3"); runtime-ошибки через GetStackTrace(err) дают позицию вызова ("error in __main:16: ...") — контракт адаптера: поверхность ошибок = сообщение + стек-трейс.
+
+    Производительность ( EvalString-раундтрип): 10000×(hostAdd 2 3) ≈ 161 мс (~16 мкс/вызов, включая парс); 1000×(calc 20) ≈ 255 мс (рекурсия глубины 20 с вызовами хоста). Для бизнес-правил достаточно; для горячих путей — паттерн load-once + вызов определённых функций вместо перепарсинга.
+
+    Особенности (зафиксировать в контракте адаптера): нет `if` — условное выражение `cond` (плоские клаузы); нет шортката `'` для quote — только (quote x); дефисы в символах токенизируются как минус → доменные примитивы именовать camelCase; EvalString перепарсивает исходник при каждом вызове.
+
+    Go: zygomys требует go 1.24.2, проект на go 1.25.6 — конфликта нет.
+
+    Альтернативы: jig/lisp (MPL-2.0, минимальный Mal-диалект — слабее по API и даёт file-level copyleft), anko (не lisp), ctdk/go-lisp (не поддерживается с ~2015). zygomys — предпочтительный кандидат, как и предполагал план.
+
+    Изменений кода проекта нет; go build . не затронут.
 created_at: 2026-12-26T22:45:48.918890877Z
-updated_at: 2026-12-26T22:45:48.918890877Z
-completed_at: null
+updated_at: 2026-12-26T22:56:10.361755947Z
+completed_at: 2026-12-26T22:56:10.361755947Z
 reopened_at: null
 deleted_at: null
 ---

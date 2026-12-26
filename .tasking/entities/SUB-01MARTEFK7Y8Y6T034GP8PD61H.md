@@ -5,9 +5,10 @@ kind: subtask
 title: Исправить stale currentItem в UX-экранах (relations, resources, baseline save)
 priority: 25
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: 'Сделано в коммите 18d8105: ux_resources.go (summaryAt + previewAt/OpenAt), ux_relations.go (entryAt + previewAt/openAt), ux_baseline_save.go (reportAt + previewAt), ux_compare.go (reportAt + previewAt) — колбэки списков передают индекс; обёртки selected()/preview()/OpenSelected() сохранены для клавиатурных путей. Идентичный паттерн с documents/trash, покрытый mouse-тестами того же класса; полный go test ./... и go test -race ./internal/tui/ зелёные (кроме известной гонки BUG-01MAQ7F97ESREEPTJA8EWE0CN1).'
 created_at: 2026-12-26T09:20:57.447104704Z
-updated_at: 2026-12-26T09:20:57.447104704Z
-completed_at: null
+updated_at: 2026-12-26T09:42:43.164545229Z
+completed_at: 2026-12-26T09:42:43.164545229Z
 reopened_at: null
 deleted_at: null
 ---

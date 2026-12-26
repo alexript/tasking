@@ -5,8 +5,10 @@ kind: task
 title: Подключение выбранного интерпретатора через адаптер в internal/logic
 priority: 20
 parent: STO-01MAPSTXDNFM7S3NBA9WS70MWG
+depends_on:
+    - TSK-01MAT8G77PFJSC2X1ZKETFEWXE
 created_at: 2026-12-26T22:46:00.275496157Z
-updated_at: 2026-12-26T22:46:00.275496157Z
+updated_at: 2026-12-26T22:46:35.570596442Z
 completed_at: null
 reopened_at: null
 deleted_at: null

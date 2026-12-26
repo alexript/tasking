@@ -5,9 +5,10 @@ kind: task
 title: Перезаписать baseline settings-display после добавления клавиш в Help (6d0ecff)
 priority: 20
 parent: STO-01MAP2PKZFNPBYYS74VSK9Q2MV
+result: 'Выполнено. Бинарник пересобран (go install .) и MCP-сервер перезапущен на свежем коде (server_info: e20fe30, не stale). Сценарий settings-display прогнан интерактивно (tasking_ux_start/action/finish, persona newcomer, 120x40, en-US): Nerd Font auto/never/always по очереди выбраны и применены через Apply session (auto без NERDFONT и never — текстовые маркеры и прямоугольные рамки; always — иконки и скруглённые рамки), scrollbars переключены off→on, пропорции дерева [ ] проверены, осмотрены main, Search, Documents, Help (столбец клавиш по 6d0ecff), форма создания, а также main на 80x24. Сохранение в project scope («Settings saved»). Все 9 критериев достигнуты, находок нет (report RPT-01MASJCSPGZCRJAEHNMVHPC80K, 51 шаг). Новый baseline сохранён через tasking_ux_save_baseline settings-display (заменил прежний, авто-коммит 172574c). Проверки: tasking_ux_replay нового baseline — все 9 критериев same, без ошибок несовместимости версий; tasking_ux_compare старого (RPT-01MASCSFFV2EJX9R4Z2BAED1MF) и нового отчётов — обе старые находки settings-display в статусе fixed (это дефект Help, исправленный 6d0ecff), new=0, regressed=0, несовместимостей нет. Замечание: сервер снова стал stale по формальному признаку (авто-коммит записи baseline сдвинул HEAD), поведенчески это не влияет.'
 created_at: 2026-12-26T14:57:52.320771685Z
-updated_at: 2026-12-26T14:57:52.320771685Z
-completed_at: null
+updated_at: 2026-12-26T16:37:08.023434441Z
+completed_at: 2026-12-26T16:37:08.023434441Z
 reopened_at: null
 deleted_at: null
 ---

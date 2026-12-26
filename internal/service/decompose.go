@@ -60,10 +60,10 @@ func (s *Service) CreateSubtaskBatch(ctx context.Context, parentID domain.ID, ex
 	return result, nil
 }
 
-// DecomposeSubtaskBatch splits an active childless subtask into sibling
-// subtasks of its parent task and completes the source subtask with a
-// decomposition result inside the same transaction. The source subtask must
-// be active, childless, and free of unfinished dependencies, its version is
+// DecomposeSubtaskBatch splits an active childless subtask or bug into
+// sibling subtasks of its parent task and completes the source with a
+// decomposition result inside the same transaction. The source must be
+// active, childless, and free of unfinished dependencies, its version is
 // anchored by expected, and drafts are staged exactly like CreateSubtaskBatch
 // with dedup markers matched against the parent task's children. Completing
 // the source may automatically complete the parent task when every remaining
@@ -84,8 +84,8 @@ func (s *Service) DecomposeSubtaskBatch(ctx context.Context, subtaskID domain.ID
 	if source == nil {
 		return SubtaskBatchResult{}, domain.WithEntityID(subtaskID, domain.ErrEntityNotFound)
 	}
-	if source.Kind != domain.KindSubtask {
-		return SubtaskBatchResult{}, domain.WithEntityID(subtaskID, fmt.Errorf("decomposition applies only to subtasks, got kind %q", source.Kind))
+	if source.Kind != domain.KindSubtask && source.Kind != domain.KindBug {
+		return SubtaskBatchResult{}, domain.WithEntityID(subtaskID, fmt.Errorf("decomposition applies only to subtasks and bugs, got kind %q", source.Kind))
 	}
 	if expected != nil && s.project.Versions[subtaskID] != *expected {
 		return SubtaskBatchResult{}, domain.WithEntityID(subtaskID, storage.ErrVersionConflict)
@@ -93,10 +93,10 @@ func (s *Service) DecomposeSubtaskBatch(ctx context.Context, subtaskID domain.ID
 	entities := s.project.Entities
 	state := domain.EntityState(entities, subtaskID)
 	if state == domain.StateDone || state == domain.StateDeleted {
-		return SubtaskBatchResult{}, domain.WithEntityID(subtaskID, fmt.Errorf("subtask state is %s; decomposition applies to active subtasks", state))
+		return SubtaskBatchResult{}, domain.WithEntityID(subtaskID, fmt.Errorf("%s state is %s; decomposition applies to active subtasks and bugs", source.Kind, state))
 	}
 	if children := domain.ActiveChildren(entities, subtaskID); len(children) > 0 {
-		return SubtaskBatchResult{}, domain.WithEntityID(subtaskID, fmt.Errorf("subtask %s has active children; decomposition applies to childless subtasks", subtaskID))
+		return SubtaskBatchResult{}, domain.WithEntityID(subtaskID, fmt.Errorf("%s %s has active children; decomposition applies to childless subtasks and bugs", source.Kind, subtaskID))
 	}
 	if blocked := domain.BlockedDependencies(entities, subtaskID); len(blocked) > 0 {
 		ids := make([]string, 0, len(blocked))

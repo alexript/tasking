@@ -21,12 +21,12 @@ type DecomposeSubtaskInput struct {
 }
 
 type DecomposeTaskInput struct {
-	ID              domain.ID               `json:"id" jsonschema:"task or subtask ID to decompose"`
-	ExpectedVersion *storage.Version        `json:"expected_version,omitempty" jsonschema:"expected version of the parent task, or of the source subtask when decomposing a subtask"`
+	ID              domain.ID               `json:"id" jsonschema:"task, subtask, or bug ID to decompose"`
+	ExpectedVersion *storage.Version        `json:"expected_version,omitempty" jsonschema:"expected version of the parent task, or of the source subtask or bug when decomposing it"`
 	Refinement      string                  `json:"refinement,omitempty" jsonschema:"the same refinement text used for tasking_plan_decomposition, so the plan fingerprint can be reproduced"`
 	Fingerprint     string                  `json:"fingerprint,omitempty" jsonschema:"plan fingerprint from tasking_plan_decomposition; an empty subtasks list applies the planned drafts"`
 	Subtasks        []DecomposeSubtaskInput `json:"subtasks,omitempty"`
-	SourceResult    *string                 `json:"source_result,omitempty" jsonschema:"result text recorded on the source subtask when a subtask is decomposed; defaults to Decomposed"`
+	SourceResult    *string                 `json:"source_result,omitempty" jsonschema:"result text recorded on the source subtask or bug when it is decomposed; defaults to Decomposed"`
 	DryRun          *bool                   `json:"dry_run,omitempty" jsonschema:"defaults to true; false creates the whole batch atomically"`
 }
 
@@ -61,7 +61,7 @@ type DecomposeTaskOutput struct {
 func (s *Server) registerDecomposeTaskTool() {
 	addTool(s.MCP, s.version, &mcp.Tool{
 		Name:        "tasking_decompose_task",
-		Description: "Preview or atomically create subtasks from a decomposition plan; accepts an active task or a childless subtask, decomposing a subtask creates sibling subtasks under its parent task and completes the source subtask with a decomposition result; dry_run defaults to true, a repeated apply of the same plan creates no duplicates, and dedup markers matching several existing subtasks are reported as conflicts",
+		Description: "Preview or atomically create subtasks from a decomposition plan; accepts an active task, a childless subtask, or a bug; decomposing a subtask or bug creates sibling subtasks under its parent task and completes the source with a decomposition result; dry_run defaults to true, a repeated apply of the same plan creates no duplicates, and dedup markers matching several existing subtasks are reported as conflicts",
 	}, s.decomposeTaskTool)
 }
 
@@ -134,15 +134,15 @@ func (s *Server) reloadDecomposePlan(input DecomposeTaskInput) (query.Decomposit
 }
 
 // decomposeBatchContext loads the source entity, the task that will own the new
-// subtasks (the source itself, or its parent when a subtask is decomposed),
-// and the priority metrics of that task.
+// subtasks (the source itself, or its parent when a subtask or bug is
+// decomposed), and the priority metrics of that task.
 func (s *Server) decomposeBatchContext(id domain.ID) (*domain.Entity, *domain.Entity, query.PriorityMetrics, error) {
 	source, err := s.Service.Get(id)
 	if err != nil {
 		return nil, nil, query.PriorityMetrics{}, err
 	}
 	batchParentID := id
-	if source.Kind == domain.KindSubtask {
+	if source.Kind == domain.KindSubtask || source.Kind == domain.KindBug {
 		batchParentID = source.ParentID
 	}
 	parent, err := s.Service.Get(batchParentID)
@@ -249,7 +249,7 @@ func previewDecomposeDrafts(drafts []service.SubtaskBatchDraft, sources []decomp
 func (s *Server) applyDecomposeBatch(ctx context.Context, input DecomposeTaskInput, fingerprint string, source *domain.Entity, batchParentID domain.ID, drafts []service.SubtaskBatchDraft, sources []decomposeDraftSource, entities map[domain.ID]*domain.Entity, output *DecomposeTaskOutput) error {
 	var result service.SubtaskBatchResult
 	var err error
-	if source.Kind == domain.KindSubtask {
+	if source.Kind == domain.KindSubtask || source.Kind == domain.KindBug {
 		result, err = s.Service.DecomposeSubtaskBatch(ctx, input.ID, input.ExpectedVersion, drafts, input.SourceResult)
 	} else {
 		result, err = s.Service.CreateSubtaskBatch(ctx, input.ID, input.ExpectedVersion, drafts)

@@ -263,6 +263,57 @@ func decomposeSubtaskFixture(t *testing.T) (*Service, domain.ID, domain.ID) {
 	return base, taskID, subtask.ID
 }
 
+func decomposeBugFixture(t *testing.T) (*Service, domain.ID, domain.ID) {
+	t.Helper()
+	base, taskID := decomposeFixture(t)
+	bug, err := base.Create(t.Context(), CreateInput{
+		Kind: domain.KindBug, Title: "Storage race on concurrent write", ParentID: taskID, Priority: priorityValue(9),
+		Description: "- Serialize writers in internal/storage/project.go\n- Cover the race in internal/storage/project_test.go",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return base, taskID, bug.ID
+}
+
+func TestDecomposeBugBatchCreatesSiblingsAndCompletesSource(t *testing.T) {
+	base, taskID, bugID := decomposeBugFixture(t)
+	result, err := base.DecomposeSubtaskBatch(t.Context(), bugID, nil, decomposeDrafts(), nil)
+	if err != nil {
+		t.Fatalf("DecomposeSubtaskBatch: %v", err)
+	}
+	if len(result.Created) != 3 || len(result.NoOps) != 0 {
+		t.Fatalf("result = %#v", result)
+	}
+	for _, entity := range result.Created {
+		if entity.Kind != domain.KindSubtask || entity.ParentID != taskID {
+			t.Fatalf("created entity = %#v", entity)
+		}
+	}
+	loaded, err := Open(base.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := loaded.Get(bugID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if source.CompletedAt == nil || source.Result != "Decomposed" {
+		t.Fatalf("source bug = %#v", source)
+	}
+	entities := loaded.Entities()
+	if state := domain.EntityState(entities, bugID); state != domain.StateDone {
+		t.Fatalf("source bug state = %s", state)
+	}
+	if state := domain.EntityState(entities, taskID); state != domain.StateOpen {
+		t.Fatalf("parent state = %s", state)
+	}
+	issues, err := loaded.Validate()
+	if err != nil || len(issues) != 0 {
+		t.Fatalf("validation after decomposition: %#v, %v", issues, err)
+	}
+}
+
 func TestDecomposeSubtaskBatchCreatesSiblingsAndCompletesSource(t *testing.T) {
 	base, taskID, subtaskID := decomposeSubtaskFixture(t)
 	result, err := base.DecomposeSubtaskBatch(t.Context(), subtaskID, nil, decomposeDrafts(), nil)

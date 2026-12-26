@@ -48,8 +48,8 @@ type DecompositionOptions struct {
 // requirements. The plan never mutates storage; ambiguous prose returns a
 // clarification request instead of a plan, and an optional agent refinement
 // supplies the missing structure as newline- or semicolon-separated outcomes.
-// Decomposing a subtask plans sibling drafts for its parent task, so the
-// source subtask must be childless.
+// Decomposing a subtask or bug plans sibling drafts for its parent task, so
+// the source must be childless.
 func PlanDecomposition(index *Index, id domain.ID, options DecompositionOptions) (DecompositionPlan, error) {
 	if index == nil {
 		return DecompositionPlan{}, fmt.Errorf("entity index is required")
@@ -67,19 +67,19 @@ func PlanDecomposition(index *Index, id domain.ID, options DecompositionOptions)
 		Warnings:         []string{},
 		Questions:        []string{},
 	}
-	if entity.Kind != domain.KindTask && entity.Kind != domain.KindSubtask {
-		return DecompositionPlan{}, fmt.Errorf("decomposition planning applies only to tasks and subtasks, got kind %q", entity.Kind)
+	if entity.Kind != domain.KindTask && entity.Kind != domain.KindSubtask && entity.Kind != domain.KindBug {
+		return DecompositionPlan{}, fmt.Errorf("decomposition planning applies only to tasks, subtasks, and bugs, got kind %q", entity.Kind)
 	}
 	entities := index.Snapshot()
 	state := domain.EntityState(entities, entity.ID)
 	if state == domain.StateDone || state == domain.StateDeleted {
-		return DecompositionPlan{}, fmt.Errorf("%s state is %s; decomposition planning applies to active tasks and subtasks", entity.Kind, state)
+		return DecompositionPlan{}, fmt.Errorf("%s state is %s; decomposition planning applies to active tasks, subtasks, and bugs", entity.Kind, state)
 	}
-	if entity.Kind == domain.KindSubtask {
+	if entity.Kind == domain.KindSubtask || entity.Kind == domain.KindBug {
 		if children := domain.ActiveChildren(entities, entity.ID); len(children) > 0 {
-			return DecompositionPlan{}, fmt.Errorf("subtask %s has active children; decomposition applies to childless subtasks", entity.ID)
+			return DecompositionPlan{}, fmt.Errorf("%s %s has active children; decomposition applies to childless subtasks and bugs", entity.Kind, entity.ID)
 		}
-		plan.Warnings = append(plan.Warnings, fmt.Sprintf("decomposing a subtask creates sibling subtasks under the parent task %s and completes the source subtask with a decomposition result", entity.ParentID))
+		plan.Warnings = append(plan.Warnings, fmt.Sprintf("decomposing a %s creates sibling subtasks under the parent task %s and completes the source %s with a decomposition result", entity.Kind, entity.ParentID, entity.Kind))
 	}
 	assessment := assessTaskComplexity(entities, entity)
 	plan.Signals = append(plan.Signals, assessment.Signals...)

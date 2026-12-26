@@ -136,6 +136,27 @@ func TestPlanDecompositionChildrenAndWarnings(t *testing.T) {
 	}
 }
 
+func TestPlanDecompositionAcceptsBug(t *testing.T) {
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	entities := map[domain.ID]*domain.Entity{}
+	task := decompositionTask(t, entities, "Implement storage layer", "Update the parser for escaped quotes", now)
+	bug := priorityTestEntity(t, entities, domain.KindBug, "Race on save", task.ID, 20, now)
+	bug.Description = "- Serialize writers in storage\n- Add regression coverage"
+	index := NewIndex(entities)
+
+	plan, err := PlanDecomposition(index, bug.ID, DecompositionOptions{})
+	if err != nil {
+		t.Fatalf("PlanDecomposition: %v", err)
+	}
+	if len(plan.Drafts) != 2 || plan.Drafts[0].Title != "Serialize writers in storage" {
+		t.Fatalf("drafts = %#v", plan.Drafts)
+	}
+	warnings := strings.Join(plan.Warnings, "\n")
+	if !strings.Contains(warnings, "decomposing a bug creates sibling subtasks under the parent task "+string(task.ID)) {
+		t.Fatalf("sibling warning missing: %v", plan.Warnings)
+	}
+}
+
 func TestPlanDecompositionAmbiguityAndRefinement(t *testing.T) {
 	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
 	entities := map[domain.ID]*domain.Entity{}

@@ -5,9 +5,10 @@ kind: task
 title: Дополнить описание tasking_create правилами иерархии и примером
 priority: 50
 parent: STO-01MAP20XTPQBSMFQBMN6HRW4TH
+result: 'Сделано в коммите 191b8be. Описания инструментов (только метаданные tool discovery, поведение и коды ошибок не менялись): tasking_create — добавлен явный список допустимых комбинаций kind→parent (epic без родителя; story→epic; task→story; subtask→task; bug→task), пояснение что задача под эпиком требует промежуточной story (прямой task→epic отклоняется invalid_parent) и пример последовательности из трёх вызовов epic → story → task; tasking_move — правило активности целевого родителя (completed/hidden отклоняются); tasking_complete — требование непустого result для subtask/bug и запрет при активных детях; tasking_reopen — каскадное переоткрытие завершённых предков. Правила сверены с доменом (internal/domain/entity.go ValidateParent/ValidateParentForCreation, status.go ValidateCompletionResult, Reopen). Тест TestWriteToolsEndToEnd расширен проверками новых описаний через list-tools свежего тестового сервера. Проверки: gofmt, go vet, go build, go test mcpserver/service/domain — зелёные. Новые описания начнут отдаваться после пересборки и перезапуска MCP-сервера (текущий процесс держит старый бинарник).'
 created_at: 2026-12-25T07:36:02.520374658Z
-updated_at: 2026-12-25T07:36:02.520374658Z
-completed_at: null
+updated_at: 2026-12-26T19:21:22.080430175Z
+completed_at: 2026-12-26T19:21:22.080430175Z
 reopened_at: null
 deleted_at: null
 ---

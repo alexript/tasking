@@ -5,9 +5,10 @@ kind: bug
 title: UX MCP-сервер помечает себя server_stale после собственных авто-коммитов данных
 priority: 40
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: 'Исправлено в коммите 0342f84. serverInfo (internal/mcpserver/server_info.go) больше не сравнивает голые хэши: при расхождении ServerCommit и HEAD вычисляется diff деревьев git между двумя коммитами (go-git object.DiffTree), и сервер помечается stale только если изменения есть вне каталога .tasking/ (сущности, конфигурация, UX-ресурсы — data-only коммиты сервера игнорируются). Если коммит сборки не резолвится в репозитории — прежнее поведение (hash comparison). Description инструмента tasking_server_info уточнено. Тесты: новый TestServerInfoIgnoresDataOnlyCommits (data-only коммит → не stale, code-коммит → stale), TestServerInfoFlagsStaleBinary зелёный (включая fallback на нерезолвящийся коммит). Проверки: gofmt, go vet, go build, go test ./..., go test -race ./internal/mcpserver ./internal/ux — все зелёные. Важно: эффект применится после пересборки и перезапуска MCP-сервера — текущий процесс продолжает отдавать старую логику до рестарта.'
 created_at: 2026-12-26T18:20:08.038406916Z
-updated_at: 2026-12-26T18:20:08.038406916Z
-completed_at: null
+updated_at: 2026-12-26T18:29:45.644600705Z
+completed_at: 2026-12-26T18:29:45.644600705Z
 reopened_at: null
 deleted_at: null
 ---

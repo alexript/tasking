@@ -5,9 +5,10 @@ kind: subtask
 title: 'Baselines новых функций: grouping/regression/settings/documents/trash/ready-work (6 сценариев)'
 priority: 40
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: Decomposed
 created_at: 2026-12-25T11:32:01.798481873Z
-updated_at: 2026-12-25T11:32:01.798481873Z
-completed_at: null
+updated_at: 2026-12-26T12:38:42.318183659Z
+completed_at: 2026-12-26T12:38:42.318183659Z
 reopened_at: null
 deleted_at: null
 ---

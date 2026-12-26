@@ -1,8 +1,8 @@
 {
   "name": "dependencies-edit",
-  "source_report_id": "RPT-01MARSWE8TFX8Q0YYCHB3AQANT",
+  "source_report_id": "RPT-01MARTCAEWXP7P6VX5A7T3HD69",
   "report": {
-    "id": "RPT-01MARSWE8TFX8Q0YYCHB3AQANT",
+    "id": "RPT-01MARTCAEWXP7P6VX5A7T3HD69",
     "report_version": 1,
     "persona_id": "newcomer",
     "scenario_id": "dependencies-edit",
@@ -10,15 +10,15 @@
     "fixture_version": 1,
     "rules_version": 1,
     "locale": "en-US",
-    "started_at": "2026-12-26T09:11:06.278214452Z",
-    "finished_at": "2026-12-26T09:11:07.956387147Z",
-    "summary": "Fresh dependencies-edit run on the fixed mouse-selection editor; keyboard-only flow: add Enter candidate with Enter, add Shortcut candidate with a, remove Removable dependency with r, close/reopen, jump d/b.",
+    "started_at": "2026-12-26T09:19:46.65753676Z",
+    "finished_at": "2026-12-26T09:19:47.635703351Z",
+    "summary": "Fresh dependencies-edit run on the fixed mouse-selection editor. Deterministic keyboard flow: add Enter candidate with Enter, add Shortcut candidate with a, remove Removable dependency by filtering it and pressing r on the highlighted candidate (order-independent), close/reopen, three d jumps visit every dependency, b returns to Work task.",
     "goal_achieved": true,
     "end_reason": "finished",
     "steps": [
       {
         "number": 1,
-        "timestamp": "2026-12-26T09:11:06.312557327Z",
+        "timestamp": "2026-12-26T09:19:46.679662533Z",
         "expectation": "Move selection towards Work task",
         "action": {
           "key": {
@@ -34,18 +34,18 @@
           },
           {
             "path": "controls",
-            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Dependencies epic[-][::-]\\n\\n[#696969]ID:[-] EPI-01MARSWE7Z7WJJ8YB7BBXB0CYV\\n[#696969]Kind:[-] [#800080]epic[-]\\n[#696969]Priority:[-] 0\\n[#696969]State:[-] [#696969]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MARSWE7Z7WJJ8YB7BBXB0CYV\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
-            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Dependencies story[-][::-]\\n\\n[#696969]ID:[-] STO-01MARSWE8000FGHSE797CC1534\\n[#696969]Kind:[-] [#008b8b]story[-]\\n[#696969]Priority:[-] 0\\n[#696969]State:[-] [#696969]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MARSWE8000FGHSE797CC1534\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Dependencies epic[-][::-]\\n\\n[#696969]ID:[-] EPI-01MARTCAECE5RRXZ8R4GCVQH4H\\n[#696969]Kind:[-] [#800080]epic[-]\\n[#696969]Priority:[-] 0\\n[#696969]State:[-] [#696969]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MARTCAECE5RRXZ8R4GCVQH4H\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Dependencies story[-][::-]\\n\\n[#696969]ID:[-] STO-01MARTCAEDRQCPXR7GT3PKC9JG\\n[#696969]Kind:[-] [#008b8b]story[-]\\n[#696969]Priority:[-] 0\\n[#696969]State:[-] [#696969]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MARTCAEDRQCPXR7GT3PKC9JG\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
           },
           {
             "path": "state.selected_entity_id",
-            "before": "EPI-01MARSWE7Z7WJJ8YB7BBXB0CYV",
-            "after": "STO-01MARSWE8000FGHSE797CC1534"
+            "before": "EPI-01MARTCAECE5RRXZ8R4GCVQH4H",
+            "after": "STO-01MARTCAEDRQCPXR7GT3PKC9JG"
           },
           {
             "path": "text",
-            "before": "34ac64eaf18ec86db6b8e9aff4d2c2c2f5d1cab2eaec81a9464642a6c1e3daff",
-            "after": "4f6c39b5a05adabfbb13314d5b273c9b5ef2b040dfba59c492adaa7b74418bfb"
+            "before": "fe7a38404880c8205aee90de795e650559fec29d10538d00ccbe4fbd70fe4bd6",
+            "after": "78551255d1a262eff47de330c32ea5ac1e44ef0cdbac1e6cdf293a4f501c74a4"
           }
         ],
         "evidence_ids": [
@@ -56,7 +56,7 @@
       },
       {
         "number": 2,
-        "timestamp": "2026-12-26T09:11:06.3527306Z",
+        "timestamp": "2026-12-26T09:19:46.701933308Z",
         "expectation": "Move selection towards Work task",
         "action": {
           "key": {
@@ -67,18 +67,18 @@
         "state_changes": [
           {
             "path": "controls",
-            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Dependencies story[-][::-]\\n\\n[#696969]ID:[-] STO-01MARSWE8000FGHSE797CC1534\\n[#696969]Kind:[-] [#008b8b]story[-]\\n[#696969]Priority:[-] 0\\n[#696969]State:[-] [#696969]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MARSWE8000FGHSE797CC1534\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
-            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- TSK-01MARSWE816TE4NMG0N9XZS7R8 [#000000]Removable dependency[-] [#800080][ready[][-]\\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARSWE802WFPDEAATQ8TRM0W\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARSWE802WFPDEAATQ8TRM0W\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Dependencies story[-][::-]\\n\\n[#696969]ID:[-] STO-01MARTCAEDRQCPXR7GT3PKC9JG\\n[#696969]Kind:[-] [#008b8b]story[-]\\n[#696969]Priority:[-] 0\\n[#696969]State:[-] [#696969]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MARTCAEDRQCPXR7GT3PKC9JG\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARTCAEEQ75FZS2TGD942ATZ [#000000]Removable dependency[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEDHFZKBYAXK1NQQSNV\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEDHFZKBYAXK1NQQSNV\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
           },
           {
             "path": "state.selected_entity_id",
-            "before": "STO-01MARSWE8000FGHSE797CC1534",
-            "after": "TSK-01MARSWE802WFPDEAATQ8TRM0W"
+            "before": "STO-01MARTCAEDRQCPXR7GT3PKC9JG",
+            "after": "TSK-01MARTCAEDHFZKBYAXK1NQQSNV"
           },
           {
             "path": "text",
-            "before": "4f6c39b5a05adabfbb13314d5b273c9b5ef2b040dfba59c492adaa7b74418bfb",
-            "after": "ca879b567cea99b64043500456b16d37f5a21bd9fbe101782499f4b8f250099c"
+            "before": "78551255d1a262eff47de330c32ea5ac1e44ef0cdbac1e6cdf293a4f501c74a4",
+            "after": "2e54741ff58949152f4b76737b693f2ff40b4020d4dbe51e054876851376875f"
           }
         ],
         "evidence_ids": [
@@ -89,7 +89,7 @@
       },
       {
         "number": 3,
-        "timestamp": "2026-12-26T09:11:06.400174294Z",
+        "timestamp": "2026-12-26T09:19:46.729443872Z",
         "expectation": "Dependency editor opens for Work task",
         "action": {
           "key": {
@@ -105,8 +105,8 @@
           },
           {
             "path": "controls",
-            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- TSK-01MARSWE816TE4NMG0N9XZS7R8 [#000000]Removable dependency[-] [#800080][ready[][-]\\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARSWE802WFPDEAATQ8TRM0W\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARSWE802WFPDEAATQ8TRM0W\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
-            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- TSK-01MARSWE816TE4NMG0N9XZS7R8 [#000000]Removable dependency[-] [#800080][ready[][-]\\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARSWE802WFPDEAATQ8TRM0W\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARSWE802WFPDEAATQ8TRM0W\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARTCAEEQ75FZS2TGD942ATZ [#000000]Removable dependency[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEDHFZKBYAXK1NQQSNV\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEDHFZKBYAXK1NQQSNV\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARTCAEEQ75FZS2TGD942ATZ [#000000]Removable dependency[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEDHFZKBYAXK1NQQSNV\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEDHFZKBYAXK1NQQSNV\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
           },
           {
             "path": "cursor",
@@ -129,8 +129,8 @@
           },
           {
             "path": "text",
-            "before": "ca879b567cea99b64043500456b16d37f5a21bd9fbe101782499f4b8f250099c",
-            "after": "1404b7784b44e3f809a034e6d551a0ba20f8e128492e96061b41e1b04a5a14bb"
+            "before": "2e54741ff58949152f4b76737b693f2ff40b4020d4dbe51e054876851376875f",
+            "after": "eaf830e3f531be3e888d6acfe8ed921c920f5371f5eccf405d5dcb6b6bc369df"
           }
         ],
         "evidence_ids": [
@@ -141,7 +141,7 @@
       },
       {
         "number": 4,
-        "timestamp": "2026-12-26T09:11:06.488896279Z",
+        "timestamp": "2026-12-26T09:19:46.785850923Z",
         "expectation": "Filter candidates to Enter candidate",
         "action": {
           "text": {
@@ -157,8 +157,8 @@
           },
           {
             "path": "text",
-            "before": "1404b7784b44e3f809a034e6d551a0ba20f8e128492e96061b41e1b04a5a14bb",
-            "after": "2c6b8b511e6eadb85ffd4e9dd661863c671ef1d7cde7b2babd02f023c03a5a8c"
+            "before": "eaf830e3f531be3e888d6acfe8ed921c920f5371f5eccf405d5dcb6b6bc369df",
+            "after": "c8e41f805832b749f9dd7c4119170f9d6fff52cb81be7f87cc04a236305d69fa"
           }
         ],
         "evidence_ids": [
@@ -169,7 +169,7 @@
       },
       {
         "number": 5,
-        "timestamp": "2026-12-26T09:11:06.517274354Z",
+        "timestamp": "2026-12-26T09:19:46.802632906Z",
         "expectation": "Enter adds Enter candidate to Depends on",
         "action": {
           "key": {
@@ -180,13 +180,13 @@
         "state_changes": [
           {
             "path": "controls",
-            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- TSK-01MARSWE816TE4NMG0N9XZS7R8 [#000000]Removable dependency[-] [#800080][ready[][-]\\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARSWE802WFPDEAATQ8TRM0W\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARSWE802WFPDEAATQ8TRM0W\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
-            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- TSK-01MARSWE816TE4NMG0N9XZS7R8 [#000000]Removable dependency[-] [#800080][ready[][-]\\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARSWE83E8GKFVWV442GE4D1 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARSWE802WFPDEAATQ8TRM0W\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARSWE802WFPDEAATQ8TRM0W\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARTCAEEQ75FZS2TGD942ATZ [#000000]Removable dependency[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEDHFZKBYAXK1NQQSNV\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEDHFZKBYAXK1NQQSNV\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARTCAEEQ75FZS2TGD942ATZ [#000000]Removable dependency[-] [#800080][ready[][-]\\n- TSK-01MARTCAEF0QXENY6J17ANATY6 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEDHFZKBYAXK1NQQSNV\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEDHFZKBYAXK1NQQSNV\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
           },
           {
             "path": "text",
-            "before": "2c6b8b511e6eadb85ffd4e9dd661863c671ef1d7cde7b2babd02f023c03a5a8c",
-            "after": "7383bbcd006143bff5e9262b9cda0108db59b1f9f278fe310ff1d4eeab97fc36"
+            "before": "c8e41f805832b749f9dd7c4119170f9d6fff52cb81be7f87cc04a236305d69fa",
+            "after": "187249aafb7ea68621fd878892b743521a5fdfb6b12c1d0c7a125bd86b7bd826"
           }
         ],
         "evidence_ids": [
@@ -197,7 +197,7 @@
       },
       {
         "number": 6,
-        "timestamp": "2026-12-26T09:11:06.560783183Z",
+        "timestamp": "2026-12-26T09:19:46.823791163Z",
         "expectation": "Backspace clears one filter character",
         "action": {
           "key": {
@@ -213,8 +213,8 @@
           },
           {
             "path": "text",
-            "before": "7383bbcd006143bff5e9262b9cda0108db59b1f9f278fe310ff1d4eeab97fc36",
-            "after": "e7888b91f9ec8abe3d9ec90709a8b83d02620405171c66820740bacbfa1bce6e"
+            "before": "187249aafb7ea68621fd878892b743521a5fdfb6b12c1d0c7a125bd86b7bd826",
+            "after": "0e34a0a840fa77e9dac975c53eb54815970886387122928d079cb278bcf75a50"
           }
         ],
         "evidence_ids": [
@@ -225,7 +225,7 @@
       },
       {
         "number": 7,
-        "timestamp": "2026-12-26T09:11:06.60597924Z",
+        "timestamp": "2026-12-26T09:19:46.839994736Z",
         "expectation": "Backspace clears one filter character",
         "action": {
           "key": {
@@ -241,8 +241,8 @@
           },
           {
             "path": "text",
-            "before": "e7888b91f9ec8abe3d9ec90709a8b83d02620405171c66820740bacbfa1bce6e",
-            "after": "d376abd131f61e4a736adf60665420acd3d31f177433dc39a7fc895a62f7fb61"
+            "before": "0e34a0a840fa77e9dac975c53eb54815970886387122928d079cb278bcf75a50",
+            "after": "1859405bdaf3d5f9cb9b54b97c4ab7ee9df4b18ead0105e6df031c05452e47d2"
           }
         ],
         "evidence_ids": [
@@ -253,7 +253,7 @@
       },
       {
         "number": 8,
-        "timestamp": "2026-12-26T09:11:06.641890541Z",
+        "timestamp": "2026-12-26T09:19:46.853032356Z",
         "expectation": "Backspace clears one filter character",
         "action": {
           "key": {
@@ -269,8 +269,8 @@
           },
           {
             "path": "text",
-            "before": "d376abd131f61e4a736adf60665420acd3d31f177433dc39a7fc895a62f7fb61",
-            "after": "4aee1be9a2f641fd2854199e232eee104be6fd7ad2ee544f146e09785b63ac72"
+            "before": "1859405bdaf3d5f9cb9b54b97c4ab7ee9df4b18ead0105e6df031c05452e47d2",
+            "after": "96ea9da489fc7b7bc15d8e80a40ae51e8692cb2948f45b5a686091f1c6d5c568"
           }
         ],
         "evidence_ids": [
@@ -281,7 +281,7 @@
       },
       {
         "number": 9,
-        "timestamp": "2026-12-26T09:11:06.689204033Z",
+        "timestamp": "2026-12-26T09:19:46.86575897Z",
         "expectation": "Backspace clears one filter character",
         "action": {
           "key": {
@@ -297,8 +297,8 @@
           },
           {
             "path": "text",
-            "before": "4aee1be9a2f641fd2854199e232eee104be6fd7ad2ee544f146e09785b63ac72",
-            "after": "48d39c1740b3b0a9b257d081183122d1d9623140987322e57f03cf782e7dee9e"
+            "before": "96ea9da489fc7b7bc15d8e80a40ae51e8692cb2948f45b5a686091f1c6d5c568",
+            "after": "3aa47091143b15c92aba84c80e29740483a547ede0a86dc3b7fec2bbdd003057"
           }
         ],
         "evidence_ids": [
@@ -309,7 +309,7 @@
       },
       {
         "number": 10,
-        "timestamp": "2026-12-26T09:11:06.732841463Z",
+        "timestamp": "2026-12-26T09:19:46.878409384Z",
         "expectation": "Backspace clears one filter character",
         "action": {
           "key": {
@@ -325,8 +325,8 @@
           },
           {
             "path": "text",
-            "before": "48d39c1740b3b0a9b257d081183122d1d9623140987322e57f03cf782e7dee9e",
-            "after": "b54693254d8134034e62125a1d2cd76250ad985a3c42ebba1a79bdf9c3288692"
+            "before": "3aa47091143b15c92aba84c80e29740483a547ede0a86dc3b7fec2bbdd003057",
+            "after": "e0e173ada130737a1a12eea345c006f16da2a13701c6aa7bc0a63f2779d61170"
           }
         ],
         "evidence_ids": [
@@ -337,7 +337,7 @@
       },
       {
         "number": 11,
-        "timestamp": "2026-12-26T09:11:06.78398462Z",
+        "timestamp": "2026-12-26T09:19:46.895508172Z",
         "expectation": "Backspace clears one filter character",
         "action": {
           "key": {
@@ -353,8 +353,8 @@
           },
           {
             "path": "text",
-            "before": "b54693254d8134034e62125a1d2cd76250ad985a3c42ebba1a79bdf9c3288692",
-            "after": "46ac2edd5358a86fa3a3bf7eee399639b638168373ba8470b948068f0c5416e7"
+            "before": "e0e173ada130737a1a12eea345c006f16da2a13701c6aa7bc0a63f2779d61170",
+            "after": "16b5bd592e862f955249026ae2130be860a956d0db3e4acbe8e5ef9286fb9938"
           }
         ],
         "evidence_ids": [
@@ -365,7 +365,7 @@
       },
       {
         "number": 12,
-        "timestamp": "2026-12-26T09:11:06.802965037Z",
+        "timestamp": "2026-12-26T09:19:46.90728707Z",
         "expectation": "Backspace clears one filter character",
         "action": {
           "key": {
@@ -381,8 +381,8 @@
           },
           {
             "path": "text",
-            "before": "46ac2edd5358a86fa3a3bf7eee399639b638168373ba8470b948068f0c5416e7",
-            "after": "e21314b89f7272b2aea8ff23ffc7e66232879e6564429843c5f05ec3f3d9c3a5"
+            "before": "16b5bd592e862f955249026ae2130be860a956d0db3e4acbe8e5ef9286fb9938",
+            "after": "fc7c167c84129b0cecc9affca83a94b9b2c72c9986663faadd988281a4918d2c"
           }
         ],
         "evidence_ids": [
@@ -393,7 +393,7 @@
       },
       {
         "number": 13,
-        "timestamp": "2026-12-26T09:11:06.821592249Z",
+        "timestamp": "2026-12-26T09:19:46.920613195Z",
         "expectation": "Backspace clears one filter character",
         "action": {
           "key": {
@@ -409,8 +409,8 @@
           },
           {
             "path": "text",
-            "before": "e21314b89f7272b2aea8ff23ffc7e66232879e6564429843c5f05ec3f3d9c3a5",
-            "after": "73f01a1ddae414ee01b5896e33b15ead32b21bcecfec5ee5a0f63c4d266e5fcb"
+            "before": "fc7c167c84129b0cecc9affca83a94b9b2c72c9986663faadd988281a4918d2c",
+            "after": "2714efb93fb23c5003af1c658dd79a87961a2edc4549eac900ac2b04d30b422e"
           }
         ],
         "evidence_ids": [
@@ -421,7 +421,7 @@
       },
       {
         "number": 14,
-        "timestamp": "2026-12-26T09:11:06.843819621Z",
+        "timestamp": "2026-12-26T09:19:46.932659398Z",
         "expectation": "Backspace clears one filter character",
         "action": {
           "key": {
@@ -437,8 +437,8 @@
           },
           {
             "path": "text",
-            "before": "73f01a1ddae414ee01b5896e33b15ead32b21bcecfec5ee5a0f63c4d266e5fcb",
-            "after": "550997153b8e7584372af27b9d20c671456aa5b3e8c107315709856d6bad032f"
+            "before": "2714efb93fb23c5003af1c658dd79a87961a2edc4549eac900ac2b04d30b422e",
+            "after": "a87b166383dce6884eb3a92f1e886e031eae3e4e66e44ab9517d6a8e24e53d3d"
           }
         ],
         "evidence_ids": [
@@ -449,7 +449,7 @@
       },
       {
         "number": 15,
-        "timestamp": "2026-12-26T09:11:06.894193665Z",
+        "timestamp": "2026-12-26T09:19:46.953229745Z",
         "expectation": "Backspace clears one filter character",
         "action": {
           "key": {
@@ -472,7 +472,7 @@
       },
       {
         "number": 16,
-        "timestamp": "2026-12-26T09:11:06.941465056Z",
+        "timestamp": "2026-12-26T09:19:46.979766692Z",
         "expectation": "Backspace clears one filter character",
         "action": {
           "key": {
@@ -488,8 +488,8 @@
           },
           {
             "path": "text",
-            "before": "550997153b8e7584372af27b9d20c671456aa5b3e8c107315709856d6bad032f",
-            "after": "db26fcddc898a4c4dca738d66437c658b45f2f4fcd156cfbf0a5c56ef61fb38e"
+            "before": "a87b166383dce6884eb3a92f1e886e031eae3e4e66e44ab9517d6a8e24e53d3d",
+            "after": "6797f155d4e8aac952d09e1dd0dc8a9c5ef27b49482c1d90b5c48895e60f357e"
           }
         ],
         "evidence_ids": [
@@ -500,7 +500,7 @@
       },
       {
         "number": 17,
-        "timestamp": "2026-12-26T09:11:06.995232656Z",
+        "timestamp": "2026-12-26T09:19:46.992547308Z",
         "expectation": "Backspace clears one filter character",
         "action": {
           "key": {
@@ -516,8 +516,8 @@
           },
           {
             "path": "text",
-            "before": "db26fcddc898a4c4dca738d66437c658b45f2f4fcd156cfbf0a5c56ef61fb38e",
-            "after": "32c51bff82c6a3562228bb1b46e4efa268b738d751d310fef5eb446818df3f6f"
+            "before": "6797f155d4e8aac952d09e1dd0dc8a9c5ef27b49482c1d90b5c48895e60f357e",
+            "after": "f0d73be01f177a4faacbc5df23a8ef869111475ea9caa968915ee3928139492b"
           }
         ],
         "evidence_ids": [
@@ -528,7 +528,7 @@
       },
       {
         "number": 18,
-        "timestamp": "2026-12-26T09:11:07.057967206Z",
+        "timestamp": "2026-12-26T09:19:47.008804282Z",
         "expectation": "Backspace clears one filter character",
         "action": {
           "key": {
@@ -544,8 +544,8 @@
           },
           {
             "path": "text",
-            "before": "32c51bff82c6a3562228bb1b46e4efa268b738d751d310fef5eb446818df3f6f",
-            "after": "95d8f521c6e5516e1a4a003dc4fd1ad3b3fccd0729a22300dbf0857da49e76b5"
+            "before": "f0d73be01f177a4faacbc5df23a8ef869111475ea9caa968915ee3928139492b",
+            "after": "12b6b00d911bbeae073f431a4ad8d85ce153fd1dc6af4a61f5a9a685b2cd1b86"
           }
         ],
         "evidence_ids": [
@@ -556,7 +556,7 @@
       },
       {
         "number": 19,
-        "timestamp": "2026-12-26T09:11:07.113455035Z",
+        "timestamp": "2026-12-26T09:19:47.0335958Z",
         "expectation": "Backspace clears one filter character",
         "action": {
           "key": {
@@ -572,8 +572,8 @@
           },
           {
             "path": "text",
-            "before": "95d8f521c6e5516e1a4a003dc4fd1ad3b3fccd0729a22300dbf0857da49e76b5",
-            "after": "16eb5b2422cafcadc7a973ccb0615fab3a2f3f9a31babe5a014c59a5526a97d0"
+            "before": "12b6b00d911bbeae073f431a4ad8d85ce153fd1dc6af4a61f5a9a685b2cd1b86",
+            "after": "f31f84223e327eb8927523dbea81589bed5c317f10d6ce346dbb3159555d63af"
           }
         ],
         "evidence_ids": [
@@ -584,7 +584,7 @@
       },
       {
         "number": 20,
-        "timestamp": "2026-12-26T09:11:07.147650008Z",
+        "timestamp": "2026-12-26T09:19:47.049126662Z",
         "expectation": "Backspace clears one filter character",
         "action": {
           "key": {
@@ -600,8 +600,8 @@
           },
           {
             "path": "text",
-            "before": "16eb5b2422cafcadc7a973ccb0615fab3a2f3f9a31babe5a014c59a5526a97d0",
-            "after": "06a6ba86a4cb05cce125bc67014140bc994f03d5795c62f9d8998bd5eae1f127"
+            "before": "f31f84223e327eb8927523dbea81589bed5c317f10d6ce346dbb3159555d63af",
+            "after": "5aec4ec25178e23c502c7a40b47468a2afdfa277e22df4bd19a3829cc8908a06"
           }
         ],
         "evidence_ids": [
@@ -612,23 +612,7 @@
       },
       {
         "number": 21,
-        "timestamp": "2026-12-26T09:11:07.175175069Z",
-        "expectation": "Backspace clears one filter character",
-        "action": {
-          "key": {
-            "key": "Backspace"
-          }
-        },
-        "after": null,
-        "evidence_ids": [
-          "action-log",
-          "screen-step-000021-after",
-          "screen-step-000021-before"
-        ]
-      },
-      {
-        "number": 22,
-        "timestamp": "2026-12-26T09:11:07.351718324Z",
+        "timestamp": "2026-12-26T09:19:47.10302437Z",
         "expectation": "Filter candidates to Shortcut candidate",
         "action": {
           "text": {
@@ -644,19 +628,19 @@
           },
           {
             "path": "text",
-            "before": "06a6ba86a4cb05cce125bc67014140bc994f03d5795c62f9d8998bd5eae1f127",
-            "after": "6d1d71440617e11c4638a65ba77f71b94c25d9e255b2e85e40da87f2c8113ec9"
+            "before": "5aec4ec25178e23c502c7a40b47468a2afdfa277e22df4bd19a3829cc8908a06",
+            "after": "abd3b36438451f5a959563d87b7dea10d70e74399d7384cf587f6676d140ea4c"
           }
         ],
         "evidence_ids": [
           "action-log",
-          "screen-step-000022-after",
-          "screen-step-000022-before"
+          "screen-step-000021-after",
+          "screen-step-000021-before"
         ]
       },
       {
-        "number": 23,
-        "timestamp": "2026-12-26T09:11:07.403810596Z",
+        "number": 22,
+        "timestamp": "2026-12-26T09:19:47.116457597Z",
         "expectation": "Focus moves to the Candidates list",
         "action": {
           "key": {
@@ -672,19 +656,19 @@
           },
           {
             "path": "text",
-            "before": "6d1d71440617e11c4638a65ba77f71b94c25d9e255b2e85e40da87f2c8113ec9",
-            "after": "1e7640e3cf05e57455067739538172a124b0f2fa7f1afb21ba5a64f23d4b466f"
+            "before": "abd3b36438451f5a959563d87b7dea10d70e74399d7384cf587f6676d140ea4c",
+            "after": "e3156d5b154e25932d79f6a755e5a27a3dfaa6bf565d8f2f24d273d9037ff813"
           }
         ],
         "evidence_ids": [
           "action-log",
-          "screen-step-000023-after",
-          "screen-step-000023-before"
+          "screen-step-000022-after",
+          "screen-step-000022-before"
         ]
       },
       {
-        "number": 24,
-        "timestamp": "2026-12-26T09:11:07.459078522Z",
+        "number": 23,
+        "timestamp": "2026-12-26T09:19:47.133436183Z",
         "expectation": "The a shortcut adds Shortcut candidate to Depends on",
         "action": {
           "key": {
@@ -695,13 +679,41 @@
         "state_changes": [
           {
             "path": "controls",
-            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- TSK-01MARSWE816TE4NMG0N9XZS7R8 [#000000]Removable dependency[-] [#800080][ready[][-]\\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARSWE83E8GKFVWV442GE4D1 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARSWE802WFPDEAATQ8TRM0W\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARSWE802WFPDEAATQ8TRM0W\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
-            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARSWE876Y8DDWVFE9KE6C13 [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARSWE816TE4NMG0N9XZS7R8 [#000000]Removable dependency[-] [#800080][ready[][-]\\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARSWE83E8GKFVWV442GE4D1 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARSWE802WFPDEAATQ8TRM0W\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARSWE802WFPDEAATQ8TRM0W\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARTCAEEQ75FZS2TGD942ATZ [#000000]Removable dependency[-] [#800080][ready[][-]\\n- TSK-01MARTCAEF0QXENY6J17ANATY6 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEDHFZKBYAXK1NQQSNV\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEDHFZKBYAXK1NQQSNV\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARTCAEFGW75VN44TFC49RZS [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARTCAEEQ75FZS2TGD942ATZ [#000000]Removable dependency[-] [#800080][ready[][-]\\n- TSK-01MARTCAEF0QXENY6J17ANATY6 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEDHFZKBYAXK1NQQSNV\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEDHFZKBYAXK1NQQSNV\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
           },
           {
             "path": "text",
-            "before": "1e7640e3cf05e57455067739538172a124b0f2fa7f1afb21ba5a64f23d4b466f",
-            "after": "7a90a89e81f26d3e5aa9ad47fb8c5afd84e37460f785fb8bae51f61bc4ceb6eb"
+            "before": "e3156d5b154e25932d79f6a755e5a27a3dfaa6bf565d8f2f24d273d9037ff813",
+            "after": "bcd55d7fb194a1f74d9e0e7d996c8a8c61a8b633aa82649e9c5bd915eb14917e"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000023-after",
+          "screen-step-000023-before"
+        ]
+      },
+      {
+        "number": 24,
+        "timestamp": "2026-12-26T09:19:47.146677406Z",
+        "expectation": "Focus moves back to the fuzzy input",
+        "action": {
+          "key": {
+            "key": "Backtab"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":-1,\"y\":-1,\"visible\":false}",
+            "after": "{\"x\":27,\"y\":1,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "bcd55d7fb194a1f74d9e0e7d996c8a8c61a8b633aa82649e9c5bd915eb14917e",
+            "after": "07a34597c8c825e6f7109f9c65f028c8d348ded4bbee53172d43bc6f7c6e7da6"
           }
         ],
         "evidence_ids": [
@@ -712,19 +724,24 @@
       },
       {
         "number": 25,
-        "timestamp": "2026-12-26T09:11:07.52167787Z",
-        "expectation": "Focus moves to the Current dependencies list",
+        "timestamp": "2026-12-26T09:19:47.160057632Z",
+        "expectation": "Backspace clears one filter character",
         "action": {
           "key": {
-            "key": "Tab"
+            "key": "Backspace"
           }
         },
         "after": null,
         "state_changes": [
           {
+            "path": "cursor",
+            "before": "{\"x\":27,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":26,\"y\":1,\"visible\":true}"
+          },
+          {
             "path": "text",
-            "before": "7a90a89e81f26d3e5aa9ad47fb8c5afd84e37460f785fb8bae51f61bc4ceb6eb",
-            "after": "0e702c0cfdbd6d17b32806ebbff8a2547381305ebcae7b0a125235a8ad479ddf"
+            "before": "07a34597c8c825e6f7109f9c65f028c8d348ded4bbee53172d43bc6f7c6e7da6",
+            "after": "04363c31b4d2f73d846977cd36fc2f5f3ef433a3aefe10dd105418460543efcc"
           }
         ],
         "evidence_ids": [
@@ -735,14 +752,26 @@
       },
       {
         "number": 26,
-        "timestamp": "2026-12-26T09:11:07.564909493Z",
-        "expectation": "Highlight moves to Removable dependency",
+        "timestamp": "2026-12-26T09:19:47.174402474Z",
+        "expectation": "Backspace clears one filter character",
         "action": {
           "key": {
-            "key": "Down"
+            "key": "Backspace"
           }
         },
         "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":26,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":25,\"y\":1,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "04363c31b4d2f73d846977cd36fc2f5f3ef433a3aefe10dd105418460543efcc",
+            "after": "f98f9db3e75dcb862d91c44c4ec20d5567d3035bbdc58adb5e458ebce20a7250"
+          }
+        ],
         "evidence_ids": [
           "action-log",
           "screen-step-000026-after",
@@ -751,24 +780,24 @@
       },
       {
         "number": 27,
-        "timestamp": "2026-12-26T09:11:07.616388755Z",
-        "expectation": "The r shortcut removes Removable dependency",
+        "timestamp": "2026-12-26T09:19:47.187300791Z",
+        "expectation": "Backspace clears one filter character",
         "action": {
           "key": {
-            "key": "r"
+            "key": "Backspace"
           }
         },
         "after": null,
         "state_changes": [
           {
-            "path": "controls",
-            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARSWE876Y8DDWVFE9KE6C13 [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARSWE816TE4NMG0N9XZS7R8 [#000000]Removable dependency[-] [#800080][ready[][-]\\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARSWE83E8GKFVWV442GE4D1 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARSWE802WFPDEAATQ8TRM0W\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARSWE802WFPDEAATQ8TRM0W\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
-            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARSWE876Y8DDWVFE9KE6C13 [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARSWE83E8GKFVWV442GE4D1 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARSWE802WFPDEAATQ8TRM0W\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARSWE802WFPDEAATQ8TRM0W\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+            "path": "cursor",
+            "before": "{\"x\":25,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":24,\"y\":1,\"visible\":true}"
           },
           {
             "path": "text",
-            "before": "0e702c0cfdbd6d17b32806ebbff8a2547381305ebcae7b0a125235a8ad479ddf",
-            "after": "7dee7357233c94a6b1ec3ceed886de72a39ee42a80094b3e3dec844967bb37c4"
+            "before": "f98f9db3e75dcb862d91c44c4ec20d5567d3035bbdc58adb5e458ebce20a7250",
+            "after": "891bfb86473077e370f149af260042a0d317c19b3cf6b4b3ee08044e20bff661"
           }
         ],
         "evidence_ids": [
@@ -779,7 +808,506 @@
       },
       {
         "number": 28,
-        "timestamp": "2026-12-26T09:11:07.654231089Z",
+        "timestamp": "2026-12-26T09:19:47.20679982Z",
+        "expectation": "Backspace clears one filter character",
+        "action": {
+          "key": {
+            "key": "Backspace"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":24,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":23,\"y\":1,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "891bfb86473077e370f149af260042a0d317c19b3cf6b4b3ee08044e20bff661",
+            "after": "170beac26f55b89ce000e0be5aaa7cc3e669849704068e5ab5f0bd6cea173e97"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000028-after",
+          "screen-step-000028-before"
+        ]
+      },
+      {
+        "number": 29,
+        "timestamp": "2026-12-26T09:19:47.219063627Z",
+        "expectation": "Backspace clears one filter character",
+        "action": {
+          "key": {
+            "key": "Backspace"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":23,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":22,\"y\":1,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "170beac26f55b89ce000e0be5aaa7cc3e669849704068e5ab5f0bd6cea173e97",
+            "after": "6d004882d1dc23e492a2a61c2cdca5d5b8f26234efaf3639a29fc1afa31614d7"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000029-after",
+          "screen-step-000029-before"
+        ]
+      },
+      {
+        "number": 30,
+        "timestamp": "2026-12-26T09:19:47.231209431Z",
+        "expectation": "Backspace clears one filter character",
+        "action": {
+          "key": {
+            "key": "Backspace"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":22,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":21,\"y\":1,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "6d004882d1dc23e492a2a61c2cdca5d5b8f26234efaf3639a29fc1afa31614d7",
+            "after": "79b7321a839b45840d07ef480f197a068173cab9a6c4df5f62aa72c5810d9200"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000030-after",
+          "screen-step-000030-before"
+        ]
+      },
+      {
+        "number": 31,
+        "timestamp": "2026-12-26T09:19:47.243226534Z",
+        "expectation": "Backspace clears one filter character",
+        "action": {
+          "key": {
+            "key": "Backspace"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":21,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":20,\"y\":1,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "79b7321a839b45840d07ef480f197a068173cab9a6c4df5f62aa72c5810d9200",
+            "after": "4507aa8151517c693d274a984cc76b102712705c4152899ca8aeeaa6b1333a8d"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000031-after",
+          "screen-step-000031-before"
+        ]
+      },
+      {
+        "number": 32,
+        "timestamp": "2026-12-26T09:19:47.266257622Z",
+        "expectation": "Backspace clears one filter character",
+        "action": {
+          "key": {
+            "key": "Backspace"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":20,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":19,\"y\":1,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "4507aa8151517c693d274a984cc76b102712705c4152899ca8aeeaa6b1333a8d",
+            "after": "f0166a2d68a20b8a1bd696a234bb2981b56d156ac43ba2466b083bda0b6e1787"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000032-after",
+          "screen-step-000032-before"
+        ]
+      },
+      {
+        "number": 33,
+        "timestamp": "2026-12-26T09:19:47.282345094Z",
+        "expectation": "Backspace clears one filter character",
+        "action": {
+          "key": {
+            "key": "Backspace"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":19,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":18,\"y\":1,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "f0166a2d68a20b8a1bd696a234bb2981b56d156ac43ba2466b083bda0b6e1787",
+            "after": "909f1a81e31e00de0b46480432985d32abb890a1e81332d5d61c7c0aa36ef051"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000033-after",
+          "screen-step-000033-before"
+        ]
+      },
+      {
+        "number": 34,
+        "timestamp": "2026-12-26T09:19:47.299892489Z",
+        "expectation": "Backspace clears one filter character",
+        "action": {
+          "key": {
+            "key": "Backspace"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":18,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":17,\"y\":1,\"visible\":true}"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000034-after",
+          "screen-step-000034-before"
+        ]
+      },
+      {
+        "number": 35,
+        "timestamp": "2026-12-26T09:19:47.32009073Z",
+        "expectation": "Backspace clears one filter character",
+        "action": {
+          "key": {
+            "key": "Backspace"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":17,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":16,\"y\":1,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "909f1a81e31e00de0b46480432985d32abb890a1e81332d5d61c7c0aa36ef051",
+            "after": "e68963eb5fc70836870bbabea79d30d80bfd56564682c598f9b40670a84bba7f"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000035-after",
+          "screen-step-000035-before"
+        ]
+      },
+      {
+        "number": 36,
+        "timestamp": "2026-12-26T09:19:47.338597642Z",
+        "expectation": "Backspace clears one filter character",
+        "action": {
+          "key": {
+            "key": "Backspace"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":16,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":15,\"y\":1,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "e68963eb5fc70836870bbabea79d30d80bfd56564682c598f9b40670a84bba7f",
+            "after": "8847353ddd73ffcc700159997aedf9d1c0e6e10b17cdc0c7a9dcb4afc8a7c90e"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000036-after",
+          "screen-step-000036-before"
+        ]
+      },
+      {
+        "number": 37,
+        "timestamp": "2026-12-26T09:19:47.358251173Z",
+        "expectation": "Backspace clears one filter character",
+        "action": {
+          "key": {
+            "key": "Backspace"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":15,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":14,\"y\":1,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "8847353ddd73ffcc700159997aedf9d1c0e6e10b17cdc0c7a9dcb4afc8a7c90e",
+            "after": "72a116aa775ebd6b0a3d55305d0a31cfb80b425ff85677fee70dff7246366cf7"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000037-after",
+          "screen-step-000037-before"
+        ]
+      },
+      {
+        "number": 38,
+        "timestamp": "2026-12-26T09:19:47.370916187Z",
+        "expectation": "Backspace clears one filter character",
+        "action": {
+          "key": {
+            "key": "Backspace"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":14,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":13,\"y\":1,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "72a116aa775ebd6b0a3d55305d0a31cfb80b425ff85677fee70dff7246366cf7",
+            "after": "709664a54a061a93cb7db1aaca1a159e79a0241a5d87bd3f2f3e19bd25f0d7e7"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000038-after",
+          "screen-step-000038-before"
+        ]
+      },
+      {
+        "number": 39,
+        "timestamp": "2026-12-26T09:19:47.383908606Z",
+        "expectation": "Backspace clears one filter character",
+        "action": {
+          "key": {
+            "key": "Backspace"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":13,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":12,\"y\":1,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "709664a54a061a93cb7db1aaca1a159e79a0241a5d87bd3f2f3e19bd25f0d7e7",
+            "after": "ecb1ab5e9fbbfa16a0649b916648d7bcca73cf7068886d079c50c02e76cd8c06"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000039-after",
+          "screen-step-000039-before"
+        ]
+      },
+      {
+        "number": 40,
+        "timestamp": "2026-12-26T09:19:47.396843524Z",
+        "expectation": "Backspace clears one filter character",
+        "action": {
+          "key": {
+            "key": "Backspace"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":12,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":11,\"y\":1,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "ecb1ab5e9fbbfa16a0649b916648d7bcca73cf7068886d079c50c02e76cd8c06",
+            "after": "f4173199ee2df28c8a74cc7bb17591ba8ce092ab9c89ee154cb71e4ef0874f28"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000040-after",
+          "screen-step-000040-before"
+        ]
+      },
+      {
+        "number": 41,
+        "timestamp": "2026-12-26T09:19:47.411249167Z",
+        "expectation": "Backspace clears one filter character",
+        "action": {
+          "key": {
+            "key": "Backspace"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":11,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":10,\"y\":1,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "f4173199ee2df28c8a74cc7bb17591ba8ce092ab9c89ee154cb71e4ef0874f28",
+            "after": "0af2e2f734357a8d6814bfe38c2d48aec646880ad68e71d6180240aa0d973e3a"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000041-after",
+          "screen-step-000041-before"
+        ]
+      },
+      {
+        "number": 42,
+        "timestamp": "2026-12-26T09:19:47.430057584Z",
+        "expectation": "Backspace clears one filter character",
+        "action": {
+          "key": {
+            "key": "Backspace"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":10,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":9,\"y\":1,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "0af2e2f734357a8d6814bfe38c2d48aec646880ad68e71d6180240aa0d973e3a",
+            "after": "2bfe5e21e7d5767ff2af72a680c0573fce60fb5ec5a9728a252989f8ee1d1d21"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000042-after",
+          "screen-step-000042-before"
+        ]
+      },
+      {
+        "number": 43,
+        "timestamp": "2026-12-26T09:19:47.48974389Z",
+        "expectation": "Filter candidates to Removable dependency",
+        "action": {
+          "text": {
+            "text": "Removable dependency"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":9,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":29,\"y\":1,\"visible\":true}"
+          },
+          {
+            "path": "text",
+            "before": "2bfe5e21e7d5767ff2af72a680c0573fce60fb5ec5a9728a252989f8ee1d1d21",
+            "after": "b098cc9093105b25082c51d163711eb63d61b009f5548a5a6928addaaea6bee1"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000043-after",
+          "screen-step-000043-before"
+        ]
+      },
+      {
+        "number": 44,
+        "timestamp": "2026-12-26T09:19:47.502278701Z",
+        "expectation": "Focus moves to the Candidates list",
+        "action": {
+          "key": {
+            "key": "Down"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "cursor",
+            "before": "{\"x\":29,\"y\":1,\"visible\":true}",
+            "after": "{\"x\":-1,\"y\":-1,\"visible\":false}"
+          },
+          {
+            "path": "text",
+            "before": "b098cc9093105b25082c51d163711eb63d61b009f5548a5a6928addaaea6bee1",
+            "after": "728211ea6c8696da21b112744835718c02080bbfbac8671e48d6a2ca39750bfe"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000044-after",
+          "screen-step-000044-before"
+        ]
+      },
+      {
+        "number": 45,
+        "timestamp": "2026-12-26T09:19:47.515529525Z",
+        "expectation": "The r shortcut removes the highlighted Removable dependency",
+        "action": {
+          "key": {
+            "key": "r"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARTCAEFGW75VN44TFC49RZS [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARTCAEEQ75FZS2TGD942ATZ [#000000]Removable dependency[-] [#800080][ready[][-]\\n- TSK-01MARTCAEF0QXENY6J17ANATY6 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEDHFZKBYAXK1NQQSNV\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEDHFZKBYAXK1NQQSNV\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARTCAEFGW75VN44TFC49RZS [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARTCAEF0QXENY6J17ANATY6 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEDHFZKBYAXK1NQQSNV\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEDHFZKBYAXK1NQQSNV\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "text",
+            "before": "728211ea6c8696da21b112744835718c02080bbfbac8671e48d6a2ca39750bfe",
+            "after": "4bfc013fcaec77ea83286d40cacc629690832f90e1dd2e6e809251ca489343cc"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000045-after",
+          "screen-step-000045-before"
+        ]
+      },
+      {
+        "number": 46,
+        "timestamp": "2026-12-26T09:19:47.535846267Z",
         "expectation": "The editor closes back to the main page",
         "action": {
           "key": {
@@ -795,8 +1323,8 @@
           },
           {
             "path": "controls",
-            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARSWE876Y8DDWVFE9KE6C13 [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARSWE83E8GKFVWV442GE4D1 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARSWE802WFPDEAATQ8TRM0W\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARSWE802WFPDEAATQ8TRM0W\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
-            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARSWE876Y8DDWVFE9KE6C13 [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARSWE83E8GKFVWV442GE4D1 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARSWE802WFPDEAATQ8TRM0W\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARSWE802WFPDEAATQ8TRM0W\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARTCAEFGW75VN44TFC49RZS [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARTCAEF0QXENY6J17ANATY6 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEDHFZKBYAXK1NQQSNV\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEDHFZKBYAXK1NQQSNV\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARTCAEFGW75VN44TFC49RZS [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARTCAEF0QXENY6J17ANATY6 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEDHFZKBYAXK1NQQSNV\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEDHFZKBYAXK1NQQSNV\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
           },
           {
             "path": "focus_control_id",
@@ -814,19 +1342,19 @@
           },
           {
             "path": "text",
-            "before": "7dee7357233c94a6b1ec3ceed886de72a39ee42a80094b3e3dec844967bb37c4",
-            "after": "0321d34e75a6f03c29016f3cbff95315e80e8fb63ec39218049fac76b5292d02"
+            "before": "4bfc013fcaec77ea83286d40cacc629690832f90e1dd2e6e809251ca489343cc",
+            "after": "5522c5aa8c11e8ae349fb3a5f5959488f0b1786bf60fba563c39c1cb1a027a04"
           }
         ],
         "evidence_ids": [
           "action-log",
-          "screen-step-000028-after",
-          "screen-step-000028-before"
+          "screen-step-000046-after",
+          "screen-step-000046-before"
         ]
       },
       {
-        "number": 29,
-        "timestamp": "2026-12-26T09:11:07.696396395Z",
+        "number": 47,
+        "timestamp": "2026-12-26T09:19:47.549897604Z",
         "expectation": "The dependency editor reopens with relations intact",
         "action": {
           "key": {
@@ -842,8 +1370,8 @@
           },
           {
             "path": "controls",
-            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARSWE876Y8DDWVFE9KE6C13 [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARSWE83E8GKFVWV442GE4D1 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARSWE802WFPDEAATQ8TRM0W\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARSWE802WFPDEAATQ8TRM0W\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
-            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARSWE876Y8DDWVFE9KE6C13 [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARSWE83E8GKFVWV442GE4D1 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARSWE802WFPDEAATQ8TRM0W\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARSWE802WFPDEAATQ8TRM0W\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARTCAEFGW75VN44TFC49RZS [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARTCAEF0QXENY6J17ANATY6 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEDHFZKBYAXK1NQQSNV\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEDHFZKBYAXK1NQQSNV\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARTCAEFGW75VN44TFC49RZS [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARTCAEF0QXENY6J17ANATY6 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEDHFZKBYAXK1NQQSNV\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEDHFZKBYAXK1NQQSNV\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
           },
           {
             "path": "cursor",
@@ -866,19 +1394,19 @@
           },
           {
             "path": "text",
-            "before": "0321d34e75a6f03c29016f3cbff95315e80e8fb63ec39218049fac76b5292d02",
-            "after": "5139736b00d0cb651a9d3f911bddd711b7cb0aaf74aa7c3d6461b4b0af196030"
+            "before": "5522c5aa8c11e8ae349fb3a5f5959488f0b1786bf60fba563c39c1cb1a027a04",
+            "after": "6370c8551e421b3b7884c19c1d4a3830e998dfa78dcfece6fcaf1166d3444141"
           }
         ],
         "evidence_ids": [
           "action-log",
-          "screen-step-000029-after",
-          "screen-step-000029-before"
+          "screen-step-000047-after",
+          "screen-step-000047-before"
         ]
       },
       {
-        "number": 30,
-        "timestamp": "2026-12-26T09:11:07.732339696Z",
+        "number": 48,
+        "timestamp": "2026-12-26T09:19:47.564933658Z",
         "expectation": "The editor closes again without changes",
         "action": {
           "key": {
@@ -894,8 +1422,8 @@
           },
           {
             "path": "controls",
-            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARSWE876Y8DDWVFE9KE6C13 [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARSWE83E8GKFVWV442GE4D1 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARSWE802WFPDEAATQ8TRM0W\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARSWE802WFPDEAATQ8TRM0W\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
-            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARSWE876Y8DDWVFE9KE6C13 [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARSWE83E8GKFVWV442GE4D1 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARSWE802WFPDEAATQ8TRM0W\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARSWE802WFPDEAATQ8TRM0W\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARTCAEFGW75VN44TFC49RZS [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARTCAEF0QXENY6J17ANATY6 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEDHFZKBYAXK1NQQSNV\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEDHFZKBYAXK1NQQSNV\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARTCAEFGW75VN44TFC49RZS [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARTCAEF0QXENY6J17ANATY6 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEDHFZKBYAXK1NQQSNV\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEDHFZKBYAXK1NQQSNV\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
           },
           {
             "path": "cursor",
@@ -918,20 +1446,20 @@
           },
           {
             "path": "text",
-            "before": "5139736b00d0cb651a9d3f911bddd711b7cb0aaf74aa7c3d6461b4b0af196030",
-            "after": "0321d34e75a6f03c29016f3cbff95315e80e8fb63ec39218049fac76b5292d02"
+            "before": "6370c8551e421b3b7884c19c1d4a3830e998dfa78dcfece6fcaf1166d3444141",
+            "after": "5522c5aa8c11e8ae349fb3a5f5959488f0b1786bf60fba563c39c1cb1a027a04"
           }
         ],
         "evidence_ids": [
           "action-log",
-          "screen-step-000030-after",
-          "screen-step-000030-before"
+          "screen-step-000048-after",
+          "screen-step-000048-before"
         ]
       },
       {
-        "number": 31,
-        "timestamp": "2026-12-26T09:11:07.79348542Z",
-        "expectation": "d jumps along the dependency list",
+        "number": 49,
+        "timestamp": "2026-12-26T09:19:47.580065513Z",
+        "expectation": "d dependency jump 1 of 3 visits the next dependency",
         "action": {
           "key": {
             "key": "d"
@@ -941,30 +1469,30 @@
         "state_changes": [
           {
             "path": "controls",
-            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARSWE876Y8DDWVFE9KE6C13 [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARSWE83E8GKFVWV442GE4D1 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARSWE802WFPDEAATQ8TRM0W\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARSWE802WFPDEAATQ8TRM0W\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
-            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n- TSK-01MARSWE802WFPDEAATQ8TRM0W [#000000]Work task[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Shortcut candidate[-][::-]\\n\\n[#696969]ID:[-] BUG-01MARSWE876Y8DDWVFE9KE6C13\\n[#696969]Kind:[-] [#8b0000]bug[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#800080]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"BUG-01MARSWE876Y8DDWVFE9KE6C13\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARTCAEFGW75VN44TFC49RZS [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARTCAEF0QXENY6J17ANATY6 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEDHFZKBYAXK1NQQSNV\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEDHFZKBYAXK1NQQSNV\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n- TSK-01MARTCAEDHFZKBYAXK1NQQSNV [#000000]Work task[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Shortcut candidate[-][::-]\\n\\n[#696969]ID:[-] BUG-01MARTCAEFGW75VN44TFC49RZS\\n[#696969]Kind:[-] [#8b0000]bug[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#800080]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"BUG-01MARTCAEFGW75VN44TFC49RZS\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
           },
           {
             "path": "state.selected_entity_id",
-            "before": "TSK-01MARSWE802WFPDEAATQ8TRM0W",
-            "after": "BUG-01MARSWE876Y8DDWVFE9KE6C13"
+            "before": "TSK-01MARTCAEDHFZKBYAXK1NQQSNV",
+            "after": "BUG-01MARTCAEFGW75VN44TFC49RZS"
           },
           {
             "path": "text",
-            "before": "0321d34e75a6f03c29016f3cbff95315e80e8fb63ec39218049fac76b5292d02",
-            "after": "02cc17417af536dc9d62f4dee31ac033c2517cbd29c10322ff8c395053b80b11"
+            "before": "5522c5aa8c11e8ae349fb3a5f5959488f0b1786bf60fba563c39c1cb1a027a04",
+            "after": "14a04d8c00602e09427a815a00b3c07bc616c00994496823fb0073507d361a2a"
           }
         ],
         "evidence_ids": [
           "action-log",
-          "screen-step-000031-after",
-          "screen-step-000031-before"
+          "screen-step-000049-after",
+          "screen-step-000049-before"
         ]
       },
       {
-        "number": 32,
-        "timestamp": "2026-12-26T09:11:07.864423608Z",
-        "expectation": "d jumps along the dependency list",
+        "number": 50,
+        "timestamp": "2026-12-26T09:19:47.594420055Z",
+        "expectation": "d dependency jump 2 of 3 visits the next dependency",
         "action": {
           "key": {
             "key": "d"
@@ -974,30 +1502,63 @@
         "state_changes": [
           {
             "path": "controls",
-            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n- TSK-01MARSWE802WFPDEAATQ8TRM0W [#000000]Work task[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Shortcut candidate[-][::-]\\n\\n[#696969]ID:[-] BUG-01MARSWE876Y8DDWVFE9KE6C13\\n[#696969]Kind:[-] [#8b0000]bug[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#800080]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"BUG-01MARSWE876Y8DDWVFE9KE6C13\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
-            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n- TSK-01MARSWE802WFPDEAATQ8TRM0W [#000000]Work task[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Existing dependency[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARSWE81ZG71WDKVCH5B3V32\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#696969]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARSWE81ZG71WDKVCH5B3V32\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n- TSK-01MARTCAEDHFZKBYAXK1NQQSNV [#000000]Work task[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Shortcut candidate[-][::-]\\n\\n[#696969]ID:[-] BUG-01MARTCAEFGW75VN44TFC49RZS\\n[#696969]Kind:[-] [#8b0000]bug[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#800080]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"BUG-01MARTCAEFGW75VN44TFC49RZS\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n- TSK-01MARTCAEDHFZKBYAXK1NQQSNV [#000000]Work task[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Existing dependency[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEE2M4AJ71MJ11P3DR9\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#696969]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEE2M4AJ71MJ11P3DR9\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
           },
           {
             "path": "state.selected_entity_id",
-            "before": "BUG-01MARSWE876Y8DDWVFE9KE6C13",
-            "after": "TSK-01MARSWE81ZG71WDKVCH5B3V32"
+            "before": "BUG-01MARTCAEFGW75VN44TFC49RZS",
+            "after": "TSK-01MARTCAEE2M4AJ71MJ11P3DR9"
           },
           {
             "path": "text",
-            "before": "02cc17417af536dc9d62f4dee31ac033c2517cbd29c10322ff8c395053b80b11",
-            "after": "47aac6e7638309e89beddcb1841abe57e4ef77db1a3feb71eb599bcb11b28d76"
+            "before": "14a04d8c00602e09427a815a00b3c07bc616c00994496823fb0073507d361a2a",
+            "after": "754fd84b659d3c01b4a70cc730a6c6f6fab52e8c3ed99457c0dd04dbf4b20ee4"
           }
         ],
         "evidence_ids": [
           "action-log",
-          "screen-step-000032-after",
-          "screen-step-000032-before"
+          "screen-step-000050-after",
+          "screen-step-000050-before"
         ]
       },
       {
-        "number": 33,
-        "timestamp": "2026-12-26T09:11:07.933419063Z",
-        "expectation": "b returns to Work task",
+        "number": 51,
+        "timestamp": "2026-12-26T09:19:47.614667596Z",
+        "expectation": "d dependency jump 3 of 3 visits the next dependency",
+        "action": {
+          "key": {
+            "key": "d"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n- TSK-01MARTCAEDHFZKBYAXK1NQQSNV [#000000]Work task[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Existing dependency[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEE2M4AJ71MJ11P3DR9\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#696969]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEE2M4AJ71MJ11P3DR9\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n- TSK-01MARTCAEDHFZKBYAXK1NQQSNV [#000000]Work task[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Enter candidate[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEF0QXENY6J17ANATY6\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#800080]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEF0QXENY6J17ANATY6\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
+          },
+          {
+            "path": "state.selected_entity_id",
+            "before": "TSK-01MARTCAEE2M4AJ71MJ11P3DR9",
+            "after": "TSK-01MARTCAEF0QXENY6J17ANATY6"
+          },
+          {
+            "path": "text",
+            "before": "754fd84b659d3c01b4a70cc730a6c6f6fab52e8c3ed99457c0dd04dbf4b20ee4",
+            "after": "df1f79d2e4b95f25c0cce595b628ae1c823c98a580f10013c4b2d65082f34ee7"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000051-after",
+          "screen-step-000051-before"
+        ]
+      },
+      {
+        "number": 52,
+        "timestamp": "2026-12-26T09:19:47.629321343Z",
+        "expectation": "b returns to the blocking Work task",
         "action": {
           "key": {
             "key": "b"
@@ -1007,24 +1568,24 @@
         "state_changes": [
           {
             "path": "controls",
-            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n- TSK-01MARSWE802WFPDEAATQ8TRM0W [#000000]Work task[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Existing dependency[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARSWE81ZG71WDKVCH5B3V32\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#696969]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARSWE81ZG71WDKVCH5B3V32\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
-            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARSWE876Y8DDWVFE9KE6C13 [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARSWE83E8GKFVWV442GE4D1 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARSWE802WFPDEAATQ8TRM0W\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARSWE802WFPDEAATQ8TRM0W\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Removable dependency[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n- TSK-01MARTCAEDHFZKBYAXK1NQQSNV [#000000]Work task[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Enter candidate[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEF0QXENY6J17ANATY6\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#800080]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEF0QXENY6J17ANATY6\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n- BUG-01MARTCAEFGW75VN44TFC49RZS [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\\n- TSK-01MARTCAEF0QXENY6J17ANATY6 [#000000]Enter candidate[-] [#800080][ready[][-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Work task[-][::-]\\n\\n[#696969]ID:[-] TSK-01MARTCAEDHFZKBYAXK1NQQSNV\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#008080]blocked[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MARTCAEDHFZKBYAXK1NQQSNV\",\"text\":\"tasking\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Dependencies epic[-]\\n[#000000]Dependencies story[-]\\n[#000000]Work task[-]\\n[#000000]Existing dependency[-]\\n[#000000]Shortcut candidate[-]\\n[#000000]Removable dependency[-]\\n[#000000]Enter candidate[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
           },
           {
             "path": "state.selected_entity_id",
-            "before": "TSK-01MARSWE81ZG71WDKVCH5B3V32",
-            "after": "TSK-01MARSWE802WFPDEAATQ8TRM0W"
+            "before": "TSK-01MARTCAEF0QXENY6J17ANATY6",
+            "after": "TSK-01MARTCAEDHFZKBYAXK1NQQSNV"
           },
           {
             "path": "text",
-            "before": "47aac6e7638309e89beddcb1841abe57e4ef77db1a3feb71eb599bcb11b28d76",
-            "after": "0321d34e75a6f03c29016f3cbff95315e80e8fb63ec39218049fac76b5292d02"
+            "before": "df1f79d2e4b95f25c0cce595b628ae1c823c98a580f10013c4b2d65082f34ee7",
+            "after": "5522c5aa8c11e8ae349fb3a5f5959488f0b1786bf60fba563c39c1cb1a027a04"
           }
         ],
         "evidence_ids": [
           "action-log",
-          "screen-step-000033-after",
-          "screen-step-000033-before"
+          "screen-step-000052-after",
+          "screen-step-000052-before"
         ]
       }
     ],
@@ -1034,21 +1595,21 @@
         "id": "action-log",
         "kind": "steps",
         "path": "steps.jsonl",
-        "sha256": "c0318ea78a3276cbe0cc3cdbe792ba3e2d12755434b28e06237fee4e4d5efa1e"
+        "sha256": "4836b9ee00f4bba02af7125bcdbdd2504f24ddbfaa2567bb08564eab19a850da"
       },
       {
         "id": "screen-final",
         "kind": "snapshot",
         "path": "screens/final.json",
         "description": "Final screen",
-        "sha256": "6e71697fc3a76102d2701e151153e59fbb72706d1bd27dd8dbd37a395670bba8"
+        "sha256": "d4c63530ee7c01588bad018683f7e1669bd26a8eb3cbb47838607dc108afbf99"
       },
       {
         "id": "screen-initial",
         "kind": "snapshot",
         "path": "screens/initial.json",
         "description": "Initial screen",
-        "sha256": "ca1584b17ee7c3f212ca9b263d2e41265545f2934a3a0c029e8010037f5ba38a"
+        "sha256": "b246e9439c8a9c6986987ec4ae4c84447daef0c17991dbf113665b76fe652371"
       },
       {
         "id": "screen-step-000001-after",
@@ -1056,7 +1617,7 @@
         "path": "screens/step-000001-after.json",
         "step_number": 1,
         "description": "After step",
-        "sha256": "74232d391c9ce7e30eb4e0b414d1096c05b53751ba2b1a24fb1ef1d5ebca1f09"
+        "sha256": "e910664242915d10805de2dea85c32ae872a5cf5138a8fdf33bc061db480569e"
       },
       {
         "id": "screen-step-000001-before",
@@ -1064,7 +1625,7 @@
         "path": "screens/step-000001-before.json",
         "step_number": 1,
         "description": "Before step",
-        "sha256": "ca1584b17ee7c3f212ca9b263d2e41265545f2934a3a0c029e8010037f5ba38a"
+        "sha256": "b246e9439c8a9c6986987ec4ae4c84447daef0c17991dbf113665b76fe652371"
       },
       {
         "id": "screen-step-000002-after",
@@ -1072,7 +1633,7 @@
         "path": "screens/step-000002-after.json",
         "step_number": 2,
         "description": "After step",
-        "sha256": "22e7ea862891733865f7b1d15cd639cc183f0ea32527406af4c9e1847c143e04"
+        "sha256": "e1e0007daf73544d184e7f0554a8965d76ebe8ab4fc5e2534affe197ea424c45"
       },
       {
         "id": "screen-step-000002-before",
@@ -1080,7 +1641,7 @@
         "path": "screens/step-000002-before.json",
         "step_number": 2,
         "description": "Before step",
-        "sha256": "74232d391c9ce7e30eb4e0b414d1096c05b53751ba2b1a24fb1ef1d5ebca1f09"
+        "sha256": "e910664242915d10805de2dea85c32ae872a5cf5138a8fdf33bc061db480569e"
       },
       {
         "id": "screen-step-000003-after",
@@ -1088,7 +1649,7 @@
         "path": "screens/step-000003-after.json",
         "step_number": 3,
         "description": "After step",
-        "sha256": "e5eb5e50a9129d453c7155329b7a3750ada34195e5bfdbb21f1858b61ee959e8"
+        "sha256": "8278a417a7f777eb0e1380c9de17ea945253b4bb6d6efdde9fd363f0ffd67d3f"
       },
       {
         "id": "screen-step-000003-before",
@@ -1096,7 +1657,7 @@
         "path": "screens/step-000003-before.json",
         "step_number": 3,
         "description": "Before step",
-        "sha256": "22e7ea862891733865f7b1d15cd639cc183f0ea32527406af4c9e1847c143e04"
+        "sha256": "e1e0007daf73544d184e7f0554a8965d76ebe8ab4fc5e2534affe197ea424c45"
       },
       {
         "id": "screen-step-000004-after",
@@ -1104,7 +1665,7 @@
         "path": "screens/step-000004-after.json",
         "step_number": 4,
         "description": "After step",
-        "sha256": "3de17f6bf1ee67039969391a474b2ef41597c508af216f1da1195912bcf92769"
+        "sha256": "443dd3ca8b949c3d00b83718c3eae5743f12361e2312b1e93132ecddbef2af2f"
       },
       {
         "id": "screen-step-000004-before",
@@ -1112,7 +1673,7 @@
         "path": "screens/step-000004-before.json",
         "step_number": 4,
         "description": "Before step",
-        "sha256": "e5eb5e50a9129d453c7155329b7a3750ada34195e5bfdbb21f1858b61ee959e8"
+        "sha256": "8278a417a7f777eb0e1380c9de17ea945253b4bb6d6efdde9fd363f0ffd67d3f"
       },
       {
         "id": "screen-step-000005-after",
@@ -1120,7 +1681,7 @@
         "path": "screens/step-000005-after.json",
         "step_number": 5,
         "description": "After step",
-        "sha256": "cfa12bd73c33b0a62ae3e7eba81d5b6c3b6fa8371b25ed5d1b27f1fb304800b4"
+        "sha256": "d5af51d6f69e4ba4fe39d5c5c316650126ac7dcc15958a455ccaad0e555f2a5a"
       },
       {
         "id": "screen-step-000005-before",
@@ -1128,7 +1689,7 @@
         "path": "screens/step-000005-before.json",
         "step_number": 5,
         "description": "Before step",
-        "sha256": "3de17f6bf1ee67039969391a474b2ef41597c508af216f1da1195912bcf92769"
+        "sha256": "443dd3ca8b949c3d00b83718c3eae5743f12361e2312b1e93132ecddbef2af2f"
       },
       {
         "id": "screen-step-000006-after",
@@ -1136,7 +1697,7 @@
         "path": "screens/step-000006-after.json",
         "step_number": 6,
         "description": "After step",
-        "sha256": "e4084c7d53c35abf887dc2397f5dd53d5dc2c2a920caad0c3a00984025b96b60"
+        "sha256": "65109be935061e402cc0211877285ae19207f2d9f2ea15bea7dd3aea0867999e"
       },
       {
         "id": "screen-step-000006-before",
@@ -1144,7 +1705,7 @@
         "path": "screens/step-000006-before.json",
         "step_number": 6,
         "description": "Before step",
-        "sha256": "cfa12bd73c33b0a62ae3e7eba81d5b6c3b6fa8371b25ed5d1b27f1fb304800b4"
+        "sha256": "d5af51d6f69e4ba4fe39d5c5c316650126ac7dcc15958a455ccaad0e555f2a5a"
       },
       {
         "id": "screen-step-000007-after",
@@ -1152,7 +1713,7 @@
         "path": "screens/step-000007-after.json",
         "step_number": 7,
         "description": "After step",
-        "sha256": "2fc484b7baecdaac6b30211e8effc48cba3a9a96f7fa815b0d8d9e031ef052d0"
+        "sha256": "2ab19d7769201efc5e5a15e4c0bb3b584d6ad329aff5c57cc77307c3f24be8e8"
       },
       {
         "id": "screen-step-000007-before",
@@ -1160,7 +1721,7 @@
         "path": "screens/step-000007-before.json",
         "step_number": 7,
         "description": "Before step",
-        "sha256": "e4084c7d53c35abf887dc2397f5dd53d5dc2c2a920caad0c3a00984025b96b60"
+        "sha256": "65109be935061e402cc0211877285ae19207f2d9f2ea15bea7dd3aea0867999e"
       },
       {
         "id": "screen-step-000008-after",
@@ -1168,7 +1729,7 @@
         "path": "screens/step-000008-after.json",
         "step_number": 8,
         "description": "After step",
-        "sha256": "9104cbcdf87178e13e49305e2fcbbcd434025f89be33f58ce75f4ecfa9f084fc"
+        "sha256": "a9d96484ae43d17bdbf43cbde9aa888366be10cc2e9ff1faa7ad19e3183cf5cd"
       },
       {
         "id": "screen-step-000008-before",
@@ -1176,7 +1737,7 @@
         "path": "screens/step-000008-before.json",
         "step_number": 8,
         "description": "Before step",
-        "sha256": "2fc484b7baecdaac6b30211e8effc48cba3a9a96f7fa815b0d8d9e031ef052d0"
+        "sha256": "2ab19d7769201efc5e5a15e4c0bb3b584d6ad329aff5c57cc77307c3f24be8e8"
       },
       {
         "id": "screen-step-000009-after",
@@ -1184,7 +1745,7 @@
         "path": "screens/step-000009-after.json",
         "step_number": 9,
         "description": "After step",
-        "sha256": "9cfacc520ea8f487298b992e0febc5e6627cf7c5fa48b1ce36ccab279b8adfd8"
+        "sha256": "9d9a9fec63ecfe6983e67877632c9cfe8b1a65146591d5c143eaada18498b53f"
       },
       {
         "id": "screen-step-000009-before",
@@ -1192,7 +1753,7 @@
         "path": "screens/step-000009-before.json",
         "step_number": 9,
         "description": "Before step",
-        "sha256": "9104cbcdf87178e13e49305e2fcbbcd434025f89be33f58ce75f4ecfa9f084fc"
+        "sha256": "a9d96484ae43d17bdbf43cbde9aa888366be10cc2e9ff1faa7ad19e3183cf5cd"
       },
       {
         "id": "screen-step-000010-after",
@@ -1200,7 +1761,7 @@
         "path": "screens/step-000010-after.json",
         "step_number": 10,
         "description": "After step",
-        "sha256": "0ceec37b542fe682095d36cb286f5a4d33f16704b4ff9c6d040d19772feb17c4"
+        "sha256": "508bc6e730fbee27193d517442bf86e072c5d6744d7caee1c18310d9f93f9b7b"
       },
       {
         "id": "screen-step-000010-before",
@@ -1208,7 +1769,7 @@
         "path": "screens/step-000010-before.json",
         "step_number": 10,
         "description": "Before step",
-        "sha256": "9cfacc520ea8f487298b992e0febc5e6627cf7c5fa48b1ce36ccab279b8adfd8"
+        "sha256": "9d9a9fec63ecfe6983e67877632c9cfe8b1a65146591d5c143eaada18498b53f"
       },
       {
         "id": "screen-step-000011-after",
@@ -1216,7 +1777,7 @@
         "path": "screens/step-000011-after.json",
         "step_number": 11,
         "description": "After step",
-        "sha256": "6249e42fc0a8e94ece92b39e2545a1cc8937e26f7689f390a45e3466dfecb3f5"
+        "sha256": "ea0114d563e1102b611d31e3ee581718befc2f31eff0a859093055513ea80c2c"
       },
       {
         "id": "screen-step-000011-before",
@@ -1224,7 +1785,7 @@
         "path": "screens/step-000011-before.json",
         "step_number": 11,
         "description": "Before step",
-        "sha256": "0ceec37b542fe682095d36cb286f5a4d33f16704b4ff9c6d040d19772feb17c4"
+        "sha256": "508bc6e730fbee27193d517442bf86e072c5d6744d7caee1c18310d9f93f9b7b"
       },
       {
         "id": "screen-step-000012-after",
@@ -1232,7 +1793,7 @@
         "path": "screens/step-000012-after.json",
         "step_number": 12,
         "description": "After step",
-        "sha256": "e482bfed8005cc16db7ae075be55fde72392d0a2be8ef856b526d6cdb62801ad"
+        "sha256": "6ad60020290ec65eb625950c4006efd6235e623d817b322a30fedb7c281afec1"
       },
       {
         "id": "screen-step-000012-before",
@@ -1240,7 +1801,7 @@
         "path": "screens/step-000012-before.json",
         "step_number": 12,
         "description": "Before step",
-        "sha256": "6249e42fc0a8e94ece92b39e2545a1cc8937e26f7689f390a45e3466dfecb3f5"
+        "sha256": "ea0114d563e1102b611d31e3ee581718befc2f31eff0a859093055513ea80c2c"
       },
       {
         "id": "screen-step-000013-after",
@@ -1248,7 +1809,7 @@
         "path": "screens/step-000013-after.json",
         "step_number": 13,
         "description": "After step",
-        "sha256": "de217cbf139d3f245784c3f3ebb26395f4f0be72b4b67a94ca5949c2270cf359"
+        "sha256": "37cb23838e72c8996ea50b025d6a2c20e96301d28f9d207139c0dd1a906e3801"
       },
       {
         "id": "screen-step-000013-before",
@@ -1256,7 +1817,7 @@
         "path": "screens/step-000013-before.json",
         "step_number": 13,
         "description": "Before step",
-        "sha256": "e482bfed8005cc16db7ae075be55fde72392d0a2be8ef856b526d6cdb62801ad"
+        "sha256": "6ad60020290ec65eb625950c4006efd6235e623d817b322a30fedb7c281afec1"
       },
       {
         "id": "screen-step-000014-after",
@@ -1264,7 +1825,7 @@
         "path": "screens/step-000014-after.json",
         "step_number": 14,
         "description": "After step",
-        "sha256": "351b67c2a07f78d0a7c06d94341c6ff624bb4154041a8140a066f5f72ac9248e"
+        "sha256": "83b515be7b9cace996f4b422caba469c35a4f2550acfe2559802c3d5dddfbaf2"
       },
       {
         "id": "screen-step-000014-before",
@@ -1272,7 +1833,7 @@
         "path": "screens/step-000014-before.json",
         "step_number": 14,
         "description": "Before step",
-        "sha256": "de217cbf139d3f245784c3f3ebb26395f4f0be72b4b67a94ca5949c2270cf359"
+        "sha256": "37cb23838e72c8996ea50b025d6a2c20e96301d28f9d207139c0dd1a906e3801"
       },
       {
         "id": "screen-step-000015-after",
@@ -1280,7 +1841,7 @@
         "path": "screens/step-000015-after.json",
         "step_number": 15,
         "description": "After step",
-        "sha256": "81b29dca1998653745fb1259b46541254df6c00c68e383a876baeb47416f284a"
+        "sha256": "6c132fd9277bfadbe819be1fb5bb1b99ba872831519278babc831822f4802407"
       },
       {
         "id": "screen-step-000015-before",
@@ -1288,7 +1849,7 @@
         "path": "screens/step-000015-before.json",
         "step_number": 15,
         "description": "Before step",
-        "sha256": "351b67c2a07f78d0a7c06d94341c6ff624bb4154041a8140a066f5f72ac9248e"
+        "sha256": "83b515be7b9cace996f4b422caba469c35a4f2550acfe2559802c3d5dddfbaf2"
       },
       {
         "id": "screen-step-000016-after",
@@ -1296,7 +1857,7 @@
         "path": "screens/step-000016-after.json",
         "step_number": 16,
         "description": "After step",
-        "sha256": "3c685553f34f0bd4f1d8798e41faa76b41e95d0467336027b03c98dc6f42f5d9"
+        "sha256": "35fccb115c130cf5d4da8299f545aefca9ac9f33ffe347bc9e964f2d0f67fcd5"
       },
       {
         "id": "screen-step-000016-before",
@@ -1304,7 +1865,7 @@
         "path": "screens/step-000016-before.json",
         "step_number": 16,
         "description": "Before step",
-        "sha256": "81b29dca1998653745fb1259b46541254df6c00c68e383a876baeb47416f284a"
+        "sha256": "6c132fd9277bfadbe819be1fb5bb1b99ba872831519278babc831822f4802407"
       },
       {
         "id": "screen-step-000017-after",
@@ -1312,7 +1873,7 @@
         "path": "screens/step-000017-after.json",
         "step_number": 17,
         "description": "After step",
-        "sha256": "7adb4341215086f8e4cfe0b7b0e9357af22aaed4ae373da7c0cbb6f40f5edb5d"
+        "sha256": "e987f1d8308cabf29e99d954ca1d6117c29022b31c322207be86f04592a8c9d7"
       },
       {
         "id": "screen-step-000017-before",
@@ -1320,7 +1881,7 @@
         "path": "screens/step-000017-before.json",
         "step_number": 17,
         "description": "Before step",
-        "sha256": "3c685553f34f0bd4f1d8798e41faa76b41e95d0467336027b03c98dc6f42f5d9"
+        "sha256": "35fccb115c130cf5d4da8299f545aefca9ac9f33ffe347bc9e964f2d0f67fcd5"
       },
       {
         "id": "screen-step-000018-after",
@@ -1328,7 +1889,7 @@
         "path": "screens/step-000018-after.json",
         "step_number": 18,
         "description": "After step",
-        "sha256": "17d97405faef69fc5f60d0624f1040bece1690941381b36861a2e60889b86a90"
+        "sha256": "1f924eafd358970c429154eae51f9163cb8bf61fc36dbe2fa44dae78cf5d6482"
       },
       {
         "id": "screen-step-000018-before",
@@ -1336,7 +1897,7 @@
         "path": "screens/step-000018-before.json",
         "step_number": 18,
         "description": "Before step",
-        "sha256": "7adb4341215086f8e4cfe0b7b0e9357af22aaed4ae373da7c0cbb6f40f5edb5d"
+        "sha256": "e987f1d8308cabf29e99d954ca1d6117c29022b31c322207be86f04592a8c9d7"
       },
       {
         "id": "screen-step-000019-after",
@@ -1344,7 +1905,7 @@
         "path": "screens/step-000019-after.json",
         "step_number": 19,
         "description": "After step",
-        "sha256": "cab3079673e9e817e5c8b8b775ae3ee5710fec93e95555703f5de6b45e23e725"
+        "sha256": "0e30c1e75553982348ece9ff806c1539edf5621d8d40eea8536fb6df140e22ed"
       },
       {
         "id": "screen-step-000019-before",
@@ -1352,7 +1913,7 @@
         "path": "screens/step-000019-before.json",
         "step_number": 19,
         "description": "Before step",
-        "sha256": "17d97405faef69fc5f60d0624f1040bece1690941381b36861a2e60889b86a90"
+        "sha256": "1f924eafd358970c429154eae51f9163cb8bf61fc36dbe2fa44dae78cf5d6482"
       },
       {
         "id": "screen-step-000020-after",
@@ -1360,7 +1921,7 @@
         "path": "screens/step-000020-after.json",
         "step_number": 20,
         "description": "After step",
-        "sha256": "14c6d383918f62851614a676a6376f18dd457c17a8ed66f4dcab8d4b1b86cb01"
+        "sha256": "e25a22e549b67ca042cca4e49f0a7e4b45ea9bbede3af104a164a5592b9d0221"
       },
       {
         "id": "screen-step-000020-before",
@@ -1368,7 +1929,7 @@
         "path": "screens/step-000020-before.json",
         "step_number": 20,
         "description": "Before step",
-        "sha256": "cab3079673e9e817e5c8b8b775ae3ee5710fec93e95555703f5de6b45e23e725"
+        "sha256": "0e30c1e75553982348ece9ff806c1539edf5621d8d40eea8536fb6df140e22ed"
       },
       {
         "id": "screen-step-000021-after",
@@ -1376,7 +1937,7 @@
         "path": "screens/step-000021-after.json",
         "step_number": 21,
         "description": "After step",
-        "sha256": "14c6d383918f62851614a676a6376f18dd457c17a8ed66f4dcab8d4b1b86cb01"
+        "sha256": "9c3d27544f784e941210cc9d0b79d81c91fdf20bd685edc0b75e2b9c67f9ce76"
       },
       {
         "id": "screen-step-000021-before",
@@ -1384,7 +1945,7 @@
         "path": "screens/step-000021-before.json",
         "step_number": 21,
         "description": "Before step",
-        "sha256": "14c6d383918f62851614a676a6376f18dd457c17a8ed66f4dcab8d4b1b86cb01"
+        "sha256": "e25a22e549b67ca042cca4e49f0a7e4b45ea9bbede3af104a164a5592b9d0221"
       },
       {
         "id": "screen-step-000022-after",
@@ -1392,7 +1953,7 @@
         "path": "screens/step-000022-after.json",
         "step_number": 22,
         "description": "After step",
-        "sha256": "d463ce34e22b9b0508d8f22ac87e67176804352442eba0ec4ce88d7e29d7920b"
+        "sha256": "12972c61a9f182473694b9d0c06c27193a39ace120d387b3ff94459a9de3b587"
       },
       {
         "id": "screen-step-000022-before",
@@ -1400,7 +1961,7 @@
         "path": "screens/step-000022-before.json",
         "step_number": 22,
         "description": "Before step",
-        "sha256": "14c6d383918f62851614a676a6376f18dd457c17a8ed66f4dcab8d4b1b86cb01"
+        "sha256": "9c3d27544f784e941210cc9d0b79d81c91fdf20bd685edc0b75e2b9c67f9ce76"
       },
       {
         "id": "screen-step-000023-after",
@@ -1408,7 +1969,7 @@
         "path": "screens/step-000023-after.json",
         "step_number": 23,
         "description": "After step",
-        "sha256": "241c342b60e3653c8d4265cac3f1959878b8e081261b2d07ec88108bb5bb0ab3"
+        "sha256": "f82b0d4395ca049e18073bc05c2b2caa6fd78689d7cb0819557bd8f03e02caa5"
       },
       {
         "id": "screen-step-000023-before",
@@ -1416,7 +1977,7 @@
         "path": "screens/step-000023-before.json",
         "step_number": 23,
         "description": "Before step",
-        "sha256": "d463ce34e22b9b0508d8f22ac87e67176804352442eba0ec4ce88d7e29d7920b"
+        "sha256": "12972c61a9f182473694b9d0c06c27193a39ace120d387b3ff94459a9de3b587"
       },
       {
         "id": "screen-step-000024-after",
@@ -1424,7 +1985,7 @@
         "path": "screens/step-000024-after.json",
         "step_number": 24,
         "description": "After step",
-        "sha256": "8c87b357096d8ef97602c5154d79821e5301f1d49f0e7c3f9686d19cce62630c"
+        "sha256": "4e9ed5a7117e359579d6d01b41da588beb4569e9e962a570b8d4a30375bf5f4c"
       },
       {
         "id": "screen-step-000024-before",
@@ -1432,7 +1993,7 @@
         "path": "screens/step-000024-before.json",
         "step_number": 24,
         "description": "Before step",
-        "sha256": "241c342b60e3653c8d4265cac3f1959878b8e081261b2d07ec88108bb5bb0ab3"
+        "sha256": "f82b0d4395ca049e18073bc05c2b2caa6fd78689d7cb0819557bd8f03e02caa5"
       },
       {
         "id": "screen-step-000025-after",
@@ -1440,7 +2001,7 @@
         "path": "screens/step-000025-after.json",
         "step_number": 25,
         "description": "After step",
-        "sha256": "30365581cfc056a90036cb1243cbadcc0f725374063ff41615660c777ce82005"
+        "sha256": "0d61ce3f2febe5eadc22859a47b40bde7893fc305d9ed0c45d2e3b3c2ec462bb"
       },
       {
         "id": "screen-step-000025-before",
@@ -1448,7 +2009,7 @@
         "path": "screens/step-000025-before.json",
         "step_number": 25,
         "description": "Before step",
-        "sha256": "8c87b357096d8ef97602c5154d79821e5301f1d49f0e7c3f9686d19cce62630c"
+        "sha256": "4e9ed5a7117e359579d6d01b41da588beb4569e9e962a570b8d4a30375bf5f4c"
       },
       {
         "id": "screen-step-000026-after",
@@ -1456,7 +2017,7 @@
         "path": "screens/step-000026-after.json",
         "step_number": 26,
         "description": "After step",
-        "sha256": "30365581cfc056a90036cb1243cbadcc0f725374063ff41615660c777ce82005"
+        "sha256": "e4ede2b5cb7f5081bba0a9da75e2cb05047cb814673eac50db2bd80f2e8ddf7f"
       },
       {
         "id": "screen-step-000026-before",
@@ -1464,7 +2025,7 @@
         "path": "screens/step-000026-before.json",
         "step_number": 26,
         "description": "Before step",
-        "sha256": "30365581cfc056a90036cb1243cbadcc0f725374063ff41615660c777ce82005"
+        "sha256": "0d61ce3f2febe5eadc22859a47b40bde7893fc305d9ed0c45d2e3b3c2ec462bb"
       },
       {
         "id": "screen-step-000027-after",
@@ -1472,7 +2033,7 @@
         "path": "screens/step-000027-after.json",
         "step_number": 27,
         "description": "After step",
-        "sha256": "1fa5fdcbfd9c25067357ae9929f00b17b8ea9fb842323b3dbc64458b7886830e"
+        "sha256": "51b41cb5637969f015287f40b43c1f027f3b75bb0858d011ad27946926bfe186"
       },
       {
         "id": "screen-step-000027-before",
@@ -1480,7 +2041,7 @@
         "path": "screens/step-000027-before.json",
         "step_number": 27,
         "description": "Before step",
-        "sha256": "30365581cfc056a90036cb1243cbadcc0f725374063ff41615660c777ce82005"
+        "sha256": "e4ede2b5cb7f5081bba0a9da75e2cb05047cb814673eac50db2bd80f2e8ddf7f"
       },
       {
         "id": "screen-step-000028-after",
@@ -1488,7 +2049,7 @@
         "path": "screens/step-000028-after.json",
         "step_number": 28,
         "description": "After step",
-        "sha256": "6e71697fc3a76102d2701e151153e59fbb72706d1bd27dd8dbd37a395670bba8"
+        "sha256": "2c7402c407aceb273b13130da77c2ecc1d8dd2ab4042fe06be75a44b4598d6f5"
       },
       {
         "id": "screen-step-000028-before",
@@ -1496,7 +2057,7 @@
         "path": "screens/step-000028-before.json",
         "step_number": 28,
         "description": "Before step",
-        "sha256": "1fa5fdcbfd9c25067357ae9929f00b17b8ea9fb842323b3dbc64458b7886830e"
+        "sha256": "51b41cb5637969f015287f40b43c1f027f3b75bb0858d011ad27946926bfe186"
       },
       {
         "id": "screen-step-000029-after",
@@ -1504,7 +2065,7 @@
         "path": "screens/step-000029-after.json",
         "step_number": 29,
         "description": "After step",
-        "sha256": "6640418395ed258306d71e582e8b2426e246ccd1cf2e0e2b840cb0824230fbfa"
+        "sha256": "3bf4018a1616bb4ca6ad2c0a6366c4b3150865af386569468f8f01b6f9694220"
       },
       {
         "id": "screen-step-000029-before",
@@ -1512,7 +2073,7 @@
         "path": "screens/step-000029-before.json",
         "step_number": 29,
         "description": "Before step",
-        "sha256": "6e71697fc3a76102d2701e151153e59fbb72706d1bd27dd8dbd37a395670bba8"
+        "sha256": "2c7402c407aceb273b13130da77c2ecc1d8dd2ab4042fe06be75a44b4598d6f5"
       },
       {
         "id": "screen-step-000030-after",
@@ -1520,7 +2081,7 @@
         "path": "screens/step-000030-after.json",
         "step_number": 30,
         "description": "After step",
-        "sha256": "6e71697fc3a76102d2701e151153e59fbb72706d1bd27dd8dbd37a395670bba8"
+        "sha256": "b0bc7374e340025b689d53c6084bd09302e890dd2d136ed4b9761cfe3a42d506"
       },
       {
         "id": "screen-step-000030-before",
@@ -1528,7 +2089,7 @@
         "path": "screens/step-000030-before.json",
         "step_number": 30,
         "description": "Before step",
-        "sha256": "6640418395ed258306d71e582e8b2426e246ccd1cf2e0e2b840cb0824230fbfa"
+        "sha256": "3bf4018a1616bb4ca6ad2c0a6366c4b3150865af386569468f8f01b6f9694220"
       },
       {
         "id": "screen-step-000031-after",
@@ -1536,7 +2097,7 @@
         "path": "screens/step-000031-after.json",
         "step_number": 31,
         "description": "After step",
-        "sha256": "9276eb37d0433b4a7cb2ebe95eb3ace5cb9371814efc414c80ee2c6dd63eb595"
+        "sha256": "a7ce92591b75e252bfd4ece1a7403b5b1293222d01a7b92e6c11966c9f28501a"
       },
       {
         "id": "screen-step-000031-before",
@@ -1544,7 +2105,7 @@
         "path": "screens/step-000031-before.json",
         "step_number": 31,
         "description": "Before step",
-        "sha256": "6e71697fc3a76102d2701e151153e59fbb72706d1bd27dd8dbd37a395670bba8"
+        "sha256": "b0bc7374e340025b689d53c6084bd09302e890dd2d136ed4b9761cfe3a42d506"
       },
       {
         "id": "screen-step-000032-after",
@@ -1552,7 +2113,7 @@
         "path": "screens/step-000032-after.json",
         "step_number": 32,
         "description": "After step",
-        "sha256": "c6d276e3a7bffe36a2c3dd3c6a4fe8e43935dd0597a01df34b49df415a6a9d93"
+        "sha256": "f40098ed24dc48e1b3667940d4e31b0388a5603707d8f1bb7438962ff26e3da4"
       },
       {
         "id": "screen-step-000032-before",
@@ -1560,7 +2121,7 @@
         "path": "screens/step-000032-before.json",
         "step_number": 32,
         "description": "Before step",
-        "sha256": "9276eb37d0433b4a7cb2ebe95eb3ace5cb9371814efc414c80ee2c6dd63eb595"
+        "sha256": "a7ce92591b75e252bfd4ece1a7403b5b1293222d01a7b92e6c11966c9f28501a"
       },
       {
         "id": "screen-step-000033-after",
@@ -1568,7 +2129,7 @@
         "path": "screens/step-000033-after.json",
         "step_number": 33,
         "description": "After step",
-        "sha256": "6e71697fc3a76102d2701e151153e59fbb72706d1bd27dd8dbd37a395670bba8"
+        "sha256": "a84d71d85355ad0793dd40d112a90ae006e367e258901a84b3a59a7605a8bb1f"
       },
       {
         "id": "screen-step-000033-before",
@@ -1576,7 +2137,311 @@
         "path": "screens/step-000033-before.json",
         "step_number": 33,
         "description": "Before step",
-        "sha256": "c6d276e3a7bffe36a2c3dd3c6a4fe8e43935dd0597a01df34b49df415a6a9d93"
+        "sha256": "f40098ed24dc48e1b3667940d4e31b0388a5603707d8f1bb7438962ff26e3da4"
+      },
+      {
+        "id": "screen-step-000034-after",
+        "kind": "snapshot",
+        "path": "screens/step-000034-after.json",
+        "step_number": 34,
+        "description": "After step",
+        "sha256": "3aab43b86bc4317049c7e053774aa2251cf08e7b183db4167c55cea7471bfbe5"
+      },
+      {
+        "id": "screen-step-000034-before",
+        "kind": "snapshot",
+        "path": "screens/step-000034-before.json",
+        "step_number": 34,
+        "description": "Before step",
+        "sha256": "a84d71d85355ad0793dd40d112a90ae006e367e258901a84b3a59a7605a8bb1f"
+      },
+      {
+        "id": "screen-step-000035-after",
+        "kind": "snapshot",
+        "path": "screens/step-000035-after.json",
+        "step_number": 35,
+        "description": "After step",
+        "sha256": "b1422ac2b202cc4651ddd1ee8b88dda3c6aca0b2f4dec684ee88584ab7b8dd60"
+      },
+      {
+        "id": "screen-step-000035-before",
+        "kind": "snapshot",
+        "path": "screens/step-000035-before.json",
+        "step_number": 35,
+        "description": "Before step",
+        "sha256": "3aab43b86bc4317049c7e053774aa2251cf08e7b183db4167c55cea7471bfbe5"
+      },
+      {
+        "id": "screen-step-000036-after",
+        "kind": "snapshot",
+        "path": "screens/step-000036-after.json",
+        "step_number": 36,
+        "description": "After step",
+        "sha256": "cf27c415de878445d7ee234a2986de14a64f8643976c5e97a06febc14bf1c4b5"
+      },
+      {
+        "id": "screen-step-000036-before",
+        "kind": "snapshot",
+        "path": "screens/step-000036-before.json",
+        "step_number": 36,
+        "description": "Before step",
+        "sha256": "b1422ac2b202cc4651ddd1ee8b88dda3c6aca0b2f4dec684ee88584ab7b8dd60"
+      },
+      {
+        "id": "screen-step-000037-after",
+        "kind": "snapshot",
+        "path": "screens/step-000037-after.json",
+        "step_number": 37,
+        "description": "After step",
+        "sha256": "079a8932af0b8f2104df9bf7a5315c04079c6ad5542e196d1e803dac6120cf85"
+      },
+      {
+        "id": "screen-step-000037-before",
+        "kind": "snapshot",
+        "path": "screens/step-000037-before.json",
+        "step_number": 37,
+        "description": "Before step",
+        "sha256": "cf27c415de878445d7ee234a2986de14a64f8643976c5e97a06febc14bf1c4b5"
+      },
+      {
+        "id": "screen-step-000038-after",
+        "kind": "snapshot",
+        "path": "screens/step-000038-after.json",
+        "step_number": 38,
+        "description": "After step",
+        "sha256": "93ffaf9541c26b48e54a6e5853f9cffca935b9e648b53c2c2dc1c9945e151b43"
+      },
+      {
+        "id": "screen-step-000038-before",
+        "kind": "snapshot",
+        "path": "screens/step-000038-before.json",
+        "step_number": 38,
+        "description": "Before step",
+        "sha256": "079a8932af0b8f2104df9bf7a5315c04079c6ad5542e196d1e803dac6120cf85"
+      },
+      {
+        "id": "screen-step-000039-after",
+        "kind": "snapshot",
+        "path": "screens/step-000039-after.json",
+        "step_number": 39,
+        "description": "After step",
+        "sha256": "97d8d4b987ac3a62c1add1f353eedac845c278c61f23ebda59202b071c06c72e"
+      },
+      {
+        "id": "screen-step-000039-before",
+        "kind": "snapshot",
+        "path": "screens/step-000039-before.json",
+        "step_number": 39,
+        "description": "Before step",
+        "sha256": "93ffaf9541c26b48e54a6e5853f9cffca935b9e648b53c2c2dc1c9945e151b43"
+      },
+      {
+        "id": "screen-step-000040-after",
+        "kind": "snapshot",
+        "path": "screens/step-000040-after.json",
+        "step_number": 40,
+        "description": "After step",
+        "sha256": "90ca22eca6bef0833b3356e7a8dd21761be00f84822c6cdec0c2e4c740de08dd"
+      },
+      {
+        "id": "screen-step-000040-before",
+        "kind": "snapshot",
+        "path": "screens/step-000040-before.json",
+        "step_number": 40,
+        "description": "Before step",
+        "sha256": "97d8d4b987ac3a62c1add1f353eedac845c278c61f23ebda59202b071c06c72e"
+      },
+      {
+        "id": "screen-step-000041-after",
+        "kind": "snapshot",
+        "path": "screens/step-000041-after.json",
+        "step_number": 41,
+        "description": "After step",
+        "sha256": "d23673885a4eb26ee465bce4c74c40e4914a07917dea00452b5b4b19fae58260"
+      },
+      {
+        "id": "screen-step-000041-before",
+        "kind": "snapshot",
+        "path": "screens/step-000041-before.json",
+        "step_number": 41,
+        "description": "Before step",
+        "sha256": "90ca22eca6bef0833b3356e7a8dd21761be00f84822c6cdec0c2e4c740de08dd"
+      },
+      {
+        "id": "screen-step-000042-after",
+        "kind": "snapshot",
+        "path": "screens/step-000042-after.json",
+        "step_number": 42,
+        "description": "After step",
+        "sha256": "5202086694a1df65005e3895e7ab4326dd2be7ffa5fb9638e75d6dc26c17ad22"
+      },
+      {
+        "id": "screen-step-000042-before",
+        "kind": "snapshot",
+        "path": "screens/step-000042-before.json",
+        "step_number": 42,
+        "description": "Before step",
+        "sha256": "d23673885a4eb26ee465bce4c74c40e4914a07917dea00452b5b4b19fae58260"
+      },
+      {
+        "id": "screen-step-000043-after",
+        "kind": "snapshot",
+        "path": "screens/step-000043-after.json",
+        "step_number": 43,
+        "description": "After step",
+        "sha256": "919551d2f3255132c8dde1fd12c3361f7dd4a8f8451151480544557fa16da0e2"
+      },
+      {
+        "id": "screen-step-000043-before",
+        "kind": "snapshot",
+        "path": "screens/step-000043-before.json",
+        "step_number": 43,
+        "description": "Before step",
+        "sha256": "5202086694a1df65005e3895e7ab4326dd2be7ffa5fb9638e75d6dc26c17ad22"
+      },
+      {
+        "id": "screen-step-000044-after",
+        "kind": "snapshot",
+        "path": "screens/step-000044-after.json",
+        "step_number": 44,
+        "description": "After step",
+        "sha256": "2b55fbfb8409571f01f12f9d8a764ab4286b38170a77776ef31540b1dff23e03"
+      },
+      {
+        "id": "screen-step-000044-before",
+        "kind": "snapshot",
+        "path": "screens/step-000044-before.json",
+        "step_number": 44,
+        "description": "Before step",
+        "sha256": "919551d2f3255132c8dde1fd12c3361f7dd4a8f8451151480544557fa16da0e2"
+      },
+      {
+        "id": "screen-step-000045-after",
+        "kind": "snapshot",
+        "path": "screens/step-000045-after.json",
+        "step_number": 45,
+        "description": "After step",
+        "sha256": "3c8e56267c186fe5556f1b835b3e0c8bb0a9215d3e50cc7532e12bf79486c194"
+      },
+      {
+        "id": "screen-step-000045-before",
+        "kind": "snapshot",
+        "path": "screens/step-000045-before.json",
+        "step_number": 45,
+        "description": "Before step",
+        "sha256": "2b55fbfb8409571f01f12f9d8a764ab4286b38170a77776ef31540b1dff23e03"
+      },
+      {
+        "id": "screen-step-000046-after",
+        "kind": "snapshot",
+        "path": "screens/step-000046-after.json",
+        "step_number": 46,
+        "description": "After step",
+        "sha256": "d4c63530ee7c01588bad018683f7e1669bd26a8eb3cbb47838607dc108afbf99"
+      },
+      {
+        "id": "screen-step-000046-before",
+        "kind": "snapshot",
+        "path": "screens/step-000046-before.json",
+        "step_number": 46,
+        "description": "Before step",
+        "sha256": "3c8e56267c186fe5556f1b835b3e0c8bb0a9215d3e50cc7532e12bf79486c194"
+      },
+      {
+        "id": "screen-step-000047-after",
+        "kind": "snapshot",
+        "path": "screens/step-000047-after.json",
+        "step_number": 47,
+        "description": "After step",
+        "sha256": "1669e1f5cd138df6d8a3d8ff25c8df98d54f915fa42b5309aad18a46b228cdc9"
+      },
+      {
+        "id": "screen-step-000047-before",
+        "kind": "snapshot",
+        "path": "screens/step-000047-before.json",
+        "step_number": 47,
+        "description": "Before step",
+        "sha256": "d4c63530ee7c01588bad018683f7e1669bd26a8eb3cbb47838607dc108afbf99"
+      },
+      {
+        "id": "screen-step-000048-after",
+        "kind": "snapshot",
+        "path": "screens/step-000048-after.json",
+        "step_number": 48,
+        "description": "After step",
+        "sha256": "d4c63530ee7c01588bad018683f7e1669bd26a8eb3cbb47838607dc108afbf99"
+      },
+      {
+        "id": "screen-step-000048-before",
+        "kind": "snapshot",
+        "path": "screens/step-000048-before.json",
+        "step_number": 48,
+        "description": "Before step",
+        "sha256": "1669e1f5cd138df6d8a3d8ff25c8df98d54f915fa42b5309aad18a46b228cdc9"
+      },
+      {
+        "id": "screen-step-000049-after",
+        "kind": "snapshot",
+        "path": "screens/step-000049-after.json",
+        "step_number": 49,
+        "description": "After step",
+        "sha256": "00213e813f77e78d7faffa4a88d76a074956eaf19f2d2a1dff13122f88c43e61"
+      },
+      {
+        "id": "screen-step-000049-before",
+        "kind": "snapshot",
+        "path": "screens/step-000049-before.json",
+        "step_number": 49,
+        "description": "Before step",
+        "sha256": "d4c63530ee7c01588bad018683f7e1669bd26a8eb3cbb47838607dc108afbf99"
+      },
+      {
+        "id": "screen-step-000050-after",
+        "kind": "snapshot",
+        "path": "screens/step-000050-after.json",
+        "step_number": 50,
+        "description": "After step",
+        "sha256": "31a7f2dad96d1327b9c984c9ad375f65bfaf0e6362752e117c13f7c0174394b4"
+      },
+      {
+        "id": "screen-step-000050-before",
+        "kind": "snapshot",
+        "path": "screens/step-000050-before.json",
+        "step_number": 50,
+        "description": "Before step",
+        "sha256": "00213e813f77e78d7faffa4a88d76a074956eaf19f2d2a1dff13122f88c43e61"
+      },
+      {
+        "id": "screen-step-000051-after",
+        "kind": "snapshot",
+        "path": "screens/step-000051-after.json",
+        "step_number": 51,
+        "description": "After step",
+        "sha256": "0291960e8eb1b3d99280c760f7fc85ef8b2804c0b5cd656c0fffaf14a9c8f35a"
+      },
+      {
+        "id": "screen-step-000051-before",
+        "kind": "snapshot",
+        "path": "screens/step-000051-before.json",
+        "step_number": 51,
+        "description": "Before step",
+        "sha256": "31a7f2dad96d1327b9c984c9ad375f65bfaf0e6362752e117c13f7c0174394b4"
+      },
+      {
+        "id": "screen-step-000052-after",
+        "kind": "snapshot",
+        "path": "screens/step-000052-after.json",
+        "step_number": 52,
+        "description": "After step",
+        "sha256": "d4c63530ee7c01588bad018683f7e1669bd26a8eb3cbb47838607dc108afbf99"
+      },
+      {
+        "id": "screen-step-000052-before",
+        "kind": "snapshot",
+        "path": "screens/step-000052-before.json",
+        "step_number": 52,
+        "description": "Before step",
+        "sha256": "0291960e8eb1b3d99280c760f7fc85ef8b2804c0b5cd656c0fffaf14a9c8f35a"
       },
       {
         "id": "service-events",
@@ -1589,7 +2454,7 @@
       {
         "criterion_id": "blocked_jump",
         "achieved": true,
-        "actual": "[::b][#800080]Work task[-][::-]\n\n[#696969]ID:[-] TSK-01MARSWE802WFPDEAATQ8TRM0W\n[#696969]Kind:[-] [#000000]task[-]\n[#696969]Priority:[-] 20\n[#696969]State:[-] [#008080]blocked[-]\n\n",
+        "actual": "[::b][#800080]Work task[-][::-]\n\n[#696969]ID:[-] TSK-01MARTCAEDHFZKBYAXK1NQQSNV\n[#696969]Kind:[-] [#000000]task[-]\n[#696969]Priority:[-] 20\n[#696969]State:[-] [#008080]blocked[-]\n\n",
         "evidence_ids": [
           "screen-final"
         ]
@@ -1597,7 +2462,7 @@
       {
         "criterion_id": "blocked_state_visible",
         "achieved": true,
-        "actual": "[::b][#800080]Work task[-][::-]\n\n[#696969]ID:[-] TSK-01MARSWE802WFPDEAATQ8TRM0W\n[#696969]Kind:[-] [#000000]task[-]\n[#696969]Priority:[-] 20\n[#696969]State:[-] [#008080]blocked[-]\n\n",
+        "actual": "[::b][#800080]Work task[-][::-]\n\n[#696969]ID:[-] TSK-01MARTCAEDHFZKBYAXK1NQQSNV\n[#696969]Kind:[-] [#000000]task[-]\n[#696969]Priority:[-] 20\n[#696969]State:[-] [#008080]blocked[-]\n\n",
         "evidence_ids": [
           "screen-final"
         ]
@@ -1605,7 +2470,7 @@
       {
         "criterion_id": "close_preserves_relations",
         "achieved": true,
-        "actual": "[::b][#008080]Depends on[-][::-]\n- BUG-01MARSWE876Y8DDWVFE9KE6C13 [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\n- TSK-01MARSWE83E8GKFVWV442GE4D1 [#000000]Enter candidate[-] [#800080][ready[][-]\n\n[::b][#008080]Blocks[-][::-]\n",
+        "actual": "[::b][#008080]Depends on[-][::-]\n- BUG-01MARTCAEFGW75VN44TFC49RZS [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\n- TSK-01MARTCAEF0QXENY6J17ANATY6 [#000000]Enter candidate[-] [#800080][ready[][-]\n\n[::b][#008080]Blocks[-][::-]\n",
         "evidence_ids": [
           "screen-final"
         ]
@@ -1613,9 +2478,9 @@
       {
         "criterion_id": "dependency_jump",
         "achieved": true,
-        "actual": "[::b][#800080]Existing dependency[-][::-]\n\n[#696969]ID:[-] TSK-01MARSWE81ZG71WDKVCH5B3V32\n[#696969]Kind:[-] [#000000]task[-]\n[#696969]Priority:[-] 20\n[#696969]State:[-] [#696969]open[-]\n\n",
+        "actual": "[::b][#800080]Existing dependency[-][::-]\n\n[#696969]ID:[-] TSK-01MARTCAEE2M4AJ71MJ11P3DR9\n[#696969]Kind:[-] [#000000]task[-]\n[#696969]Priority:[-] 20\n[#696969]State:[-] [#696969]open[-]\n\n",
         "evidence_ids": [
-          "screen-step-000032-after"
+          "screen-step-000050-after"
         ]
       },
       {
@@ -1629,7 +2494,7 @@
       {
         "criterion_id": "enter_candidate_added",
         "achieved": true,
-        "actual": "[::b][#008080]Depends on[-][::-]\n- BUG-01MARSWE876Y8DDWVFE9KE6C13 [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\n- TSK-01MARSWE83E8GKFVWV442GE4D1 [#000000]Enter candidate[-] [#800080][ready[][-]\n\n[::b][#008080]Blocks[-][::-]\n",
+        "actual": "[::b][#008080]Depends on[-][::-]\n- BUG-01MARTCAEFGW75VN44TFC49RZS [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\n- TSK-01MARTCAEF0QXENY6J17ANATY6 [#000000]Enter candidate[-] [#800080][ready[][-]\n\n[::b][#008080]Blocks[-][::-]\n",
         "evidence_ids": [
           "screen-final"
         ]
@@ -1653,7 +2518,7 @@
       {
         "criterion_id": "existing_dependency_preserved",
         "achieved": true,
-        "actual": "[::b][#008080]Depends on[-][::-]\n- BUG-01MARSWE876Y8DDWVFE9KE6C13 [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\n- TSK-01MARSWE83E8GKFVWV442GE4D1 [#000000]Enter candidate[-] [#800080][ready[][-]\n\n[::b][#008080]Blocks[-][::-]\n",
+        "actual": "[::b][#008080]Depends on[-][::-]\n- BUG-01MARTCAEFGW75VN44TFC49RZS [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\n- TSK-01MARTCAEF0QXENY6J17ANATY6 [#000000]Enter candidate[-] [#800080][ready[][-]\n\n[::b][#008080]Blocks[-][::-]\n",
         "evidence_ids": [
           "screen-final"
         ]
@@ -1661,7 +2526,7 @@
       {
         "criterion_id": "shortcut_candidate_added",
         "achieved": true,
-        "actual": "[::b][#008080]Depends on[-][::-]\n- BUG-01MARSWE876Y8DDWVFE9KE6C13 [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\n- TSK-01MARSWE81ZG71WDKVCH5B3V32 [#000000]Existing dependency[-] [#696969][open[][-]\n- TSK-01MARSWE83E8GKFVWV442GE4D1 [#000000]Enter candidate[-] [#800080][ready[][-]\n\n[::b][#008080]Blocks[-][::-]\n",
+        "actual": "[::b][#008080]Depends on[-][::-]\n- BUG-01MARTCAEFGW75VN44TFC49RZS [#8b0000]Shortcut candidate[-] [#800080][ready[][-]\n- TSK-01MARTCAEE2M4AJ71MJ11P3DR9 [#000000]Existing dependency[-] [#696969][open[][-]\n- TSK-01MARTCAEF0QXENY6J17ANATY6 [#000000]Enter candidate[-] [#800080][ready[][-]\n\n[::b][#008080]Blocks[-][::-]\n",
         "evidence_ids": [
           "screen-final"
         ]

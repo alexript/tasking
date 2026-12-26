@@ -8,9 +8,10 @@ parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
 depends_on:
     - SUB-01MAT2WN9YVKW6BJ8C03R5CNQW
     - SUB-01MAT2WNJQ7KD4V8PQASX3MTWZ
+result: 'Исправлено задачей TSK-01MAT2VPJ8SN8QMDW0S49K39GM. Записанные шаги кликов теперь хранят control_id целевого контрола (хит-тест координат против before-снимка, ux.ControlAtPoint) вместе с координатами; реплей разрешает control_id по текущему layout, при неразрешимом контроле — fallback на записанные координаты. Старые отчёты с координатными кликами реплятся без изменений. Проверки из бага: юнит-тесты записи (internal/ux/session_click_test.go), e2e SimulationScreen со сдвигом вёрстки и fallback (internal/tui/ux_click_fallback_test.go) — зелёные; go test ./..., go vet ./..., go build . — зелёные. Коммиты: e7f0656, 4dd8e70, 9c99b3d, 4c26d9c.'
 created_at: 2026-12-26T20:55:01.195201918Z
-updated_at: 2026-12-26T21:08:03.757219845Z
-completed_at: null
+updated_at: 2026-12-26T21:17:02.122549918Z
+completed_at: 2026-12-26T21:17:02.122549918Z
 reopened_at: null
 deleted_at: null
 ---

@@ -6,8 +6,8 @@ title: Записать baselines для базового набора сцен�
 priority: 40
 parent: STO-01MAP2PKZFNPBYYS74VSK9Q2MV
 created_at: 2026-12-25T07:47:59.657987587Z
-updated_at: 2026-12-26T20:55:01.217018831Z
-completed_at: null
+updated_at: 2026-12-26T21:17:02.122601219Z
+completed_at: 2026-12-26T21:17:02.122601219Z
 reopened_at: 2026-12-26T20:55:01.217018831Z
 deleted_at: null
 ---

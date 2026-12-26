@@ -5,9 +5,21 @@ kind: task
 title: Добавить фильтр has_children (листовые сущности) в tasking_search
 priority: 60
 parent: STO-01MAP20XTPQBSMFQBMN6HRW4TH
+result: |-
+    Фильтр has_children реализован (коммит d96de38).
+
+    Query: в query.Filter добавлено поле HasChildren *bool (nil/true/false). Активные дети = не удалённые (DeletedAt == nil, как в domain.ActiveChildren); done-дети считаются. Index.Search заполняет множество родителей из индекса ByParent (дочерних сущностей без детей не касается); map-путь FilterEntityIDs вычисляет то же множество за один проход. service.Search пропускает фильтр без изменений.
+
+    Интерфейсы: MCP tasking_search — поле has_children в SearchInput, jsonschema-описание, description инструмента со связью с семантикой ready; TUI — дропдаун «Дети/Has children» на экране поиска, новые ключи tui.has_children/tui.with_children/tui.without_children во всех 9 локалях (через localetl, validate OK). Документация: docs/mcp-server.md (пример «сколько историй без задач» одним вызовом), docs/keyboard-controls.md.
+
+    Тесты: query (true/false/nil, done-дети, удалённые дети, согласованность Index/map), service, MCP e2e (has_children=false + kinds=[story]), TUI (дропдаун и порядок фокуса). Проверки: gofmt чисто, go test ./... ок, go test -race ./... ок, go vet ок, go build ок, coverage 84% (минимум 60%).
+
+    UX-baselines: экран поиска изменился, по AGENTS.md обновлены базлайны трёх search-сценариев. Сессионный MCP-сервер был stale и неуправляем изнутри, поэтому реплей/прогон выполнены отдельным свежим бинарником (d96de38) через stdio MCP-клиент: search-entity-filters и search-fuzzy-unicode — реплей исходных отчётов (все критерии достигнуты), search-group-sort — свежий прогон сценария, т.к. записанные клики по координатам съехали на вставленную строку дропдауна (сдвиг +2, 63 шага, 14/14 критериев). Базлайны сохранены через tasking_ux_save_baseline, закоммичены сервером (коммиты 9f77644, d040c2c, 6bc977b).
+
+    Критерий готовности выполнен: вопрос «сколько историй без задач» решается одним вызовом tasking_search с kinds=[story], has_children=false.
 created_at: 2026-12-26T06:46:07.481722954Z
-updated_at: 2026-12-26T06:46:07.481722954Z
-completed_at: null
+updated_at: 2026-12-26T20:52:19.52249057Z
+completed_at: 2026-12-26T20:52:19.52249057Z
 reopened_at: null
 deleted_at: null
 ---

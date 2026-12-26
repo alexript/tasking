@@ -5,9 +5,10 @@ kind: bug
 title: 'UX documents-markdown-view: The document markdown wraps at the actual view width (about 116 columns at 120x40, about 76 at 80x24); the table renders with full cell text "Verify code rendering"'
 priority: 10
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: 'Исправлено в c3a0fe4. Причина: preview и viewer документа рендерили markdown один раз при первой отрисовке, когда GetInnerRect давал ширину свежего примитива (~13 колонок), и никогда не перерендеривались после layout/resize. Оба обёрнуты в detailsPanel с onResize (паттерн regression_plan_form.showPreview): preview хранит индекс выбранного документа и перерендеривает его при смене ширины, viewer — содержимое открытого документа. Добавлен регрессионный тест TestDocumentsMarkdownWrapsAtPaneWidth (перенос на ширине панели 120x40 и 80x24, таблица с полным текстом ячейки). Проверки: gofmt, go test ./..., go test -race ./..., go vet ./..., go build . — все зелёные.'
 created_at: 2026-12-26T15:48:21.893538815Z
-updated_at: 2026-12-26T15:48:21.893538815Z
-completed_at: null
+updated_at: 2026-12-26T16:11:10.939083146Z
+completed_at: 2026-12-26T16:11:10.939083146Z
 reopened_at: null
 deleted_at: null
 ---

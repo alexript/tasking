@@ -76,13 +76,7 @@ func StartUXDriver(ctx context.Context, fixture ux.Fixture, options UXDriverOpti
 	if err := acquireUXSession(); err != nil {
 		return nil, err
 	}
-	width, height := options.Width, options.Height
-	if width == 0 {
-		width = 120
-	}
-	if height == 0 {
-		height = 40
-	}
+	width, height := uxScreenSize(options.Width, options.Height)
 	if width <= 0 || height <= 0 {
 		releaseUXSession()
 		return nil, fmt.Errorf("UX screen dimensions must be positive")
@@ -93,36 +87,72 @@ func StartUXDriver(ctx context.Context, fixture ux.Fixture, options UXDriverOpti
 		TempParent: options.App.TempParent, Locale: options.Locale,
 	})
 	if err != nil {
-		tview.Styles = previousStyles
-		releaseUXSession()
+		abortUXDriverStart(nil, previousStyles)
 		return nil, err
 	}
 	baseScreen := tcell.NewSimulationScreen("UTF-8")
 	if err := baseScreen.Init(); err != nil {
-		_ = app.CloseUX()
-		tview.Styles = previousStyles
-		releaseUXSession()
+		abortUXDriverStart(app, previousStyles)
 		return nil, fmt.Errorf("initialize UX simulation screen: %w", err)
 	}
 	lifetimeContext, cancel := context.WithCancel(ctx)
-	driver := &UXDriver{
-		App: app, closeDone: make(chan struct{}), watcherDone: make(chan struct{}), runDone: make(chan struct{}), errors: make(chan error, 1),
+	driver := newUXDriver(app, baseScreen, previousStyles, cancel)
+	driver.installEventHooks()
+	driver.mountScreen(width, height)
+	go driver.runApp()
+	if err := driver.awaitFirstDraw(ctx, driver.draws.Value()); err != nil {
+		return nil, err
+	}
+	go driver.watchLifetime(lifetimeContext)
+	return driver, nil
+}
+
+// uxScreenSize fills zero width or height with the default simulation size.
+func uxScreenSize(width, height int) (int, int) {
+	if width == 0 {
+		width = 120
+	}
+	if height == 0 {
+		height = 40
+	}
+	return width, height
+}
+
+// abortUXDriverStart unwinds a partially started driver: it closes the app
+// when one was created, restores the terminal styles, and releases the
+// session slot.
+func abortUXDriverStart(app *App, previousStyles tview.Theme) {
+	if app != nil {
+		_ = app.CloseUX()
+	}
+	tview.Styles = previousStyles
+	releaseUXSession()
+}
+
+func newUXDriver(app *App, screen tcell.SimulationScreen, previousStyles tview.Theme, cancel context.CancelFunc) *UXDriver {
+	return &UXDriver{
+		App: app, Screen: screen, closeDone: make(chan struct{}), watcherDone: make(chan struct{}), runDone: make(chan struct{}), errors: make(chan error, 1),
 		cancel: cancel, previousStyles: previousStyles, draws: newUXEventSignal(), startupDone: make(chan struct{}),
 	}
-	driver.Screen = baseScreen
-	previousDraw := app.Application.GetAfterDrawFunc()
-	app.Application.SetAfterDrawFunc(func(screen tcell.Screen) {
+}
+
+// installEventHooks wires the app event callbacks that drive the sync
+// protocol and the draw signal, and normalizes double clicks to single
+// clicks.
+func (d *UXDriver) installEventHooks() {
+	previousDraw := d.App.Application.GetAfterDrawFunc()
+	d.App.Application.SetAfterDrawFunc(func(screen tcell.Screen) {
 		if previousDraw != nil {
 			previousDraw(screen)
 		}
-		driver.finishSyncAfterDraw()
-		driver.draws.Signal()
-		driver.startupOnce.Do(func() { close(driver.startupDone) })
+		d.finishSyncAfterDraw()
+		d.draws.Signal()
+		d.startupOnce.Do(func() { close(d.startupDone) })
 	})
-	previousKeys := app.Application.GetInputCapture()
-	app.Application.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+	previousKeys := d.App.Application.GetInputCapture()
+	d.App.Application.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyRune && isUXSynchronizationRune(event.Rune()) && event.Modifiers() == uxSynchronizationModifiers {
-			driver.runSyncInEventLoop(event.Rune())
+			d.runSyncInEventLoop(event.Rune())
 			return nil
 		}
 		if previousKeys != nil {
@@ -130,8 +160,8 @@ func StartUXDriver(ctx context.Context, fixture ux.Fixture, options UXDriverOpti
 		}
 		return event
 	})
-	previousMouse := app.Application.GetMouseCapture()
-	app.Application.SetMouseCapture(func(event *tcell.EventMouse, action tview.MouseAction) (*tcell.EventMouse, tview.MouseAction) {
+	previousMouse := d.App.Application.GetMouseCapture()
+	d.App.Application.SetMouseCapture(func(event *tcell.EventMouse, action tview.MouseAction) (*tcell.EventMouse, tview.MouseAction) {
 		if previousMouse != nil {
 			event, action = previousMouse(event, action)
 		}
@@ -145,46 +175,60 @@ func StartUXDriver(ctx context.Context, fixture ux.Fixture, options UXDriverOpti
 		}
 		return event, action
 	})
-	app.Application.EnableMouse(true)
-	app.Application.SetScreen(baseScreen)
-	baseScreen.SetSize(width, height)
-	initialDraw := driver.draws.Value()
-	go func() {
-		driver.runErr = app.Run()
-		if driver.runErr != nil {
-			driver.errors <- driver.runErr
-		}
-		close(driver.errors)
-		close(driver.runDone)
-		driver.initiateClose()
-	}()
-	if err := driver.draws.WaitNextWithDone(ctx, initialDraw, driver.runDone); err != nil {
-		_ = driver.Close(context.Background())
+}
+
+// mountScreen attaches the simulation screen to the app and sizes it.
+func (d *UXDriver) mountScreen(width, height int) {
+	d.App.Application.EnableMouse(true)
+	d.App.Application.SetScreen(d.Screen)
+	d.Screen.SetSize(width, height)
+}
+
+// runApp runs the app event loop and initiates the driver close when the
+// loop stops.
+func (d *UXDriver) runApp() {
+	d.runErr = d.App.Run()
+	if d.runErr != nil {
+		d.errors <- d.runErr
+	}
+	close(d.errors)
+	close(d.runDone)
+	d.initiateClose()
+}
+
+// awaitFirstDraw blocks until the app rendered its first frame, the context
+// ended, or the app stopped; on failure it closes the driver.
+func (d *UXDriver) awaitFirstDraw(ctx context.Context, initialDraw uint64) error {
+	if err := d.draws.WaitNextWithDone(ctx, initialDraw, d.runDone); err != nil {
+		_ = d.Close(context.Background())
 		if ctx.Err() != nil {
-			return nil, ctx.Err()
+			return ctx.Err()
 		}
-		return nil, driver.stoppedError()
+		return d.stoppedError()
 	}
 	if err := ctx.Err(); err != nil {
-		_ = driver.Close(context.Background())
-		return nil, err
+		_ = d.Close(context.Background())
+		return err
 	}
-	baseScreen.Show()
+	d.Screen.Show()
 	select {
-	case <-driver.runDone:
-		_ = driver.Close(context.Background())
-		return nil, driver.stoppedError()
+	case <-d.runDone:
+		_ = d.Close(context.Background())
+		return d.stoppedError()
 	default:
+		return nil
 	}
-	go func() {
-		defer close(driver.watcherDone)
-		select {
-		case <-lifetimeContext.Done():
-			_ = driver.Close(context.Background())
-		case <-driver.closeDone:
-		}
-	}()
-	return driver, nil
+}
+
+// watchLifetime closes the driver when the parent context ends, unless the
+// driver was closed already.
+func (d *UXDriver) watchLifetime(ctx context.Context) {
+	defer close(d.watcherDone)
+	select {
+	case <-ctx.Done():
+		_ = d.Close(context.Background())
+	case <-d.closeDone:
+	}
 }
 
 func acquireUXSession() error {

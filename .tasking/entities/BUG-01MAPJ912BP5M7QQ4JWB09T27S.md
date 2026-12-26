@@ -5,9 +5,21 @@ kind: bug
 title: 'UX evaluator: критерии со снятым evidence помечаются failed (связь criteria→step snapshots теряется)'
 priority: 30
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: |-
+    Исправлено, зафиксировано коммитом 5dc0792 + авто-коммиты baseline b1a6af0.
+
+    Коренные причины (все проявления — от захвата снапшотов, не от оценщика):
+    1. uxActiveViewport для страницы настроек использовал Form.GetInnerRect() как единственный clip-регион: кнопки settings.save/apply-session/reset/cancel (ButtonBar) и settings.sources (правая колонка) получали Visible=false при реальных bounds → 6 критериев не находили evidence ни в одном step-снапшоте. Исправлено: видимость оценивается относительно региона-владельца (form inner / ButtonBar / Sources), тест TestUXSettingsButtonsAndSourcesReportVisibility.
+    2. tview.DropDown не отдаёт опции публичным API, Text контрола был пуст → критерии доступности тем (latte/frappe/macchiato) нес satisfiable. Исправлено: Text settings.theme = joined DisplayName() тем.
+    3. Replay старого отчёта (без поля locale) сбрасывал goal_achieved: ApplySession/Save перезагружали конфиг сервера (locale: ru-RU), ApplyLocale внутри загрузки менял глобальную локаль сессии → критерии project_scope/user_scope/user_write_protected падали. Исправлено: пиннинг локали в базовую конфигурацию UX-приложения (pinConfigLocale), тест TestUXAppLocalePinSurvivesSettingsReload.
+    4. status.level в снапшоте определялся хардкод-префиксом "Error:" → при не-английской локали level всегда info. Исправлено: сравнение с l10n.Tr("tui.error").
+
+    Проверки: go test ./... зелёный; race на internal/tui, internal/ux, internal/mcpserver чист, кроме пресуществующей гонки TestConfirmDeleteButtonsAreSeparatedAndSafeToClick (BUG-01MAQ7F97ESREEPTJA8EWE0CN1). go vet, go build — ок.
+
+    Воспроизведение: replay RPT-01MAPGJHS42WYA6NAT3PADTMPG на свежем бинарнике — 45 шагов, goal_achieved=true (источник тоже true), 0 failed-критериев из 21, все criteria same:true. Baselines change-theme.json/.md перезаписаны через tasking_ux_save_baseline; tasking_ux_compare против нового baseline — чистый (нет regressed/new, goal_changed=false).
 created_at: 2026-12-25T12:19:41.259933332Z
-updated_at: 2026-12-25T12:19:41.259933332Z
-completed_at: null
+updated_at: 2026-12-26T08:32:32.307813095Z
+completed_at: 2026-12-26T08:32:32.307813095Z
 reopened_at: null
 deleted_at: null
 ---

@@ -23,9 +23,7 @@ import (
 // stored plan (losing the input) or continues editing instead of overwriting
 // the foreign edit.
 type RegressionPlanForm struct {
-	app              *App
-	Form             *focusedForm
-	Layout           *tview.Flex
+	resourceFormBase
 	Cases            *tview.List
 	title            *tview.InputField
 	description      *tview.TextArea
@@ -46,8 +44,8 @@ type RegressionPlanForm struct {
 
 func (a *App) newRegressionPlanForm(creating bool) *RegressionPlanForm {
 	form := &RegressionPlanForm{
-				app: a, Form: newFocusedForm(a), Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		Cases: tview.NewList(), title: tview.NewInputField(), description: tview.NewTextArea(),
+		resourceFormBase: newResourceFormBase(a),
+		Cases:            tview.NewList(), title: tview.NewInputField(), description: tview.NewTextArea(),
 		caseHint: tview.NewTextView(), creating: creating, fromPage: "regressions",
 		cases: []domain.RegressionCase{}, originalCases: []domain.RegressionCase{},
 	}
@@ -55,14 +53,7 @@ func (a *App) newRegressionPlanForm(creating bool) *RegressionPlanForm {
 	form.description.SetLabel(l10n.Tr("tui.description"))
 	form.Form.AddFormItem(form.title).
 		AddFormItem(form.description)
-	form.Form.AddButton(a.iconText(iconSave, l10n.Tr("tui.save")), func() {
-		if err := form.save(); err != nil {
-			a.setError(err)
-		}
-	}).
-		AddButton(a.iconText(iconCancel, l10n.Tr("tui.cancel")), form.requestClose)
-	form.Form.SetButtonsAlign(tview.AlignCenter)
-	form.Form.SetBorder(true)
+	form.addSaveCancelButtons(form.save, form.requestClose)
 	form.Cases.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionRegressions), l10n.Tr("tui.regression_cases")))
 	form.Cases.SetMainTextColor(a.ColorTheme.Styles.PrimaryTextColor).
 		SetSelectedTextColor(a.ColorTheme.Highlight).
@@ -121,10 +112,9 @@ func (f *RegressionPlanForm) show(title string) {
 	if f.creating {
 		action = ActionCreate
 	}
-	f.Form.SetTitle(f.app.symbolTitle(iconForAction(action), title))
+	f.setTitle(action, title)
 	f.app.activeRegressionPlanForm = f
-	f.app.Pages.AddAndSwitchToPage("regression-plan-form", f.Layout, true)
-	f.app.Application.SetFocus(f.Form)
+	f.resourceFormBase.show("regression-plan-form", f.Form)
 }
 
 func (f *RegressionPlanForm) dirty() bool {

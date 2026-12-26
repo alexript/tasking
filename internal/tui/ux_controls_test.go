@@ -8,6 +8,7 @@ import (
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/ux"
+	"github.com/gdamore/tcell/v2"
 )
 
 func TestUXTreeControlExposesRenderedNodeText(t *testing.T) {
@@ -94,6 +95,34 @@ func TestUXControlsCoverMVPScenarios(t *testing.T) {
 		"settings.default-priority.epic", "settings.default-priority.story", "settings.default-priority.task",
 		"settings.default-priority.subtask", "settings.default-priority.bug",
 	)
+}
+
+func TestUXSettingsButtonsAndSourcesReportVisibility(t *testing.T) {
+	app, _ := newTestApp(t)
+	settings := app.ShowSettings()
+	defer settings.Close()
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	screen.SetSize(120, 40)
+	settings.Layout.SetRect(0, 0, 120, 40)
+	settings.Layout.Draw(screen)
+
+	controls := app.UXControls()
+	for _, id := range []string{"settings.save", "settings.apply-session", "settings.reset", "settings.cancel", "settings.sources"} {
+		control := controlByID(t, controls, id)
+		if !control.Visible {
+			t.Errorf("control %s reported invisible: bounds=%+v", id, control.Bounds)
+		}
+	}
+	theme := controlByID(t, controls, "settings.theme")
+	for _, want := range []string{"Tasking Default", "Dark", "Light", "Catppuccin Latte", "Catppuccin Mocha"} {
+		if !strings.Contains(theme.Text, want) {
+			t.Errorf("theme control text %q misses available option %q", theme.Text, want)
+		}
+	}
 }
 
 func TestUXControlsFollowFormModeMembership(t *testing.T) {

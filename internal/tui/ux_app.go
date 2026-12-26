@@ -52,6 +52,9 @@ func NewUXApp(ctx context.Context, fixture ux.Fixture, options UXAppOptions) (*A
 	if sourceConfig == nil {
 		sourceConfig = config.Default()
 	}
+	if options.Locale != "" {
+		sourceConfig = pinConfigLocale(sourceConfig, options.Locale)
+	}
 	effectiveConfig := sourceConfig
 	var userOverrides map[string]any
 	if fixture.Configuration != nil {
@@ -120,6 +123,24 @@ func NewUXApp(ctx context.Context, fixture ux.Fixture, options UXAppOptions) (*A
 	app.installUXAgentFixture()
 	initialized = true
 	return app, nil
+}
+
+// pinConfigLocale returns a copy of the base configuration whose locale is
+// pinned to the given value, so every config load inside the UX session
+// (initial load, apply session, save, reset) applies the pinned locale instead
+// of the operator's configured one.
+func pinConfigLocale(base *config.Config, locale string) *config.Config {
+	values := make(map[string]any, len(base.Values))
+	for key, value := range base.Values {
+		values[key] = value
+	}
+	sources := make(map[string]string, len(base.Sources))
+	for key, value := range base.Sources {
+		sources[key] = value
+	}
+	values["locale"] = locale
+	sources["locale"] = "session"
+	return &config.Config{Values: values, Sources: sources}
 }
 
 func decodeUXConfigurationLayer(content string) (map[string]any, error) {

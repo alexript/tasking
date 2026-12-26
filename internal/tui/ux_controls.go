@@ -25,7 +25,7 @@ type uxControlAdapter struct {
 func (a *App) UXControls() []ux.ControlSnapshot {
 	adapters := a.uxControlAdapters()
 	controls := make([]ux.ControlSnapshot, 0, len(adapters))
-	clipX, clipY, clipWidth, clipHeight, clipped := a.uxActiveViewport()
+	clips := a.uxActiveViewport()
 	for _, adapter := range adapters {
 		x, y, width, height := adapter.primitive.GetRect()
 		enabled := true
@@ -36,10 +36,21 @@ func (a *App) UXControls() []ux.ControlSnapshot {
 		if adapter.text != nil {
 			text = adapter.text()
 		}
+		visible := adapter.visible && width > 0 && height > 0
+		if visible && len(clips) > 0 {
+			inside := false
+			for _, clip := range clips {
+				if rectanglesOverlap(x, y, width, height, clip.X, clip.Y, clip.Width, clip.Height) {
+					inside = true
+					break
+				}
+			}
+			visible = inside
+		}
 		controls = append(controls, ux.ControlSnapshot{
 			ControlID: adapter.id, Role: adapter.role, Label: adapter.label(), Value: adapter.value(), Text: text,
 			Bounds: ux.Rectangle{X: x, Y: y, Width: width, Height: height}, Enabled: enabled,
-			Visible: adapter.visible && width > 0 && height > 0 && (!clipped || rectanglesOverlap(x, y, width, height, clipX, clipY, clipWidth, clipHeight)), Focused: adapter.primitive.HasFocus(),
+			Visible: visible, Focused: adapter.primitive.HasFocus(),
 			Style: ux.StyleSnapshot{Role: adapter.role},
 		})
 	}
@@ -47,20 +58,33 @@ func (a *App) UXControls() []ux.ControlSnapshot {
 	return controls
 }
 
-func (a *App) uxActiveViewport() (int, int, int, int, bool) {
+// uxActiveViewport returns the screen regions that clip control visibility for
+// the active screen. A control is visible only while its bounds overlap one of
+// the regions, so form items scrolled out of their form stay invisible while
+// controls living outside the form (the settings button bar, the sources
+// column) keep their own region instead of inheriting the form's.
+func (a *App) uxActiveViewport() []ux.Rectangle {
 	if a.activeForm != nil {
 		x, y, width, height := a.activeForm.Form.GetInnerRect()
-		return x, y, width, height, true
+		return []ux.Rectangle{{X: x, Y: y, Width: width, Height: height}}
 	}
 	if a.activeSearch != nil {
 		x, y, width, height := a.activeSearch.Layout.GetRect()
-		return x, y, width, height, true
+		return []ux.Rectangle{{X: x, Y: y, Width: width, Height: height}}
 	}
 	if a.activeSettings != nil {
+		regions := []ux.Rectangle{}
 		x, y, width, height := a.activeSettings.Form.GetInnerRect()
-		return x, y, width, height, true
+		regions = append(regions, ux.Rectangle{X: x, Y: y, Width: width, Height: height})
+		if x, y, width, height := a.activeSettings.ButtonBar.GetRect(); width > 0 && height > 0 {
+			regions = append(regions, ux.Rectangle{X: x, Y: y, Width: width, Height: height})
+		}
+		if x, y, width, height := a.activeSettings.Sources.GetRect(); width > 0 && height > 0 {
+			regions = append(regions, ux.Rectangle{X: x, Y: y, Width: width, Height: height})
+		}
+		return regions
 	}
-	return 0, 0, 0, 0, false
+	return nil
 }
 
 func rectanglesOverlap(leftX, leftY, leftWidth, leftHeight, rightX, rightY, rightWidth, rightHeight int) bool {
@@ -140,6 +164,20 @@ func (a *App) uxControlAdapters() []uxControlAdapter {
 		)
 		for _, kind := range defaultPriorityKinds {
 			adapters = append(adapters, formItemUXControl("settings.default-priority."+string(kind), "number", settings.DefaultPriorities[kind]))
+		}
+		// A drop-down's Value is only the selected option; expose the full
+		// option list as Text so availability criteria can match themes that
+		// are selectable without being the current selection.
+		for i := range adapters {
+			if adapters[i].id == "settings.theme" {
+				adapters[i].text = func() string {
+					labels := make([]string, 0, len(settings.themes))
+					for _, available := range settings.themes {
+						labels = append(labels, available.DisplayName())
+					}
+					return strings.Join(labels, "\n")
+				}
+			}
 		}
 	}
 	for i := range adapters {

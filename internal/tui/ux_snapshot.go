@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/ux"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
@@ -80,7 +81,7 @@ func (a *App) captureUXSnapshot(screen tcell.SimulationScreen) ux.UXSnapshot {
 	cursorX, cursorY, cursorVisible := screen.GetCursor()
 	statusLevel := "info"
 	statusText := a.Status.GetText(false)
-	if strings.HasPrefix(statusText, "Error:") {
+	if strings.HasPrefix(statusText, l10n.Tr("tui.error")) {
 		statusLevel = "error"
 	}
 	return ux.UXSnapshot{

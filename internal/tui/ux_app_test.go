@@ -551,6 +551,39 @@ func TestUXAppLocalePinOverridesConfiguredLocale(t *testing.T) {
 	}
 }
 
+func TestUXAppLocalePinSurvivesSettingsReload(t *testing.T) {
+	previous := l10n.Locale()
+	t.Cleanup(func() { _ = l10n.SetLocale(previous) })
+	sourceConfig := config.Default()
+	sourceConfig.Values["locale"] = "ru-RU"
+	driver, err := StartUXDriver(context.Background(), testUXFixture(), UXDriverOptions{
+		Width: 120, Height: 40, Locale: "en-US", App: UXAppOptions{Config: sourceConfig},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = driver.Close(context.Background()) })
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := driver.Perform(ctx, ux.Action{Key: &ux.KeyAction{Key: "s"}}); err != nil {
+		t.Fatal(err)
+	}
+	var applyErr error
+	if err := driver.syncWith(ctx, func() { applyErr = driver.App.activeSettings.ApplySession() }); err != nil {
+		t.Fatal(err)
+	}
+	if applyErr != nil {
+		t.Fatal(applyErr)
+	}
+	if got := l10n.Locale(); got != "en-US" {
+		t.Fatalf("locale after settings reload = %q, want en-US", got)
+	}
+	snapshot := takeUXSnapshot(t, driver, ctx)
+	if !strings.Contains(snapshot.Status.Text, "applied") {
+		t.Fatalf("status rendered with configured locale instead of pinned locale: %q", snapshot.Status.Text)
+	}
+}
+
 func TestUXDriverSessionLocaleOverridesConfiguredLocale(t *testing.T) {
 	previous := l10n.Locale()
 	t.Cleanup(func() { _ = l10n.SetLocale(previous) })

@@ -27,6 +27,7 @@ type SearchScreen struct {
 	parent         *tview.InputField
 	minPriority    *tview.InputField
 	maxPriority    *tview.InputField
+	limit          *tview.InputField
 	createdFrom    *tview.InputField
 	createdTo      *tview.InputField
 	updatedFrom    *tview.InputField
@@ -56,7 +57,7 @@ func (a *App) ShowSearch() *SearchScreen {
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
 		Query: tview.NewInputField(), Controls: newFocusedForm(a), kind: tview.NewDropDown(),
 		state: tview.NewDropDown(), parent: tview.NewInputField(), minPriority: tview.NewInputField(),
-		maxPriority: tview.NewInputField(), createdFrom: tview.NewInputField(), createdTo: tview.NewInputField(),
+		maxPriority: tview.NewInputField(), limit: tview.NewInputField(), createdFrom: tview.NewInputField(), createdTo: tview.NewInputField(),
 		updatedFrom: tview.NewInputField(), updatedTo: tview.NewInputField(),
 		completedFrom: tview.NewInputField(), completedTo: tview.NewInputField(),
 		group: tview.NewDropDown(), sort: tview.NewDropDown(),
@@ -70,6 +71,7 @@ func (a *App) ShowSearch() *SearchScreen {
 	screen.parent.SetLabel(l10n.Tr("tui.parent_id")).SetChangedFunc(func(string) { screen.Refresh() })
 	screen.minPriority.SetLabel(l10n.Tr("tui.min_priority")).SetChangedFunc(func(string) { screen.Refresh() })
 	screen.maxPriority.SetLabel(l10n.Tr("tui.max_priority")).SetChangedFunc(func(string) { screen.Refresh() })
+	screen.limit.SetLabel(l10n.Tr("tui.search_limit")).SetText(strconv.Itoa(a.configInt("search.limit"))).SetChangedFunc(func(string) { screen.Refresh() })
 	dateFields := []struct {
 		field *tview.InputField
 		label string
@@ -93,7 +95,7 @@ func (a *App) ShowSearch() *SearchScreen {
 	for _, item := range []tview.FormItem{
 		screen.kind, screen.state, screen.parent, screen.minPriority, screen.maxPriority,
 		screen.createdFrom, screen.createdTo, screen.updatedFrom, screen.updatedTo, screen.completedFrom, screen.completedTo,
-		screen.group, screen.sort, screen.descending, screen.includeDeleted,
+		screen.group, screen.sort, screen.descending, screen.includeDeleted, screen.limit,
 	} {
 		screen.Controls.AddFormItem(a.formItem(item))
 	}
@@ -130,7 +132,7 @@ func (a *App) ShowSearch() *SearchScreen {
 				a.Application.SetFocus(screen.Controls)
 				return nil
 			}
-			if focus == screen.includeDeleted && event.Key() != tcell.KeyEnter {
+			if focus == screen.limit && event.Key() != tcell.KeyEnter {
 				a.Application.SetFocus(screen.Results)
 				return nil
 			}
@@ -148,7 +150,7 @@ func (a *App) ShowSearch() *SearchScreen {
 				return nil
 			}
 			if focus == screen.Results {
-				a.Application.SetFocus(screen.includeDeleted)
+				a.Application.SetFocus(screen.limit)
 				return nil
 			}
 		}
@@ -164,17 +166,17 @@ func (a *App) ShowSearch() *SearchScreen {
 func (s *SearchScreen) Refresh() {
 	created, err := searchDateRange(s.createdFrom.GetText(), s.createdTo.GetText())
 	if err != nil {
-		s.showFilterError("created", err)
+		s.showFilterError(fmt.Errorf("%s", l10n.Tr("tui.invalid_date_range", l10n.Tr("tui.created"), err)))
 		return
 	}
 	updated, err := searchDateRange(s.updatedFrom.GetText(), s.updatedTo.GetText())
 	if err != nil {
-		s.showFilterError("updated", err)
+		s.showFilterError(fmt.Errorf("%s", l10n.Tr("tui.invalid_date_range", l10n.Tr("tui.updated"), err)))
 		return
 	}
 	completed, err := searchDateRange(s.completedFrom.GetText(), s.completedTo.GetText())
 	if err != nil {
-		s.showFilterError("completed", err)
+		s.showFilterError(fmt.Errorf("%s", l10n.Tr("tui.invalid_date_range", l10n.Tr("tui.completed"), err)))
 		return
 	}
 	filter := query.Filter{
@@ -189,6 +191,11 @@ func (s *SearchScreen) Refresh() {
 	}
 	filter.MinPriority = parsePriorityFilter(s.minPriority.GetText())
 	filter.MaxPriority = parsePriorityFilter(s.maxPriority.GetText())
+	limit, err := searchLimitValue(s.limit.GetText(), s.app.configInt("search.limit"))
+	if err != nil {
+		s.showFilterError(err)
+		return
+	}
 	sortIndex, _ := s.sort.GetCurrentOption()
 	s.result = s.app.Service.Search(service.SearchInput{
 		Pattern: s.Query.GetText(), Filter: filter,
@@ -197,16 +204,16 @@ func (s *SearchScreen) Refresh() {
 			Descending: s.descending.IsChecked(),
 		},
 		Group: query.GroupOptions{Field: s.groupField()},
-		Limit: s.app.configInt("search.limit"),
+		Limit: limit,
 	})
 	s.renderResults()
 }
 
-func (s *SearchScreen) showFilterError(name string, err error) {
+func (s *SearchScreen) showFilterError(err error) {
 	s.result = service.SearchResult{}
 	s.Results.Clear()
 	s.rowResults = map[int]int{}
-	s.Preview.SetText(l10n.Tr("tui.invalid_date_range", l10n.Tr("tui."+name), err))
+	s.Preview.SetText(err.Error())
 }
 
 // searchGroupHeaderMaxWidth caps the group header cell so a long parent title
@@ -382,6 +389,20 @@ func parsePriorityFilter(value string) *int64 {
 		return nil
 	}
 	return &priority
+}
+
+// searchLimitValue parses the limit filter; an empty value falls back to the
+// configured search.limit so the field only overrides the default when set.
+func searchLimitValue(value string, fallback int) (int, error) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return fallback, nil
+	}
+	limit, err := strconv.Atoi(value)
+	if err != nil || limit < 0 {
+		return 0, fmt.Errorf("%s", l10n.Tr("error.search_limit"))
+	}
+	return limit, nil
 }
 
 func highlightTitle(result query.Result, highlight tcell.Color) string {

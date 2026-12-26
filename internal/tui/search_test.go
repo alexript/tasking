@@ -157,6 +157,36 @@ func TestSearchScreenUsesConfiguredPreferences(t *testing.T) {
 	}
 }
 
+func TestSearchScreenLimitFilter(t *testing.T) {
+	app, _ := newTestApp(t)
+	search := app.ShowSearch()
+	defer search.Close()
+	total := len(search.result.Results)
+	if total < 2 {
+		t.Fatalf("fixture has %d entities, want at least 2", total)
+	}
+	search.limit.SetText("1")
+	search.Refresh()
+	if len(search.result.Results) != 1 {
+		t.Fatalf("limited results = %d, want 1", len(search.result.Results))
+	}
+	search.limit.SetText("-1")
+	search.Refresh()
+	if len(search.rowResults) != 0 || search.Preview.GetText(true) == "" {
+		t.Fatalf("negative limit: rows = %d, preview = %q", len(search.rowResults), search.Preview.GetText(true))
+	}
+	search.limit.SetText("abc")
+	search.Refresh()
+	if len(search.rowResults) != 0 {
+		t.Fatal("non-numeric limit did not clear results")
+	}
+	search.limit.SetText("")
+	search.Refresh()
+	if len(search.result.Results) != total {
+		t.Fatalf("cleared limit results = %d, want %d", len(search.result.Results), total)
+	}
+}
+
 func TestSearchScreenDateFiltersAndInvalidInput(t *testing.T) {
 	app, task := newTestApp(t)
 	search := app.ShowSearch()
@@ -384,7 +414,7 @@ func TestSearchKeyboardNavigationRealEventLoop(t *testing.T) {
 	for _, item := range []tview.FormItem{
 		search.state, search.parent, search.minPriority, search.maxPriority,
 		search.createdFrom, search.createdTo, search.updatedFrom, search.updatedTo,
-		search.completedFrom, search.completedTo, search.group, search.sort, search.descending, search.includeDeleted,
+		search.completedFrom, search.completedTo, search.group, search.sort, search.descending, search.includeDeleted, search.limit,
 	} {
 		screen.InjectKey(tcell.KeyTab, 0, tcell.ModNone)
 		waitFocus(item)

@@ -7,9 +7,10 @@ priority: 30
 parent: TSK-01MAT2VPJ8SN8QMDW0S49K39GM
 depends_on:
     - SUB-01MAT2WMZT8RGGMX8ZSG8TDC0N
+result: 'injectClick (internal/tui/ux_input.go): клик с control_id разрешает контрол по текущему layout; при неизвестном/невидимом/disabled контроле выполняется fallback на записанные координаты; ошибка возвращается только когда нет ни резолвящегося control_id, ни координат (пара 0,0 трактуется как «координаты не записаны»). E2E-тесты internal/tui/ux_click_fallback_test.go на SimulationScreen: клик с неизвестным control_id и координатами попадает в цель; клик с control_id + устаревшими координатами (симуляция сдвига вёрстки) привязывается к контролу по control_id. go test ./internal/tui/... — зелёные, включая TestUXDriverRejectsInvalidInput.'
 created_at: 2026-12-26T21:07:45.086871692Z
-updated_at: 2026-12-26T21:08:02.995629719Z
-completed_at: null
+updated_at: 2026-12-26T21:14:25.780371199Z
+completed_at: 2026-12-26T21:14:25.780371199Z
 reopened_at: null
 deleted_at: null
 ---

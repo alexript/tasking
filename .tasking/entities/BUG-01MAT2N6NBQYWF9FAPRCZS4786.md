@@ -5,9 +5,10 @@ kind: bug
 title: Список готовых задач и багов не отображает некоторые открытые готовые задачи
 priority: 60
 parent: TSK-01MA29C4Q16TA3PXVQP3T4GEWY
+result: 'Исправлено. Причина: задача TSK-01MAP1QS9E6TB2C3FWA4FKEVEN имеет 13 открытых субтасков и по плану исключалась из ReadyWork как не-листовая, а субтаски фильтром kinds [task, bug] в список не попадали — декомпозированная работа становилась невидимой. Решение (согласовано с пользователем): query.ReadyWorkWithMode теперь использует kinds [task, subtask,bug] — листовые субтаски показываются наравне с task/bug через тот же компаратор PickWork; родители с активными детьми по-прежнему скрыты, но представлены своими готовыми субтасками. Обновлены: internal/query/work.go, тесты service/work_test.go (включая bugs-first) и tui/ready_test.go, план-документ DOC-01MAC8TJ9VF5KXW9BJE899823Z (раздел ReadyWork), docs/keyboard-controls.md и docs/features.md. Проверки: go test ./..., go test ./internal/tui/ -run TestReady, go vet ./..., go build . — зелёные. Коммит 293ed19. Заголовок экрана «Готовые задачи и ошибки» и baseline сценария ready-work-empty-refresh (построен на старой семантике) не тронуты; перезапись baseline и актуализация сценария вынесены в TSK-01MAT47Z8D6P9DGVJE9B4ZKK5N (требует свежий MCP-сервер).'
 created_at: 2026-12-26T21:03:40.715294213Z
-updated_at: 2026-12-26T21:03:40.715294213Z
-completed_at: null
+updated_at: 2026-12-26T21:31:53.273271693Z
+completed_at: 2026-12-26T21:31:53.273271693Z
 reopened_at: null
 deleted_at: null
 ---

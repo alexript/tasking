@@ -17,11 +17,13 @@ func clickListRow(t *testing.T, app *App, layout interface{ Draw(tcell.Screen) }
 	GetInnerRect() (int, int, int, int)
 }, screen tcell.SimulationScreen, offset int) {
 	t.Helper()
-	layout.Draw(screen)
-	screen.Show()
 	type point struct{ x, y int }
 	rect := make(chan point, 1)
+	// Draw inside the event loop: the loop may draw concurrently, and the
+	// details panel mutates its TextView while drawing.
 	app.Application.QueueUpdateDraw(func() {
+		layout.Draw(screen)
+		screen.Show()
 		x, y, _, height := list.GetInnerRect()
 		if height > 0 {
 			rect <- point{x: x, y: y}

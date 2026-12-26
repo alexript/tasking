@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/state"
 	"github.com/gdamore/tcell/v2"
@@ -83,40 +84,82 @@ func TestTreeViewVerticalScrollbar(t *testing.T) {
 	}
 }
 
-func TestTreeUpAtFirstEntityKeepsSelectionAndDetails(t *testing.T) {
-	app, epic, _, _, second, _ := groupedApp(t)
-	epicNode := app.nodes[epic.ID]
-	secondNode := app.nodes[second.ID]
+func TestTreeUpAtFirstEntitySelectsGroupHeader(t *testing.T) {
+	app, epic, _, _, second, groupID := groupedApp(t)
+	groupNode := app.epicGroups.nodes[groupID]
+	sectionNode := app.epicGroups.section
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	screen.SetSize(100, 20)
+	app.Tree.SetRect(0, 0, 100, 20)
 
-	// Up from the first row of the ungrouped section must stay on the entity:
-	// the scenario criterion expects the selection and its Details to survive
-	// a boundary Up press.
+	// Up from the first row of the ungrouped section lands on the section
+	// header: the current node, the Details panel, and the group actions all
+	// describe the same header, exactly as they do after a mouse click.
 	app.selectNode(second.ID)
 	app.Tree.InputHandler()(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone), func(tview.Primitive) {})
-	if app.Tree.GetCurrentNode() != secondNode {
-		t.Fatal("Up at the first ungrouped row moved the focus to the section header")
+	app.Tree.Draw(screen)
+	if app.Tree.GetCurrentNode() != sectionNode {
+		t.Fatal("Up at the first ungrouped row did not select the section header")
 	}
-	if app.selected != second.ID {
-		t.Fatalf("boundary Up changed the selection to %q", app.selected)
-	}
-	if text := app.Details.GetText(true); !strings.Contains(text, "Second epic") {
-		t.Fatalf("boundary Up replaced the entity details with the group listing:\n%s", text)
+	if text := app.Details.GetText(true); !strings.Contains(text, l10n.Tr("tui.tree_ungrouped")) {
+		t.Fatalf("section header selection did not show the section summary:\n%s", text)
 	}
 
-	// The same boundary applies below a group header.
+	// The same boundary applies below a group header, and group actions
+	// become available for the keyboard just as they are for the mouse.
 	app.selectNode(epic.ID)
 	app.Tree.InputHandler()(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone), func(tview.Primitive) {})
-	if app.Tree.GetCurrentNode() != epicNode || app.selected != epic.ID {
-		t.Fatal("Up at the first grouped row moved the focus to the group header")
+	app.Tree.Draw(screen)
+	if app.Tree.GetCurrentNode() != groupNode {
+		t.Fatal("Up at the first grouped row did not select the group header")
 	}
-	if text := app.Details.GetText(true); !strings.Contains(text, string(epic.Title)) {
-		t.Fatalf("grouped boundary Up replaced the entity details:\n%s", text)
+	if app.selected != epic.ID {
+		t.Fatalf("header selection changed the session selection to %q", app.selected)
+	}
+	if text := app.Details.GetText(true); !strings.Contains(text, "Research") {
+		t.Fatalf("group header selection did not show the group summary:\n%s", text)
+	}
+	if !app.Actions.Available(ActionGroupRename) {
+		t.Fatal("group.rename is not available on the keyboard-selected group header")
 	}
 
-	// Up between entity rows keeps working.
+	// Down from the header returns to its first epic.
 	app.Tree.InputHandler()(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone), func(tview.Primitive) {})
-	if app.Tree.GetCurrentNode() == epicNode {
-		t.Fatal("Down did not move to the next row")
+	app.Tree.Draw(screen)
+	if app.Tree.GetCurrentNode() != app.nodes[epic.ID] {
+		t.Fatal("Down from the group header did not return to the epic")
+	}
+}
+
+func TestTreeUpToGroupHeaderEnablesGroupRename(t *testing.T) {
+	app, epic, _, _, _, groupID := groupedApp(t)
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	screen.SetSize(100, 20)
+	app.Tree.SetRect(0, 0, 100, 20)
+	app.selectNode(epic.ID)
+	app.Tree.Draw(screen)
+
+	// Up onto the group header must make group.rename available and the R
+	// key must open the rename form without a mouse click (BUG-01MAS79CWGFP2W27C962814YZ8).
+	app.Tree.InputHandler()(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone), func(tview.Primitive) {})
+	app.Tree.Draw(screen)
+	if app.Tree.GetCurrentNode() != app.epicGroups.nodes[groupID] {
+		t.Fatal("Up did not select the group header")
+	}
+	if !app.Actions.Available(ActionGroupRename) {
+		t.Fatal("group.rename stays unavailable on the keyboard-selected group header")
+	}
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'R', tcell.ModNone))
+	if app.activeGroupForm == nil || app.activeGroupForm.create {
+		t.Fatal("R did not open the group rename form")
 	}
 }
 

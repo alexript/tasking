@@ -5,9 +5,19 @@ kind: task
 title: tasking_decompose_task отклоняет декомпозицию багов (kind=bug)
 priority: 20
 parent: STO-01MAP2PKZFNPBYYS74VSK9Q2MV
+result: |-
+    Реализован вариант «разрешить декомпозицию багов», коммит 8bd3d8c.
+
+    Изменения:
+    - query.PlanDecomposition принимает kind=bug: баг планируется как бездетный источник, драфты — сиблинги под parent-task, warning описывает завершение исходного бага результатом декомпозиции.
+    - service.DecomposeSubtaskBatch принимает бага: валидации (active, childless, no blocked deps, parent task) общие с субтасками; создание сиблингов и завершение источника — в той же транзакции.
+    - mcpserver: decomposeBatchContext/applyDecomposeBatch маршрутизируют бага в parent-task; описания и jsonschema tasking_decompose_task / tasking_plan_decomposition обновлены; docs/mcp-server.md актуализирован.
+    - Тесты: TestPlanDecompositionAcceptsBug (query), TestDecomposeBugBatchCreatesSiblingsAndCompletesSource (service), TestDecomposeBugToolPlansSiblingsAndCompletesSource (mcpserver, dry-run + apply + повторный apply отклонён).
+
+    Проверки: go test ./... зелёный (все 10 TestDecompose* проходят), go vet, go build — ок.
 created_at: 2026-12-26T08:03:27.877637187Z
-updated_at: 2026-12-26T08:03:27.877637187Z
-completed_at: null
+updated_at: 2026-12-26T08:41:34.154283531Z
+completed_at: 2026-12-26T08:41:34.154283531Z
 reopened_at: null
 deleted_at: null
 ---

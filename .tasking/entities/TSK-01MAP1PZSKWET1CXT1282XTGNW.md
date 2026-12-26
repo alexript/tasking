@@ -6,8 +6,8 @@ title: Общий каркас для TUI-форм UX-ресурсов
 priority: 20
 parent: STO-01MAP1NXQ3YVSV1KVXAYP9CGHN
 created_at: 2026-12-25T07:30:12.915514434Z
-updated_at: 2026-12-25T07:30:12.915514434Z
-completed_at: null
+updated_at: 2026-12-26T12:29:09.690249384Z
+completed_at: 2026-12-26T12:29:09.690249384Z
 reopened_at: null
 deleted_at: null
 ---

@@ -45,59 +45,13 @@ func LoadProject(projectRoot string) (*Project, error) {
 }
 
 func LoadProjectWithCapabilities(projectRoot string, capabilities []string) (*Project, error) {
-	root, err := cleanDirectory(projectRoot)
+	root, directory, entries, err := openEntitiesDirectory(projectRoot)
 	if err != nil {
 		return nil, err
 	}
-	directory := filepath.Join(root, ProjectDirName, EntitiesDirName)
-	entries, err := os.ReadDir(directory)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil, fmt.Errorf("%w: %s", ErrNotInitialized, root)
-	}
-	if err != nil {
-		return nil, fmt.Errorf("read entities: %w", err)
-	}
-	project := &Project{
-		Root: root, Entities: map[domain.ID]*domain.Entity{}, Versions: map[domain.ID]Version{},
-		Documents: map[domain.DocumentID]*domain.Document{}, DocumentVersions: map[domain.DocumentID]Version{},
-		Plans: map[domain.RegressionPlanID]*domain.RegressionPlan{}, PlanVersions: map[domain.RegressionPlanID]Version{},
-		Runs: map[domain.RegressionRunID]*domain.RegressionRun{}, RunVersions: map[domain.RegressionRunID]Version{},
-	}
-	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".md") {
-			continue
-		}
-		path := filepath.Join(directory, entry.Name())
-		entity, err := ReadEntityFileWithCapabilities(path, capabilities)
-		if err != nil {
-			var compatibility *CompatibilityError
-			if errors.As(err, &compatibility) {
-				project.Compatibility = mergeCompatibility(project.Compatibility, compatibility)
-			} else {
-				project.Issues = append(project.Issues, Issue{Code: "parse", Path: path, Message: err.Error()})
-			}
-			continue
-		}
-		if expected := string(entity.ID) + ".md"; entry.Name() != expected {
-			project.Issues = append(project.Issues, Issue{
-				Code: "invalid_filename", Path: path, EntityID: string(entity.ID),
-				Message: fmt.Sprintf("entity ID %s requires filename %s", entity.ID, expected),
-			})
-			continue
-		}
-		if _, exists := project.Entities[entity.ID]; exists {
-			project.Issues = append(project.Issues, Issue{
-				Code: "duplicate_id", Path: path, EntityID: string(entity.ID),
-				Message: fmt.Sprintf("duplicate entity ID %s", entity.ID),
-			})
-			continue
-		}
-		version, err := FileVersion(path)
-		if err != nil {
-			return nil, err
-		}
-		project.Entities[entity.ID] = entity
-		project.Versions[entity.ID] = version
+	project := newProject(root)
+	if err := project.loadEntityFiles(directory, entries, capabilities); err != nil {
+		return nil, err
 	}
 	documentIssues, err := project.loadDocuments()
 	if err != nil {
@@ -115,11 +69,93 @@ func LoadProjectWithCapabilities(projectRoot string, capabilities []string) (*Pr
 	}
 	project.Issues = append(project.Issues, runIssues...)
 	project.buildRegressionIndexes()
-	if project.Compatibility == nil {
-		project.Issues = append(project.Issues, ValidateEntities(project.Entities)...)
+	project.validateLoadedEntities()
+	sortProjectIssues(project.Issues)
+	return project, nil
+}
+
+// openEntitiesDirectory resolves the project root and lists the entity
+// files, reporting a not-initialized project when the directory is missing.
+func openEntitiesDirectory(projectRoot string) (string, string, []os.DirEntry, error) {
+	root, err := cleanDirectory(projectRoot)
+	if err != nil {
+		return "", "", nil, err
 	}
-	sort.Slice(project.Issues, func(i, j int) bool {
-		left, right := project.Issues[i], project.Issues[j]
+	directory := filepath.Join(root, ProjectDirName, EntitiesDirName)
+	entries, err := os.ReadDir(directory)
+	if errors.Is(err, os.ErrNotExist) {
+		return "", "", nil, fmt.Errorf("%w: %s", ErrNotInitialized, root)
+	}
+	if err != nil {
+		return "", "", nil, fmt.Errorf("read entities: %w", err)
+	}
+	return root, directory, entries, nil
+}
+
+func newProject(root string) *Project {
+	return &Project{
+		Root: root, Entities: map[domain.ID]*domain.Entity{}, Versions: map[domain.ID]Version{},
+		Documents: map[domain.DocumentID]*domain.Document{}, DocumentVersions: map[domain.DocumentID]Version{},
+		Plans: map[domain.RegressionPlanID]*domain.RegressionPlan{}, PlanVersions: map[domain.RegressionPlanID]Version{},
+		Runs: map[domain.RegressionRunID]*domain.RegressionRun{}, RunVersions: map[domain.RegressionRunID]Version{},
+	}
+}
+
+// loadEntityFiles parses each entity file, recording parse, compatibility,
+// filename, and duplicate-ID issues while filling the entity and version
+// indexes.
+func (p *Project) loadEntityFiles(directory string, entries []os.DirEntry, capabilities []string) error {
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".md") {
+			continue
+		}
+		path := filepath.Join(directory, entry.Name())
+		entity, err := ReadEntityFileWithCapabilities(path, capabilities)
+		if err != nil {
+			var compatibility *CompatibilityError
+			if errors.As(err, &compatibility) {
+				p.Compatibility = mergeCompatibility(p.Compatibility, compatibility)
+			} else {
+				p.Issues = append(p.Issues, Issue{Code: "parse", Path: path, Message: err.Error()})
+			}
+			continue
+		}
+		if expected := string(entity.ID) + ".md"; entry.Name() != expected {
+			p.Issues = append(p.Issues, Issue{
+				Code: "invalid_filename", Path: path, EntityID: string(entity.ID),
+				Message: fmt.Sprintf("entity ID %s requires filename %s", entity.ID, expected),
+			})
+			continue
+		}
+		if _, exists := p.Entities[entity.ID]; exists {
+			p.Issues = append(p.Issues, Issue{
+				Code: "duplicate_id", Path: path, EntityID: string(entity.ID),
+				Message: fmt.Sprintf("duplicate entity ID %s", entity.ID),
+			})
+			continue
+		}
+		version, err := FileVersion(path)
+		if err != nil {
+			return err
+		}
+		p.Entities[entity.ID] = entity
+		p.Versions[entity.ID] = version
+	}
+	return nil
+}
+
+// validateLoadedEntities runs the cross-entity validation unless a
+// compatibility error was already recorded.
+func (p *Project) validateLoadedEntities() {
+	if p.Compatibility == nil {
+		p.Issues = append(p.Issues, ValidateEntities(p.Entities)...)
+	}
+}
+
+// sortProjectIssues orders the issues by path, code, and message.
+func sortProjectIssues(issues []Issue) {
+	sort.Slice(issues, func(i, j int) bool {
+		left, right := issues[i], issues[j]
 		if left.Path != right.Path {
 			return left.Path < right.Path
 		}
@@ -128,7 +164,6 @@ func LoadProjectWithCapabilities(projectRoot string, capabilities []string) (*Pr
 		}
 		return left.Message < right.Message
 	})
-	return project, nil
 }
 
 func ValidateEntities(entities map[domain.ID]*domain.Entity) []Issue {

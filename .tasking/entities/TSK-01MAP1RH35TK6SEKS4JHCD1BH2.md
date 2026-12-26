@@ -6,8 +6,8 @@ title: Общие helpers сборки бинаря и git-фикстур в т�
 priority: 60
 parent: STO-01MAP1NY8WAV678BNGZP5DBJSE
 created_at: 2026-12-25T07:31:03.397995846Z
-updated_at: 2026-12-25T07:31:03.397995846Z
-completed_at: null
+updated_at: 2026-12-26T11:33:32.801782913Z
+completed_at: 2026-12-26T11:33:32.801782913Z
 reopened_at: null
 deleted_at: null
 ---

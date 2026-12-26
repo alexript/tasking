@@ -56,14 +56,16 @@ type CreateOutput struct {
 
 const hierarchyRule = " Hierarchy: epic has no parent, story requires an epic parent, task requires a story parent, subtask and bug require a task parent; a wrong parent kind is rejected with invalid_parent."
 const createReopenRule = " Creating a subtask or bug in a completed task succeeds and automatically reopens that task together with its completed story and epic; hidden parents and every other creation under a completed parent are rejected with invalid_parent."
+const createHierarchyGuide = " Allowed kind-to-parent combinations: epic - none; story - epic; task - story; subtask - task; bug - task. Adding a task under an epic requires an intermediate story: create the story under the epic first and pass the story id as parent_id, because a direct task with an epic parent is rejected with invalid_parent. Typical sequence: 1) tasking_create {kind: \"epic\", title: \"Theme\"}; 2) tasking_create {kind: \"story\", title: \"Feature\", parent_id: \"<epic id>\"}; 3) tasking_create {kind: \"task\", title: \"Implement\", parent_id: \"<story id>\"}."
+const moveAvailabilityRule = " The target parent must be active: moving under a completed or hidden parent is rejected with invalid_parent."
 
 func (s *Server) registerWriteTools() {
-	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_create", Description: "Create an entity." + hierarchyRule + createReopenRule}, s.createTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_create", Description: "Create an entity." + hierarchyRule + createReopenRule + createHierarchyGuide}, s.createTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_update", Description: "Update entity fields"}, s.updateTool)
-	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_move", Description: "Move an entity to another parent." + hierarchyRule}, s.moveTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_move", Description: "Move an entity to another parent." + hierarchyRule + moveAvailabilityRule}, s.moveTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_set_dependencies", Description: "Replace entity dependencies. Optional expected_version enables optimistic concurrency: the call fails with version_conflict when the entity changed since it was read."}, s.setDependenciesTool)
-	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_complete", Description: "Complete a subtask, bug, or task without active children"}, s.completeTool)
-	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_reopen", Description: "Reopen an entity"}, s.reopenTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_complete", Description: "Complete a subtask, bug, or task without active children. Completing a subtask or bug requires a non-empty result; a task with active children cannot be completed."}, s.completeTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_reopen", Description: "Reopen an entity; completed ancestors are reopened together with it"}, s.reopenTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_delete", Description: "Soft-delete an entity"}, s.deleteTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_restore", Description: "Restore a soft-deleted entity"}, s.restoreTool)
 	s.registerLinkRelatedTool()

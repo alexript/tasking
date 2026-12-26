@@ -127,10 +127,22 @@ func TestWriteToolsEndToEnd(t *testing.T) {
 		if tool.Name == "tasking_complete" && !strings.Contains(tool.Description, "without active children") {
 			t.Fatalf("complete description = %q", tool.Description)
 		}
+		if tool.Name == "tasking_complete" && !strings.Contains(tool.Description, "non-empty result") {
+			t.Fatalf("complete description lacks the result rule: %q", tool.Description)
+		}
 		if tool.Name == "tasking_create" || tool.Name == "tasking_move" {
 			if !strings.Contains(tool.Description, "subtask and bug require a task parent") {
 				t.Fatalf("%s description lacks the hierarchy rule: %q", tool.Name, tool.Description)
 			}
+		}
+		if tool.Name == "tasking_create" && !strings.Contains(tool.Description, "Typical sequence") {
+			t.Fatalf("create description lacks the hierarchy example: %q", tool.Description)
+		}
+		if tool.Name == "tasking_move" && !strings.Contains(tool.Description, "completed or hidden parent") {
+			t.Fatalf("move description lacks the availability rule: %q", tool.Description)
+		}
+		if tool.Name == "tasking_reopen" && !strings.Contains(tool.Description, "ancestors") {
+			t.Fatalf("reopen description lacks the cascade rule: %q", tool.Description)
 		}
 		if tool.Name != "tasking_create" {
 			continue

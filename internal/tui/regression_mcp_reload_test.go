@@ -95,11 +95,11 @@ func TestRegressionRunReloadMatchesMCPAndHistory(t *testing.T) {
 		t.Fatalf("wide history = %s", content)
 	}
 	x, y, _, _ := history.Table.GetInnerRect()
-	consumed, _ := history.Table.MouseHandler()(tview.MouseLeftClick,
+	consumed, _ := history.Table.MouseHandler()(tview.MouseLeftDoubleClick,
 		tcell.NewEventMouse(x+1, y+1, tcell.Button1, tcell.ModNone),
 		func(primitive tview.Primitive) { app.Application.SetFocus(primitive) })
 	if !consumed || app.mode != "regression-run-detail" {
-		t.Fatalf("history mouse click consumed = %v, mode = %s", consumed, app.mode)
+		t.Fatalf("history mouse double click consumed = %v, mode = %s", consumed, app.mode)
 	}
 	for _, size := range []struct{ width, height int }{{120, 40}, {80, 24}} {
 		content = drawRegressionAt(app, simulation, size.width, size.height)

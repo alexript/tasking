@@ -140,7 +140,6 @@ func (a *App) ShowRegressionPlans(entityID domain.ID) *RegressionPlansScreen {
 	screen.Table.SetSelectable(true, true).SetFixed(1, 0)
 	screen.Table.SetSelectionChangedFunc(func(row, _ int) { screen.preview(row) })
 	screen.Table.SetSelectedFunc(func(row, _ int) { screen.OpenPlan(row) })
-	screen.Table.SetMouseActivateFunc(func(row, _ int) { screen.preview(row) })
 	body := tview.NewFlex().AddItem(screen.Table, 0, 2, true).AddItem(screen.Preview, 0, 1, false)
 	screen.Layout.AddItem(body, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {

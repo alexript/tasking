@@ -70,7 +70,6 @@ func (a *App) ShowRegressionRun(plan *domain.RegressionPlan) *RegressionRunScree
 	screen.Cases.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionRegressions), l10n.Tr("tui.regression_run_cases")))
 	screen.Cases.SetSelectable(true, true).SetFixed(0, 0)
 	screen.Cases.SetSelectionChangedFunc(func(row, _ int) { screen.selectCase(row) })
-	screen.Cases.SetMouseActivateFunc(func(row, _ int) { screen.selectCase(row) })
 
 	detailView := tview.NewTextView().SetWrap(true)
 	detailView.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionRegressions), l10n.Tr("tui.regression_run_case_detail")))

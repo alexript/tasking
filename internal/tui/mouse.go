@@ -18,6 +18,10 @@ func normalizeSingleClick(action tview.MouseAction) tview.MouseAction {
 	}
 }
 
+// MouseTable routes a single left click to row selection (the table's
+// selection-changed callback updates previews) and reserves the activate
+// callback for a double click or the Enter key, so an accidental click cannot
+// navigate away from the screen.
 type MouseTable struct {
 	*tview.Table
 	activate func(row, column int)
@@ -34,12 +38,23 @@ func (t *MouseTable) SetMouseActivateFunc(activate func(row, column int)) {
 func (t *MouseTable) MouseHandler() func(action tview.MouseAction, event *tcell.EventMouse, setFocus func(tview.Primitive)) (bool, tview.Primitive) {
 	handler := t.Table.MouseHandler()
 	return func(action tview.MouseAction, event *tcell.EventMouse, setFocus func(tview.Primitive)) (bool, tview.Primitive) {
-		if action == tview.MouseLeftClick && event != nil && t.activate != nil && t.InRect(event.Position()) {
-			row, column := t.CellAt(event.Position())
-			setFocus(t)
-			t.Select(row, column)
-			t.activate(row, column)
-			return true, nil
+		if event != nil && t.InRect(event.Position()) {
+			switch action {
+			case tview.MouseLeftClick:
+				row, column := t.CellAt(event.Position())
+				setFocus(t)
+				t.Select(row, column)
+				return true, nil
+			case tview.MouseLeftDoubleClick:
+				if t.activate == nil {
+					break
+				}
+				row, column := t.CellAt(event.Position())
+				setFocus(t)
+				t.Select(row, column)
+				t.activate(row, column)
+				return true, nil
+			}
 		}
 		return handler(action, event, setFocus)
 	}

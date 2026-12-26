@@ -124,10 +124,22 @@ func TestMouseSearchResultsActivateAndWheel(t *testing.T) {
 
 	index := search.rowResults[1]
 	wanted := search.flattenedResult(index).Entity.ID
+	secondIndex := search.rowResults[2]
+	secondWanted := search.flattenedResult(secondIndex).Entity.ID
 	x, y, _, _ := search.Results.GetInnerRect()
-	consumed, _ := mouse(tview.MouseLeftClick, tcell.NewEventMouse(x+1, y+1, tcell.Button1, tcell.ModNone), func(tview.Primitive) {})
+	// A single click selects the row and updates the Preview without leaving
+	// the search page.
+	consumed, _ := mouse(tview.MouseLeftClick, tcell.NewEventMouse(x+1, y+2, tcell.Button1, tcell.ModNone), func(tview.Primitive) {})
+	if !consumed || app.activeSearch == nil || app.selected == wanted {
+		t.Fatalf("search single click consumed=%t active=%p selected=%s", consumed, app.activeSearch, app.selected)
+	}
+	if text := search.Preview.GetText(true); !strings.Contains(text, string(secondWanted)) {
+		t.Fatalf("single click did not update the preview with the clicked row:\n%s", text)
+	}
+	// A double click opens the entity on the main page.
+	consumed, _ = mouse(tview.MouseLeftDoubleClick, tcell.NewEventMouse(x+1, y+1, tcell.Button1, tcell.ModNone), func(tview.Primitive) {})
 	if !consumed || app.activeSearch != nil || app.selected != wanted {
-		t.Fatalf("search click consumed=%t active=%p selected=%s want=%s", consumed, app.activeSearch, app.selected, wanted)
+		t.Fatalf("search double click consumed=%t active=%p selected=%s want=%s", consumed, app.activeSearch, app.selected, wanted)
 	}
 }
 

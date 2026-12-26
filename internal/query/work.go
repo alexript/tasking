@@ -61,27 +61,51 @@ func ReadyWorkWithMode(entities map[domain.ID]*domain.Entity, mode domain.WorkSe
 }
 
 func PickWork(entities map[domain.ID]*domain.Entity, input PickWorkInput) (PickWorkResult, error) {
-	if input.Limit < 0 {
-		return PickWorkResult{}, fmt.Errorf("limit must not be negative")
+	input, err := normalizePickWorkInput(input)
+	if err != nil {
+		return PickWorkResult{}, err
 	}
-	if input.SelectionMode == "" {
-		input.SelectionMode = domain.WorkSelectionDefault
-	}
-	if !input.SelectionMode.Valid() {
-		return PickWorkResult{}, fmt.Errorf("unknown work selection mode %q", input.SelectionMode)
-	}
-	input.Kinds = append([]domain.Kind(nil), input.Kinds...)
-	input.ExcludeIDs = append([]domain.ID(nil), input.ExcludeIDs...)
 	result := PickWorkResult{
 		Alternatives:      []*domain.Entity{},
 		BlockedCandidates: []BlockedCandidate{},
 		Reason:            WorkReason{SelectionMode: input.SelectionMode, AppliedFilters: input},
 	}
+	ranked := collectWorkCandidates(entities, input, &result)
+	sortRankedWork(ranked, input.SelectionMode)
+	sortBlockedCandidates(result.BlockedCandidates)
+	if len(ranked) == 0 {
+		return result, nil
+	}
+	selectRankedWork(&result, ranked, input)
+	return result, nil
+}
+
+// normalizePickWorkInput validates the input, defaults the selection mode,
+// and copies the filter slices so the applied filters snapshot stays
+// independent of the caller's memory.
+func normalizePickWorkInput(input PickWorkInput) (PickWorkInput, error) {
+	if input.Limit < 0 {
+		return PickWorkInput{}, fmt.Errorf("limit must not be negative")
+	}
+	if input.SelectionMode == "" {
+		input.SelectionMode = domain.WorkSelectionDefault
+	}
+	if !input.SelectionMode.Valid() {
+		return PickWorkInput{}, fmt.Errorf("unknown work selection mode %q", input.SelectionMode)
+	}
+	input.Kinds = append([]domain.Kind(nil), input.Kinds...)
+	input.ExcludeIDs = append([]domain.ID(nil), input.ExcludeIDs...)
 	for _, kind := range input.Kinds {
 		if kind != domain.KindTask && kind != domain.KindSubtask && kind != domain.KindBug {
-			return PickWorkResult{}, fmt.Errorf("kind %q is not workable", kind)
+			return PickWorkInput{}, fmt.Errorf("kind %q is not workable", kind)
 		}
 	}
+	return input, nil
+}
+
+// collectWorkCandidates walks the entities and splits them into ranked ready
+// candidates and blocked candidates with their blocking dependencies.
+func collectWorkCandidates(entities map[domain.ID]*domain.Entity, input PickWorkInput, result *PickWorkResult) []rankedWork {
 	var ranked []rankedWork
 	for id, entity := range entities {
 		if !workableKind(entity.Kind, input.Kinds) || excludedWork(id, input.ExcludeIDs) {
@@ -106,9 +130,16 @@ func PickWork(entities map[domain.ID]*domain.Entity, input PickWorkInput) (PickW
 		transitive, direct := unblockedCounts(entities, id)
 		ranked = append(ranked, rankedWork{entity: entity, transitive: transitive, direct: direct})
 	}
+	return ranked
+}
+
+// sortRankedWork orders the ready candidates: bugs first when the mode asks
+// for it, then ascending priority, descending unblock impact, oldest first,
+// and ID as the tie-breaker.
+func sortRankedWork(ranked []rankedWork, mode domain.WorkSelectionMode) {
 	sort.Slice(ranked, func(i, j int) bool {
 		left, right := ranked[i], ranked[j]
-		if input.SelectionMode == domain.WorkSelectionBugsFirst && left.entity.Kind == domain.KindBug != (right.entity.Kind == domain.KindBug) {
+		if mode == domain.WorkSelectionBugsFirst && left.entity.Kind == domain.KindBug != (right.entity.Kind == domain.KindBug) {
 			return left.entity.Kind == domain.KindBug
 		}
 		if left.entity.Priority != right.entity.Priority {
@@ -125,8 +156,13 @@ func PickWork(entities map[domain.ID]*domain.Entity, input PickWorkInput) (PickW
 		}
 		return left.entity.ID < right.entity.ID
 	})
-	sort.Slice(result.BlockedCandidates, func(i, j int) bool {
-		left, right := result.BlockedCandidates[i], result.BlockedCandidates[j]
+}
+
+// sortBlockedCandidates orders the blocked candidates by fewest blocking
+// dependencies, then ascending priority, then ID.
+func sortBlockedCandidates(candidates []BlockedCandidate) {
+	sort.Slice(candidates, func(i, j int) bool {
+		left, right := candidates[i], candidates[j]
 		if len(left.BlockingDependencies) != len(right.BlockingDependencies) {
 			return len(left.BlockingDependencies) < len(right.BlockingDependencies)
 		}
@@ -135,9 +171,11 @@ func PickWork(entities map[domain.ID]*domain.Entity, input PickWorkInput) (PickW
 		}
 		return left.Entity.ID < right.Entity.ID
 	})
-	if len(ranked) == 0 {
-		return result, nil
-	}
+}
+
+// selectRankedWork fills the selection reason from the top-ranked candidate
+// and appends the remaining ranked entities as alternatives up to the limit.
+func selectRankedWork(result *PickWorkResult, ranked []rankedWork, input PickWorkInput) {
 	result.Selected = ranked[0].entity.Clone()
 	result.Reason.Priority = ranked[0].entity.Priority
 	result.Reason.TransitivelyUnblockedCount = ranked[0].transitive
@@ -156,7 +194,6 @@ func PickWork(entities map[domain.ID]*domain.Entity, input PickWorkInput) (PickW
 	for index := 1; index < len(ranked) && len(result.Alternatives) < limit; index++ {
 		result.Alternatives = append(result.Alternatives, ranked[index].entity.Clone())
 	}
-	return result, nil
 }
 
 func workableKind(kind domain.Kind, allowed []domain.Kind) bool {

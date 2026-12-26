@@ -20,7 +20,7 @@ import (
 func startRegressionWatcher(t *testing.T, app *App) (pumpUntil func(check func() bool, message string)) {
 	t.Helper()
 	for _, dir := range []string{"regressions/plans", "regressions/runs"} {
-		if err := os.MkdirAll(filepath.Join(app.Service.Root(), ".tasking", filepath.FromSlash(dir)), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join(app.Service.Root(), storage.ProjectDirName, filepath.FromSlash(dir)), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -61,7 +61,7 @@ func TestDocumentResourceAtomicAndChangeSetOrdering(t *testing.T) {
 		t.Fatalf("document write = %#v, %v, %v", documentChange, written, err)
 	}
 	entityChange := ResourceChange{Path: ".tasking/entities/B.md", Kind: ChangeModified, Content: []byte("b")}
-	removed, err := RemovedResourceChange(root, filepath.Join(root, ".tasking", "entities", "A.md"))
+	removed, err := RemovedResourceChange(root, filepath.Join(root, ProjectDirName, EntitiesDirName, "A.md"))
 	if err != nil {
 		t.Fatal(err)
 	}

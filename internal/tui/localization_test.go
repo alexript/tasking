@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"strings"
@@ -69,7 +70,7 @@ func TestLocaleAppliesImmediatelyAndPersistsThroughExistingScopes(t *testing.T) 
 	if l10n.Locale() != "fr-FR" || app.Tree.GetTitle() != " Entités " {
 		t.Fatalf("French locale = %q, tree = %q", l10n.Locale(), app.Tree.GetTitle())
 	}
-	userPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "tasking", "config.yaml")
+	userPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "tasking", storage.ConfigFileName)
 	values := readLocaleConfig(t, userPath)
 	if values["locale"] != "fr-FR" {
 		t.Fatalf("user configuration = %#v", values)
@@ -80,7 +81,7 @@ func TestLocaleAppliesImmediatelyAndPersistsThroughExistingScopes(t *testing.T) 
 	if err := settings.Save(); err != nil {
 		t.Fatal(err)
 	}
-	projectPath := filepath.Join(app.Service.Root(), ".tasking", "config.yaml")
+	projectPath := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.ConfigFileName)
 	values = readLocaleConfig(t, projectPath)
 	if values["locale"] != "de-DE" || l10n.Locale() != "de-DE" {
 		t.Fatalf("project configuration = %#v, active = %q", values, l10n.Locale())

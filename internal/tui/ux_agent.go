@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"github.com/alexript/tasking/internal/storage"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -71,10 +72,10 @@ func (s *uxAgentSession) performPermission(ctx context.Context, operation string
 	root := s.root
 	switch operation {
 	case "read":
-		_, err := s.secure.ReadTextFile(ctx, acp.ReadTextFileRequest{Path: filepath.Join(root, ".tasking", "config.yaml")})
+		_, err := s.secure.ReadTextFile(ctx, acp.ReadTextFileRequest{Path: filepath.Join(root, storage.ProjectDirName, storage.ConfigFileName)})
 		return err
 	case "write":
-		_, err := s.secure.WriteTextFile(ctx, acp.WriteTextFileRequest{Path: filepath.Join(root, ".tasking", "permission.txt"), Content: "allowed"})
+		_, err := s.secure.WriteTextFile(ctx, acp.WriteTextFileRequest{Path: filepath.Join(root, storage.ProjectDirName, "permission.txt"), Content: "allowed"})
 		return err
 	case "terminal":
 		command, err := exec.LookPath("go")

@@ -57,11 +57,11 @@ type regressionRunFrontMatter struct {
 }
 
 func RegressionPlanPath(projectRoot string, id domain.RegressionPlanID) string {
-	return filepath.Join(projectRoot, ".tasking", "regressions", "plans", string(id)+".md")
+	return filepath.Join(projectRoot, ProjectDirName, RegressionsDirName, PlansDirName, string(id)+".md")
 }
 
 func RegressionRunPath(projectRoot string, id domain.RegressionRunID) string {
-	return filepath.Join(projectRoot, ".tasking", "regressions", "runs", string(id)+".md")
+	return filepath.Join(projectRoot, ProjectDirName, RegressionsDirName, RunsDirName, string(id)+".md")
 }
 
 func MarshalRegressionPlan(plan *domain.RegressionPlan) ([]byte, error) {
@@ -264,7 +264,7 @@ func WriteRegressionRunResourceAtomic(projectRoot string, run *domain.Regression
 }
 
 func (p *Project) loadRegressionPlans() ([]Issue, error) {
-	directory := filepath.Join(p.Root, ".tasking", "regressions", "plans")
+	directory := filepath.Join(p.Root, ProjectDirName, RegressionsDirName, PlansDirName)
 	entries, err := os.ReadDir(directory)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
@@ -302,7 +302,7 @@ func (p *Project) loadRegressionPlans() ([]Issue, error) {
 }
 
 func (p *Project) loadRegressionRuns() ([]Issue, error) {
-	directory := filepath.Join(p.Root, ".tasking", "regressions", "runs")
+	directory := filepath.Join(p.Root, ProjectDirName, RegressionsDirName, RunsDirName)
 	entries, err := os.ReadDir(directory)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil

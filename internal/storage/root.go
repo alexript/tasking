@@ -39,7 +39,7 @@ func DiscoverRoot(start string) (string, error) {
 
 	var taskingRoot, vcsRoot, manifestRoot string
 	for {
-		if taskingRoot == "" && exists(filepath.Join(current, ".tasking")) {
+		if taskingRoot == "" && exists(filepath.Join(current, ProjectDirName)) {
 			taskingRoot = current
 		}
 		if vcsRoot == "" && hasAnyMarker(current, vcsMarkers) {

@@ -159,7 +159,7 @@ func TestArchiveAndRestoreUXResource(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(service.Root(), filepath.FromSlash(original))); !os.IsNotExist(err) {
 		t.Fatalf("original still exists after archive: %v", err)
 	}
-	archived := filepath.Join(service.Root(), ".tasking", "ux", "archive", "personas", "newcomer.yaml")
+	archived := filepath.Join(service.Root(), storage.ProjectDirName, storage.UXDirName, "archive", storage.PersonasDirName, "newcomer.yaml")
 	data, err := os.ReadFile(archived)
 	if err != nil || string(data) != content {
 		t.Fatalf("archived content = %q, %v", data, err)
@@ -215,14 +215,14 @@ func TestRestoreUXResourceSkillFile(t *testing.T) {
 	if err := service.ArchiveUXResource(t.Context(), original); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(service.Root(), ".tasking", "ux", "archive", "skills", "ux-researcher", "references", "guide.md")); err != nil {
+	if _, err := os.Stat(filepath.Join(service.Root(), storage.ProjectDirName, storage.UXDirName, "archive", "skills", "ux-researcher", "references", "guide.md")); err != nil {
 		t.Fatalf("archived skill file missing: %v", err)
 	}
 	restored, err := service.RestoreUXResource(t.Context(), ".tasking/ux/archive/skills/ux-researcher/references/guide.md")
 	if err != nil || restored != original {
 		t.Fatalf("restored = %q, %v", restored, err)
 	}
-	if _, err := os.Stat(filepath.Join(service.Root(), ".tasking", "ux", "archive", "skills", "ux-researcher", "references")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(service.Root(), storage.ProjectDirName, storage.UXDirName, "archive", "skills", "ux-researcher", "references")); !os.IsNotExist(err) {
 		t.Log("empty archived directories remain after restore")
 	}
 }

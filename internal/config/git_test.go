@@ -1,6 +1,7 @@
 package config
 
 import (
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -24,21 +25,21 @@ func TestGitAutoCommitDefaults(t *testing.T) {
 func TestGitAutoCommitLayerPriorityAndSources(t *testing.T) {
 	root := t.TempDir()
 	setConfigEnvironment(t, root)
-	writeConfig(t, filepath.Join(root, "system", "tasking", "config.yaml"), map[string]any{
+	writeConfig(t, filepath.Join(root, "system", "tasking", storage.ConfigFileName), map[string]any{
 		"git": map[string]any{"auto_commit": map[string]any{
 			"enabled":   false,
 			"author":    map[string]any{"name": "system"},
 			"templates": map[string]any{"system": "system template"},
 		}},
 	})
-	writeConfig(t, filepath.Join(root, "user", "tasking", "config.yaml"), map[string]any{
+	writeConfig(t, filepath.Join(root, "user", "tasking", storage.ConfigFileName), map[string]any{
 		"git": map[string]any{"auto_commit": map[string]any{
 			"enabled": true,
 			"author":  map[string]any{"name": "user", "email": "user@example.test"},
 		}},
 	})
 	projectRoot := filepath.Join(root, "project")
-	writeConfig(t, filepath.Join(projectRoot, ".tasking", "config.yaml"), map[string]any{
+	writeConfig(t, filepath.Join(projectRoot, storage.ProjectDirName, storage.ConfigFileName), map[string]any{
 		"git": map[string]any{"auto_commit": map[string]any{
 			"author":    map[string]any{"name": "project"},
 			"templates": map[string]any{"create": "project create"},
@@ -111,7 +112,7 @@ func TestGitAutoCommitSaveValidationAndSecrets(t *testing.T) {
 		t.Fatal("secret in Git template was saved")
 	}
 	brokenProject := filepath.Join(root, "broken")
-	writeConfig(t, filepath.Join(brokenProject, ".tasking", "config.yaml"), invalid)
+	writeConfig(t, filepath.Join(brokenProject, storage.ProjectDirName, storage.ConfigFileName), invalid)
 	if _, err := Load(LoadOptions{ProjectRoot: brokenProject}); err == nil {
 		t.Fatal("invalid merged Git configuration was loaded")
 	}
@@ -141,7 +142,7 @@ func TestGitAutoCommitSessionDoesNotWriteProjectFile(t *testing.T) {
 	root := t.TempDir()
 	setConfigEnvironment(t, root)
 	projectRoot := filepath.Join(root, "project")
-	path := filepath.Join(projectRoot, ".tasking", "config.yaml")
+	path := filepath.Join(projectRoot, storage.ProjectDirName, storage.ConfigFileName)
 	writeConfig(t, path, map[string]any{"theme": "project"})
 	before, err := os.ReadFile(path)
 	if err != nil {

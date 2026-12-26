@@ -1,6 +1,7 @@
 package config
 
 import (
+	"github.com/alexript/tasking/internal/storage"
 	"path/filepath"
 	"testing"
 	"time"
@@ -23,7 +24,7 @@ func TestProjectLockWaitDefault(t *testing.T) {
 func TestProjectLockWaitLayers(t *testing.T) {
 	root := t.TempDir()
 	setConfigEnvironment(t, root)
-	writeConfig(t, filepath.Join(root, "user", "tasking", "config.yaml"), map[string]any{
+	writeConfig(t, filepath.Join(root, "user", "tasking", storage.ConfigFileName), map[string]any{
 		"lock": map[string]any{"project_wait_seconds": 2},
 	})
 	loaded, err := Load(LoadOptions{ProjectRoot: filepath.Join(root, "project"), CLI: map[string]any{
@@ -65,7 +66,7 @@ func TestProjectLockWaitRejectsInvalidValues(t *testing.T) {
 func TestProjectLockWaitRejectedInLayers(t *testing.T) {
 	root := t.TempDir()
 	setConfigEnvironment(t, root)
-	writeConfig(t, filepath.Join(root, "project", ".tasking", "config.yaml"), map[string]any{
+	writeConfig(t, filepath.Join(root, "project", storage.ProjectDirName, storage.ConfigFileName), map[string]any{
 		"schema_version": 1,
 		"lock":           map[string]any{"project_wait_seconds": -3},
 	})

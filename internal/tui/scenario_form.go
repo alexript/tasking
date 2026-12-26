@@ -109,7 +109,7 @@ func nameOfScenarioCreate(id string) string {
 
 func (a *App) newScenarioForm(creating bool) *ScenarioForm {
 	form := &ScenarioForm{
-				app: a, Form: newFocusedForm(a),
+		app: a, Form: newFocusedForm(a),
 		id: tview.NewInputField(), version: tview.NewInputField(), title: tview.NewInputField(),
 		goal: tview.NewTextArea(), maxSteps: tview.NewInputField(),
 	}

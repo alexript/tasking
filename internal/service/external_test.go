@@ -30,7 +30,7 @@ func captureExternalSnapshot(t *testing.T, path string) externalSnapshot {
 }
 
 func entityOrDocument(path string, snapshot *externalSnapshot) error {
-	if filepath.Base(filepath.Dir(path)) == "documents" {
+	if filepath.Base(filepath.Dir(path)) == storage.DocumentsDirName {
 		document, err := storage.ReadDocumentFile(path)
 		if err != nil {
 			return err

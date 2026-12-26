@@ -44,7 +44,7 @@ func TestUXAppMaterializesFixtureInIsolation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sourceConfig, err := os.ReadFile(filepath.Join(sourceRoot, ".tasking", "config.yaml"))
+	sourceConfig, err := os.ReadFile(filepath.Join(sourceRoot, storage.ProjectDirName, storage.ConfigFileName))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +56,7 @@ func TestUXAppMaterializesFixtureInIsolation(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(configHome, "tasking"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(configHome, "tasking", "config.yaml"), []byte("[invalid user config"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(configHome, "tasking", storage.ConfigFileName), []byte("[invalid user config"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	baseConfig := config.Default()
@@ -188,7 +188,7 @@ func TestUXAppMaterializesFixtureInIsolation(t *testing.T) {
 	if app.Config.String("theme") != "light" {
 		t.Fatalf("saved project theme = %q", app.Config.String("theme"))
 	}
-	projectConfigPath := filepath.Join(temporaryRoot, ".tasking", "config.yaml")
+	projectConfigPath := filepath.Join(temporaryRoot, storage.ProjectDirName, storage.ConfigFileName)
 	savedProjectConfig, err := os.ReadFile(projectConfigPath)
 	if err != nil || !strings.Contains(string(savedProjectConfig), "theme: light") {
 		t.Fatalf("temporary project config = %q, %v", savedProjectConfig, err)
@@ -221,7 +221,7 @@ func TestUXAppMaterializesFixtureInIsolation(t *testing.T) {
 	if err != nil || string(actualSourceEntity) != string(sourceEntity) {
 		t.Fatalf("source entity changed: %q, %v", actualSourceEntity, err)
 	}
-	actualSourceConfig, err := os.ReadFile(filepath.Join(sourceRoot, ".tasking", "config.yaml"))
+	actualSourceConfig, err := os.ReadFile(filepath.Join(sourceRoot, storage.ProjectDirName, storage.ConfigFileName))
 	if err != nil || string(actualSourceConfig) != string(sourceConfig) {
 		t.Fatalf("source config changed: %q, %v", actualSourceConfig, err)
 	}
@@ -359,7 +359,7 @@ func TestUXAppLoadsConfigurationLayers(t *testing.T) {
 	if app.Config.String("search.group") != "kind" || app.Config.Source("search.group") != "project" {
 		t.Fatalf("project search group = %q, source = %q", app.Config.String("search.group"), app.Config.Source("search.group"))
 	}
-	content, err := os.ReadFile(filepath.Join(app.Service.Root(), ".tasking", "config.yaml"))
+	content, err := os.ReadFile(filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.ConfigFileName))
 	if err != nil || !strings.Contains(string(content), "theme: light") {
 		t.Fatalf("fixture project config = %q, %v", content, err)
 	}

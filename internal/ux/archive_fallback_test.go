@@ -1,6 +1,7 @@
 package ux
 
 import (
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,7 +10,7 @@ import (
 
 func seedArchiveResource(t *testing.T, root, kind, name, content string) string {
 	t.Helper()
-	directory := filepath.Join(root, ".tasking", "ux", "archive", kind)
+	directory := filepath.Join(root, storage.ProjectDirName, storage.UXDirName, "archive", kind)
 	if err := os.MkdirAll(directory, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +44,7 @@ func TestLoadPersonaArchivedFallback(t *testing.T) {
 
 func TestLoadPersonaPrefersActiveOverArchived(t *testing.T) {
 	root := t.TempDir()
-	activeDirectory := filepath.Join(root, ".tasking", "ux", "personas")
+	activeDirectory := filepath.Join(root, storage.ProjectDirName, storage.UXDirName, storage.PersonasDirName)
 	if err := os.MkdirAll(activeDirectory, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +99,7 @@ func TestLoadScenarioArchivedFallback(t *testing.T) {
 
 func TestLoadScenarioReportsActiveErrors(t *testing.T) {
 	root := t.TempDir()
-	activeDirectory := filepath.Join(root, ".tasking", "ux", "scenarios")
+	activeDirectory := filepath.Join(root, storage.ProjectDirName, storage.UXDirName, storage.ScenariosDirName)
 	if err := os.MkdirAll(activeDirectory, 0o755); err != nil {
 		t.Fatal(err)
 	}

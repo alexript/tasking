@@ -38,7 +38,7 @@ func TestHelpUsesProjectLocaleAndCLIOverridesIt(t *testing.T) {
 	if _, err := storage.Initialize(root); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(root, ".tasking", "config.yaml")
+	path := filepath.Join(root, storage.ProjectDirName, storage.ConfigFileName)
 	if err := os.WriteFile(path, []byte("schema_version: 1\nlocale: ru_RU.UTF-8\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}

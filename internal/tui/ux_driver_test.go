@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"errors"
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"strings"
 	"testing"
@@ -557,7 +558,7 @@ Repaired.
 	if snapshot := takeUXSnapshot(t, driver, ctx); !strings.Contains(snapshot.Text, "Storage is valid") {
 		t.Fatalf("recovered diagnostics = %q", snapshot.Text)
 	}
-	if content, err := os.ReadFile(driver.App.Service.Root() + string(os.PathSeparator) + ".tasking" + string(os.PathSeparator) + "entities" + string(os.PathSeparator) + "EPI-01ARZ3NDEKTSV4RRFFQ69G5FAV.md"); err != nil || !strings.Contains(string(content), "Repaired external entity") {
+	if content, err := os.ReadFile(driver.App.Service.Root() + string(os.PathSeparator) + storage.ProjectDirName + string(os.PathSeparator) + "entities" + string(os.PathSeparator) + "EPI-01ARZ3NDEKTSV4RRFFQ69G5FAV.md"); err != nil || !strings.Contains(string(content), "Repaired external entity") {
 		t.Fatalf("repaired content = %q, %v", content, err)
 	}
 	entityID := driver.App.Service.Tree("")[0].Entity.ID

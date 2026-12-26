@@ -21,7 +21,7 @@ func TestRunVersion(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(ambient, "tasking"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(ambient, "tasking", "config.yaml"), []byte("schema_version: 1\nlocale: ru-RU\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(ambient, "tasking", storage.ConfigFileName), []byte("schema_version: 1\nlocale: ru-RU\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	isolateCLIConfig(t)
@@ -77,7 +77,7 @@ func TestParseFlagsBuildsCLIConfigLayer(t *testing.T) {
 	if _, err := storage.Initialize(root); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, ".tasking", "config.yaml"), []byte("schema_version: 1\ntheme: project\nnerdfont: always\nscrollbars: true\nsearch:\n  limit: 10\ndefault_priority:\n  task: 20\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, storage.ProjectDirName, storage.ConfigFileName), []byte("schema_version: 1\ntheme: project\nnerdfont: always\nscrollbars: true\nsearch:\n  limit: 10\ndefault_priority:\n  task: 20\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	parsedRoot, command, cli, err := parseFlags([]string{
@@ -118,7 +118,7 @@ func TestFlagsAfterCommand(t *testing.T) {
 	if err := run([]string{"init", "--root", root, "--theme", "light"}, &output); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(root, ".tasking", "entities")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, storage.ProjectDirName, storage.EntitiesDirName)); err != nil {
 		t.Fatal(err)
 	}
 	effective, err := config.Load(config.LoadOptions{ProjectRoot: root})
@@ -198,7 +198,7 @@ func TestInitDoctorAndExitCodes(t *testing.T) {
 	if code := execute([]string{"--root", root, "init"}, &output, &stderr); code != 0 {
 		t.Fatalf("init code = %d, stderr = %s", code, &stderr)
 	}
-	configPath := filepath.Join(root, ".tasking", "config.yaml")
+	configPath := filepath.Join(root, storage.ProjectDirName, storage.ConfigFileName)
 	if err := os.WriteFile(configPath, []byte("schema_version: 1\ntheme: project\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -226,7 +226,7 @@ func TestInitDoctorAndExitCodes(t *testing.T) {
 		t.Fatalf("report = %#v", report)
 	}
 
-	broken := filepath.Join(root, ".tasking", "entities", "broken.md")
+	broken := filepath.Join(root, storage.ProjectDirName, storage.EntitiesDirName, "broken.md")
 	if err := os.WriteFile(broken, []byte("broken"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -292,7 +292,7 @@ func TestInitCreatesMissingRootDirectory(t *testing.T) {
 	if code := execute([]string{"init", "--root", missing}, &output, &stderr); code != 0 {
 		t.Fatalf("init code = %d, stderr = %s", code, stderr.String())
 	}
-	if _, err := os.Stat(filepath.Join(missing, ".tasking", "config.yaml")); err != nil {
+	if _, err := os.Stat(filepath.Join(missing, storage.ProjectDirName, storage.ConfigFileName)); err != nil {
 		t.Fatalf("initialized storage: %v", err)
 	}
 	if !strings.Contains(output.String(), "Initialized") {
@@ -315,7 +315,7 @@ func TestInitWithoutRootFallsBackToWorkingDirectory(t *testing.T) {
 	if code := execute([]string{"init"}, &output, &stderr); code != 0 {
 		t.Fatalf("init code = %d, stderr = %s", code, stderr.String())
 	}
-	if _, err := os.Stat(filepath.Join(fresh, ".tasking", "config.yaml")); err != nil {
+	if _, err := os.Stat(filepath.Join(fresh, storage.ProjectDirName, storage.ConfigFileName)); err != nil {
 		t.Fatalf("initialized storage: %v", err)
 	}
 }

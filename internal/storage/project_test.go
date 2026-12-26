@@ -38,7 +38,7 @@ func TestLoadProjectDiagnostics(t *testing.T) {
 		{"duplicate ID with mismatched filename", "invalid_filename", func(t *testing.T, root string) {
 			epic, _, _ := validHierarchy(t, root)
 			data, _ := MarshalEntity(epic)
-			if err := os.WriteFile(filepath.Join(root, ".tasking", "entities", "duplicate.md"), data, 0o644); err != nil {
+			if err := os.WriteFile(filepath.Join(root, ProjectDirName, EntitiesDirName, "duplicate.md"), data, 0o644); err != nil {
 				t.Fatal(err)
 			}
 		}},
@@ -65,7 +65,7 @@ func TestLoadProjectDiagnostics(t *testing.T) {
 			writeEntity(t, root, second)
 		}},
 		{"invalid YAML", "parse", func(t *testing.T, root string) {
-			path := filepath.Join(root, ".tasking", "entities", "broken.md")
+			path := filepath.Join(root, ProjectDirName, EntitiesDirName, "broken.md")
 			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 				t.Fatal(err)
 			}

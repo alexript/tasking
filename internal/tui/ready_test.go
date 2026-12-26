@@ -203,7 +203,7 @@ func TestReadyScreenAppliesBugsFirstSessionSetting(t *testing.T) {
 		t.Fatalf("mode details = %q", details)
 	}
 	app.configOptions.Session = nil
-	path := filepath.Join(app.Service.Root(), ".tasking", "config.yaml")
+	path := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.ConfigFileName)
 	if err := os.WriteFile(path, []byte("schema_version: 1\nwork:\n  selection_mode: default\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}

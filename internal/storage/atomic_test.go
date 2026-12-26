@@ -175,7 +175,7 @@ func TestLockProjectDoesNotInitializeStorage(t *testing.T) {
 	if _, err := LockProject(context.Background(), root); !errors.Is(err, ErrNotInitialized) {
 		t.Fatalf("lock error = %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(root, ".tasking")); !errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Stat(filepath.Join(root, ProjectDirName)); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf(".tasking was created: %v", err)
 	}
 }

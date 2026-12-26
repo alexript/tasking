@@ -357,7 +357,7 @@ func TestServiceGroupOperationsAreProjectScoped(t *testing.T) {
 	if _, err := os.Stat(membershipPath); err != nil {
 		t.Fatalf("memberships are not stored in XDG state: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(service.Root(), ".tasking", "groups")); !errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Stat(filepath.Join(service.Root(), storage.ProjectDirName, "groups")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("project contains user group state: %v", err)
 	}
 }

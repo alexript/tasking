@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"strings"
@@ -43,7 +44,7 @@ func TestCreateUXBaselineSavesFilesAndRejectsReuse(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"main.json", "main.md"} {
-		if _, err := os.Stat(filepath.Join(svc.Root(), ".tasking", "ux", "baselines", name)); err != nil {
+		if _, err := os.Stat(filepath.Join(svc.Root(), storage.ProjectDirName, storage.UXDirName, storage.BaselinesDirName, name)); err != nil {
 			t.Fatalf("baseline %s missing: %v", name, err)
 		}
 	}
@@ -130,8 +131,8 @@ func TestUpdateUXBaselineReplacesContentAndSkipsNoOp(t *testing.T) {
 	if _, err := svc.CreateUXBaseline(t.Context(), "main", first.ID, false); err != nil {
 		t.Fatal(err)
 	}
-	jsonPath := filepath.Join(svc.Root(), ".tasking", "ux", "baselines", "main.json")
-	markdownPath := filepath.Join(svc.Root(), ".tasking", "ux", "baselines", "main.md")
+	jsonPath := filepath.Join(svc.Root(), storage.ProjectDirName, storage.UXDirName, storage.BaselinesDirName, "main.json")
+	markdownPath := filepath.Join(svc.Root(), storage.ProjectDirName, storage.UXDirName, storage.BaselinesDirName, "main.md")
 	beforeJSON, err := os.ReadFile(jsonPath)
 	if err != nil {
 		t.Fatal(err)

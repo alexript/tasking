@@ -19,14 +19,14 @@ func Initialize(projectRoot string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	entities := filepath.Join(root, ".tasking", "entities")
+	entities := filepath.Join(root, ProjectDirName, EntitiesDirName)
 	if err := os.MkdirAll(entities, 0o755); err != nil {
 		return false, fmt.Errorf("initialize entities directory: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Join(root, ".tasking", "documents"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, ProjectDirName, DocumentsDirName), 0o755); err != nil {
 		return false, fmt.Errorf("initialize documents directory: %w", err)
 	}
-	path := filepath.Join(root, ".tasking", "config.yaml")
+	path := filepath.Join(root, ProjectDirName, ConfigFileName)
 	_, err = os.Stat(path)
 	exists := err == nil
 	if err != nil && !errors.Is(err, os.ErrNotExist) {

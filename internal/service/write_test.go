@@ -87,7 +87,7 @@ func TestWriteDecoratorGitFailureDoesNotRollBackResource(t *testing.T) {
 		return domain.CommitRequest{Message: "tasking: create"}, nil
 	})
 	root := t.TempDir()
-	path := filepath.Join(root, ".tasking", "entities", "TSK-1.md")
+	path := filepath.Join(root, storage.ProjectDirName, storage.EntitiesDirName, "TSK-1.md")
 	changes := storage.ChangeSet{Operation: "create", Entities: []domain.ID{"TSK-1"}}
 	if err := changes.Add(storage.ResourceChange{Path: ".tasking/entities/TSK-1.md", Kind: storage.ChangeAdded, Content: []byte("entity")}); err != nil {
 		t.Fatal(err)

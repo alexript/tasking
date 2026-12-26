@@ -110,7 +110,7 @@ func TestJournalConflictRetryUsesCurrentHeadAndPreservesResources(t *testing.T) 
 	if entry.Status != JournalConflict || entry.BaseHead != first.CommitHash {
 		t.Fatalf("conflict entry = %#v", entry)
 	}
-	resourcePath := filepath.Join(root, ".tasking", "resource.md")
+	resourcePath := filepath.Join(root, storage.ProjectDirName, "resource.md")
 	if err := os.MkdirAll(filepath.Dir(resourcePath), 0o755); err != nil {
 		t.Fatal(err)
 	}

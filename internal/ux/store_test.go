@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/alexript/tasking/internal/storage"
 	"io"
 	"os"
 	"path/filepath"
@@ -21,8 +22,8 @@ func TestStoreRoundTripPreservesSourceProject(t *testing.T) {
 	projectRoot := filepath.Join(root, "project")
 	stateHome := filepath.Join(root, "state")
 	t.Setenv("XDG_STATE_HOME", stateHome)
-	entityPath := filepath.Join(projectRoot, ".tasking", "entities", "source.md")
-	configPath := filepath.Join(projectRoot, ".tasking", "config.yaml")
+	entityPath := filepath.Join(projectRoot, storage.ProjectDirName, storage.EntitiesDirName, "source.md")
+	configPath := filepath.Join(projectRoot, storage.ProjectDirName, storage.ConfigFileName)
 	writeTestFile(t, entityPath, []byte("source entity\n"))
 	writeTestFile(t, configPath, []byte("theme: default\n"))
 
@@ -63,7 +64,7 @@ func TestStoreRoundTripPreservesSourceProject(t *testing.T) {
 	}
 	assertFileContent(t, entityPath, []byte("source entity\n"))
 	assertFileContent(t, configPath, []byte("theme: default\n"))
-	if _, err := os.Stat(filepath.Join(projectRoot, ".tasking", "ux")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(projectRoot, storage.ProjectDirName, storage.UXDirName)); !os.IsNotExist(err) {
 		t.Fatalf("source .tasking/ux was created: %v", err)
 	}
 	markdown := entries["report.md"]

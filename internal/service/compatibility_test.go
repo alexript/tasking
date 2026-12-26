@@ -35,7 +35,7 @@ func TestCompatibilityBlocksWritesWithoutChangingStorage(t *testing.T) {
 	if err != nil || !bytes.Equal(before, after) {
 		t.Fatalf("incompatible write changed entity: %v", err)
 	}
-	configPath := filepath.Join(base.Root(), ".tasking", "config.yaml")
+	configPath := filepath.Join(base.Root(), storage.ProjectDirName, storage.ConfigFileName)
 	configBefore, err := os.ReadFile(configPath)
 	if err != nil {
 		t.Fatal(err)

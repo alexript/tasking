@@ -1,6 +1,7 @@
 package config_test
 
 import (
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,9 +18,9 @@ func TestIsolatedConfigurationIntegration(t *testing.T) {
 	t.Setenv("XDG_CONFIG_DIRS", filepath.Join(root, "system"))
 	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))
 	project := filepath.Join(root, "project")
-	writeTestConfig(t, filepath.Join(root, "system", "tasking", "config.yaml"), "theme: system\nscrollbars: false\n")
-	writeTestConfig(t, filepath.Join(root, "user", "tasking", "config.yaml"), "theme: user\nagents:\n  test:\n    command: user-agent\n    args: [user]\n")
-	writeTestConfig(t, filepath.Join(project, ".tasking", "config.yaml"), "schema_version: 1\ntheme: project\nagents:\n  test:\n    command: project-agent\n    allow_read: true\n")
+	writeTestConfig(t, filepath.Join(root, "system", "tasking", storage.ConfigFileName), "theme: system\nscrollbars: false\n")
+	writeTestConfig(t, filepath.Join(root, "user", "tasking", storage.ConfigFileName), "theme: user\nagents:\n  test:\n    command: user-agent\n    args: [user]\n")
+	writeTestConfig(t, filepath.Join(project, storage.ProjectDirName, storage.ConfigFileName), "schema_version: 1\ntheme: project\nagents:\n  test:\n    command: project-agent\n    allow_read: true\n")
 	loaded, err := config.Load(config.LoadOptions{
 		ProjectRoot: project, CLI: map[string]any{"theme": "cli"}, Session: map[string]any{"nerdfont": "never"},
 	})
@@ -49,7 +50,7 @@ func TestIsolatedConfigurationIntegration(t *testing.T) {
 	if !strings.HasPrefix(state.Path(project), filepath.Join(root, "state")) {
 		t.Fatalf("state path = %q", state.Path(project))
 	}
-	writeTestConfig(t, filepath.Join(project, ".tasking", "config.yaml"), "schema_version: 1\nagents:\n  test:\n    command: agent\n    api_token: forbidden\n")
+	writeTestConfig(t, filepath.Join(project, storage.ProjectDirName, storage.ConfigFileName), "schema_version: 1\nagents:\n  test:\n    command: agent\n    api_token: forbidden\n")
 	if _, err := config.Load(config.LoadOptions{ProjectRoot: project}); err == nil {
 		t.Fatal("project secret accepted")
 	}

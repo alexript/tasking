@@ -2,6 +2,7 @@ package ux
 
 import (
 	"context"
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"strings"
@@ -110,7 +111,7 @@ func TestReplayReportFallsBackToArchivedResources(t *testing.T) {
 	}
 
 	obsolete := strings.Replace(validScenarioYAML, "version: 1", "version: 2", 1)
-	if err := os.WriteFile(filepath.Join(root, ".tasking", "ux", "archive", "scenarios", "create.yaml"), []byte(obsolete), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, storage.ProjectDirName, storage.UXDirName, "archive", storage.ScenariosDirName, "create.yaml"), []byte(obsolete), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := ReplayReport(t.Context(), manager, root, source.ID); err == nil || !strings.Contains(err.Error(), "incompatible scenario version 2") {
@@ -120,8 +121,8 @@ func TestReplayReportFallsBackToArchivedResources(t *testing.T) {
 
 func moveToArchive(t *testing.T, root, name string) {
 	t.Helper()
-	source := filepath.Join(root, ".tasking", "ux", filepath.FromSlash(name))
-	target := filepath.Join(root, ".tasking", "ux", "archive", filepath.FromSlash(name))
+	source := filepath.Join(root, storage.ProjectDirName, storage.UXDirName, filepath.FromSlash(name))
+	target := filepath.Join(root, storage.ProjectDirName, storage.UXDirName, "archive", filepath.FromSlash(name))
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		t.Fatal(err)
 	}

@@ -1,6 +1,7 @@
 package config
 
 import (
+	"github.com/alexript/tasking/internal/storage"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -15,8 +16,8 @@ func TestLocaleLayerPriorityAndNormalization(t *testing.T) {
 	t.Setenv("LC_MESSAGES", "")
 	t.Setenv("LANG", "ru_RU.UTF-8")
 	projectRoot := filepath.Join(root, "project")
-	writeConfig(t, filepath.Join(root, "user", "tasking", "config.yaml"), map[string]any{"locale": "fr-CA"})
-	writeConfig(t, filepath.Join(projectRoot, ".tasking", "config.yaml"), map[string]any{"locale": "de_AT"})
+	writeConfig(t, filepath.Join(root, "user", "tasking", storage.ConfigFileName), map[string]any{"locale": "fr-CA"})
+	writeConfig(t, filepath.Join(projectRoot, storage.ProjectDirName, storage.ConfigFileName), map[string]any{"locale": "de_AT"})
 	loaded, err := Load(LoadOptions{ProjectRoot: projectRoot, CLI: map[string]any{"locale": "es_MX.UTF-8"}, Session: map[string]any{"locale": "ja_JP"}})
 	if err != nil {
 		t.Fatal(err)
@@ -45,7 +46,7 @@ func TestUnsupportedExplicitLocaleFails(t *testing.T) {
 	root := t.TempDir()
 	setConfigEnvironment(t, root)
 	projectRoot := filepath.Join(root, "project")
-	writeConfig(t, filepath.Join(projectRoot, ".tasking", "config.yaml"), map[string]any{"locale": "not-a-locale"})
+	writeConfig(t, filepath.Join(projectRoot, storage.ProjectDirName, storage.ConfigFileName), map[string]any{"locale": "not-a-locale"})
 	loaded, err := Load(LoadOptions{ProjectRoot: projectRoot, CLI: map[string]any{"locale": "en-US"}})
 	if err != nil || loaded.String("locale") != "en-US" {
 		t.Fatalf("CLI did not override invalid project locale: %#v, %v", loaded, err)

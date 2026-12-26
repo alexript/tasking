@@ -89,7 +89,7 @@ func TestInvalidProjectReturnsAllViolations(t *testing.T) {
 	story, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindStory, Title: "Story", ParentID: epic.ID})
 	task, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: "Task", ParentID: story.ID})
 	for _, name := range []string{"first.md", "second.md"} {
-		if err := os.WriteFile(filepath.Join(root, ".tasking", "entities", name), []byte("broken"), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(root, storage.ProjectDirName, storage.EntitiesDirName, name), []byte("broken"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}

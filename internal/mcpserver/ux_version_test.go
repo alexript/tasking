@@ -130,8 +130,8 @@ func TestUXSessionDefinitionsPinnedWhileEditorsWrite(t *testing.T) {
 	if _, err := storage.Initialize(root); err != nil {
 		t.Fatal(err)
 	}
-	writeUXDefinition(t, filepath.Join(root, ".tasking", "ux", "personas", "newcomer.yaml"), "id: newcomer\nversion: 1\nname: Newcomer\n")
-	writeUXDefinition(t, filepath.Join(root, ".tasking", "ux", "scenarios", "create.yaml"), uxVersionScenarioV1)
+	writeUXDefinition(t, filepath.Join(root, storage.ProjectDirName, storage.UXDirName, storage.PersonasDirName, "newcomer.yaml"), "id: newcomer\nversion: 1\nname: Newcomer\n")
+	writeUXDefinition(t, filepath.Join(root, storage.ProjectDirName, storage.UXDirName, storage.ScenariosDirName, "create.yaml"), uxVersionScenarioV1)
 	if err := os.MkdirAll(filepath.Join(root, ".agents", "skills", "ux-researcher"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -249,7 +249,7 @@ func TestUXSessionDefinitionsPinnedWhileEditorsWrite(t *testing.T) {
 	if err != nil || len(issues) != 0 {
 		t.Fatalf("source project issues: %#v, %v", issues, err)
 	}
-	content, err := os.ReadFile(filepath.Join(root, ".tasking", "ux", "scenarios", "create.yaml"))
+	content, err := os.ReadFile(filepath.Join(root, storage.ProjectDirName, storage.UXDirName, storage.ScenariosDirName, "create.yaml"))
 	if err != nil || string(content) != uxVersionScenarioV1Edited {
 		t.Fatalf("scenario file damaged: %q, %v", content, err)
 	}

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -25,7 +26,7 @@ type uxBaselineFile struct {
 
 func loadUXBaseline(t *testing.T, name string) uxBaselineFile {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("..", "..", ".tasking", "ux", "baselines", name+".json"))
+	data, err := os.ReadFile(filepath.Join("..", "..", storage.ProjectDirName, storage.UXDirName, storage.BaselinesDirName, name+".json"))
 	if err != nil {
 		t.Fatalf("read baseline %q: %v", name, err)
 	}

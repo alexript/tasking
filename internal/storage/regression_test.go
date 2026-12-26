@@ -196,7 +196,7 @@ func TestLoadProjectWithRegressions(t *testing.T) {
 		t.Fatalf("runs by plan = %#v", project.RunsByPlan[plan.ID])
 	}
 
-	broken := filepath.Join(root, ".tasking", "regressions", "plans", "broken.md")
+	broken := filepath.Join(root, ProjectDirName, RegressionsDirName, PlansDirName, "broken.md")
 	if err := os.WriteFile(broken, []byte("not markdown"), 0o644); err != nil {
 		t.Fatal(err)
 	}

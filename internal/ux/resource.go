@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/alexript/tasking/internal/storage"
 	"github.com/oklog/ulid/v2"
 	"gopkg.in/yaml.v3"
 )
@@ -25,7 +26,14 @@ const (
 
 var resourceIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]*$`)
 
-const ArchiveRoot = ".tasking/ux/archive"
+const ArchiveRoot = storage.ProjectDirName + "/" + storage.UXDirName + "/archive"
+
+var (
+	projectUXPrefix = storage.ProjectDirName + "/" + storage.UXDirName
+	personasPrefix  = projectUXPrefix + "/" + storage.PersonasDirName + "/"
+	scenariosPrefix = projectUXPrefix + "/" + storage.ScenariosDirName + "/"
+	baselinesPrefix = projectUXPrefix + "/" + storage.BaselinesDirName + "/"
+)
 
 func ResourceKindForPath(name string) (ResourceKind, bool) {
 	slash := path.Clean(strings.TrimPrefix(strings.ReplaceAll(name, "\\", "/"), "./"))
@@ -37,11 +45,11 @@ func ResourceKindForPath(name string) (ResourceKind, bool) {
 		slash = restored
 	}
 	switch {
-	case strings.HasPrefix(slash, ".tasking/ux/personas/"):
+	case strings.HasPrefix(slash, personasPrefix):
 		return ResourcePersona, true
-	case strings.HasPrefix(slash, ".tasking/ux/scenarios/"):
+	case strings.HasPrefix(slash, scenariosPrefix):
 		return ResourceScenario, true
-	case strings.HasPrefix(slash, ".tasking/ux/baselines/"):
+	case strings.HasPrefix(slash, baselinesPrefix):
 		return ResourceBaseline, true
 	case strings.HasPrefix(slash, ".agents/skills/"):
 		return ResourceSkill, true
@@ -52,11 +60,11 @@ func ResourceKindForPath(name string) (ResourceKind, bool) {
 func ArchiveResourcePath(name string) (string, error) {
 	slash := path.Clean(strings.TrimPrefix(strings.ReplaceAll(name, "\\", "/"), "./"))
 	switch {
-	case strings.HasPrefix(slash, ".tasking/ux/personas/"), strings.HasPrefix(slash, ".tasking/ux/scenarios/"):
-		return ArchiveRoot + strings.TrimPrefix(slash, ".tasking/ux"), nil
+	case strings.HasPrefix(slash, personasPrefix), strings.HasPrefix(slash, scenariosPrefix):
+		return ArchiveRoot + strings.TrimPrefix(slash, projectUXPrefix), nil
 	case strings.HasPrefix(slash, ".agents/skills/"):
 		return ArchiveRoot + "/skills" + strings.TrimPrefix(slash, ".agents/skills"), nil
-	case strings.HasPrefix(slash, ".tasking/ux/baselines/"):
+	case strings.HasPrefix(slash, baselinesPrefix):
 		return "", fmt.Errorf("baseline %q is a generated artifact and cannot be archived", slash)
 	default:
 		return "", fmt.Errorf("resource %q has no supported kind", slash)
@@ -70,8 +78,8 @@ func RestoreResourcePath(archived string) (string, error) {
 		return "", fmt.Errorf("resource %q is not inside %s", archived, ArchiveRoot)
 	}
 	switch {
-	case strings.HasPrefix(rest, "personas/"), strings.HasPrefix(rest, "scenarios/"):
-		return ".tasking/ux/" + rest, nil
+	case strings.HasPrefix(rest, storage.PersonasDirName+"/"), strings.HasPrefix(rest, storage.ScenariosDirName+"/"):
+		return projectUXPrefix + "/" + rest, nil
 	case strings.HasPrefix(rest, "skills/"):
 		return ".agents/skills/" + strings.TrimPrefix(rest, "skills/"), nil
 	default:

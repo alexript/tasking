@@ -245,7 +245,7 @@ func TestWriteToolsEndToEnd(t *testing.T) {
 			t.Fatalf("read back entity = %#v, want %s %s", actual, expected.kind, expected.id)
 		}
 	}
-	filesBefore, err := filepath.Glob(filepath.Join(root, ".tasking", "entities", "*.md"))
+	filesBefore, err := filepath.Glob(filepath.Join(root, storage.ProjectDirName, storage.EntitiesDirName, "*.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -257,7 +257,7 @@ func TestWriteToolsEndToEnd(t *testing.T) {
 		"kind": "bug", "title": "Invalid bug", "parent_id": epic.Entity.ID,
 	})
 	assertToolError(t, invalid, "invalid_parent", string(epic.Entity.ID))
-	filesAfter, err := filepath.Glob(filepath.Join(root, ".tasking", "entities", "*.md"))
+	filesAfter, err := filepath.Glob(filepath.Join(root, storage.ProjectDirName, storage.EntitiesDirName, "*.md"))
 	if err != nil {
 		t.Fatal(err)
 	}

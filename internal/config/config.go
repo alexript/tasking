@@ -79,15 +79,15 @@ func Load(options LoadOptions) (*Config, error) {
 
 	directories := systemConfigDirectories()
 	for i := len(directories) - 1; i >= 0; i-- {
-		if err := config.applyFile(filepath.Join(directories[i], "tasking", "config.yaml"), "system"); err != nil {
+		if err := config.applyFile(filepath.Join(directories[i], "tasking", storage.ConfigFileName), "system"); err != nil {
 			return nil, err
 		}
 	}
-	if err := config.applyFile(filepath.Join(userConfigDirectory(), "tasking", "config.yaml"), "user"); err != nil {
+	if err := config.applyFile(filepath.Join(userConfigDirectory(), "tasking", storage.ConfigFileName), "user"); err != nil {
 		return nil, err
 	}
 	if options.ProjectRoot != "" {
-		path := filepath.Join(options.ProjectRoot, ".tasking", "config.yaml")
+		path := filepath.Join(options.ProjectRoot, storage.ProjectDirName, storage.ConfigFileName)
 		if err := config.applyFileChecked(path, "project", true); err != nil {
 			return nil, err
 		}
@@ -121,7 +121,7 @@ func LoadIsolatedWithOverrides(base *Config, user map[string]any, projectRoot st
 	config.apply(base.Values, "base")
 	config.apply(user, "user")
 	if projectRoot != "" {
-		path := filepath.Join(projectRoot, ".tasking", "config.yaml")
+		path := filepath.Join(projectRoot, storage.ProjectDirName, storage.ConfigFileName)
 		if err := config.applyFileChecked(path, "project", true); err != nil {
 			return nil, err
 		}
@@ -161,12 +161,12 @@ func SaveResource(scope Scope, projectRoot string, patch map[string]any) (string
 	var path string
 	switch scope {
 	case ScopeUser:
-		path = filepath.Join(userConfigDirectory(), "tasking", "config.yaml")
+		path = filepath.Join(userConfigDirectory(), "tasking", storage.ConfigFileName)
 	case ScopeProject:
 		if projectRoot == "" {
 			return "", storage.ChangeSet{}, l10n.Message("error.project_root_required")
 		}
-		path = filepath.Join(projectRoot, ".tasking", "config.yaml")
+		path = filepath.Join(projectRoot, storage.ProjectDirName, storage.ConfigFileName)
 	default:
 		return "", storage.ChangeSet{}, fmt.Errorf("%s", l10n.Tr("error.unknown_scope", scope))
 	}
@@ -227,7 +227,7 @@ func ResetProjectOverride(projectRoot, key string) error {
 }
 
 func ResetProjectOverrideResource(projectRoot, key string) (storage.ChangeSet, error) {
-	path := filepath.Join(projectRoot, ".tasking", "config.yaml")
+	path := filepath.Join(projectRoot, storage.ProjectDirName, storage.ConfigFileName)
 	values, err := readFile(path)
 	if err != nil {
 		return storage.ChangeSet{}, err

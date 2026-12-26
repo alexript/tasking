@@ -93,7 +93,7 @@ func TestWatchProjectResubscribesToRecreatedDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = watcher.Close() })
-	directory := filepath.Join(root, ".tasking", "entities")
+	directory := filepath.Join(root, ProjectDirName, EntitiesDirName)
 	if err := os.RemoveAll(directory); err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ func TestWatchProjectEmitsResourceEvents(t *testing.T) {
 	if _, err := Initialize(root); err != nil {
 		t.Fatal(err)
 	}
-	persona := filepath.Join(root, ".tasking", "ux", "personas", "newcomer.yaml")
+	persona := filepath.Join(root, ProjectDirName, UXDirName, PersonasDirName, "newcomer.yaml")
 	nested := filepath.Join(root, ".agents", "skills", "ux-researcher", "references", "guide.md")
 	if err := os.MkdirAll(filepath.Dir(persona), 0o755); err != nil {
 		t.Fatal(err)
@@ -260,10 +260,10 @@ func TestWatchProjectRescansResourceDirectoriesCreatedAfterStart(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = watcher.Close() })
 
-	if err := os.MkdirAll(filepath.Join(root, ".tasking", "regressions", "runs"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, ProjectDirName, RegressionsDirName, RunsDirName), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(root, ".tasking", "regressions", "plans"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, ProjectDirName, RegressionsDirName, PlansDirName), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(RegressionRunPath(root, run.ID), runData, 0o644); err != nil {
@@ -310,7 +310,7 @@ func awaitWatchEvent(t *testing.T, watcher *Watcher) WatchEvent {
 
 func TestWatcherIgnoresAtomicTemporaryResources(t *testing.T) {
 	root := t.TempDir()
-	directory := filepath.Join(root, ".tasking", "regressions", "runs")
+	directory := filepath.Join(root, ProjectDirName, RegressionsDirName, RunsDirName)
 	if err := os.MkdirAll(directory, 0o755); err != nil {
 		t.Fatal(err)
 	}

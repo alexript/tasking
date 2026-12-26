@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"strings"
@@ -37,7 +38,7 @@ func seedScenario(t *testing.T, svc *Service, content string) {
 
 func readScenario(t *testing.T, svc *Service) string {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join(svc.Root(), ".tasking", "ux", "scenarios", "explore.yaml"))
+	data, err := os.ReadFile(filepath.Join(svc.Root(), storage.ProjectDirName, storage.UXDirName, storage.ScenariosDirName, "explore.yaml"))
 	if err != nil {
 		t.Fatalf("read scenario: %v", err)
 	}

@@ -42,7 +42,7 @@ func TestSettingsGitAutoCommitProjectSaveAndReset(t *testing.T) {
 	if loaded.Source(config.GitAutoCommitEnabledKey) != "project" || !strings.Contains(settings.Sources.GetText(true), "git.auto_commit.enabled") {
 		t.Fatalf("Git settings sources = %q", settings.Sources.GetText(true))
 	}
-	projectValues := readProjectSettings(t, filepath.Join(app.Service.Root(), ".tasking", "config.yaml"))
+	projectValues := readProjectSettings(t, filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.ConfigFileName))
 	if _, exists := projectValues["theme"]; exists {
 		t.Fatalf("unrelated inherited setting was saved: %#v", projectValues)
 	}
@@ -76,7 +76,7 @@ func TestSettingsGitAutoCommitApplySessionDoesNotSave(t *testing.T) {
 	if gitSettings.Enabled || gitSettings.Author.Name != "Session Author" || app.Config.Source(config.GitAutoCommitEnabledKey) != "session" {
 		t.Fatalf("session Git settings = %#v", gitSettings)
 	}
-	projectValues := readProjectSettings(t, filepath.Join(app.Service.Root(), ".tasking", "config.yaml"))
+	projectValues := readProjectSettings(t, filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.ConfigFileName))
 	if _, exists := projectValues["git"]; exists {
 		t.Fatalf("session Git settings were persisted: %#v", projectValues)
 	}

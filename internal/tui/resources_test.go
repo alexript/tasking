@@ -242,7 +242,7 @@ func TestResourceArchiveRequiresConfirmationAndSessionWarning(t *testing.T) {
 	if app.activeResource != nil {
 		t.Fatal("archive did not close the editor")
 	}
-	if _, err := os.Stat(filepath.Join(app.Service.Root(), ".tasking", "ux", "archive", "personas", "newcomer.yaml")); err != nil {
+	if _, err := os.Stat(filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.UXDirName, "archive", storage.PersonasDirName, "newcomer.yaml")); err != nil {
 		t.Fatalf("archived resource missing: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(app.Service.Root(), filepath.FromSlash(path))); !os.IsNotExist(err) {

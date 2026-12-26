@@ -31,7 +31,7 @@ func LockProject(ctx context.Context, projectRoot string) (*ProjectLock, error) 
 // LockProjectWait acquires the project flock. A positive wait bounds the
 // waiting time; wait <= 0 keeps waiting until the context is cancelled.
 func LockProjectWait(ctx context.Context, projectRoot string, wait time.Duration) (*ProjectLock, error) {
-	directory := filepath.Join(projectRoot, ".tasking")
+	directory := filepath.Join(projectRoot, ProjectDirName)
 	if _, err := os.Stat(directory); errors.Is(err, os.ErrNotExist) {
 		return nil, fmt.Errorf("%w: %s", ErrNotInitialized, projectRoot)
 	} else if err != nil {

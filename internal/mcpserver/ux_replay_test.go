@@ -27,8 +27,8 @@ func TestUXReplayProtocolAndCompatibility(t *testing.T) {
 	if _, err := storage.Initialize(root); err != nil {
 		t.Fatal(err)
 	}
-	writeUXDefinition(t, filepath.Join(root, ".tasking", "ux", "personas", "newcomer.yaml"), "id: newcomer\nversion: 1\nname: Newcomer\n")
-	scenarioPath := filepath.Join(root, ".tasking", "ux", "scenarios", "replay.yaml")
+	writeUXDefinition(t, filepath.Join(root, storage.ProjectDirName, storage.UXDirName, storage.PersonasDirName, "newcomer.yaml"), "id: newcomer\nversion: 1\nname: Newcomer\n")
+	scenarioPath := filepath.Join(root, storage.ProjectDirName, storage.UXDirName, storage.ScenariosDirName, "replay.yaml")
 	scenario := `id: replay
 version: 1
 goal: Replay a form action

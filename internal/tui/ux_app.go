@@ -158,7 +158,7 @@ func writeUXFixtureThemes(root string, definitions []ux.FixtureTheme) ([]string,
 	if len(definitions) == 0 {
 		return nil, nil
 	}
-	directory := filepath.Join(root, ".tasking", "theme-fixtures")
+	directory := filepath.Join(root, storage.ProjectDirName, "theme-fixtures")
 	if err := os.MkdirAll(directory, 0o755); err != nil {
 		return nil, fmt.Errorf("create UX theme fixture directory: %w", err)
 	}

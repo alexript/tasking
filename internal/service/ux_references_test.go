@@ -1,6 +1,7 @@
 package service
 
 import (
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"testing"
@@ -36,7 +37,7 @@ func TestUXReferencesIndexesBaselinesAndReports(t *testing.T) {
 	if _, err := ux.NewStore(svc.Root()).Save(replay); err != nil {
 		t.Fatal(err)
 	}
-	broken := filepath.Join(svc.Root(), ".tasking", "ux", "baselines", "broken.json")
+	broken := filepath.Join(svc.Root(), storage.ProjectDirName, storage.UXDirName, storage.BaselinesDirName, "broken.json")
 	if err := os.WriteFile(broken, []byte("{not json"), 0o644); err != nil {
 		t.Fatal(err)
 	}

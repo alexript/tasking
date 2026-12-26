@@ -81,7 +81,7 @@ func (s *SettingsScreen) showAgentEditor(name string, agent acpclient.AgentConfi
 		}
 	}
 	editor := &AgentEditorScreen{
-		app: s.app, settings: s, Layout: tview.NewFlex().SetDirection(tview.FlexRow), 		Form: newFocusedForm(s.app),
+		app: s.app, settings: s, Layout: tview.NewFlex().SetDirection(tview.FlexRow), Form: newFocusedForm(s.app),
 		name: tview.NewInputField(), command: tview.NewInputField(), args: tview.NewTextArea(), cwd: tview.NewInputField(), env: tview.NewTextArea(),
 		allowRead: tview.NewCheckbox(), allowWrite: tview.NewCheckbox(), allowTerminal: tview.NewCheckbox(), original: name,
 	}

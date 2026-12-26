@@ -3,6 +3,7 @@ package mcpserver
 import (
 	"context"
 	"fmt"
+	"github.com/alexript/tasking/internal/storage"
 	"strings"
 
 	"github.com/alexript/tasking/internal/buildinfo"
@@ -15,7 +16,7 @@ import (
 // projectDataDir is the on-disk project data directory the MCP server commits
 // itself (entities, configuration, UX resources). Data-only commits under it
 // move HEAD without changing the code the running binary was built from.
-const projectDataDir = ".tasking"
+const projectDataDir = storage.ProjectDirName
 
 type ServerInfoOutput struct {
 	ServerVersion  string `json:"server_version"`

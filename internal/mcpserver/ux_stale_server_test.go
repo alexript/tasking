@@ -73,7 +73,7 @@ func TestUXSaveBaselineRejectsStaleServerWithoutConfirmation(t *testing.T) {
 	if !strings.Contains(structured.Message, "allow_stale_server=true") || !strings.Contains(structured.Message, "stale") {
 		t.Fatalf("stale rejection message = %q", structured.Message)
 	}
-	if _, err := os.Stat(filepath.Join(root, ".tasking", "ux", "baselines", "stale-guard.json")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(root, storage.ProjectDirName, storage.UXDirName, storage.BaselinesDirName, "stale-guard.json")); !os.IsNotExist(err) {
 		t.Fatalf("stale baseline was written: %v", err)
 	}
 
@@ -91,7 +91,7 @@ func TestUXSaveBaselineRejectsStaleServerWithoutConfirmation(t *testing.T) {
 
 func TestUXReplayWarnsAboutStaleServer(t *testing.T) {
 	root := staleGitProject(t)
-	writeUXDefinition(t, filepath.Join(root, ".tasking", "ux", "personas", "newcomer.yaml"), "id: newcomer\nversion: 1\nname: Newcomer\n")
+	writeUXDefinition(t, filepath.Join(root, storage.ProjectDirName, storage.UXDirName, storage.PersonasDirName, "newcomer.yaml"), "id: newcomer\nversion: 1\nname: Newcomer\n")
 	scenario := `id: replay
 version: 1
 goal: Replay a form action
@@ -107,7 +107,7 @@ success_criteria:
     description: The tree is visible
     control_id: main.entities
 `
-	writeUXDefinition(t, filepath.Join(root, ".tasking", "ux", "scenarios", "replay.yaml"), scenario)
+	writeUXDefinition(t, filepath.Join(root, storage.ProjectDirName, storage.UXDirName, storage.ScenariosDirName, "replay.yaml"), scenario)
 	session := connectTestServer(t, root)
 	defer session.Close()
 	useMismatchedBinaryCommit(t)

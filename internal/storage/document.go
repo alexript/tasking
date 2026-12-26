@@ -25,7 +25,7 @@ type documentFrontMatter struct {
 }
 
 func (p *Project) loadDocuments() ([]Issue, error) {
-	directory := filepath.Join(p.Root, ".tasking", "documents")
+	directory := filepath.Join(p.Root, ProjectDirName, DocumentsDirName)
 	entries, err := os.ReadDir(directory)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
@@ -63,7 +63,7 @@ func (p *Project) loadDocuments() ([]Issue, error) {
 }
 
 func DocumentPath(projectRoot string, id domain.DocumentID) string {
-	return filepath.Join(projectRoot, ".tasking", "documents", string(id)+".md")
+	return filepath.Join(projectRoot, ProjectDirName, DocumentsDirName, string(id)+".md")
 }
 
 func MarshalDocument(document *domain.Document) ([]byte, error) {

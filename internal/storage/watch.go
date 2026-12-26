@@ -62,7 +62,7 @@ func WatchProjectOptions(parent context.Context, projectRoot string, options Wat
 	if err != nil {
 		return nil, err
 	}
-	directory := filepath.Join(projectRoot, ".tasking", "entities")
+	directory := filepath.Join(projectRoot, ProjectDirName, EntitiesDirName)
 	if err := filesystem.Add(filepath.Dir(directory)); err != nil {
 		filesystem.Close()
 		return nil, err
@@ -71,7 +71,7 @@ func WatchProjectOptions(parent context.Context, projectRoot string, options Wat
 		filesystem.Close()
 		return nil, err
 	}
-	documentsDirectory := filepath.Join(projectRoot, ".tasking", "documents")
+	documentsDirectory := filepath.Join(projectRoot, ProjectDirName, DocumentsDirName)
 	if err := filesystem.Add(documentsDirectory); err != nil && !errors.Is(err, os.ErrNotExist) {
 		filesystem.Close()
 		return nil, err
@@ -186,7 +186,7 @@ func (w *Watcher) run(ctx context.Context, filesystem *fsnotify.Watcher, directo
 				}
 				continue
 			}
-			isConfig := event.Name == filepath.Join(filepath.Dir(directory), "config.yaml")
+			isConfig := event.Name == filepath.Join(filepath.Dir(directory), ConfigFileName)
 			if (!isConfig && filepath.Ext(event.Name) != ".md") || event.Op&(fsnotify.Write|fsnotify.Create|fsnotify.Remove|fsnotify.Rename) == 0 {
 				continue
 			}
@@ -294,7 +294,7 @@ func (w *Watcher) emit(ctx context.Context, path string) {
 	if strings.HasPrefix(filepath.Base(path), ".tasking-") && filepath.Ext(path) == ".tmp" {
 		return
 	}
-	event := WatchEvent{Path: path, Config: path == filepath.Join(w.projectRoot, ".tasking", "config.yaml")}
+	event := WatchEvent{Path: path, Config: path == filepath.Join(w.projectRoot, ProjectDirName, ConfigFileName)}
 	resource := w.inResourceTree(path)
 	if resource {
 		if relative, relativeErr := filepath.Rel(w.projectRoot, path); relativeErr == nil {
@@ -310,7 +310,7 @@ func (w *Watcher) emit(ctx context.Context, path string) {
 	default:
 		event.Version = version
 		if !resource && !event.Config {
-			if filepath.Base(filepath.Dir(path)) == "documents" {
+			if filepath.Base(filepath.Dir(path)) == DocumentsDirName {
 				event.Document, event.Err = ReadDocumentFile(path)
 			} else {
 				event.Entity, event.Err = ReadEntityFile(path)
@@ -350,7 +350,7 @@ func resetTimer(timer *time.Timer, duration time.Duration) (*time.Timer, <-chan 
 }
 
 func IsDocumentWatchEvent(event WatchEvent) bool {
-	return event.Resource == "" && (event.Document != nil || filepath.Base(filepath.Dir(event.Path)) == "documents")
+	return event.Resource == "" && (event.Document != nil || filepath.Base(filepath.Dir(event.Path)) == DocumentsDirName)
 }
 
 func IsResourceWatchEvent(event WatchEvent) bool {
@@ -358,11 +358,11 @@ func IsResourceWatchEvent(event WatchEvent) bool {
 }
 
 func IsRegressionPlanWatchEvent(event WatchEvent) bool {
-	return event.Resource != "" && (event.RegressionPlan != nil || filepath.Base(filepath.Dir(event.Path)) == "plans")
+	return event.Resource != "" && (event.RegressionPlan != nil || filepath.Base(filepath.Dir(event.Path)) == PlansDirName)
 }
 
 func IsRegressionRunWatchEvent(event WatchEvent) bool {
-	return event.Resource != "" && (event.RegressionRun != nil || filepath.Base(filepath.Dir(event.Path)) == "runs")
+	return event.Resource != "" && (event.RegressionRun != nil || filepath.Base(filepath.Dir(event.Path)) == RunsDirName)
 }
 
 func WatchEventRegressionPlanID(event WatchEvent) domain.RegressionPlanID {

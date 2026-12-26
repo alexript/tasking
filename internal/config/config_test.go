@@ -1,6 +1,7 @@
 package config
 
 import (
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -14,11 +15,11 @@ func TestLoadIsolatedIgnoresXDGAndPreservesBase(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, "user", "tasking"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "user", "tasking", "config.yaml"), []byte("[invalid"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "user", "tasking", storage.ConfigFileName), []byte("[invalid"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	projectRoot := filepath.Join(root, "project")
-	writeConfig(t, filepath.Join(projectRoot, ".tasking", "config.yaml"), map[string]any{
+	writeConfig(t, filepath.Join(projectRoot, storage.ProjectDirName, storage.ConfigFileName), map[string]any{
 		"schema_version": 1, "theme": "project", "search": map[string]any{"sort": "priority"},
 	})
 	base := Default()
@@ -48,14 +49,14 @@ func TestLoadIsolatedIgnoresXDGAndPreservesBase(t *testing.T) {
 func TestLoadLayerPriorityAndSources(t *testing.T) {
 	root := t.TempDir()
 	setConfigEnvironment(t, root)
-	writeConfig(t, filepath.Join(root, "system", "tasking", "config.yaml"), map[string]any{
+	writeConfig(t, filepath.Join(root, "system", "tasking", storage.ConfigFileName), map[string]any{
 		"theme": "system", "scrollbars": false,
 	})
-	writeConfig(t, filepath.Join(root, "user", "tasking", "config.yaml"), map[string]any{
+	writeConfig(t, filepath.Join(root, "user", "tasking", storage.ConfigFileName), map[string]any{
 		"theme": "user", "search": map[string]any{"limit": 25},
 		"default_priority": map[string]any{"task": 10},
 	})
-	writeConfig(t, filepath.Join(root, "project", ".tasking", "config.yaml"), map[string]any{
+	writeConfig(t, filepath.Join(root, "project", storage.ProjectDirName, storage.ConfigFileName), map[string]any{
 		"theme": "project", "search": map[string]any{"sort": "priority"},
 		"default_priority": map[string]any{"bug": 30},
 	})
@@ -109,10 +110,10 @@ func TestLoadLayerPriorityAndSources(t *testing.T) {
 func TestResetProjectOverrideRestoresInheritedValue(t *testing.T) {
 	root := t.TempDir()
 	setConfigEnvironment(t, root)
-	userPath := filepath.Join(root, "user", "tasking", "config.yaml")
+	userPath := filepath.Join(root, "user", "tasking", storage.ConfigFileName)
 	writeConfig(t, userPath, map[string]any{"theme": "user"})
 	projectRoot := filepath.Join(root, "project")
-	writeConfig(t, filepath.Join(projectRoot, ".tasking", "config.yaml"), map[string]any{
+	writeConfig(t, filepath.Join(projectRoot, storage.ProjectDirName, storage.ConfigFileName), map[string]any{
 		"theme": "project", "scrollbars": false,
 	})
 	if err := ResetProjectOverride(projectRoot, "theme"); err != nil {
@@ -134,7 +135,7 @@ func TestLoadDoesNotPersistCLIOrSession(t *testing.T) {
 	root := t.TempDir()
 	setConfigEnvironment(t, root)
 	projectRoot := filepath.Join(root, "project")
-	path := filepath.Join(projectRoot, ".tasking", "config.yaml")
+	path := filepath.Join(projectRoot, storage.ProjectDirName, storage.ConfigFileName)
 	writeConfig(t, path, map[string]any{"theme": "project"})
 	before, err := os.ReadFile(path)
 	if err != nil {
@@ -183,7 +184,7 @@ func TestProjectConfigSchemaVersion(t *testing.T) {
 	if _, err := Save(ScopeProject, projectRoot, map[string]any{"theme": "dark"}); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(projectRoot, ".tasking", "config.yaml")
+	path := filepath.Join(projectRoot, storage.ProjectDirName, storage.ConfigFileName)
 	data, err := os.ReadFile(path)
 	if err != nil || !strings.Contains(string(data), "schema_version: 1") {
 		t.Fatalf("saved config = %s, error = %v", data, err)
@@ -226,7 +227,7 @@ func TestProjectSecretValidation(t *testing.T) {
 			if !test.allowed && saveErr == nil {
 				t.Fatal("Save() accepted a secret literal")
 			}
-			writeConfig(t, filepath.Join(projectRoot, ".tasking", "config.yaml"), test.values)
+			writeConfig(t, filepath.Join(projectRoot, storage.ProjectDirName, storage.ConfigFileName), test.values)
 			_, loadErr := Load(LoadOptions{ProjectRoot: projectRoot})
 			if test.allowed && loadErr != nil {
 				t.Fatalf("Load() error = %v", loadErr)
@@ -288,7 +289,7 @@ func setConfigEnvironment(t *testing.T, root string) {
 
 func writeConfig(t *testing.T, path string, values map[string]any) {
 	t.Helper()
-	if filepath.Base(filepath.Dir(path)) == ".tasking" {
+	if filepath.Base(filepath.Dir(path)) == storage.ProjectDirName {
 		if _, exists := values["schema_version"]; !exists {
 			values["schema_version"] = 1
 		}
@@ -308,10 +309,10 @@ func writeConfig(t *testing.T, path string, values map[string]any) {
 func TestWorkSelectionModeLayersAndValidation(t *testing.T) {
 	root := t.TempDir()
 	setConfigEnvironment(t, root)
-	writeConfig(t, filepath.Join(root, "system", "tasking", "config.yaml"), map[string]any{"work": map[string]any{"selection_mode": "default"}})
-	writeConfig(t, filepath.Join(root, "user", "tasking", "config.yaml"), map[string]any{"work": map[string]any{"selection_mode": "bugs-first"}})
+	writeConfig(t, filepath.Join(root, "system", "tasking", storage.ConfigFileName), map[string]any{"work": map[string]any{"selection_mode": "default"}})
+	writeConfig(t, filepath.Join(root, "user", "tasking", storage.ConfigFileName), map[string]any{"work": map[string]any{"selection_mode": "bugs-first"}})
 	projectRoot := filepath.Join(root, "project")
-	writeConfig(t, filepath.Join(projectRoot, ".tasking", "config.yaml"), map[string]any{"work": map[string]any{"selection_mode": "default"}})
+	writeConfig(t, filepath.Join(projectRoot, storage.ProjectDirName, storage.ConfigFileName), map[string]any{"work": map[string]any{"selection_mode": "default"}})
 	loaded, err := Load(LoadOptions{ProjectRoot: projectRoot})
 	if err != nil {
 		t.Fatal(err)
@@ -336,7 +337,7 @@ func TestWorkSelectionModeLayersAndValidation(t *testing.T) {
 
 func TestLoadIsolatedWithOverridesPreservesUserLayer(t *testing.T) {
 	root := t.TempDir()
-	writeConfig(t, filepath.Join(root, ".tasking", "config.yaml"), map[string]any{"theme": "light"})
+	writeConfig(t, filepath.Join(root, storage.ProjectDirName, storage.ConfigFileName), map[string]any{"theme": "light"})
 	base := Default()
 	user := map[string]any{"theme": "dark", "search": map[string]any{"limit": 7}}
 	loaded, err := LoadIsolatedWithOverrides(base, user, root, nil)

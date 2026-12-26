@@ -3,6 +3,7 @@ package tui
 import (
 	"errors"
 	"fmt"
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -72,7 +73,7 @@ func TestProjectSettingsSaveOnlyChangedOverrides(t *testing.T) {
 		t.Fatal(err)
 	}
 	systemData, _ := yaml.Marshal(map[string]any{"nerdfont": "never", "scrollbars": false})
-	if err := os.WriteFile(filepath.Join(systemDirectory, "config.yaml"), systemData, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(systemDirectory, storage.ConfigFileName), systemData, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := config.Save(config.ScopeUser, "", map[string]any{
@@ -93,7 +94,7 @@ func TestProjectSettingsSaveOnlyChangedOverrides(t *testing.T) {
 	if err := settings.Save(); err != nil {
 		t.Fatal(err)
 	}
-	projectPath := filepath.Join(app.Service.Root(), ".tasking", "config.yaml")
+	projectPath := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.ConfigFileName)
 	projectValues := readProjectSettings(t, projectPath)
 	for _, key := range []string{"nerdfont", "scrollbars", "search", "default_priority", "agents", "keys"} {
 		if _, exists := projectValues[key]; exists {
@@ -129,7 +130,7 @@ func TestUserSettingsSaveOnlyChangedOverrides(t *testing.T) {
 	if err := os.MkdirAll(systemDirectory, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(systemDirectory, "config.yaml"), []byte("nerdfont: never\nscrollbars: false\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(systemDirectory, storage.ConfigFileName), []byte("nerdfont: never\nscrollbars: false\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := config.Save(config.ScopeProject, app.Service.Root(), map[string]any{
@@ -148,7 +149,7 @@ func TestUserSettingsSaveOnlyChangedOverrides(t *testing.T) {
 	if err := settings.Save(); err != nil {
 		t.Fatal(err)
 	}
-	userPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "tasking", "config.yaml")
+	userPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "tasking", storage.ConfigFileName)
 	userValues := readProjectSettings(t, userPath)
 	if userValues["theme"] != "light" || len(userValues) != 1 {
 		t.Fatalf("user settings contain inherited values: %#v", userValues)
@@ -181,7 +182,7 @@ func readProjectSettings(t *testing.T, path string) map[string]any {
 
 func TestSettingsApplySessionDoesNotWriteFiles(t *testing.T) {
 	app, _ := newTestApp(t)
-	projectPath := filepath.Join(app.Service.Root(), ".tasking", "config.yaml")
+	projectPath := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.ConfigFileName)
 	before, err := os.ReadFile(projectPath)
 	if err != nil {
 		t.Fatal(err)
@@ -203,7 +204,7 @@ func TestSettingsApplySessionDoesNotWriteFiles(t *testing.T) {
 	if !reflect.DeepEqual(before, after) {
 		t.Fatal("session settings changed project configuration")
 	}
-	userPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "tasking", "config.yaml")
+	userPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "tasking", storage.ConfigFileName)
 	if _, err := os.Stat(userPath); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("session settings wrote user configuration: %v", err)
 	}

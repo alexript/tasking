@@ -158,8 +158,8 @@ func TestUXResourceBatchPreflightsAllVersions(t *testing.T) {
 	if err := service.WriteUXResources(t.Context(), resources); err != nil {
 		t.Fatal(err)
 	}
-	firstPath := filepath.Join(service.Root(), ".tasking", "ux", "personas", "first.yaml")
-	secondPath := filepath.Join(service.Root(), ".tasking", "ux", "personas", "second.yaml")
+	firstPath := filepath.Join(service.Root(), storage.ProjectDirName, storage.UXDirName, storage.PersonasDirName, "first.yaml")
+	secondPath := filepath.Join(service.Root(), storage.ProjectDirName, storage.UXDirName, storage.PersonasDirName, "second.yaml")
 	firstVersion, _ := storage.FileVersion(firstPath)
 	secondVersion, _ := storage.FileVersion(secondPath)
 	if err := os.WriteFile(secondPath, []byte("external"), 0o644); err != nil {
@@ -225,7 +225,7 @@ func TestUXWritesRejectSymlinkedManagedRootsWithoutGit(t *testing.T) {
 		t.Run(kind, func(t *testing.T) {
 			t.Setenv("XDG_STATE_HOME", t.TempDir())
 			service := newTestService(t)
-			uxRoot := filepath.Join(service.Root(), ".tasking", "ux")
+			uxRoot := filepath.Join(service.Root(), storage.ProjectDirName, storage.UXDirName)
 			if err := os.MkdirAll(uxRoot, 0o755); err != nil {
 				t.Fatal(err)
 			}

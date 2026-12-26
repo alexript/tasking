@@ -2,6 +2,7 @@ package gitcommit
 
 import (
 	"errors"
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -240,10 +241,10 @@ func TestResourcePathIgnorePolicy(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte(".tasking/ignored.md\n.tasking/tracked.md\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(root, ".tasking"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, storage.ProjectDirName), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, ".tasking", ".gitignore"), []byte("local*.md\n!local-keep.md\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, storage.ProjectDirName, ".gitignore"), []byte("local*.md\n!local-keep.md\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.MkdirAll(filepath.Join(root, ".git", "info"), 0o755); err != nil {

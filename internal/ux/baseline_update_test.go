@@ -1,6 +1,7 @@
 package ux
 
 import (
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"strings"
@@ -102,8 +103,8 @@ func TestBaselineStoreUpdateResourceByteIdentityAndReplacement(t *testing.T) {
 	if _, err := store.Save("main", first.ID, false); err != nil {
 		t.Fatal(err)
 	}
-	jsonPath := filepath.Join(projectRoot, ".tasking", "ux", "baselines", "main.json")
-	markdownPath := filepath.Join(projectRoot, ".tasking", "ux", "baselines", "main.md")
+	jsonPath := filepath.Join(projectRoot, storage.ProjectDirName, storage.UXDirName, storage.BaselinesDirName, "main.json")
+	markdownPath := filepath.Join(projectRoot, storage.ProjectDirName, storage.UXDirName, storage.BaselinesDirName, "main.md")
 	beforeJSON, err := os.ReadFile(jsonPath)
 	if err != nil {
 		t.Fatal(err)

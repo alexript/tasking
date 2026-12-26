@@ -3,6 +3,7 @@ package ux
 import (
 	"bytes"
 	"fmt"
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -178,7 +179,7 @@ func FindScenarioImpact(projectRoot, scenarioID string) (ScenarioImpact, error) 
 }
 
 func (s *BaselineStore) List() ([]string, error) {
-	directory := filepath.Join(s.projectRoot, ".tasking", "ux", "baselines")
+	directory := filepath.Join(s.projectRoot, storage.ProjectDirName, storage.UXDirName, storage.BaselinesDirName)
 	return listStems(directory, ".json")
 }
 

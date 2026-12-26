@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,7 +32,7 @@ success_criteria:
 func seedScenarioFile(t *testing.T, app *App, id, content string) string {
 	t.Helper()
 	path := ".tasking/ux/scenarios/" + id + ".yaml"
-	if err := os.MkdirAll(filepath.Join(app.Service.Root(), ".tasking", "ux", "scenarios"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.UXDirName, storage.ScenariosDirName), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(app.Service.Root(), filepath.FromSlash(path)), []byte(content), 0o644); err != nil {

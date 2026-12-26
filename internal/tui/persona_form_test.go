@@ -2,6 +2,7 @@ package tui
 
 import (
 	"bytes"
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"strings"
@@ -444,10 +445,10 @@ func TestPersonaSmokePickerAndRun(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := os.MkdirAll(filepath.Join(app.Service.Root(), ".tasking", "ux", "scenarios"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.UXDirName, storage.ScenariosDirName), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(app.Service.Root(), ".tasking", "ux", "scenarios", "smoke-scenario.yaml"), []byte(smokeScenarioFixture), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.UXDirName, storage.ScenariosDirName, "smoke-scenario.yaml"), []byte(smokeScenarioFixture), 0o644); err != nil {
 		t.Fatal(err)
 	}
 

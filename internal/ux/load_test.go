@@ -2,6 +2,7 @@ package ux
 
 import (
 	"errors"
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -302,9 +303,9 @@ func TestLoadDefinitionByUnknownID(t *testing.T) {
 	writeUXFile(t, root, "personas", "persona.yaml", validPersonaYAML)
 	writeUXFile(t, root, "scenarios", "scenario.yaml", validScenarioYAML)
 	_, err := LoadPersona(root, "missing")
-	assertLoadError(t, err, filepath.Join(root, ".tasking", "ux", "personas"), "id", "unknown persona")
+	assertLoadError(t, err, filepath.Join(root, storage.ProjectDirName, storage.UXDirName, storage.PersonasDirName), "id", "unknown persona")
 	_, err = LoadScenario(root, "missing")
-	assertLoadError(t, err, filepath.Join(root, ".tasking", "ux", "scenarios"), "id", "unknown scenario")
+	assertLoadError(t, err, filepath.Join(root, storage.ProjectDirName, storage.UXDirName, storage.ScenariosDirName), "id", "unknown scenario")
 }
 
 func assertLoadError(t *testing.T, err error, path, field, reason string) {
@@ -328,7 +329,7 @@ func assertLoadError(t *testing.T, err error, path, field, reason string) {
 func writeUXFile(t *testing.T, root, kind, name, content string) string {
 	t.Helper()
 
-	directory := filepath.Join(root, ".tasking", "ux", kind)
+	directory := filepath.Join(root, storage.ProjectDirName, storage.UXDirName, kind)
 	if err := os.MkdirAll(directory, 0o755); err != nil {
 		t.Fatal(err)
 	}

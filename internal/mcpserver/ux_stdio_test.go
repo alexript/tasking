@@ -23,8 +23,8 @@ func TestUXStdioEndToEnd(t *testing.T) {
 	if _, err := storage.Initialize(root); err != nil {
 		t.Fatal(err)
 	}
-	writeUXDefinition(t, filepath.Join(root, ".tasking", "ux", "personas", "newcomer.yaml"), "id: newcomer\nversion: 1\nname: Newcomer\n")
-	writeUXDefinition(t, filepath.Join(root, ".tasking", "ux", "scenarios", "create.yaml"), `id: create
+	writeUXDefinition(t, filepath.Join(root, storage.ProjectDirName, storage.UXDirName, storage.PersonasDirName, "newcomer.yaml"), "id: newcomer\nversion: 1\nname: Newcomer\n")
+	writeUXDefinition(t, filepath.Join(root, storage.ProjectDirName, storage.UXDirName, storage.ScenariosDirName, "create.yaml"), `id: create
 version: 1
 goal: Create a task using only the keyboard
 max_steps: 12

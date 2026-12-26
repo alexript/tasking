@@ -73,7 +73,7 @@ func TestPickWorkToolUsesConfiguredBugsFirstMode(t *testing.T) {
 	parent, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: "Parent", ParentID: story.ID})
 	bug, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindBug, Title: "Bug", ParentID: parent.ID, Priority: int64Ptr(100)})
 	task, _ := entityService.Create(context.Background(), service.CreateInput{Kind: domain.KindTask, Title: "Task", ParentID: story.ID, Priority: int64Ptr(0)})
-	if err := os.WriteFile(filepath.Join(root, ".tasking", "config.yaml"), []byte("schema_version: 1\nwork:\n  selection_mode: bugs-first\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, storage.ProjectDirName, storage.ConfigFileName), []byte("schema_version: 1\nwork:\n  selection_mode: bugs-first\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	effectiveConfig, err := config.Load(config.LoadOptions{ProjectRoot: root})

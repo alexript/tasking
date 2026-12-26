@@ -185,7 +185,7 @@ func ReadEntityFileWithCapabilities(path string, capabilities []string) (*domain
 }
 
 func EntityPath(projectRoot string, id domain.ID) string {
-	return filepath.Join(projectRoot, ".tasking", "entities", string(id)+".md")
+	return filepath.Join(projectRoot, ProjectDirName, EntitiesDirName, string(id)+".md")
 }
 
 func normalizeNewlines(value string) string {

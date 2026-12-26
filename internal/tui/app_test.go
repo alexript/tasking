@@ -94,7 +94,7 @@ func TestNewWithOptionsAppliesCLIConfig(t *testing.T) {
 	if _, err := storage.Initialize(root); err != nil {
 		t.Fatal(err)
 	}
-	configPath := filepath.Join(root, ".tasking", "config.yaml")
+	configPath := filepath.Join(root, storage.ProjectDirName, storage.ConfigFileName)
 	if err := os.WriteFile(configPath, []byte("schema_version: 1\ntheme: dark\nnerdfont: always\nscrollbars: true\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}

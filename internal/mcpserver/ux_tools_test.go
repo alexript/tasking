@@ -27,8 +27,8 @@ func TestUXStartAndActionProtocol(t *testing.T) {
 	if _, err := storage.Initialize(root); err != nil {
 		t.Fatal(err)
 	}
-	writeUXDefinition(t, filepath.Join(root, ".tasking", "ux", "personas", "newcomer.yaml"), "id: newcomer\nversion: 1\nname: Newcomer\n")
-	writeUXDefinition(t, filepath.Join(root, ".tasking", "ux", "scenarios", "explore.yaml"), `id: explore
+	writeUXDefinition(t, filepath.Join(root, storage.ProjectDirName, storage.UXDirName, storage.PersonasDirName, "newcomer.yaml"), "id: newcomer\nversion: 1\nname: Newcomer\n")
+	writeUXDefinition(t, filepath.Join(root, storage.ProjectDirName, storage.UXDirName, storage.ScenariosDirName, "explore.yaml"), `id: explore
 version: 1
 goal: Explore the interface
 max_steps: 2

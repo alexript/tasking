@@ -15,7 +15,7 @@ func TestDiscoverRoot(t *testing.T) {
 		{
 			name: "tasking has highest priority",
 			markers: func(t *testing.T, root string) {
-				mkdir(t, filepath.Join(root, ".tasking"))
+				mkdir(t, filepath.Join(root, ProjectDirName))
 				mkdir(t, filepath.Join(root, ".git"))
 				writeFile(t, filepath.Join(root, "go.mod"))
 			},

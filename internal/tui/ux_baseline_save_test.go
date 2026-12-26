@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -64,7 +65,7 @@ func TestUXBaselineCreateScreenListsPreviewsAndSaves(t *testing.T) {
 		t.Fatalf("front page after save = %s", page)
 	}
 	for _, name := range []string{"saved-baseline.json", "saved-baseline.md"} {
-		if _, err := os.Stat(filepath.Join(app.Service.Root(), ".tasking", "ux", "baselines", name)); err != nil {
+		if _, err := os.Stat(filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.UXDirName, storage.BaselinesDirName, name)); err != nil {
 			t.Fatalf("baseline %s missing: %v", name, err)
 		}
 	}
@@ -266,12 +267,12 @@ func TestUXBaselineUpdateScreenDiffApplyAndCancel(t *testing.T) {
 
 	// updating from the same source again reports the baseline as current
 	screen = app.ShowUXBaselineUpdate("checkout-baseline")
-	before, err := os.ReadFile(filepath.Join(app.Service.Root(), ".tasking", "ux", "baselines", "checkout-baseline.json"))
+	before, err := os.ReadFile(filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.UXDirName, storage.BaselinesDirName, "checkout-baseline.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	screen.applyUpdate("RPT-SECOND")
-	after, err := os.ReadFile(filepath.Join(app.Service.Root(), ".tasking", "ux", "baselines", "checkout-baseline.json"))
+	after, err := os.ReadFile(filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.UXDirName, storage.BaselinesDirName, "checkout-baseline.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

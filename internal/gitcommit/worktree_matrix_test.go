@@ -3,6 +3,7 @@ package gitcommit
 import (
 	"bytes"
 	"errors"
+	"github.com/alexript/tasking/internal/storage"
 	"io"
 	"os"
 	"os/exec"
@@ -105,7 +106,7 @@ func TestWorktreeMatrixIntegrationScenarios(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(root, "outside.txt"), []byte("outside\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		resource := filepath.Join(project, ".tasking", "entities", "TSK-1.md")
+		resource := filepath.Join(project, storage.ProjectDirName, storage.EntitiesDirName, "TSK-1.md")
 		if err := os.MkdirAll(filepath.Dir(resource), 0o755); err != nil {
 			t.Fatal(err)
 		}

@@ -3,6 +3,7 @@ package ux
 import (
 	"errors"
 	"fmt"
+	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -90,11 +91,11 @@ func LoadScenario(projectRoot, id string) (Scenario, error) {
 }
 
 func personasDirectory(projectRoot string) string {
-	return filepath.Join(projectRoot, ".tasking", "ux", "personas")
+	return filepath.Join(projectRoot, storage.ProjectDirName, storage.UXDirName, storage.PersonasDirName)
 }
 
 func scenariosDirectory(projectRoot string) string {
-	return filepath.Join(projectRoot, ".tasking", "ux", "scenarios")
+	return filepath.Join(projectRoot, storage.ProjectDirName, storage.UXDirName, storage.ScenariosDirName)
 }
 
 func archivePersonasDirectory(projectRoot string) string {

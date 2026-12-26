@@ -49,7 +49,7 @@ func LoadProjectWithCapabilities(projectRoot string, capabilities []string) (*Pr
 	if err != nil {
 		return nil, err
 	}
-	directory := filepath.Join(root, ".tasking", "entities")
+	directory := filepath.Join(root, ProjectDirName, EntitiesDirName)
 	entries, err := os.ReadDir(directory)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, fmt.Errorf("%w: %s", ErrNotInitialized, root)

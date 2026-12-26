@@ -103,7 +103,7 @@ func TestExternalConfigReloadUpdatesAgentActions(t *testing.T) {
 		}
 		t.Fatal(message)
 	}
-	configPath := filepath.Join(app.Service.Root(), ".tasking", "config.yaml")
+	configPath := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.ConfigFileName)
 	writeConfig := func(content string) {
 		t.Helper()
 		if err := os.WriteFile(configPath, []byte(content), 0o644); err != nil {

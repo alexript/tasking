@@ -113,11 +113,16 @@ func TestConfirmDeleteButtonsAreSeparatedAndSafeToClick(t *testing.T) {
 		}
 		screen.Fini()
 	}()
+	// within polls check until it succeeds. The check runs inside the UI
+	// event loop: tview primitives such as Pages are not safe to read from
+	// the test goroutine while the loop handles input.
 	within := func(check func() bool, message string) {
 		t.Helper()
 		deadline := time.Now().Add(3 * time.Second)
 		for time.Now().Before(deadline) {
-			if check() {
+			result := make(chan bool, 1)
+			app.Application.QueueUpdateDraw(func() { result <- check() })
+			if <-result {
 				return
 			}
 			time.Sleep(10 * time.Millisecond)

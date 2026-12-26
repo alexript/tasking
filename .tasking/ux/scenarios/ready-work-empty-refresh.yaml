@@ -4,7 +4,7 @@ title: Ready Work subtask visibility, exclusions, empty state, and refresh
 goal: Open Ready Work with r on a fixture whose ready subtask Blocking is now eligible and listed, while its parent task, the blocked Dependent task, a done task, a deleted parent, and a child hidden by a deleted ancestor stay excluded. Verify the subtask details without stale selection. Complete Blocking subtask with a managed external change after supplying its required result and verify that it leaves the list, Dependent task appears as ready, and its parent completes automatically. Open the candidate with Enter, then complete it in the UI and verify that the empty state returns. Esc returns to the main tree. Repeated refreshes must not change entity data.
 max_steps: 120
 fixture:
-  version: 2
+  version: 1
   entities:
     - id: epic
       kind: epic

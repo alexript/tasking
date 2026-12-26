@@ -128,8 +128,8 @@ func (a *App) newPersonaForm(creating bool) *PersonaForm {
 
 func (f *PersonaForm) buildGoalsPanel() {
 	f.goalsList.SetBorder(false)
-	f.goalsList.SetSelectedFunc(func(int, string, string, rune) {
-		f.loadSelectedGoal()
+	f.goalsList.SetSelectedFunc(func(index int, _, _ string, _ rune) {
+		f.loadGoalAt(index)
 	})
 	f.goalInput.SetLabel("")
 	f.goalInput.SetPlaceholder(l10n.Tr("tui.persona_goals_empty"))
@@ -257,8 +257,14 @@ func (f *PersonaForm) refreshGoals() {
 }
 
 func (f *PersonaForm) loadSelectedGoal() {
-	index := f.selectedGoalIndex()
-	if index < 0 {
+	f.loadGoalAt(f.selectedGoalIndex())
+}
+
+// loadGoalAt loads the goal at the given list index into the input.
+// Selection callbacks fire before tview moves the current item, so they must
+// pass the index explicitly instead of reading GetCurrentItem.
+func (f *PersonaForm) loadGoalAt(index int) {
+	if index < 0 || index >= len(f.goals) {
 		return
 	}
 	f.goalInput.SetText(f.goals[index], true)

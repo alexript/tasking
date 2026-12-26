@@ -133,7 +133,7 @@ func (a *App) ShowTrash() *TrashView {
 	trash.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionTrash), l10n.Tr("tui.deleted_entities")))
 	trash.Layout.AddItem(trash.List, 0, 1, true).
 		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.restore_footer")), 1, 0, false)
-	trash.List.SetSelectedFunc(func(int, string, string, rune) { _ = trash.RestoreSelected() })
+	trash.List.SetSelectedFunc(func(index int, _, _ string, _ rune) { _ = trash.RestoreAt(index) })
 	trash.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			trash.Close()
@@ -204,7 +204,13 @@ func (t *TrashView) Refresh() {
 }
 
 func (t *TrashView) RestoreSelected() error {
-	index := t.List.GetCurrentItem()
+	return t.RestoreAt(t.List.GetCurrentItem())
+}
+
+// RestoreAt restores the entry at the given list index. Selection callbacks
+// fire before tview moves the current item, so they must pass the index
+// explicitly instead of reading GetCurrentItem.
+func (t *TrashView) RestoreAt(index int) error {
 	if index < 0 || index >= len(t.ids) {
 		return nil
 	}

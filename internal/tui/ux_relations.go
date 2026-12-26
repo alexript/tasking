@@ -42,8 +42,8 @@ func (a *App) ShowUXRelations(summary service.UXResourceSummary) *UXRelationsScr
 		summary: summary,
 	}
 	screen.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionUXResources), l10n.Tr("tui.ux_relations", uxResourceIDOrName(summary))))
-	screen.List.SetChangedFunc(func(int, string, string, rune) { screen.preview() })
-	screen.List.SetSelectedFunc(func(int, string, string, rune) { screen.openSelected() })
+	screen.List.SetChangedFunc(func(index int, _, _ string, _ rune) { screen.previewAt(index) })
+	screen.List.SetSelectedFunc(func(index int, _, _ string, _ rune) { screen.openAt(index) })
 	screen.Preview.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionUXResources), l10n.Tr("tui.preview")))
 	screen.Preview.SetWrap(true)
 	screen.Footer.SetText(l10n.Tr("tui.ux_relations_footer"))
@@ -86,11 +86,13 @@ func (s *UXRelationsScreen) refresh() {
 		return
 	}
 	s.List.SetCurrentItem(0)
-	s.preview()
+	s.previewAt(0)
 }
 
-func (s *UXRelationsScreen) selected() (uxRelationEntry, bool) {
-	index := s.List.GetCurrentItem()
+// entryAt returns the relation entry at the given list index. Selection
+// callbacks fire before tview moves the current item, so they must pass the
+// index explicitly instead of reading GetCurrentItem.
+func (s *UXRelationsScreen) entryAt(index int) (uxRelationEntry, bool) {
 	if index < 0 || index >= len(s.entries) {
 		return uxRelationEntry{}, false
 	}
@@ -98,7 +100,11 @@ func (s *UXRelationsScreen) selected() (uxRelationEntry, bool) {
 }
 
 func (s *UXRelationsScreen) preview() {
-	entry, ok := s.selected()
+	s.previewAt(s.List.GetCurrentItem())
+}
+
+func (s *UXRelationsScreen) previewAt(index int) {
+	entry, ok := s.entryAt(index)
 	if !ok {
 		s.Preview.SetText(l10n.Tr("tui.ux_no_relations"))
 		return
@@ -112,7 +118,11 @@ func (s *UXRelationsScreen) preview() {
 }
 
 func (s *UXRelationsScreen) openSelected() {
-	entry, ok := s.selected()
+	s.openAt(s.List.GetCurrentItem())
+}
+
+func (s *UXRelationsScreen) openAt(index int) {
+	entry, ok := s.entryAt(index)
 	if !ok {
 		return
 	}

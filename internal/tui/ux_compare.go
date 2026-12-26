@@ -30,7 +30,7 @@ func (a *App) ShowUXCompare(baseline ux.Baseline) *UXCompareScreen {
 		screen.refreshList()
 	})
 	screen.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionUXBaseline), l10n.Tr("tui.ux_compare_title", baseline.Name)))
-	screen.List.SetChangedFunc(func(int, string, string, rune) { screen.preview() })
+	screen.List.SetChangedFunc(func(index int, _, _ string, _ rune) { screen.previewAt(index) })
 	screen.Preview.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionUXBaseline), l10n.Tr("tui.preview")))
 	screen.Preview.SetWrap(true).SetScrollable(true).SetDynamicColors(true)
 	footer := tview.NewTextView().SetText(l10n.Tr("tui.ux_report_footer"))
@@ -70,11 +70,17 @@ func (s *UXCompareScreen) refreshList() {
 		return
 	}
 	s.List.SetCurrentItem(0)
-	s.preview()
+	s.previewAt(0)
 }
 
 func (s *UXCompareScreen) selected() (ux.ListedReport, bool) {
-	index := s.List.GetCurrentItem()
+	return s.reportAt(s.List.GetCurrentItem())
+}
+
+// reportAt returns the filtered report at the given list index. Selection
+// callbacks fire before tview moves the current item, so they must pass the
+// index explicitly instead of reading GetCurrentItem.
+func (s *UXCompareScreen) reportAt(index int) (ux.ListedReport, bool) {
 	filtered := filterUXReports(s.reports, s.filter)
 	if index < 0 || index >= len(filtered) {
 		return ux.ListedReport{}, false
@@ -83,7 +89,11 @@ func (s *UXCompareScreen) selected() (ux.ListedReport, bool) {
 }
 
 func (s *UXCompareScreen) preview() {
-	listed, ok := s.selected()
+	s.previewAt(s.List.GetCurrentItem())
+}
+
+func (s *UXCompareScreen) previewAt(index int) {
+	listed, ok := s.reportAt(index)
 	if !ok {
 		s.Preview.SetText(l10n.Tr("tui.ux_baseline_create_no_reports"))
 		return

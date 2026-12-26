@@ -52,8 +52,8 @@ func (a *App) ShowUXResources() *UXResourcesScreen {
 		screen.Refresh()
 	})
 	screen.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionUXResources), l10n.Tr("tui.ux_resources")))
-	screen.List.SetChangedFunc(func(int, string, string, rune) { screen.preview() })
-	screen.List.SetSelectedFunc(func(int, string, string, rune) { screen.OpenSelected() })
+	screen.List.SetChangedFunc(func(index int, _, _ string, _ rune) { screen.previewAt(index) })
+	screen.List.SetSelectedFunc(func(index int, _, _ string, _ rune) { screen.OpenAt(index) })
 	screen.Preview.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionUXResources), l10n.Tr("tui.preview")))
 	screen.Preview.SetWrap(true)
 	screen.Preview.SetDynamicColors(true)
@@ -113,19 +113,29 @@ func (s *UXResourcesScreen) Refresh() {
 		return
 	}
 	s.List.SetCurrentItem(0)
-	s.preview()
+	s.previewAt(0)
 }
 
-func (s *UXResourcesScreen) selected() (service.UXResourceSummary, bool) {
-	index := s.List.GetCurrentItem()
+// summaryAt returns the resource summary at the given list index. Selection
+// callbacks fire before tview moves the current item, so they must pass the
+// index explicitly instead of reading GetCurrentItem.
+func (s *UXResourcesScreen) summaryAt(index int) (service.UXResourceSummary, bool) {
 	if index < 0 || index >= len(s.summaries) {
 		return service.UXResourceSummary{}, false
 	}
 	return s.summaries[index], true
 }
 
+func (s *UXResourcesScreen) selected() (service.UXResourceSummary, bool) {
+	return s.summaryAt(s.List.GetCurrentItem())
+}
+
 func (s *UXResourcesScreen) preview() {
-	summary, ok := s.selected()
+	s.previewAt(s.List.GetCurrentItem())
+}
+
+func (s *UXResourcesScreen) previewAt(index int) {
+	summary, ok := s.summaryAt(index)
 	if !ok {
 		s.Preview.SetText(l10n.Tr("tui.ux_no_resources"))
 		return
@@ -230,8 +240,15 @@ func uxRelationVersions(scenarioID string, scenarioVersion, fixtureVersion, rule
 	return l10n.Tr("tui.ux_rel_versions", scenarioID, scenarioVersion, fixtureVersion, rulesVersion)
 }
 
+// OpenSelected opens the highlighted resource.
 func (s *UXResourcesScreen) OpenSelected() {
-	summary, ok := s.selected()
+	s.OpenAt(s.List.GetCurrentItem())
+}
+
+// OpenAt opens the resource at the given list index; see summaryAt for why
+// selection callbacks pass the index explicitly.
+func (s *UXResourcesScreen) OpenAt(index int) {
+	summary, ok := s.summaryAt(index)
 	if !ok {
 		return
 	}

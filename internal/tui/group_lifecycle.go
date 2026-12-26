@@ -65,7 +65,7 @@ func (a *App) ShowDeletedGroups() *DeletedGroupsView {
 	view.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionTrash), l10n.Tr("tui.deleted_groups")))
 	view.Layout.AddItem(view.List, 0, 1, true).
 		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.restore_footer")), 1, 0, false)
-	view.List.SetSelectedFunc(func(int, string, string, rune) { _ = view.RestoreSelected() })
+	view.List.SetSelectedFunc(func(index int, _, _ string, _ rune) { _ = view.RestoreAt(index) })
 	view.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			view.Close()
@@ -102,7 +102,13 @@ func (v *DeletedGroupsView) Refresh() {
 }
 
 func (v *DeletedGroupsView) RestoreSelected() error {
-	index := v.List.GetCurrentItem()
+	return v.RestoreAt(v.List.GetCurrentItem())
+}
+
+// RestoreAt restores the group at the given list index. Selection callbacks
+// fire before tview moves the current item, so they must pass the index
+// explicitly instead of reading GetCurrentItem.
+func (v *DeletedGroupsView) RestoreAt(index int) error {
 	if index < 0 || index >= len(v.ids) {
 		return nil
 	}

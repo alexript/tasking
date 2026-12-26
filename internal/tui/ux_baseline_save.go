@@ -70,9 +70,9 @@ func (a *App) showUXBaselineSave(updateName string) *UXBaselineSaveScreen {
 		screen.refreshList()
 	})
 	screen.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionUXBaselineSave), title))
-	screen.List.SetChangedFunc(func(int, string, string, rune) { screen.preview() })
-	screen.List.SetSelectedFunc(func(int, string, string, rune) {
-		screen.preview()
+	screen.List.SetChangedFunc(func(index int, _, _ string, _ rune) { screen.previewAt(index) })
+	screen.List.SetSelectedFunc(func(index int, _, _ string, _ rune) {
+		screen.previewAt(index)
 		if !screen.updating() {
 			a.Application.SetFocus(screen.nameField)
 		}
@@ -154,7 +154,7 @@ func (s *UXBaselineSaveScreen) refreshList() {
 		return
 	}
 	s.List.SetCurrentItem(0)
-	s.preview()
+	s.previewAt(0)
 }
 
 func (s *UXBaselineSaveScreen) filterReports() []ux.ListedReport {
@@ -180,7 +180,13 @@ func filterUXReports(reports []ux.ListedReport, pattern string) []ux.ListedRepor
 }
 
 func (s *UXBaselineSaveScreen) selected() (ux.ListedReport, bool) {
-	index := s.List.GetCurrentItem()
+	return s.reportAt(s.List.GetCurrentItem())
+}
+
+// reportAt returns the filtered report at the given list index. Selection
+// callbacks fire before tview moves the current item, so they must pass the
+// index explicitly instead of reading GetCurrentItem.
+func (s *UXBaselineSaveScreen) reportAt(index int) (ux.ListedReport, bool) {
 	filtered := s.filterReports()
 	if index < 0 || index >= len(filtered) {
 		return ux.ListedReport{}, false
@@ -189,7 +195,14 @@ func (s *UXBaselineSaveScreen) selected() (ux.ListedReport, bool) {
 }
 
 func (s *UXBaselineSaveScreen) preview() {
-	listed, ok := s.selected()
+	s.previewAt(s.List.GetCurrentItem())
+}
+
+// previewAt renders the report at the given list index. Selection callbacks
+// fire before tview moves the current item, so they must pass the index
+// explicitly instead of reading GetCurrentItem.
+func (s *UXBaselineSaveScreen) previewAt(index int) {
+	listed, ok := s.reportAt(index)
 	if !ok {
 		s.Preview.SetText(l10n.Tr("tui.ux_baseline_create_no_reports"))
 		return

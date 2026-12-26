@@ -41,8 +41,8 @@ func (a *App) ShowDocuments(entityID domain.ID) *DocumentsScreen {
 	screen.Footer.SetText(l10n.Tr("tui.enter_open_esc_close"))
 	body := tview.NewFlex().AddItem(screen.List, 0, 1, true).AddItem(screen.Preview, 0, 2, false)
 	screen.Layout.AddItem(body, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
-	screen.List.SetChangedFunc(func(int, string, string, rune) { screen.preview() })
-	screen.List.SetSelectedFunc(func(int, string, string, rune) { screen.OpenSelected() })
+	screen.List.SetChangedFunc(func(index int, _, _ string, _ rune) { screen.previewAt(index) })
+	screen.List.SetSelectedFunc(func(index int, _, _ string, _ rune) { screen.OpenAt(index) })
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			screen.Close()
@@ -70,11 +70,13 @@ func (s *DocumentsScreen) Refresh() {
 		return
 	}
 	s.List.SetCurrentItem(0)
-	s.preview()
+	s.previewAt(0)
 }
 
-func (s *DocumentsScreen) preview() {
-	index := s.List.GetCurrentItem()
+// previewAt renders the document at the given list index. Selection callbacks
+// fire before tview moves the current item, so they must pass the index
+// explicitly instead of reading GetCurrentItem.
+func (s *DocumentsScreen) previewAt(index int) {
 	if index < 0 || index >= len(s.ids) {
 		s.Preview.SetText(l10n.Tr("tui.no_documents"))
 		return
@@ -87,8 +89,14 @@ func (s *DocumentsScreen) preview() {
 	s.Preview.SetText(renderMarkdown(document.Content, textViewWidth(s.Preview), s.app.ColorTheme))
 }
 
+// OpenSelected opens the highlighted document.
 func (s *DocumentsScreen) OpenSelected() *tview.TextView {
-	index := s.List.GetCurrentItem()
+	return s.OpenAt(s.List.GetCurrentItem())
+}
+
+// OpenAt opens the document at the given list index; see previewAt for why
+// selection callbacks pass the index explicitly.
+func (s *DocumentsScreen) OpenAt(index int) *tview.TextView {
 	if index < 0 || index >= len(s.ids) {
 		return nil
 	}

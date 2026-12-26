@@ -5,9 +5,26 @@ kind: bug
 title: 'UX search: одиночный клик по строке результата сразу открывает сущность вместо выбора для Preview'
 priority: 30
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: |-
+    Исправлено коммитом 4ec8b5b.
+
+    ## Причина
+
+    MouseTable.MouseHandler (internal/tui/mouse.go) вызывал activate-колбэк на одиночный MouseLeftClick. В поиске и ready-work activate = OpenRow, поэтому одиночный клик по строке результата сразу покидал страницу поиска и открывал сущность, хотя футер обещает открытие только по Enter; Preview кликнутой строки пользователь не видел, а контекст фильтров терялся.
+
+    ## Исправление
+
+    - MouseTable: одиночный клик → только выбор строки (Select, selection-changed обновляет Preview); activate (открытие) — по двойному клику или Enter (SelectedFunc, как и раньше).
+    - Убраны redundant-хуки: regression plans и run case list уже обновляли preview через SetSelectionChangedFunc, их activate-дубли удалены; run history открывает детали прогона по двойному клику и Enter.
+    - Тесты: TestMouseSearchResultsActivateAndWheel переписан под новую семантику (клик выбирает и обновляет Preview, не покидая поиск; double-click открывает); TestRegressionRunReloadMatchesMCPAndHistory кликает double-click — старое поведение сознательно изменено.
+
+    ## Проверки
+
+    - go test ./... (включая -race прогоны tui ранее в сессии), go vet ./... — зелёно.
+    - Аудит всех 14 UX baselines детерминированными реплеями на новом коде: все compare-clean — ни один записанный action-лог не зависел от open-по-одиночному-клику, обновление baselines не потребовалось.
 created_at: 2026-12-25T22:18:36.962515753Z
-updated_at: 2026-12-25T22:18:36.962515753Z
-completed_at: null
+updated_at: 2026-12-26T12:16:04.629224433Z
+completed_at: 2026-12-26T12:16:04.629224433Z
 reopened_at: null
 deleted_at: null
 ---

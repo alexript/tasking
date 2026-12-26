@@ -5,9 +5,10 @@ kind: bug
 title: Тот же класс дефекта stale currentItem при mouse-клике в других списках (documents, trash, ux-экраны)
 priority: 20
 parent: TSK-01MAP2QHH9V7GH7TKY7PVYYYC5
+result: Decomposed
 created_at: 2026-12-26T08:58:23.411447841Z
-updated_at: 2026-12-26T08:58:23.411447841Z
-completed_at: null
+updated_at: 2026-12-26T09:20:57.495572621Z
+completed_at: 2026-12-26T09:20:57.495572621Z
 reopened_at: null
 deleted_at: null
 ---

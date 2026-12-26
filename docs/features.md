@@ -16,8 +16,11 @@
 - MCP resources and typed read/write tools over stdio.
 - Deterministic next-work recommendations through `tasking_pick_work` and a ready task/bug list in the TUI.
 - External ACP agents with streaming output, cancellation, filesystem and terminal permission prompts, and Tasking MCP access.
+- A built-in UX researcher: personas, scenarios, isolated TUI sessions with evidence-backed findings, deterministic replay, and versioned baselines, managed from the UX resources browser.
 
 ![Entity lifecycle: create, switch kind, group, delete, and restore](images/entity-lifecycle.gif)
 
 ![Regression plans: create a plan, arrange cases, run it, and save the summary](images/regression-plans.gif)
+
+![UX resources: browse, fuzzy-search, and preview personas and scenarios without YAML noise](images/ux-resources.gif)
 

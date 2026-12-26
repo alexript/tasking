@@ -5,8 +5,10 @@ kind: subtask
 title: Запись control_id в шаг при записи клика по координатам
 priority: 20
 parent: TSK-01MAT2VPJ8SN8QMDW0S49K39GM
+depends_on:
+    - SUB-01MAT2WMK70J54D9ZG49BTTM9Q
 created_at: 2026-12-26T21:07:44.762382846Z
-updated_at: 2026-12-26T21:07:44.762382846Z
+updated_at: 2026-12-26T21:08:02.632509041Z
 completed_at: null
 reopened_at: null
 deleted_at: null

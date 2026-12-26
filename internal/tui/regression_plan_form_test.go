@@ -386,6 +386,51 @@ func TestRegressionPlanFormCaseListOperationsAndCreate(t *testing.T) {
 	}
 }
 
+func TestRegressionPlanFormCaseShortcutsWorkWithoutMouse(t *testing.T) {
+	app, task := newTestApp(t)
+	form := app.ShowRegressionPlanCreate(task.ID)
+	form.title.SetText("Draft regression")
+
+	// n on the Cancel button adds a case without a mouse click: the always
+	// visible "n add" hint must not be a dead key outside text fields.
+	form.Form.SetFocus(form.Form.GetFormItemCount() + form.Form.GetButtonCount() - 1)
+	app.Application.SetFocus(form.Form)
+	if event := form.inputCapture(tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModNone)); event != nil {
+		t.Fatal("n on a form button was not consumed")
+	}
+	if len(form.cases) != 1 {
+		t.Fatalf("n on a form button did not add a case: %#v", form.cases)
+	}
+
+	// Backtab from the Title field focuses the case list in one key.
+	form.Form.SetFocus(0)
+	app.Application.SetFocus(form.Form)
+	if event := form.inputCapture(tcell.NewEventKey(tcell.KeyBacktab, 0, tcell.ModNone)); event != nil {
+		t.Fatal("Backtab on Title was not consumed")
+	}
+	if app.Application.GetFocus() != form.Cases {
+		t.Fatalf("Backtab from Title focused %T, want the case list", app.Application.GetFocus())
+	}
+	if event := form.inputCapture(tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModNone)); event != nil {
+		t.Fatal("n on the case list was not consumed")
+	}
+	if len(form.cases) != 2 {
+		t.Fatalf("n on the case list did not add a case: %#v", form.cases)
+	}
+
+	// Title and Description keep their runes for typing.
+	form.Form.SetFocus(0)
+	app.Application.SetFocus(form.Form)
+	if event := form.inputCapture(tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModNone)); event == nil {
+		t.Fatal("n in the Title field was consumed instead of being typed")
+	}
+	form.Form.SetFocus(1)
+	app.Application.SetFocus(form.Form)
+	if event := form.inputCapture(tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModNone)); event == nil {
+		t.Fatal("n in the Description field was consumed instead of being typed")
+	}
+}
+
 func TestRegressionPlanFormCaseReorderPreservesExistingCases(t *testing.T) {
 	app, task := newTestApp(t)
 	plan, err := app.Service.CreateRegressionPlan(t.Context(), service.CreateRegressionPlanInput{

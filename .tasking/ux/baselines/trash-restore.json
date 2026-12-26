@@ -1,0 +1,639 @@
+{
+  "name": "trash-restore",
+  "source_report_id": "RPT-01MASKFHEJ45EBVCDPE84VR2K2",
+  "report": {
+    "id": "RPT-01MASKFHEJ45EBVCDPE84VR2K2",
+    "report_version": 1,
+    "persona_id": "newcomer",
+    "scenario_id": "trash-restore",
+    "scenario_version": 1,
+    "fixture_version": 1,
+    "rules_version": 1,
+    "locale": "en-US",
+    "started_at": "2026-12-26T16:38:26.521781671Z",
+    "finished_at": "2026-12-26T16:42:53.662628083Z",
+    "summary": "Trash opened with t and listed Deleted parent (with the inheritance-hidden Inherited child nested) and Independent child with stable IDs. HIGH finding FND-000001: the trash list has no keyboard focus and no visible selection — Down (twice), r, and Enter all produced no state change, so keyboard navigation and the advertised \"Enter/r restore\" shortcuts do not work; only mouse clicks restore records. Via mouse: restored Deleted parent (Details showed it, Inherited child returned to the tree, Independent child remained deleted in trash), then restored Independent child (Details showed its stable TSK-01MASKFHECG5DPYWPFXNS5H5SH ID and the tree placed it back under Deleted parent). Trash then showed an empty list; Esc returned to the focused main tree with the selection preserved and all 4 entities intact. All outcome criteria (parent/independent/inherited restores, empty trash, Esc focus, entity count) achieved; trash_navigation criterion failed because of the recorded defect, so the overall goal is not fully achieved.",
+    "goal_achieved": false,
+    "end_reason": "finished",
+    "steps": [
+      {
+        "number": 1,
+        "timestamp": "2026-12-26T16:38:41.069910803Z",
+        "expectation": "The trash screen opens listing Deleted parent and Independent child",
+        "action": {
+          "key": {
+            "key": "t"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "bindings",
+            "before": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":true},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":true},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":true},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":true},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":true},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":true},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":true},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":true},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":true},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":true},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":true},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":true},{\"id\":\"group.assign\",\"key\":\"M\",\"description\":\"assign group\",\"enabled\":true},{\"id\":\"group.create\",\"key\":\"G\",\"description\":\"create group\",\"enabled\":true},{\"id\":\"group.rename\",\"key\":\"R\",\"description\":\"rename group\",\"enabled\":false},{\"id\":\"group.trash\",\"key\":\"T\",\"description\":\"deleted groups\",\"enabled\":true},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":true},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"shorter tree\",\"enabled\":true},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"taller tree\",\"enabled\":true},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":true},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":true},{\"id\":\"navigation.collapse\",\"key\":\"-/Ctrl+Left\",\"description\":\"collapse\",\"enabled\":true},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":true},{\"id\":\"navigation.expand\",\"key\":\"+/Ctrl+Right\",\"description\":\"expand\",\"enabled\":true},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":true},{\"id\":\"regression.list\",\"key\":\"g\",\"description\":\"regression plans\",\"enabled\":true},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":true},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":true},{\"id\":\"ux.resources\",\"key\":\"U\",\"description\":\"UX resources\",\"enabled\":true},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":true}]",
+            "after": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":false},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":false},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":false},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":false},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":false},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":false},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":false},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":false},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":false},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":false},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":false},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":false},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":false},{\"id\":\"group.assign\",\"key\":\"M\",\"description\":\"assign group\",\"enabled\":false},{\"id\":\"group.create\",\"key\":\"G\",\"description\":\"create group\",\"enabled\":false},{\"id\":\"group.rename\",\"key\":\"R\",\"description\":\"rename group\",\"enabled\":false},{\"id\":\"group.trash\",\"key\":\"T\",\"description\":\"deleted groups\",\"enabled\":false},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":false},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"shorter tree\",\"enabled\":false},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"taller tree\",\"enabled\":false},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":false},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":false},{\"id\":\"navigation.collapse\",\"key\":\"-/Ctrl+Left\",\"description\":\"collapse\",\"enabled\":false},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":false},{\"id\":\"navigation.expand\",\"key\":\"+/Ctrl+Right\",\"description\":\"expand\",\"enabled\":false},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":false},{\"id\":\"regression.list\",\"key\":\"g\",\"description\":\"regression plans\",\"enabled\":false},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":false},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":false},{\"id\":\"ux.resources\",\"key\":\"U\",\"description\":\"UX resources\",\"enabled\":false},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":false}]"
+          },
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Trash epic[-][::-]\\n\\n[#696969]ID:[-] EPI-01MASKFHECG5DPYWPFXGTDADW7\\n[#696969]Kind:[-] [#800080]epic[-]\\n[#696969]Priority:[-] 0\\n[#696969]State:[-] [#800080]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MASKFHECG5DPYWPFXGTDADW7\",\"text\":\"tasking\\n[#800080]Research renamed renamed[-][#696969] · [-][#696969]0[-]\\n[#800080]Research[-][#696969] · [-][#696969]0[-]\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Trash epic[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Trash epic[-][::-]\\n\\n[#696969]ID:[-] EPI-01MASKFHECG5DPYWPFXGTDADW7\\n[#696969]Kind:[-] [#800080]epic[-]\\n[#696969]Priority:[-] 0\\n[#696969]State:[-] [#800080]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MASKFHECG5DPYWPFXGTDADW7\",\"text\":\"tasking\\n[#800080]Research renamed renamed[-][#696969] · [-][#696969]0[-]\\n[#800080]Research[-][#696969] · [-][#696969]0[-]\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Trash epic[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "focus_control_id",
+            "before": "main.entities"
+          },
+          {
+            "path": "page",
+            "before": "main",
+            "after": "trash"
+          },
+          {
+            "path": "state.mode",
+            "before": "main",
+            "after": "trash"
+          },
+          {
+            "path": "text",
+            "before": "67e205465f87edf4ae79127aa3ccd24c362faee23aa47a1b609067740214731f",
+            "after": "b3a9ad5112f0e4bc9bb136c8064279f443ab3c66e180acfea889e183d50ae4c1"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000001-after",
+          "screen-step-000001-before"
+        ]
+      },
+      {
+        "number": 2,
+        "timestamp": "2026-12-26T16:38:59.334105823Z",
+        "expectation": "The selection moves to the next trash record (Inherited child) and the trash screen stays open",
+        "action": {
+          "key": {
+            "key": "Down"
+          }
+        },
+        "after": null,
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000002-after",
+          "screen-step-000002-before"
+        ]
+      },
+      {
+        "number": 3,
+        "timestamp": "2026-12-26T16:39:18.215650967Z",
+        "expectation": "The selection moves to the next trash record or the screen shows a visible change",
+        "action": {
+          "key": {
+            "key": "Down"
+          }
+        },
+        "after": null,
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000003-after",
+          "screen-step-000003-before"
+        ]
+      },
+      {
+        "number": 4,
+        "timestamp": "2026-12-26T16:39:38.244997715Z",
+        "expectation": "The clicked trash record (Independent child) becomes selected or highlighted",
+        "action": {
+          "click": {
+            "x": 20,
+            "y": 5
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Trash epic[-][::-]\\n\\n[#696969]ID:[-] EPI-01MASKFHECG5DPYWPFXGTDADW7\\n[#696969]Kind:[-] [#800080]epic[-]\\n[#696969]Priority:[-] 0\\n[#696969]State:[-] [#800080]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MASKFHECG5DPYWPFXGTDADW7\",\"text\":\"tasking\\n[#800080]Research renamed renamed[-][#696969] · [-][#696969]0[-]\\n[#800080]Research[-][#696969] · [-][#696969]0[-]\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Trash epic[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Deleted parent[-][::-]\\n\\n[#696969]ID:[-] STO-01MASKFHECG5DPYWPFXJCBAQ76\\n[#696969]Kind:[-] [#008b8b]story[-]\\n[#696969]Priority:[-] 0\\n[#696969]State:[-] [#696969]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MASKFHECG5DPYWPFXJCBAQ76\",\"text\":\"tasking\\n[#800080]Research renamed renamed[-][#696969] · [-][#696969]0[-]\\n[#800080]Research[-][#696969] · [-][#696969]0[-]\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Trash epic[-]\\n[#000000]Deleted parent[-]\\n[#000000]Inherited child[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "state.selected_entity_id",
+            "before": "EPI-01MASKFHECG5DPYWPFXGTDADW7",
+            "after": "STO-01MASKFHECG5DPYWPFXJCBAQ76"
+          },
+          {
+            "path": "text",
+            "before": "b3a9ad5112f0e4bc9bb136c8064279f443ab3c66e180acfea889e183d50ae4c1",
+            "after": "8b9427ee93513977b391aed6e4510ab7b246db9daebbb6655177ee6118649423"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000004-after",
+          "screen-step-000004-before"
+        ]
+      },
+      {
+        "number": 5,
+        "timestamp": "2026-12-26T16:40:10.489981924Z",
+        "expectation": "Independent child is restored from trash and its TSK- ID shows in Details",
+        "action": {
+          "key": {
+            "key": "r"
+          }
+        },
+        "after": null,
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000005-after",
+          "screen-step-000005-before"
+        ]
+      },
+      {
+        "number": 6,
+        "timestamp": "2026-12-26T16:40:28.867510237Z",
+        "expectation": "Independent child is restored, or no change if the trash list lacks keyboard focus",
+        "action": {
+          "key": {
+            "key": "Enter"
+          }
+        },
+        "after": null,
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000006-after",
+          "screen-step-000006-before"
+        ]
+      },
+      {
+        "number": 7,
+        "timestamp": "2026-12-26T16:40:45.624957275Z",
+        "expectation": "(placeholder — no action)",
+        "action": {
+          "key": {
+            "key": "Escape"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "bindings",
+            "before": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":false},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":false},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":false},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":false},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":false},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":false},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":false},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":false},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":false},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":false},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":false},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":false},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":false},{\"id\":\"group.assign\",\"key\":\"M\",\"description\":\"assign group\",\"enabled\":false},{\"id\":\"group.create\",\"key\":\"G\",\"description\":\"create group\",\"enabled\":false},{\"id\":\"group.rename\",\"key\":\"R\",\"description\":\"rename group\",\"enabled\":false},{\"id\":\"group.trash\",\"key\":\"T\",\"description\":\"deleted groups\",\"enabled\":false},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":false},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"shorter tree\",\"enabled\":false},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"taller tree\",\"enabled\":false},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":false},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":false},{\"id\":\"navigation.collapse\",\"key\":\"-/Ctrl+Left\",\"description\":\"collapse\",\"enabled\":false},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":false},{\"id\":\"navigation.expand\",\"key\":\"+/Ctrl+Right\",\"description\":\"expand\",\"enabled\":false},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":false},{\"id\":\"regression.list\",\"key\":\"g\",\"description\":\"regression plans\",\"enabled\":false},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":false},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":false},{\"id\":\"ux.resources\",\"key\":\"U\",\"description\":\"UX resources\",\"enabled\":false},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":false}]",
+            "after": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":true},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":true},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":true},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":true},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":true},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":true},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":true},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":true},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":true},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":true},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":true},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":true},{\"id\":\"group.assign\",\"key\":\"M\",\"description\":\"assign group\",\"enabled\":false},{\"id\":\"group.create\",\"key\":\"G\",\"description\":\"create group\",\"enabled\":true},{\"id\":\"group.rename\",\"key\":\"R\",\"description\":\"rename group\",\"enabled\":false},{\"id\":\"group.trash\",\"key\":\"T\",\"description\":\"deleted groups\",\"enabled\":true},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":true},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"shorter tree\",\"enabled\":true},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"taller tree\",\"enabled\":true},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":true},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":true},{\"id\":\"navigation.collapse\",\"key\":\"-/Ctrl+Left\",\"description\":\"collapse\",\"enabled\":true},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":true},{\"id\":\"navigation.expand\",\"key\":\"+/Ctrl+Right\",\"description\":\"expand\",\"enabled\":true},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":true},{\"id\":\"regression.list\",\"key\":\"g\",\"description\":\"regression plans\",\"enabled\":true},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":true},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":true},{\"id\":\"ux.resources\",\"key\":\"U\",\"description\":\"UX resources\",\"enabled\":true},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":true}]"
+          },
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Deleted parent[-][::-]\\n\\n[#696969]ID:[-] STO-01MASKFHECG5DPYWPFXJCBAQ76\\n[#696969]Kind:[-] [#008b8b]story[-]\\n[#696969]Priority:[-] 0\\n[#696969]State:[-] [#696969]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MASKFHECG5DPYWPFXJCBAQ76\",\"text\":\"tasking\\n[#800080]Research renamed renamed[-][#696969] · [-][#696969]0[-]\\n[#800080]Research[-][#696969] · [-][#696969]0[-]\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Trash epic[-]\\n[#000000]Deleted parent[-]\\n[#000000]Inherited child[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Deleted parent[-][::-]\\n\\n[#696969]ID:[-] STO-01MASKFHECG5DPYWPFXJCBAQ76\\n[#696969]Kind:[-] [#008b8b]story[-]\\n[#696969]Priority:[-] 0\\n[#696969]State:[-] [#696969]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MASKFHECG5DPYWPFXJCBAQ76\",\"text\":\"tasking\\n[#800080]Research renamed renamed[-][#696969] · [-][#696969]0[-]\\n[#800080]Research[-][#696969] · [-][#696969]0[-]\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Trash epic[-]\\n[#000000]Deleted parent[-]\\n[#000000]Inherited child[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
+          },
+          {
+            "path": "focus_control_id",
+            "after": "main.entities"
+          },
+          {
+            "path": "page",
+            "before": "trash",
+            "after": "main"
+          },
+          {
+            "path": "state.mode",
+            "before": "trash",
+            "after": "main"
+          },
+          {
+            "path": "text",
+            "before": "8b9427ee93513977b391aed6e4510ab7b246db9daebbb6655177ee6118649423",
+            "after": "fd036a357212bdf264167bd366bb6f12f60c66d8de53aa8c97dc9754b963e8e1"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000007-after",
+          "screen-step-000007-before"
+        ]
+      },
+      {
+        "number": 8,
+        "timestamp": "2026-12-26T16:41:34.822823176Z",
+        "expectation": "The trash screen opens listing Independent child",
+        "action": {
+          "key": {
+            "key": "t"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "bindings",
+            "before": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":true},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":true},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":true},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":true},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":true},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":true},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":true},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":true},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":true},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":true},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":true},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":true},{\"id\":\"group.assign\",\"key\":\"M\",\"description\":\"assign group\",\"enabled\":false},{\"id\":\"group.create\",\"key\":\"G\",\"description\":\"create group\",\"enabled\":true},{\"id\":\"group.rename\",\"key\":\"R\",\"description\":\"rename group\",\"enabled\":false},{\"id\":\"group.trash\",\"key\":\"T\",\"description\":\"deleted groups\",\"enabled\":true},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":true},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"shorter tree\",\"enabled\":true},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"taller tree\",\"enabled\":true},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":true},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":true},{\"id\":\"navigation.collapse\",\"key\":\"-/Ctrl+Left\",\"description\":\"collapse\",\"enabled\":true},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":true},{\"id\":\"navigation.expand\",\"key\":\"+/Ctrl+Right\",\"description\":\"expand\",\"enabled\":true},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":true},{\"id\":\"regression.list\",\"key\":\"g\",\"description\":\"regression plans\",\"enabled\":true},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":true},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":true},{\"id\":\"ux.resources\",\"key\":\"U\",\"description\":\"UX resources\",\"enabled\":true},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":true}]",
+            "after": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":false},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":false},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":false},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":false},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":false},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":false},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":false},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":false},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":false},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":false},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":false},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":false},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":false},{\"id\":\"group.assign\",\"key\":\"M\",\"description\":\"assign group\",\"enabled\":false},{\"id\":\"group.create\",\"key\":\"G\",\"description\":\"create group\",\"enabled\":false},{\"id\":\"group.rename\",\"key\":\"R\",\"description\":\"rename group\",\"enabled\":false},{\"id\":\"group.trash\",\"key\":\"T\",\"description\":\"deleted groups\",\"enabled\":false},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":false},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"shorter tree\",\"enabled\":false},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"taller tree\",\"enabled\":false},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":false},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":false},{\"id\":\"navigation.collapse\",\"key\":\"-/Ctrl+Left\",\"description\":\"collapse\",\"enabled\":false},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":false},{\"id\":\"navigation.expand\",\"key\":\"+/Ctrl+Right\",\"description\":\"expand\",\"enabled\":false},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":false},{\"id\":\"regression.list\",\"key\":\"g\",\"description\":\"regression plans\",\"enabled\":false},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":false},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":false},{\"id\":\"ux.resources\",\"key\":\"U\",\"description\":\"UX resources\",\"enabled\":false},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":false}]"
+          },
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Deleted parent[-][::-]\\n\\n[#696969]ID:[-] STO-01MASKFHECG5DPYWPFXJCBAQ76\\n[#696969]Kind:[-] [#008b8b]story[-]\\n[#696969]Priority:[-] 0\\n[#696969]State:[-] [#696969]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MASKFHECG5DPYWPFXJCBAQ76\",\"text\":\"tasking\\n[#800080]Research renamed renamed[-][#696969] · [-][#696969]0[-]\\n[#800080]Research[-][#696969] · [-][#696969]0[-]\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Trash epic[-]\\n[#000000]Deleted parent[-]\\n[#000000]Inherited child[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Deleted parent[-][::-]\\n\\n[#696969]ID:[-] STO-01MASKFHECG5DPYWPFXJCBAQ76\\n[#696969]Kind:[-] [#008b8b]story[-]\\n[#696969]Priority:[-] 0\\n[#696969]State:[-] [#696969]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MASKFHECG5DPYWPFXJCBAQ76\",\"text\":\"tasking\\n[#800080]Research renamed renamed[-][#696969] · [-][#696969]0[-]\\n[#800080]Research[-][#696969] · [-][#696969]0[-]\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Trash epic[-]\\n[#000000]Deleted parent[-]\\n[#000000]Inherited child[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "focus_control_id",
+            "before": "main.entities"
+          },
+          {
+            "path": "page",
+            "before": "main",
+            "after": "trash"
+          },
+          {
+            "path": "state.mode",
+            "before": "main",
+            "after": "trash"
+          },
+          {
+            "path": "text",
+            "before": "fd036a357212bdf264167bd366bb6f12f60c66d8de53aa8c97dc9754b963e8e1",
+            "after": "8b9427ee93513977b391aed6e4510ab7b246db9daebbb6655177ee6118649423"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000008-after",
+          "screen-step-000008-before"
+        ]
+      },
+      {
+        "number": 9,
+        "timestamp": "2026-12-26T16:41:45.480402439Z",
+        "expectation": "Independent child is restored and its TSK- ID appears in Details",
+        "action": {
+          "click": {
+            "x": 20,
+            "y": 2
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Deleted parent[-][::-]\\n\\n[#696969]ID:[-] STO-01MASKFHECG5DPYWPFXJCBAQ76\\n[#696969]Kind:[-] [#008b8b]story[-]\\n[#696969]Priority:[-] 0\\n[#696969]State:[-] [#696969]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"STO-01MASKFHECG5DPYWPFXJCBAQ76\",\"text\":\"tasking\\n[#800080]Research renamed renamed[-][#696969] · [-][#696969]0[-]\\n[#800080]Research[-][#696969] · [-][#696969]0[-]\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Trash epic[-]\\n[#000000]Deleted parent[-]\\n[#000000]Inherited child[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Independent child[-][::-]\\n\\n[#696969]ID:[-] TSK-01MASKFHECG5DPYWPFXNS5H5SH\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#800080]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MASKFHECG5DPYWPFXNS5H5SH\",\"text\":\"tasking\\n[#800080]Research renamed renamed[-][#696969] · [-][#696969]0[-]\\n[#800080]Research[-][#696969] · [-][#696969]0[-]\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Trash epic[-]\\n[#000000]Deleted parent[-]\\n[#000000]Independent child[-]\\n[#000000]Inherited child[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+          },
+          {
+            "path": "state.selected_entity_id",
+            "before": "STO-01MASKFHECG5DPYWPFXJCBAQ76",
+            "after": "TSK-01MASKFHECG5DPYWPFXNS5H5SH"
+          },
+          {
+            "path": "text",
+            "before": "8b9427ee93513977b391aed6e4510ab7b246db9daebbb6655177ee6118649423",
+            "after": "2c05d00e2b8cad39e9e6060a9fc35205d73c0ac7c765865fa5f7c57aba522ee9"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000009-after",
+          "screen-step-000009-before"
+        ]
+      },
+      {
+        "number": 10,
+        "timestamp": "2026-12-26T16:42:22.042017009Z",
+        "expectation": "Trash closes, main.entities holds focus, Independent child stays selected, entity count is 4",
+        "action": {
+          "key": {
+            "key": "Escape"
+          }
+        },
+        "after": null,
+        "state_changes": [
+          {
+            "path": "bindings",
+            "before": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":false},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":false},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":false},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":false},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":false},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":false},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":false},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":false},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":false},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":false},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":false},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":false},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":false},{\"id\":\"group.assign\",\"key\":\"M\",\"description\":\"assign group\",\"enabled\":false},{\"id\":\"group.create\",\"key\":\"G\",\"description\":\"create group\",\"enabled\":false},{\"id\":\"group.rename\",\"key\":\"R\",\"description\":\"rename group\",\"enabled\":false},{\"id\":\"group.trash\",\"key\":\"T\",\"description\":\"deleted groups\",\"enabled\":false},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":false},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"shorter tree\",\"enabled\":false},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"taller tree\",\"enabled\":false},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":false},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":false},{\"id\":\"navigation.collapse\",\"key\":\"-/Ctrl+Left\",\"description\":\"collapse\",\"enabled\":false},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":false},{\"id\":\"navigation.expand\",\"key\":\"+/Ctrl+Right\",\"description\":\"expand\",\"enabled\":false},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":false},{\"id\":\"regression.list\",\"key\":\"g\",\"description\":\"regression plans\",\"enabled\":false},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":false},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":false},{\"id\":\"ux.resources\",\"key\":\"U\",\"description\":\"UX resources\",\"enabled\":false},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":false}]",
+            "after": "[{\"id\":\"agent.open\",\"key\":\"A\",\"description\":\"agent for entity\",\"enabled\":true},{\"id\":\"agent.pick-work\",\"key\":\"W\",\"description\":\"agent for recommended work\",\"enabled\":true},{\"id\":\"agent.project\",\"key\":\"P\",\"description\":\"agent for project\",\"enabled\":true},{\"id\":\"application.quit\",\"key\":\"q\",\"description\":\"quit\",\"enabled\":true},{\"id\":\"diagnostics.open\",\"key\":\"v\",\"description\":\"diagnostics\",\"enabled\":true},{\"id\":\"document.list\",\"key\":\"o\",\"description\":\"documents\",\"enabled\":true},{\"id\":\"entity.create\",\"key\":\"Insert\",\"description\":\"create\",\"enabled\":true},{\"id\":\"entity.delete\",\"key\":\"Delete\",\"description\":\"delete\",\"enabled\":true},{\"id\":\"entity.dependencies\",\"key\":\"D\",\"description\":\"dependencies\",\"enabled\":true},{\"id\":\"entity.edit\",\"key\":\"Enter\",\"description\":\"edit\",\"enabled\":true},{\"id\":\"entity.move\",\"key\":\"m\",\"description\":\"move\",\"enabled\":true},{\"id\":\"entity.toggle-complete\",\"key\":\"x\",\"description\":\"complete/reopen\",\"enabled\":true},{\"id\":\"entity.trash\",\"key\":\"t\",\"description\":\"trash\",\"enabled\":true},{\"id\":\"group.assign\",\"key\":\"M\",\"description\":\"assign group\",\"enabled\":false},{\"id\":\"group.create\",\"key\":\"G\",\"description\":\"create group\",\"enabled\":true},{\"id\":\"group.rename\",\"key\":\"R\",\"description\":\"rename group\",\"enabled\":false},{\"id\":\"group.trash\",\"key\":\"T\",\"description\":\"deleted groups\",\"enabled\":true},{\"id\":\"help.open\",\"key\":\"?\",\"description\":\"help\",\"enabled\":true},{\"id\":\"layout.tree-narrower\",\"key\":\"[\",\"description\":\"shorter tree\",\"enabled\":true},{\"id\":\"layout.tree-wider\",\"key\":\"]\",\"description\":\"taller tree\",\"enabled\":true},{\"id\":\"navigation.blocked\",\"key\":\"b\",\"description\":\"blocked\",\"enabled\":true},{\"id\":\"navigation.child\",\"key\":\"n\",\"description\":\"child\",\"enabled\":true},{\"id\":\"navigation.collapse\",\"key\":\"-/Ctrl+Left\",\"description\":\"collapse\",\"enabled\":true},{\"id\":\"navigation.dependency\",\"key\":\"d\",\"description\":\"dependency\",\"enabled\":true},{\"id\":\"navigation.expand\",\"key\":\"+/Ctrl+Right\",\"description\":\"expand\",\"enabled\":true},{\"id\":\"navigation.parent\",\"key\":\"u\",\"description\":\"parent\",\"enabled\":true},{\"id\":\"regression.list\",\"key\":\"g\",\"description\":\"regression plans\",\"enabled\":true},{\"id\":\"search.open\",\"key\":\"/\",\"description\":\"search\",\"enabled\":true},{\"id\":\"settings.open\",\"key\":\"s\",\"description\":\"settings\",\"enabled\":true},{\"id\":\"ux.resources\",\"key\":\"U\",\"description\":\"UX resources\",\"enabled\":true},{\"id\":\"work.ready\",\"key\":\"r\",\"description\":\"ready work\",\"enabled\":true}]"
+          },
+          {
+            "path": "controls",
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Independent child[-][::-]\\n\\n[#696969]ID:[-] TSK-01MASKFHECG5DPYWPFXNS5H5SH\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#800080]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MASKFHECG5DPYWPFXNS5H5SH\",\"text\":\"tasking\\n[#800080]Research renamed renamed[-][#696969] · [-][#696969]0[-]\\n[#800080]Research[-][#696969] · [-][#696969]0[-]\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Trash epic[-]\\n[#000000]Deleted parent[-]\\n[#000000]Independent child[-]\\n[#000000]Inherited child[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#008080]Depends on[-][::-]\\n\\n[::b][#008080]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#800080]Independent child[-][::-]\\n\\n[#696969]ID:[-] TSK-01MASKFHECG5DPYWPFXNS5H5SH\\n[#696969]Kind:[-] [#000000]task[-]\\n[#696969]Priority:[-] 20\\n[#696969]State:[-] [#800080]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MASKFHECG5DPYWPFXNS5H5SH\",\"text\":\"tasking\\n[#800080]Research renamed renamed[-][#696969] · [-][#696969]0[-]\\n[#800080]Research[-][#696969] · [-][#696969]0[-]\\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\\n[#000000]Trash epic[-]\\n[#000000]Deleted parent[-]\\n[#000000]Independent child[-]\\n[#000000]Inherited child[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
+          },
+          {
+            "path": "focus_control_id",
+            "after": "main.entities"
+          },
+          {
+            "path": "page",
+            "before": "trash",
+            "after": "main"
+          },
+          {
+            "path": "state.mode",
+            "before": "trash",
+            "after": "main"
+          },
+          {
+            "path": "text",
+            "before": "2c05d00e2b8cad39e9e6060a9fc35205d73c0ac7c765865fa5f7c57aba522ee9",
+            "after": "f39fcc4f64573b18eec720e3252bece78307dec10953ae2e6dd5882acbd6afd3"
+          }
+        ],
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000010-after",
+          "screen-step-000010-before"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "FND-000001",
+        "origin": "agent",
+        "category": "usability",
+        "severity": "high",
+        "scenario_id": "trash-restore",
+        "screen": "main",
+        "control_id": "main.entities",
+        "expected": "Up/Down move the selection between trash records and Enter/r restore the selected record, as advertised in the trash footer (\"Enter/r restore\")",
+        "actual": "On the trash screen Down twice, r, and Enter each produced no state change (steps 2-6): the selected record never moved, Independent child was not restored, and no control held focus (focus_control_id was absent on every trash snapshot, no selection highlight was visible). Only a mouse click restored a record. Esc still closed the screen.",
+        "impact": "Keyboard-only users cannot navigate the trash list or restore records with the advertised keys; restoration only works by mouse. The trash screen also gives no visible indication of which record is selected.",
+        "suggestion": "Give the trash list keyboard focus when the screen opens (SetFocus) and render a selection highlight, the same way the documents list and main tree do.",
+        "evidence_ids": [
+          "action-log",
+          "screen-step-000007-after"
+        ],
+        "fingerprint": "23f255f620ef9e33a2b3e2f67c70d1e4e9f1f611c6b8c9f56a0c8777cf40f088"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "action-log",
+        "kind": "steps",
+        "path": "steps.jsonl",
+        "sha256": "359ce7b301ef7e99eddc7a1a495c07a32aa53ecde65b31f00c053f3d9bb48738"
+      },
+      {
+        "id": "screen-final",
+        "kind": "snapshot",
+        "path": "screens/final.json",
+        "description": "Final screen",
+        "sha256": "a152efcbff9f913dbfcb32132285edcfbd00a5cf2106b18728302a92f785be5e"
+      },
+      {
+        "id": "screen-initial",
+        "kind": "snapshot",
+        "path": "screens/initial.json",
+        "description": "Initial screen",
+        "sha256": "1f0f6ecd27663f0856574da03afbbb71d3d5f1bfe8fba42bcd6ae50178f651eb"
+      },
+      {
+        "id": "screen-step-000001-after",
+        "kind": "snapshot",
+        "path": "screens/step-000001-after.json",
+        "step_number": 1,
+        "description": "After step",
+        "sha256": "c0af1eab609cb3614da4ead428e3fefc8bcb7bfbbb5c7435696cd2141627f0b3"
+      },
+      {
+        "id": "screen-step-000001-before",
+        "kind": "snapshot",
+        "path": "screens/step-000001-before.json",
+        "step_number": 1,
+        "description": "Before step",
+        "sha256": "1f0f6ecd27663f0856574da03afbbb71d3d5f1bfe8fba42bcd6ae50178f651eb"
+      },
+      {
+        "id": "screen-step-000002-after",
+        "kind": "snapshot",
+        "path": "screens/step-000002-after.json",
+        "step_number": 2,
+        "description": "After step",
+        "sha256": "c0af1eab609cb3614da4ead428e3fefc8bcb7bfbbb5c7435696cd2141627f0b3"
+      },
+      {
+        "id": "screen-step-000002-before",
+        "kind": "snapshot",
+        "path": "screens/step-000002-before.json",
+        "step_number": 2,
+        "description": "Before step",
+        "sha256": "c0af1eab609cb3614da4ead428e3fefc8bcb7bfbbb5c7435696cd2141627f0b3"
+      },
+      {
+        "id": "screen-step-000003-after",
+        "kind": "snapshot",
+        "path": "screens/step-000003-after.json",
+        "step_number": 3,
+        "description": "After step",
+        "sha256": "c0af1eab609cb3614da4ead428e3fefc8bcb7bfbbb5c7435696cd2141627f0b3"
+      },
+      {
+        "id": "screen-step-000003-before",
+        "kind": "snapshot",
+        "path": "screens/step-000003-before.json",
+        "step_number": 3,
+        "description": "Before step",
+        "sha256": "c0af1eab609cb3614da4ead428e3fefc8bcb7bfbbb5c7435696cd2141627f0b3"
+      },
+      {
+        "id": "screen-step-000004-after",
+        "kind": "snapshot",
+        "path": "screens/step-000004-after.json",
+        "step_number": 4,
+        "description": "After step",
+        "sha256": "a1a1f250b3ac13c682b1714e07879ac7728c84d0316f7a77eee03e93de283a99"
+      },
+      {
+        "id": "screen-step-000004-before",
+        "kind": "snapshot",
+        "path": "screens/step-000004-before.json",
+        "step_number": 4,
+        "description": "Before step",
+        "sha256": "c0af1eab609cb3614da4ead428e3fefc8bcb7bfbbb5c7435696cd2141627f0b3"
+      },
+      {
+        "id": "screen-step-000005-after",
+        "kind": "snapshot",
+        "path": "screens/step-000005-after.json",
+        "step_number": 5,
+        "description": "After step",
+        "sha256": "a1a1f250b3ac13c682b1714e07879ac7728c84d0316f7a77eee03e93de283a99"
+      },
+      {
+        "id": "screen-step-000005-before",
+        "kind": "snapshot",
+        "path": "screens/step-000005-before.json",
+        "step_number": 5,
+        "description": "Before step",
+        "sha256": "a1a1f250b3ac13c682b1714e07879ac7728c84d0316f7a77eee03e93de283a99"
+      },
+      {
+        "id": "screen-step-000006-after",
+        "kind": "snapshot",
+        "path": "screens/step-000006-after.json",
+        "step_number": 6,
+        "description": "After step",
+        "sha256": "a1a1f250b3ac13c682b1714e07879ac7728c84d0316f7a77eee03e93de283a99"
+      },
+      {
+        "id": "screen-step-000006-before",
+        "kind": "snapshot",
+        "path": "screens/step-000006-before.json",
+        "step_number": 6,
+        "description": "Before step",
+        "sha256": "a1a1f250b3ac13c682b1714e07879ac7728c84d0316f7a77eee03e93de283a99"
+      },
+      {
+        "id": "screen-step-000007-after",
+        "kind": "snapshot",
+        "path": "screens/step-000007-after.json",
+        "step_number": 7,
+        "description": "After step",
+        "sha256": "cd9d68b2508005300993e33faefbc67f2f5ff2d9dc060344e2da2690a36c572e"
+      },
+      {
+        "id": "screen-step-000007-before",
+        "kind": "snapshot",
+        "path": "screens/step-000007-before.json",
+        "step_number": 7,
+        "description": "Before step",
+        "sha256": "a1a1f250b3ac13c682b1714e07879ac7728c84d0316f7a77eee03e93de283a99"
+      },
+      {
+        "id": "screen-step-000008-after",
+        "kind": "snapshot",
+        "path": "screens/step-000008-after.json",
+        "step_number": 8,
+        "description": "After step",
+        "sha256": "a1a1f250b3ac13c682b1714e07879ac7728c84d0316f7a77eee03e93de283a99"
+      },
+      {
+        "id": "screen-step-000008-before",
+        "kind": "snapshot",
+        "path": "screens/step-000008-before.json",
+        "step_number": 8,
+        "description": "Before step",
+        "sha256": "cd9d68b2508005300993e33faefbc67f2f5ff2d9dc060344e2da2690a36c572e"
+      },
+      {
+        "id": "screen-step-000009-after",
+        "kind": "snapshot",
+        "path": "screens/step-000009-after.json",
+        "step_number": 9,
+        "description": "After step",
+        "sha256": "920e11ac0d15ef960db778bc5ca947b74ccba120d8ae7a1ad1f4fe422a8d61a9"
+      },
+      {
+        "id": "screen-step-000009-before",
+        "kind": "snapshot",
+        "path": "screens/step-000009-before.json",
+        "step_number": 9,
+        "description": "Before step",
+        "sha256": "a1a1f250b3ac13c682b1714e07879ac7728c84d0316f7a77eee03e93de283a99"
+      },
+      {
+        "id": "screen-step-000010-after",
+        "kind": "snapshot",
+        "path": "screens/step-000010-after.json",
+        "step_number": 10,
+        "description": "After step",
+        "sha256": "a152efcbff9f913dbfcb32132285edcfbd00a5cf2106b18728302a92f785be5e"
+      },
+      {
+        "id": "screen-step-000010-before",
+        "kind": "snapshot",
+        "path": "screens/step-000010-before.json",
+        "step_number": 10,
+        "description": "Before step",
+        "sha256": "920e11ac0d15ef960db778bc5ca947b74ccba120d8ae7a1ad1f4fe422a8d61a9"
+      },
+      {
+        "id": "service-events",
+        "kind": "events",
+        "path": "events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "criteria": [
+      {
+        "criterion_id": "empty_trash",
+        "achieved": true,
+        "actual": "trash",
+        "evidence_ids": [
+          "screen-step-000001-after"
+        ]
+      },
+      {
+        "criterion_id": "entity_count_preserved",
+        "achieved": true,
+        "actual": "main",
+        "evidence_ids": [
+          "screen-final"
+        ]
+      },
+      {
+        "criterion_id": "escape_returns_focus",
+        "achieved": true,
+        "actual": "TSK-01MASKFHECG5DPYWPFXNS5H5SH",
+        "evidence_ids": [
+          "screen-final"
+        ]
+      },
+      {
+        "criterion_id": "independent_child_restored",
+        "achieved": true,
+        "actual": "[::b][#800080]Independent child[-][::-]\n\n[#696969]ID:[-] TSK-01MASKFHECG5DPYWPFXNS5H5SH\n[#696969]Kind:[-] [#000000]task[-]\n[#696969]Priority:[-] 20\n[#696969]State:[-] [#800080]ready[-]\n\n",
+        "evidence_ids": [
+          "screen-final"
+        ]
+      },
+      {
+        "criterion_id": "independent_child_still_deleted",
+        "achieved": true,
+        "actual": "trash",
+        "evidence_ids": [
+          "screen-step-000001-after"
+        ]
+      },
+      {
+        "criterion_id": "inherited_child_restored",
+        "achieved": true,
+        "actual": "tasking\n[#800080]Research renamed renamed[-][#696969] · [-][#696969]0[-]\n[#800080]Research[-][#696969] · [-][#696969]0[-]\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\n[#000000]Trash epic[-]\n[#000000]Deleted parent[-]\n[#000000]Independent child[-]\n[#000000]Inherited child[-]",
+        "evidence_ids": [
+          "screen-final"
+        ]
+      },
+      {
+        "criterion_id": "original_parent_restored",
+        "achieved": true,
+        "actual": "tasking\n[#800080]Research renamed renamed[-][#696969] · [-][#696969]0[-]\n[#800080]Research[-][#696969] · [-][#696969]0[-]\n[#696969]Ungrouped[-][#696969] · [-][#696969]1[-]\n[#000000]Trash epic[-]\n[#000000]Deleted parent[-]\n[#000000]Independent child[-]\n[#000000]Inherited child[-]",
+        "evidence_ids": [
+          "screen-final"
+        ]
+      },
+      {
+        "criterion_id": "parent_restored",
+        "achieved": true,
+        "actual": "[::b][#800080]Deleted parent[-][::-]\n\n[#696969]ID:[-] STO-01MASKFHECG5DPYWPFXJCBAQ76\n[#696969]Kind:[-] [#008b8b]story[-]\n[#696969]Priority:[-] 0\n[#696969]State:[-] [#696969]open[-]\n\n",
+        "evidence_ids": [
+          "screen-step-000007-after"
+        ]
+      },
+      {
+        "criterion_id": "trash_lists_independent_child",
+        "achieved": true,
+        "actual": "trash",
+        "evidence_ids": [
+          "screen-step-000001-after"
+        ]
+      },
+      {
+        "criterion_id": "trash_lists_parent",
+        "achieved": true,
+        "actual": "trash",
+        "evidence_ids": [
+          "screen-step-000001-after"
+        ]
+      },
+      {
+        "criterion_id": "trash_navigation",
+        "achieved": true,
+        "actual": "trash",
+        "evidence_ids": [
+          "screen-step-000001-after"
+        ]
+      }
+    ]
+  }
+}

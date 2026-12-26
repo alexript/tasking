@@ -5,8 +5,10 @@ kind: task
 title: 'Диагностика загрузки слоёв: ошибки с позицией и fallback'
 priority: 30
 parent: STO-01MAPSTXQB523FQ8PNHXSFWP0A
+depends_on:
+    - TSK-01MATBGJK0CD8SE87Y1R6DCPC9
 created_at: 2026-12-26T23:38:37.403918298Z
-updated_at: 2026-12-26T23:38:37.403918298Z
+updated_at: 2026-12-26T23:39:01.283242845Z
 completed_at: null
 reopened_at: null
 deleted_at: null

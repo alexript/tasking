@@ -67,85 +67,98 @@ func (a *App) newCriteriaForm(scenario *ScenarioForm) *CriteriaForm {
 		statusLevel: tview.NewDropDown(), statusText: tview.NewInputField(),
 		hint: tview.NewTextView(), usage: tview.NewTextView(),
 	}
-	form.id.SetLabel(l10n.Tr("tui.criteria_id")).SetFieldWidth(24)
-	form.description.SetLabel(l10n.Tr("tui.description"))
-	form.controlID.SetLabel(l10n.Tr("tui.criteria_control")).SetFieldWidth(24)
-	form.expected.SetLabel(l10n.Tr("tui.criteria_expected")).SetFieldWidth(24)
-	form.page.SetLabel(l10n.Tr("tui.criteria_page")).SetFieldWidth(24)
-	form.focus.SetLabel(l10n.Tr("tui.criteria_focus")).SetFieldWidth(24)
-	form.cursor.SetLabel(selectorLabel(l10n.Tr("tui.criteria_cursor")))
-	form.stateDirty.SetLabel(selectorLabel(l10n.Tr("tui.criteria_state_dirty")))
-	form.stateBusy.SetLabel(selectorLabel(l10n.Tr("tui.criteria_state_busy")))
-	form.stateSelect.SetLabel(l10n.Tr("tui.criteria_state_selected")).SetFieldWidth(24)
-	form.minEntities.SetLabel(l10n.Tr("tui.criteria_min_entities")).SetFieldWidth(8)
-	form.statusLevel.SetLabel(selectorLabel(l10n.Tr("tui.criteria_status_level")))
-	form.statusText.SetLabel(l10n.Tr("tui.criteria_status_contains")).SetFieldWidth(24)
-
-	form.setTriStateOptions(form.cursor, []string{l10n.Tr("tui.fixture_state_default"), l10n.Tr("tui.criteria_cursor_visible"), l10n.Tr("tui.criteria_cursor_hidden")})
-	form.setTriStateOptions(form.stateDirty, []string{l10n.Tr("tui.fixture_state_default"), l10n.Tr("tui.criteria_state_dirty_on"), l10n.Tr("tui.criteria_state_dirty_off")})
-	form.setTriStateOptions(form.stateBusy, []string{l10n.Tr("tui.fixture_state_default"), l10n.Tr("tui.criteria_state_busy_on"), l10n.Tr("tui.criteria_state_busy_off")})
-	form.setTriStateOptions(form.statusLevel, []string{l10n.Tr("tui.fixture_state_default"), l10n.Tr("tui.criteria_status_info"), l10n.Tr("tui.criteria_status_error")})
-
-	form.Form.AddFormItem(form.id).
-		AddFormItem(form.description).
-		AddFormItem(form.controlID).
-		AddFormItem(form.expected).
-		AddFormItem(form.page).
-		AddFormItem(form.focus).
-		AddFormItem(a.formItem(form.cursor)).
-		AddFormItem(a.formItem(form.stateDirty)).
-		AddFormItem(a.formItem(form.stateBusy)).
-		AddFormItem(form.stateSelect).
-		AddFormItem(form.minEntities).
-		AddFormItem(a.formItem(form.statusLevel)).
-		AddFormItem(form.statusText)
-	form.setTitle(ActionDocuments, l10n.Tr("tui.criteria_heading"))
-
-	form.scenario.version.SetChangedFunc(func(_ string) { form.refreshHint() })
-	form.List.SetBorder(false)
-	form.List.SetSelectedFunc(func(index int, _, _ string, _ rune) {
-		form.loadCriterion(index)
-	})
-
-	specs := []struct {
-		label string
-		run   func()
-	}{
-		{l10n.Tr("tui.goal_add"), form.addCriterion},
-		{l10n.Tr("tui.goal_update"), form.updateCriterion},
-		{l10n.Tr("tui.duplicate"), func() { form.duplicateCriterion(form.selectedIndex()) }},
-		{l10n.Tr("tui.delete"), func() { form.deleteCriterion(form.selectedIndex()) }},
-		{l10n.Tr("tui.goal_up"), func() { form.moveCriterion(-1) }},
-		{l10n.Tr("tui.goal_down"), func() { form.moveCriterion(1) }},
-	}
-	buttonRow := tview.NewFlex()
-	for _, spec := range specs {
-		button := tview.NewButton(spec.label).SetSelectedFunc(spec.run)
-		form.buttons = append(form.buttons, button)
-		buttonRow.AddItem(button, len([]rune(spec.label))+4, 0, false)
-	}
-
-	criteria := tview.NewFlex().SetDirection(tview.FlexRow).
-		AddItem(form.List, 0, 1, true)
-	criteria.SetBorder(true)
-	form.listPanel = criteria
-
-	body := tview.NewFlex().
-		AddItem(criteria, 36, 0, true).
-		AddItem(form.Form, 0, 1, false)
-
-	form.hint.SetDynamicColors(false).SetWrap(false)
-	form.usage.SetDynamicColors(false).SetWrap(false)
-	form.usage.SetText(l10n.Tr("tui.criteria_hint"))
-	form.Layout.
-		AddItem(body, 0, 1, true).
-		AddItem(buttonRow, 1, 0, false).
-		AddItem(form.hint, 1, 0, false).
-		AddItem(form.usage, 1, 0, false)
-	form.Layout.SetInputCapture(form.inputCapture)
+	form.configureCriterionFields()
+	form.configureCriterionForm()
+	form.configureList()
+	buttonRow := form.buildButtonRow()
+	form.assembleLayout(buttonRow)
 	form.refreshList()
 	form.refreshHint()
 	return form
+}
+
+// configureCriterionFields labels the per-criterion inputs and selectors and
+// fills the tri-state option lists.
+func (f *CriteriaForm) configureCriterionFields() {
+	f.id.SetLabel(l10n.Tr("tui.criteria_id")).SetFieldWidth(24)
+	f.description.SetLabel(l10n.Tr("tui.description"))
+	f.controlID.SetLabel(l10n.Tr("tui.criteria_control")).SetFieldWidth(24)
+	f.expected.SetLabel(l10n.Tr("tui.criteria_expected")).SetFieldWidth(24)
+	f.page.SetLabel(l10n.Tr("tui.criteria_page")).SetFieldWidth(24)
+	f.focus.SetLabel(l10n.Tr("tui.criteria_focus")).SetFieldWidth(24)
+	f.cursor.SetLabel(selectorLabel(l10n.Tr("tui.criteria_cursor")))
+	f.stateDirty.SetLabel(selectorLabel(l10n.Tr("tui.criteria_state_dirty")))
+	f.stateBusy.SetLabel(selectorLabel(l10n.Tr("tui.criteria_state_busy")))
+	f.stateSelect.SetLabel(l10n.Tr("tui.criteria_state_selected")).SetFieldWidth(24)
+	f.minEntities.SetLabel(l10n.Tr("tui.criteria_min_entities")).SetFieldWidth(8)
+	f.statusLevel.SetLabel(selectorLabel(l10n.Tr("tui.criteria_status_level")))
+	f.statusText.SetLabel(l10n.Tr("tui.criteria_status_contains")).SetFieldWidth(24)
+
+	f.setTriStateOptions(f.cursor, []string{l10n.Tr("tui.fixture_state_default"), l10n.Tr("tui.criteria_cursor_visible"), l10n.Tr("tui.criteria_cursor_hidden")})
+	f.setTriStateOptions(f.stateDirty, []string{l10n.Tr("tui.fixture_state_default"), l10n.Tr("tui.criteria_state_dirty_on"), l10n.Tr("tui.criteria_state_dirty_off")})
+	f.setTriStateOptions(f.stateBusy, []string{l10n.Tr("tui.fixture_state_default"), l10n.Tr("tui.criteria_state_busy_on"), l10n.Tr("tui.criteria_state_busy_off")})
+	f.setTriStateOptions(f.statusLevel, []string{l10n.Tr("tui.fixture_state_default"), l10n.Tr("tui.criteria_status_info"), l10n.Tr("tui.criteria_status_error")})
+}
+
+// configureCriterionForm adds the per-criterion items to the form and
+// decorates the border.
+func (f *CriteriaForm) configureCriterionForm() {
+	f.Form.AddFormItem(f.id).
+		AddFormItem(f.description).
+		AddFormItem(f.controlID).
+		AddFormItem(f.expected).
+		AddFormItem(f.page).
+		AddFormItem(f.focus).
+		AddFormItem(f.app.formItem(f.cursor)).
+		AddFormItem(f.app.formItem(f.stateDirty)).
+		AddFormItem(f.app.formItem(f.stateBusy)).
+		AddFormItem(f.stateSelect).
+		AddFormItem(f.minEntities).
+		AddFormItem(f.app.formItem(f.statusLevel)).
+		AddFormItem(f.statusText)
+	f.setTitle(ActionDocuments, l10n.Tr("tui.criteria_heading"))
+}
+
+// configureList wires the version-change hook that refreshes the hint and
+// the list selection handler.
+func (f *CriteriaForm) configureList() {
+	f.scenario.version.SetChangedFunc(func(_ string) { f.refreshHint() })
+	f.List.SetBorder(false)
+	f.List.SetSelectedFunc(func(index int, _, _ string, _ rune) {
+		f.loadCriterion(index)
+	})
+}
+
+// buildButtonRow builds the add/update/duplicate/delete/reorder button row.
+func (f *CriteriaForm) buildButtonRow() *tview.Flex {
+	row, buttons := newButtonRow([]buttonSpec{
+		{l10n.Tr("tui.goal_add"), f.addCriterion},
+		{l10n.Tr("tui.goal_update"), f.updateCriterion},
+		{l10n.Tr("tui.duplicate"), func() { f.duplicateCriterion(f.selectedIndex()) }},
+		{l10n.Tr("tui.delete"), func() { f.deleteCriterion(f.selectedIndex()) }},
+		{l10n.Tr("tui.goal_up"), func() { f.moveCriterion(-1) }},
+		{l10n.Tr("tui.goal_down"), func() { f.moveCriterion(1) }},
+	})
+	f.buttons = buttons
+	return row
+}
+
+// assembleLayout builds the list panel and the body, stacks the button row
+// and the hint/usage footer, and installs the input capture.
+func (f *CriteriaForm) assembleLayout(buttonRow *tview.Flex) {
+	f.listPanel = newListPanel(f.List)
+	body := tview.NewFlex().
+		AddItem(f.listPanel, 36, 0, true).
+		AddItem(f.Form, 0, 1, false)
+	f.hint.SetDynamicColors(false).SetWrap(false)
+	f.usage.SetDynamicColors(false).SetWrap(false)
+	f.usage.SetText(l10n.Tr("tui.criteria_hint"))
+	f.Layout.
+		AddItem(body, 0, 1, true).
+		AddItem(buttonRow, 1, 0, false).
+		AddItem(f.hint, 1, 0, false).
+		AddItem(f.usage, 1, 0, false)
+	f.Layout.SetInputCapture(f.inputCapture)
 }
 
 // setTriStateOptions wires a dropdown to the unset/true/false values with

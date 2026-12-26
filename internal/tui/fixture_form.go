@@ -62,76 +62,88 @@ func (a *App) newFixtureForm(scenario *ScenarioForm) *FixtureForm {
 		kindValues:  append([]domain.Kind(nil), fixtureKinds...),
 		stateValues: append([]string(nil), fixtureStates...),
 	}
-	form.kind.SetLabel(selectorLabel(l10n.Tr("tui.fixture_kind"))).SetOptions(localizedKindOptions(), func(_ string, index int) {
-		if index >= 0 && index < len(form.kindValues) {
-			form.refreshParentOptions("")
-		}
-	})
-	form.id.SetLabel(l10n.Tr("tui.fixture_id")).SetFieldWidth(24)
-	form.title.SetLabel(l10n.Tr("tui.title")).SetFieldWidth(24)
-	form.parent.SetLabel(selectorLabel(l10n.Tr("tui.fixture_parent")))
-	form.priority.SetLabel(l10n.Tr("tui.priority") + " ").SetFieldWidth(8)
-	form.state.SetLabel(selectorLabel(l10n.Tr("tui.fixture_state")))
-	form.description.SetLabel(l10n.Tr("tui.description"))
-	form.dependsOn.SetLabel(l10n.Tr("tui.fixture_dependencies")).SetFieldWidth(24)
-
-	form.stateOptions()
-	form.Form.AddFormItem(a.formItem(form.kind)).
-		AddFormItem(form.id).
-		AddFormItem(form.title).
-		AddFormItem(a.formItem(form.parent)).
-		AddFormItem(form.priority).
-		AddFormItem(a.formItem(form.state)).
-		AddFormItem(form.description).
-		AddFormItem(form.dependsOn)
-	form.setTitle(ActionDocuments, l10n.Tr("tui.fixture_entity_heading"))
-
-	form.scenario.version.SetChangedFunc(func(_ string) { form.refreshHint() })
-	form.List.SetBorder(false)
-	form.List.SetSelectedFunc(func(index int, _, _ string, _ rune) {
-		form.loadEntity(index)
-	})
-
-	specs := []struct {
-		label string
-		run   func()
-	}{
-		{l10n.Tr("tui.goal_add"), form.addEntity},
-		{l10n.Tr("tui.goal_update"), form.updateEntity},
-		{l10n.Tr("tui.duplicate"), func() { form.duplicateEntity(form.selectedIndex()) }},
-		{l10n.Tr("tui.delete"), func() { form.deleteEntity(form.selectedIndex()) }},
-		{l10n.Tr("tui.goal_up"), func() { form.moveEntity(-1) }},
-		{l10n.Tr("tui.goal_down"), func() { form.moveEntity(1) }},
-	}
-	buttonRow := tview.NewFlex()
-	for _, spec := range specs {
-		button := tview.NewButton(spec.label).SetSelectedFunc(spec.run)
-		form.buttons = append(form.buttons, button)
-		buttonRow.AddItem(button, len([]rune(spec.label))+4, 0, false)
-	}
-
-	entities := tview.NewFlex().SetDirection(tview.FlexRow).
-		AddItem(form.List, 0, 1, true)
-	entities.SetBorder(true)
-	form.listPanel = entities
-
-	body := tview.NewFlex().
-		AddItem(entities, 36, 0, true).
-		AddItem(form.Form, 0, 1, false)
-
-	form.hint.SetDynamicColors(false).SetWrap(false)
-	form.usage.SetDynamicColors(false).SetWrap(false)
-	form.usage.SetText(l10n.Tr("tui.fixture_hint"))
-	form.Layout.
-		AddItem(body, 0, 1, true).
-		AddItem(buttonRow, 1, 0, false).
-		AddItem(form.hint, 1, 0, false).
-		AddItem(form.usage, 1, 0, false)
-	form.Layout.SetInputCapture(form.inputCapture)
+	form.configureEntityFields()
+	form.configureEntityForm()
+	form.configureList()
+	buttonRow := form.buildButtonRow()
+	form.assembleLayout(buttonRow)
 	form.refreshParentOptions("")
 	form.refreshList()
 	form.refreshHint()
 	return form
+}
+
+// configureEntityFields labels the per-entity inputs and selectors.
+func (f *FixtureForm) configureEntityFields() {
+	f.kind.SetLabel(selectorLabel(l10n.Tr("tui.fixture_kind"))).SetOptions(localizedKindOptions(), func(_ string, index int) {
+		if index >= 0 && index < len(f.kindValues) {
+			f.refreshParentOptions("")
+		}
+	})
+	f.id.SetLabel(l10n.Tr("tui.fixture_id")).SetFieldWidth(24)
+	f.title.SetLabel(l10n.Tr("tui.title")).SetFieldWidth(24)
+	f.parent.SetLabel(selectorLabel(l10n.Tr("tui.fixture_parent")))
+	f.priority.SetLabel(l10n.Tr("tui.priority") + " ").SetFieldWidth(8)
+	f.state.SetLabel(selectorLabel(l10n.Tr("tui.fixture_state")))
+	f.description.SetLabel(l10n.Tr("tui.description"))
+	f.dependsOn.SetLabel(l10n.Tr("tui.fixture_dependencies")).SetFieldWidth(24)
+}
+
+// configureEntityForm adds the per-entity items to the form and decorates the
+// border.
+func (f *FixtureForm) configureEntityForm() {
+	f.stateOptions()
+	f.Form.AddFormItem(f.app.formItem(f.kind)).
+		AddFormItem(f.id).
+		AddFormItem(f.title).
+		AddFormItem(f.app.formItem(f.parent)).
+		AddFormItem(f.priority).
+		AddFormItem(f.app.formItem(f.state)).
+		AddFormItem(f.description).
+		AddFormItem(f.dependsOn)
+	f.setTitle(ActionDocuments, l10n.Tr("tui.fixture_entity_heading"))
+}
+
+// configureList wires the version-change hook that refreshes the hint and
+// the list selection handler.
+func (f *FixtureForm) configureList() {
+	f.scenario.version.SetChangedFunc(func(_ string) { f.refreshHint() })
+	f.List.SetBorder(false)
+	f.List.SetSelectedFunc(func(index int, _, _ string, _ rune) {
+		f.loadEntity(index)
+	})
+}
+
+// buildButtonRow builds the add/update/duplicate/delete/reorder button row.
+func (f *FixtureForm) buildButtonRow() *tview.Flex {
+	row, buttons := newButtonRow([]buttonSpec{
+		{l10n.Tr("tui.goal_add"), f.addEntity},
+		{l10n.Tr("tui.goal_update"), f.updateEntity},
+		{l10n.Tr("tui.duplicate"), func() { f.duplicateEntity(f.selectedIndex()) }},
+		{l10n.Tr("tui.delete"), func() { f.deleteEntity(f.selectedIndex()) }},
+		{l10n.Tr("tui.goal_up"), func() { f.moveEntity(-1) }},
+		{l10n.Tr("tui.goal_down"), func() { f.moveEntity(1) }},
+	})
+	f.buttons = buttons
+	return row
+}
+
+// assembleLayout builds the list panel and the body, stacks the button row
+// and the hint/usage footer, and installs the input capture.
+func (f *FixtureForm) assembleLayout(buttonRow *tview.Flex) {
+	f.listPanel = newListPanel(f.List)
+	body := tview.NewFlex().
+		AddItem(f.listPanel, 36, 0, true).
+		AddItem(f.Form, 0, 1, false)
+	f.hint.SetDynamicColors(false).SetWrap(false)
+	f.usage.SetDynamicColors(false).SetWrap(false)
+	f.usage.SetText(l10n.Tr("tui.fixture_hint"))
+	f.Layout.
+		AddItem(body, 0, 1, true).
+		AddItem(buttonRow, 1, 0, false).
+		AddItem(f.hint, 1, 0, false).
+		AddItem(f.usage, 1, 0, false)
+	f.Layout.SetInputCapture(f.inputCapture)
 }
 
 func (f *FixtureForm) stateOptions() {

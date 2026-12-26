@@ -73,3 +73,31 @@ func readonlyInput(field *tview.InputField) {
 		return nil
 	})
 }
+
+// buttonSpec is one labeled action button in a resource form button row.
+type buttonSpec struct {
+	label string
+	run   func()
+}
+
+// newButtonRow builds the row of small action buttons (add, update,
+// duplicate, delete, reorder) from the specs and returns the row together
+// with the buttons for focus navigation.
+func newButtonRow(specs []buttonSpec) (*tview.Flex, []*tview.Button) {
+	row := tview.NewFlex()
+	buttons := make([]*tview.Button, 0, len(specs))
+	for _, spec := range specs {
+		button := tview.NewButton(spec.label).SetSelectedFunc(spec.run)
+		buttons = append(buttons, button)
+		row.AddItem(button, len([]rune(spec.label))+4, 0, false)
+	}
+	return row, buttons
+}
+
+// newListPanel wraps the entity or criterion list in a bordered panel.
+func newListPanel(list tview.Primitive) *tview.Flex {
+	panel := tview.NewFlex().SetDirection(tview.FlexRow).
+		AddItem(list, 0, 1, true)
+	panel.SetBorder(true)
+	return panel
+}

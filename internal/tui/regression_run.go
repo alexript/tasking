@@ -52,6 +52,22 @@ func (a *App) ShowRegressionRun(plan *domain.RegressionPlan) *RegressionRunScree
 		a.setError(err)
 		return nil
 	}
+	screen := a.newRegressionRunScreen(plan, version)
+	screen.initCasesTable()
+	screen.initDetailsPanel()
+	screen.initNoteInput()
+	screen.initLayout()
+	screen.Layout.SetInputCapture(screen.inputCapture)
+
+	a.activeRegressionRun = screen
+	a.Pages.AddAndSwitchToPage("regression-run", screen.Layout, true)
+	screen.refreshTable()
+	screen.selectCase(0)
+	a.Application.SetFocus(screen.Cases)
+	return screen
+}
+
+func (a *App) newRegressionRunScreen(plan *domain.RegressionPlan, version storage.Version) *RegressionRunScreen {
 	screen := &RegressionRunScreen{
 		app: a, plan: plan.Clone(),
 		Layout: tview.NewFlex().SetDirection(tview.FlexRow),
@@ -67,95 +83,110 @@ func (a *App) ShowRegressionRun(plan *domain.RegressionPlan) *RegressionRunScree
 		}
 		screen.results[item.ID] = domain.RegressionCaseResult{CaseID: item.ID, Status: status}
 	}
-	screen.Cases.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionRegressions), l10n.Tr("tui.regression_run_cases")))
-	screen.Cases.SetSelectable(true, true).SetFixed(0, 0)
-	screen.Cases.SetSelectionChangedFunc(func(row, _ int) { screen.selectCase(row) })
+	return screen
+}
 
+// initCasesTable wires the case table: border and title, selection, and the
+// row-change hook that refreshes the detail pane and note field.
+func (s *RegressionRunScreen) initCasesTable() {
+	s.Cases.SetBorder(true).SetTitle(s.app.symbolTitle(iconForAction(ActionRegressions), l10n.Tr("tui.regression_run_cases")))
+	s.Cases.SetSelectable(true, true).SetFixed(0, 0)
+	s.Cases.SetSelectionChangedFunc(func(row, _ int) { s.selectCase(row) })
+}
+
+// initDetailsPanel wires the case detail pane and re-renders its text when
+// the pane is resized.
+func (s *RegressionRunScreen) initDetailsPanel() {
 	detailView := tview.NewTextView().SetWrap(true)
-	detailView.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionRegressions), l10n.Tr("tui.regression_run_case_detail")))
-	screen.Details = &detailsPanel{TextView: detailView}
-	screen.Details.onResize = func() {
-		if item := screen.current(); item != nil {
-			screen.Details.SetText(screen.detailText(*item))
+	detailView.SetBorder(true).SetTitle(s.app.symbolTitle(iconForAction(ActionRegressions), l10n.Tr("tui.regression_run_case_detail")))
+	s.Details = &detailsPanel{TextView: detailView}
+	s.Details.onResize = func() {
+		if item := s.current(); item != nil {
+			s.Details.SetText(s.detailText(*item))
 		}
 	}
+}
 
-	screen.note = tview.NewInputField()
-	screen.note.SetLabel(l10n.Tr("tui.regression_run_note"))
-	screen.note.SetChangedFunc(func(text string) {
-		if screen.loading || screen.readOnly {
+// initNoteInput wires the per-case note field: edits are stored in the draft
+// results while the screen is not loading and editable.
+func (s *RegressionRunScreen) initNoteInput() {
+	s.note = tview.NewInputField()
+	s.note.SetLabel(l10n.Tr("tui.regression_run_note"))
+	s.note.SetChangedFunc(func(text string) {
+		if s.loading || s.readOnly {
 			return
 		}
-		item := screen.current()
+		item := s.current()
 		if item == nil || !item.Enabled {
 			return
 		}
-		result := screen.results[item.ID]
+		result := s.results[item.ID]
 		result.Note = text
-		screen.results[item.ID] = result
+		s.results[item.ID] = result
 	})
+}
 
+// initLayout assembles the body (case table on the left, details and note on
+// the right) inside the header/footer frame.
+func (s *RegressionRunScreen) initLayout() {
 	right := tview.NewFlex().SetDirection(tview.FlexRow).
-		AddItem(screen.Details, 0, 1, false).
-		AddItem(screen.note, 3, 0, false)
+		AddItem(s.Details, 0, 1, false).
+		AddItem(s.note, 3, 0, false)
 	body := tview.NewFlex().
-		AddItem(screen.Cases, 0, 1, true).
+		AddItem(s.Cases, 0, 1, true).
 		AddItem(right, 0, 1, false)
-	screen.Layout.AddItem(screen.Header, 1, 0, false).
+	s.Layout.AddItem(s.Header, 1, 0, false).
 		AddItem(body, 0, 1, true).
-		AddItem(screen.Footer, 1, 0, false)
-	screen.Footer.SetText(l10n.Tr("tui.regression_run_hint"))
-	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
-		switch event.Key() {
-		case tcell.KeyEscape:
-			screen.requestClose()
-			return nil
-		case tcell.KeyTab:
-			switch screen.app.Application.GetFocus() {
-			case screen.note:
-				screen.app.Application.SetFocus(screen.Details.TextView)
-			case screen.Details.TextView:
-				screen.app.Application.SetFocus(screen.Cases)
-			default:
-				screen.app.Application.SetFocus(screen.note)
-			}
-			return nil
-		case tcell.KeyBacktab:
-			screen.step(-1)
-			return nil
-		}
-		if event.Key() == tcell.KeyRune && event.Rune() == '?' && !acceptsRuneInput(screen.app.Application.GetFocus()) {
-			screen.app.ShowHelp()
-			return nil
-		}
-		if event.Key() == tcell.KeyRune && screen.app.Application.GetFocus() == screen.Cases {
-			switch event.Rune() {
-			case 'p':
-				screen.setStatus(domain.RunStatusPass)
-				return nil
-			case 'f':
-				screen.setStatus(domain.RunStatusFail)
-				return nil
-			case 'b':
-				screen.setStatus(domain.RunStatusBlocked)
-				return nil
-			case 's':
-				screen.setStatus(domain.RunStatusSkipped)
-				return nil
-			case 'n':
-				screen.next()
-				return nil
-			}
-		}
-		return event
-	})
+		AddItem(s.Footer, 1, 0, false)
+	s.Footer.SetText(l10n.Tr("tui.regression_run_hint"))
+}
 
-	a.activeRegressionRun = screen
-	a.Pages.AddAndSwitchToPage("regression-run", screen.Layout, true)
-	screen.refreshTable()
-	screen.selectCase(0)
-	a.Application.SetFocus(screen.Cases)
-	return screen
+// inputCapture handles the run screen keys: Escape asks to close, Tab and
+// Backtab cycle the focus, ? opens help, and p/f/b/s/n set a draft status or
+// jump to the next case.
+func (s *RegressionRunScreen) inputCapture(event *tcell.EventKey) *tcell.EventKey {
+	switch event.Key() {
+	case tcell.KeyEscape:
+		s.requestClose()
+		return nil
+	case tcell.KeyTab:
+		switch s.app.Application.GetFocus() {
+		case s.note:
+			s.app.Application.SetFocus(s.Details.TextView)
+		case s.Details.TextView:
+			s.app.Application.SetFocus(s.Cases)
+		default:
+			s.app.Application.SetFocus(s.note)
+		}
+		return nil
+	case tcell.KeyBacktab:
+		s.step(-1)
+		return nil
+	}
+	if event.Key() == tcell.KeyRune && event.Rune() == '?' && !acceptsRuneInput(s.app.Application.GetFocus()) {
+		s.app.ShowHelp()
+		return nil
+	}
+	if event.Key() == tcell.KeyRune && s.app.Application.GetFocus() == s.Cases {
+		switch event.Rune() {
+		case 'p':
+			s.setStatus(domain.RunStatusPass)
+			return nil
+		case 'f':
+			s.setStatus(domain.RunStatusFail)
+			return nil
+		case 'b':
+			s.setStatus(domain.RunStatusBlocked)
+			return nil
+		case 's':
+			s.setStatus(domain.RunStatusSkipped)
+			return nil
+		case 'n':
+			s.next()
+			return nil
+		}
+	}
+	return event
 }
 
 func (s *RegressionRunScreen) current() *domain.RegressionCase {

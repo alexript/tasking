@@ -58,90 +58,123 @@ func (s *Service) priorityChangePlanLocked(input PriorityChangePlanInput) (Prior
 	return normalizePriorityChangePlan(s.index.Snapshot(), s.project.Versions, input, nil)
 }
 
-func normalizePriorityChangePlan(entities map[domain.ID]*domain.Entity, versions map[domain.ID]storage.Version, input PriorityChangePlanInput, recommendations []query.PriorityRecommendation) (PriorityChangePlan, error) {
-	plan := PriorityChangePlan{DryRun: true, Changes: []PlannedPriorityChange{}, NoOps: []PlannedPriorityChange{}}
-	seen := map[domain.ID]bool{}
-	add := func(change PlannedPriorityChange) error {
-		if seen[change.ID] {
-			return fmt.Errorf("%w: duplicate entity ID %s", ErrInvalidPriorityChange, change.ID)
-		}
-		seen[change.ID] = true
-		entity := entities[change.ID]
-		if entity == nil {
-			return domain.WithEntityID(change.ID, domain.ErrEntityNotFound)
-		}
-		if domain.IsHidden(change.ID, entities) {
-			return fmt.Errorf("%w: entity %s is deleted", ErrInvalidPriorityChange, change.ID)
-		}
-		if change.Priority < 0 {
-			return fmt.Errorf("%w: priority must not be negative for %s", ErrInvalidPriorityChange, change.ID)
-		}
-		version, ok := versions[change.ID]
-		if !ok {
-			return domain.WithEntityID(change.ID, domain.ErrEntityNotFound)
-		}
-		change.ExpectedVersion = version
-		change.CurrentPriority = entity.Priority
-		if change.Priority == entity.Priority {
-			plan.NoOps = append(plan.NoOps, change)
-		} else {
-			plan.Changes = append(plan.Changes, change)
-		}
-		return nil
-	}
+// priorityChangePlanBuilder accumulates planned priority changes, validating
+// each against the entity index and versions.
+type priorityChangePlanBuilder struct {
+	entities map[domain.ID]*domain.Entity
+	versions map[domain.ID]storage.Version
+	plan     PriorityChangePlan
+	seen     map[domain.ID]bool
+}
 
+func newPriorityChangePlanBuilder(entities map[domain.ID]*domain.Entity, versions map[domain.ID]storage.Version) *priorityChangePlanBuilder {
+	return &priorityChangePlanBuilder{
+		entities: entities,
+		versions: versions,
+		plan:     PriorityChangePlan{DryRun: true, Changes: []PlannedPriorityChange{}, NoOps: []PlannedPriorityChange{}},
+		seen:     map[domain.ID]bool{},
+	}
+}
+
+// add validates one planned change and appends it to the changes or the
+// no-ops.
+func (b *priorityChangePlanBuilder) add(change PlannedPriorityChange) error {
+	if b.seen[change.ID] {
+		return fmt.Errorf("%w: duplicate entity ID %s", ErrInvalidPriorityChange, change.ID)
+	}
+	b.seen[change.ID] = true
+	entity := b.entities[change.ID]
+	if entity == nil {
+		return domain.WithEntityID(change.ID, domain.ErrEntityNotFound)
+	}
+	if domain.IsHidden(change.ID, b.entities) {
+		return fmt.Errorf("%w: entity %s is deleted", ErrInvalidPriorityChange, change.ID)
+	}
+	if change.Priority < 0 {
+		return fmt.Errorf("%w: priority must not be negative for %s", ErrInvalidPriorityChange, change.ID)
+	}
+	version, ok := b.versions[change.ID]
+	if !ok {
+		return domain.WithEntityID(change.ID, domain.ErrEntityNotFound)
+	}
+	change.ExpectedVersion = version
+	change.CurrentPriority = entity.Priority
+	if change.Priority == entity.Priority {
+		b.plan.NoOps = append(b.plan.NoOps, change)
+	} else {
+		b.plan.Changes = append(b.plan.Changes, change)
+	}
+	return nil
+}
+
+// addExplicitChange validates one explicit change and plans it.
+func (b *priorityChangePlanBuilder) addExplicitChange(change PriorityChange) error {
+	if change.ID == "" || change.Priority == nil {
+		return fmt.Errorf("%w: id and integer priority are required", ErrInvalidPriorityChange)
+	}
+	entity := b.entities[change.ID]
+	if entity == nil {
+		return domain.WithEntityID(change.ID, domain.ErrEntityNotFound)
+	}
+	version, ok := b.versions[change.ID]
+	if !ok {
+		return domain.WithEntityID(change.ID, domain.ErrEntityNotFound)
+	}
+	if change.ExpectedVersion != nil && *change.ExpectedVersion != version {
+		return domain.WithEntityID(change.ID, storage.ErrVersionConflict)
+	}
+	return b.add(PlannedPriorityChange{ID: change.ID, Priority: *change.Priority, ExpectedVersion: version})
+}
+
+// addRecommendations resolves the recommendation IDs and plans each
+// suggestion, rejecting unknown IDs, duplicates, and stale priorities.
+func (b *priorityChangePlanBuilder) addRecommendations(ids []string, recommendations []query.PriorityRecommendation) error {
+	byID := make(map[string]query.PriorityRecommendation, len(recommendations))
+	for _, recommendation := range recommendations {
+		byID[recommendation.ID] = recommendation
+	}
+	seenRecommendations := map[string]bool{}
+	for _, id := range ids {
+		if seenRecommendations[id] {
+			return fmt.Errorf("%w: duplicate recommendation ID %s", ErrInvalidPriorityChange, id)
+		}
+		seenRecommendations[id] = true
+		recommendation, ok := byID[id]
+		if !ok {
+			return fmt.Errorf("%w: %s", ErrUnknownPriorityRecommendation, id)
+		}
+		entity := b.entities[recommendation.Entity.ID]
+		if entity == nil {
+			return domain.WithEntityID(recommendation.Entity.ID, domain.ErrEntityNotFound)
+		}
+		if recommendation.CurrentPriority != entity.Priority {
+			return fmt.Errorf("%w: recommendation %s current priority %d does not match entity priority %d", ErrInvalidPriorityChange, id, recommendation.CurrentPriority, entity.Priority)
+		}
+		if err := b.add(PlannedPriorityChange{ID: entity.ID, Priority: recommendation.SuggestedPriority, RecommendationID: id}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func normalizePriorityChangePlan(entities map[domain.ID]*domain.Entity, versions map[domain.ID]storage.Version, input PriorityChangePlanInput, recommendations []query.PriorityRecommendation) (PriorityChangePlan, error) {
+	builder := newPriorityChangePlanBuilder(entities, versions)
 	if len(input.Changes) > 0 && len(input.RecommendationIDs) > 0 {
 		return PriorityChangePlan{}, fmt.Errorf("%w: explicit changes and recommendation IDs are mutually exclusive", ErrInvalidPriorityChange)
 	}
 	for _, change := range input.Changes {
-		if change.ID == "" || change.Priority == nil {
-			return PriorityChangePlan{}, fmt.Errorf("%w: id and integer priority are required", ErrInvalidPriorityChange)
-		}
-		entity := entities[change.ID]
-		if entity == nil {
-			return PriorityChangePlan{}, domain.WithEntityID(change.ID, domain.ErrEntityNotFound)
-		}
-		version, ok := versions[change.ID]
-		if !ok {
-			return PriorityChangePlan{}, domain.WithEntityID(change.ID, domain.ErrEntityNotFound)
-		}
-		if change.ExpectedVersion != nil && *change.ExpectedVersion != version {
-			return PriorityChangePlan{}, domain.WithEntityID(change.ID, storage.ErrVersionConflict)
-		}
-		if err := add(PlannedPriorityChange{ID: change.ID, Priority: *change.Priority, ExpectedVersion: version}); err != nil {
+		if err := builder.addExplicitChange(change); err != nil {
 			return PriorityChangePlan{}, err
 		}
 	}
 	if len(input.RecommendationIDs) > 0 {
-		byID := make(map[string]query.PriorityRecommendation, len(recommendations))
-		for _, recommendation := range recommendations {
-			byID[recommendation.ID] = recommendation
-		}
-		seenRecommendations := map[string]bool{}
-		for _, id := range input.RecommendationIDs {
-			if seenRecommendations[id] {
-				return PriorityChangePlan{}, fmt.Errorf("%w: duplicate recommendation ID %s", ErrInvalidPriorityChange, id)
-			}
-			seenRecommendations[id] = true
-			recommendation, ok := byID[id]
-			if !ok {
-				return PriorityChangePlan{}, fmt.Errorf("%w: %s", ErrUnknownPriorityRecommendation, id)
-			}
-			entity := entities[recommendation.Entity.ID]
-			if entity == nil {
-				return PriorityChangePlan{}, domain.WithEntityID(recommendation.Entity.ID, domain.ErrEntityNotFound)
-			}
-			if recommendation.CurrentPriority != entity.Priority {
-				return PriorityChangePlan{}, fmt.Errorf("%w: recommendation %s current priority %d does not match entity priority %d", ErrInvalidPriorityChange, id, recommendation.CurrentPriority, entity.Priority)
-			}
-			if err := add(PlannedPriorityChange{ID: entity.ID, Priority: recommendation.SuggestedPriority, RecommendationID: id}); err != nil {
-				return PriorityChangePlan{}, err
-			}
+		if err := builder.addRecommendations(input.RecommendationIDs, recommendations); err != nil {
+			return PriorityChangePlan{}, err
 		}
 	}
-	sortPlannedPriorityChanges(plan.Changes)
-	sortPlannedPriorityChanges(plan.NoOps)
-	return plan, nil
+	sortPlannedPriorityChanges(builder.plan.Changes)
+	sortPlannedPriorityChanges(builder.plan.NoOps)
+	return builder.plan, nil
 }
 
 func sortPlannedPriorityChanges(changes []PlannedPriorityChange) {

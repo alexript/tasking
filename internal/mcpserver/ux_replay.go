@@ -22,6 +22,8 @@ type UXReplayOutput struct {
 	Criteria           []UXCriterionComparison `json:"criteria"`
 	Steps              int                     `json:"steps"`
 	EndReason          string                  `json:"end_reason"`
+	ServerStale        bool                    `json:"server_stale"`
+	Warning            string                  `json:"warning,omitempty"`
 }
 
 func (s *Server) registerUXReplayTool() {
@@ -45,9 +47,21 @@ func (s *Server) uxReplayTool(ctx context.Context, _ *mcp.CallToolRequest, input
 	for _, comparison := range outcome.Criteria {
 		criteria = append(criteria, UXCriterionComparison(comparison))
 	}
+	info := s.serverInfo()
 	return nil, UXReplayOutput{
 		ReportID: outcome.Current.ID, ReplayOfReportID: outcome.Baseline.ID, Paths: outcome.Paths,
 		GoalAchieved: outcome.Current.GoalAchieved, SourceGoalAchieved: outcome.Baseline.GoalAchieved,
 		Criteria: criteria, Steps: len(outcome.Current.Steps), EndReason: outcome.Current.EndReason,
+		ServerStale: info.ServerStale, Warning: staleServerWarning(info),
 	}, nil
+}
+
+// staleServerWarning surfaces the staleness hint on UX tool results so an
+// operator refreshing baselines sees that the running binary predates the
+// project HEAD; an empty string means the server is fresh or undetermined.
+func staleServerWarning(info ServerInfoOutput) string {
+	if info.ServerStale {
+		return info.Hint
+	}
+	return ""
 }

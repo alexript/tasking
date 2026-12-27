@@ -17,7 +17,7 @@ type DecomposeSubtaskInput struct {
 	Title       string `json:"title"`
 	Description string `json:"description,omitempty"`
 	Priority    *int64 `json:"priority,omitempty"`
-	DependsOn   []int  `json:"depends_on,omitempty" jsonschema:"indexes of other subtasks in this batch"`
+	DependsOn   []int  `json:"depends_on,omitempty" jsonschema:"indexes of other subtasks in this batch; wired into real dependencies when the batch is created; an unknown index, self-dependency, or batch-internal cycle rejects the whole batch"`
 }
 
 type DecomposeTaskInput struct {
@@ -61,7 +61,7 @@ type DecomposeTaskOutput struct {
 func (s *Server) registerDecomposeTaskTool() {
 	addTool(s.MCP, s.version, &mcp.Tool{
 		Name:        "tasking_decompose_task",
-		Description: "Preview or atomically create subtasks from a decomposition plan; accepts an active task, a childless subtask, or a bug; decomposing a subtask or bug creates sibling subtasks under its parent task and completes the source with a decomposition result; dry_run defaults to true, a repeated apply of the same plan creates no duplicates, and dedup markers matching several existing subtasks are reported as conflicts",
+		Description: "Preview or atomically create subtasks from a decomposition plan; accepts an active task, a childless subtask, or a bug; decomposing a subtask or bug creates sibling subtasks under its parent task and completes the source with a decomposition result; subtask depends_on indexes are wired into real dependencies on creation, and an unknown index, self-dependency, or batch-internal cycle rejects the whole batch; dry_run defaults to true, a repeated apply of the same plan creates no duplicates, and dedup markers matching several existing subtasks are reported as conflicts",
 	}, s.decomposeTaskTool)
 }
 

@@ -250,6 +250,18 @@ func TestUXDriverRejectsInvalidInput(t *testing.T) {
 	}
 }
 
+func TestUXDriverRepeatedStartClose(t *testing.T) {
+	for range 50 {
+		driver, err := StartUXDriver(context.Background(), testUXFixture(), UXDriverOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := driver.Close(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 func TestUXDriverSingleSessionCloseAndRestart(t *testing.T) {
 	originalStyles := tview.Styles
 	driver, err := StartUXDriver(context.Background(), testUXFixture(), UXDriverOptions{})

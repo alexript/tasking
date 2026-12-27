@@ -99,8 +99,9 @@ func StartUXDriver(ctx context.Context, fixture ux.Fixture, options UXDriverOpti
 	driver := newUXDriver(app, baseScreen, previousStyles, cancel)
 	driver.installEventHooks()
 	driver.mountScreen(width, height)
+	initialDraw := driver.draws.Value()
 	go driver.runApp()
-	if err := driver.awaitFirstDraw(ctx, driver.draws.Value()); err != nil {
+	if err := driver.awaitFirstDraw(ctx, initialDraw); err != nil {
 		return nil, err
 	}
 	go driver.watchLifetime(lifetimeContext)

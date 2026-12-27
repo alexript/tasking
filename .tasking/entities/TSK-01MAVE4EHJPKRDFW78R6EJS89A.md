@@ -5,8 +5,10 @@ kind: task
 title: Справочник доменных примитивов в TUI
 priority: 20
 parent: STO-01MARJ6ZJZ4GWB84NS6JBMH5NC
+depends_on:
+    - TSK-01MAVE4E4D0VK492K4H7TFRJ90
 created_at: 2026-12-27T09:43:29.074256717Z
-updated_at: 2026-12-27T09:43:29.074256717Z
+updated_at: 2026-12-27T09:46:03.028969992Z
 completed_at: null
 reopened_at: null
 deleted_at: null

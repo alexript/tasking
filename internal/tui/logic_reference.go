@@ -6,11 +6,23 @@ import (
 
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/logic"
+	"github.com/alexript/tasking/internal/service"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
 
 const ActionLogicReference ActionID = "logic.reference"
+
+type logicReferenceEntry struct {
+	name          string
+	signature     string
+	description   string
+	example       string
+	exampleResult string
+	hook          *logic.HookPoint
+	origin        service.LogicDefinitionOrigin
+	hasOrigin     bool
+}
 
 type LogicReferenceScreen struct {
 	app        *App
@@ -19,15 +31,19 @@ type LogicReferenceScreen struct {
 	List       *tview.List
 	Details    *tview.TextView
 	primitives []logic.Primitive
-	filtered   []logic.Primitive
+	hooks      []logic.HookPoint
+	entries    []logicReferenceEntry
+	filtered   []logicReferenceEntry
 }
 
 func (a *App) ShowLogicReference() *LogicReferenceScreen {
+	reference := a.Service.LogicReference()
 	screen := &LogicReferenceScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
 		Input: tview.NewInputField(), List: tview.NewList(), Details: tview.NewTextView(),
-		primitives: a.Service.LogicReference().Primitives,
+		primitives: reference.Primitives, hooks: reference.Hooks,
 	}
+	screen.entries = logicReferenceEntries(reference, a.Service.LogicDefinitions())
 	screen.Input.SetLabel(l10n.Tr("tui.logic_reference_search"))
 	screen.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionLogic), l10n.Tr("tui.logic_reference_title")))
 	screen.List.ShowSecondaryText(true)
@@ -37,12 +53,38 @@ func (a *App) ShowLogicReference() *LogicReferenceScreen {
 		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.logic_reference_footer")), 1, 0, false)
 	screen.Layout.SetInputCapture(screen.handleInput)
 	screen.Input.SetChangedFunc(screen.filter)
-	screen.List.SetChangedFunc(func(index int, _, _ string, _ rune) { screen.showPrimitive(index) })
+	screen.List.SetChangedFunc(func(index int, _, _ string, _ rune) { screen.showEntry(index) })
 	a.activeLogicReference = screen
 	screen.filter("")
 	a.Pages.AddAndSwitchToPage("logic-reference", screen.Layout, true)
 	a.Application.SetFocus(screen.Input)
 	return screen
+}
+
+func logicReferenceEntries(reference logic.Reference, origins []service.LogicDefinitionOrigin) []logicReferenceEntry {
+	winners := make(map[string]service.LogicDefinitionOrigin)
+	for _, origin := range origins {
+		if origin.Winner {
+			winners[origin.Name] = origin
+		}
+	}
+	entries := make([]logicReferenceEntry, 0, len(reference.Primitives)+len(reference.Hooks))
+	for _, primitive := range reference.Primitives {
+		entries = append(entries, logicReferenceEntry{
+			name: primitive.Name, signature: primitive.Signature(), description: primitive.Description,
+			example: primitive.Example, exampleResult: primitive.ExampleResult,
+		})
+	}
+	for _, hook := range reference.Hooks {
+		hook := hook
+		entry := logicReferenceEntry{name: hook.Name, signature: hook.Signature(), description: hook.Description, example: hook.Example, hook: &hook}
+		if origin, ok := winners[hook.Name]; ok {
+			entry.origin = origin
+			entry.hasOrigin = true
+		}
+		entries = append(entries, entry)
+	}
+	return entries
 }
 
 func (s *LogicReferenceScreen) handleInput(event *tcell.EventKey) *tcell.EventKey {
@@ -60,12 +102,12 @@ func (s *LogicReferenceScreen) handleInput(event *tcell.EventKey) *tcell.EventKe
 func (s *LogicReferenceScreen) filter(text string) {
 	query := strings.ToLower(strings.TrimSpace(text))
 	s.filtered = nil
-	for _, primitive := range s.primitives {
+	for _, entry := range s.entries {
 		haystack := strings.ToLower(strings.Join([]string{
-			primitive.Name, primitive.Signature(), primitive.Description, primitive.Example, primitive.ExampleResult,
+			entry.name, entry.signature, entry.description, entry.example, entry.exampleResult,
 		}, "\n"))
 		if query == "" || strings.Contains(haystack, query) {
-			s.filtered = append(s.filtered, primitive)
+			s.filtered = append(s.filtered, entry)
 		}
 	}
 	s.List.Clear()
@@ -74,22 +116,32 @@ func (s *LogicReferenceScreen) filter(text string) {
 		s.Details.SetText("")
 		return
 	}
-	for _, primitive := range s.filtered {
-		s.List.AddItem(primitive.Name, primitive.Signature(), 0, nil)
+	for _, entry := range s.filtered {
+		s.List.AddItem(entry.name, entry.signature, 0, nil)
 	}
 	s.List.SetCurrentItem(0)
-	s.showPrimitive(0)
+	s.showEntry(0)
 }
 
-func (s *LogicReferenceScreen) showPrimitive(index int) {
+func (s *LogicReferenceScreen) showEntry(index int) {
 	if index < 0 || index >= len(s.filtered) {
 		s.Details.SetText("")
 		return
 	}
-	primitive := s.filtered[index]
-	text := fmt.Sprintf("%s\n\n%s", primitive.Signature(), primitive.Description)
-	if primitive.Example != "" {
-		text += fmt.Sprintf("\n\n%s:\n%s -> %s", l10n.Tr("tui.logic_reference_example"), primitive.Example, primitive.ExampleResult)
+	entry := s.filtered[index]
+	text := fmt.Sprintf("%s\n\n%s", entry.signature, entry.description)
+	if entry.hook != nil {
+		origin := ""
+		if entry.hasOrigin {
+			origin = fmt.Sprintf("%s/%s:%d", entry.origin.Layer, entry.origin.File, entry.origin.Line)
+		}
+		text += fmt.Sprintf("\n\n%s", l10n.Tr("tui.logic_reference_hook_details", entry.hook.Mode, strings.Join(entry.hook.Allowed, ", "), origin))
+	}
+	if entry.example != "" {
+		text += fmt.Sprintf("\n\n%s:\n%s", l10n.Tr("tui.logic_reference_example"), entry.example)
+		if entry.exampleResult != "" {
+			text += " -> " + entry.exampleResult
+		}
 	}
 	s.Details.SetText(text)
 }

@@ -1,11 +1,13 @@
 package tui
 
 import (
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/alexript/tasking/internal/logic"
+	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
 )
 
@@ -25,15 +27,15 @@ func TestLogicReferenceUsesRegistryAndFilters(t *testing.T) {
 	if app.Service.LogicReference().Markdown() != reference.Markdown() {
 		t.Fatal("service reference differs from the host registry")
 	}
-	if len(screen.primitives) != len(reference.Primitives) || len(screen.filtered) != len(reference.Primitives) {
-		t.Fatalf("primitives = %d, filtered = %d, registry = %d", len(screen.primitives), len(screen.filtered), len(reference.Primitives))
+	if len(screen.primitives) != len(reference.Primitives) || len(screen.filtered) != len(reference.Primitives)+len(reference.Hooks) {
+		t.Fatalf("primitives = %d, filtered = %d, registry = %d primitives and %d hooks", len(screen.primitives), len(screen.filtered), len(reference.Primitives), len(reference.Hooks))
 	}
 	for index, expected := range reference.Primitives {
 		assertPrimitiveMatchesRegistry(t, screen.primitives[index], expected)
 	}
 
 	screen.Input.SetText("entityDependsPath")
-	if len(screen.filtered) != 1 || screen.filtered[0].Name != "entityDependsPath" {
+	if len(screen.filtered) != 1 || screen.filtered[0].name != "entityDependsPath" {
 		t.Fatalf("filtered primitives = %+v, want entityDependsPath", screen.filtered)
 	}
 	details := screen.Details.GetText(false)
@@ -48,7 +50,7 @@ func TestLogicReferenceUsesRegistryAndFilters(t *testing.T) {
 	for _, size := range [][2]int{{120, 40}, {80, 24}} {
 		simulation := newDrawnSimulation(t, app, size[0], size[1])
 		content := simulationText(simulation, size[0], size[1])
-		for _, wanted := range []string{"Domain primitives", "entityDependsPath", "from string to string", "Example"} {
+		for _, wanted := range []string{"Domain reference", "entityDependsPath", "from string to string", "Example"} {
 			if !strings.Contains(content, wanted) {
 				t.Fatalf("reference at %dx%d does not contain %q:\n%s", size[0], size[1], wanted, content)
 			}
@@ -57,7 +59,7 @@ func TestLogicReferenceUsesRegistryAndFilters(t *testing.T) {
 
 	screen.Input.SetText("no-such-primitive")
 	emptyText, _ := screen.List.GetItemText(0)
-	if len(screen.filtered) != 0 || emptyText != "(no matching primitives)" {
+	if len(screen.filtered) != 0 || emptyText != "(no matching entries)" {
 		t.Fatalf("empty filter result = %+v, item %q", screen.filtered, emptyText)
 	}
 	if screen.Details.GetText(false) != "" {
@@ -66,6 +68,39 @@ func TestLogicReferenceUsesRegistryAndFilters(t *testing.T) {
 	pressKey(t, screen.Layout, tcell.KeyEscape, 0)
 	if app.mode != "logic" || app.activeLogicReference != nil {
 		t.Fatalf("after close: mode = %q, screen = %v", app.mode, app.activeLogicReference)
+	}
+}
+
+func TestLogicReferenceShowsHookContractAndActiveOrigin(t *testing.T) {
+	app, _ := newTestApp(t)
+	personalDir := filepath.Join(app.Service.Root(), "xdg-user", "tasking", "logic")
+	writeTUILogicFile(t, personalDir, "mine.lisp", "(defn readinessRule [id] \"open\")\n")
+	projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)
+	writeTUILogicFile(t, projectDir, "rules.lisp", "// project override\n(defn readinessRule [id] \"ready\")\n")
+
+	app.ShowLogicSources()
+	screen := app.ShowLogicReference()
+	screen.Input.SetText("readinessRule")
+	if len(screen.filtered) != 1 || screen.filtered[0].hook == nil {
+		t.Fatalf("hook filter = %+v, want readinessRule only", screen.filtered)
+	}
+	entry := screen.filtered[0]
+	if !entry.hasOrigin || entry.origin.Layer != logic.LayerProject || entry.origin.File != "rules.lisp" || entry.origin.Line != 2 {
+		t.Fatalf("active hook origin = %+v, want project/rules.lisp:2", entry.origin)
+	}
+	details := screen.Details.GetText(false)
+	for _, wanted := range []string{
+		"(readinessRule id string) -> string", "Mode: replace", "open, ready, blocked, done, deleted",
+		"Active definition: project/rules.lisp:2", "readiness policy", "Any other result is an error",
+	} {
+		if !strings.Contains(details, wanted) {
+			t.Fatalf("hook details do not contain %q:\n%s", wanted, details)
+		}
+	}
+	simulation := newDrawnSimulation(t, app, 120, 40)
+	content := simulationText(simulation, 120, 40)
+	if !strings.Contains(content, "readinessRule") || !strings.Contains(content, "Active definition") {
+		t.Fatalf("hook reference is not rendered:\n%s", content)
 	}
 }
 

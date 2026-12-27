@@ -8,10 +8,11 @@ import "sync"
 type Reloader struct {
 	options SourcesOptions
 
-	mu     sync.RWMutex
-	engine *Engine
-	issues []LoadIssue
-	loaded []LayeredSource
+	reloadMu sync.Mutex
+	mu       sync.RWMutex
+	engine   *Engine
+	issues   []LoadIssue
+	loaded   []LayeredSource
 }
 
 // NewReloader returns a Reloader with all layers loaded once.
@@ -45,12 +46,21 @@ func (r *Reloader) Loaded() []LayeredSource {
 }
 
 // Reload rebuilds the engine from all layers with the same merging and
-// diagnostics rules as the initial load.
-func (r *Reloader) Reload() {
+// diagnostics rules as the initial load. A clean build replaces the active
+// engine atomically. A failed later build keeps the previous engine and
+// loaded sources while exposing the new issues. The result reports whether
+// the active engine was replaced.
+func (r *Reloader) Reload() bool {
+	r.reloadMu.Lock()
+	defer r.reloadMu.Unlock()
 	engine, issues, loaded := loadWithReport(r.options)
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.engine = engine
 	r.issues = issues
+	if len(issues) > 0 && r.engine != nil {
+		return false
+	}
+	r.engine = engine
 	r.loaded = loaded
+	return true
 }

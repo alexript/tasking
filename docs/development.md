@@ -42,7 +42,7 @@ See the product plan (`../.tasking/documents/DOC-01MAC8TJ9VF5KXW9BJE899823Z.md`,
 
 Domain rules can be expressed in lisp sources executed by the embedded zygomys interpreter. Go code stays the host: it registers primitives, loads the layered sources, calls hook functions, and falls back to the built-in Go rule when a hook is not defined. The full rationale and interpreter choice live in section 11 of the product plan.
 
-Sources load in three layers with deterministic merge rules (later layers override earlier definitions by name): built-in sources embedded in the binary (`internal/logic/builtin/*.lisp`), the personal layer in `$XDG_CONFIG_HOME/tasking/logic`, and the project layer in `.tasking/logic`. `logic.LoadWithDiagnostics` skips broken sources and reports `LoadIssue{Layer, File, Position, Message}` so a broken upper layer never breaks lower layers; `logic.Reloader` rebuilds the engine on demand without a process restart.
+Sources load in three layers with deterministic merge rules (later layers override earlier definitions by name): built-in sources embedded in the binary (`internal/logic/builtin/*.lisp`), the personal layer in `$XDG_CONFIG_HOME/tasking/logic`, and the project layer in `.tasking/logic`. `logic.LoadWithDiagnostics` skips broken sources and reports `LoadIssue{Layer, File, Position, Message}` so a broken upper layer never breaks lower layers on the initial load. `logic.Reloader` serializes reloads and atomically publishes a clean build; a failed later build refreshes only the issues and keeps the previous engine and loaded sources active until a fixed source reload succeeds.
 
 Host contract (stable API):
 

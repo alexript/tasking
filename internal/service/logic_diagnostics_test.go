@@ -166,6 +166,43 @@ func TestReloadLogicClearsRuntimeEntriesAndRefreshesLoadEntries(t *testing.T) {
 	}
 }
 
+func TestReloadLogicFailureKeepsEngineAndRuntimeDiagnostics(t *testing.T) {
+	service, _ := newLogicTestService(t)
+	project := filepath.Join(service.Root(), storage.ProjectDirName, storage.LogicDirName)
+	path := filepath.Join(project, "rules.lisp")
+	writeLogicLayerFile(t, project, "rules.lisp", "(defn readinessRule [id] \"ready\")\n(defn failingHook [] (+ 1 nil))\n")
+	if _, err := service.CallLogicHook("failingHook"); err == nil {
+		t.Fatal("failingHook returned no error")
+	}
+	if _, err := service.CallLogicHook("readinessRule", logic.Str("TSK-1")); err != nil {
+		t.Fatalf("readinessRule before the broken reload: %v", err)
+	}
+
+	writeLogicLayerFile(t, project, "rules.lisp", "(defn readinessRule [id]\n")
+	report := service.ReloadLogic()
+	if len(report.Diagnostics) != 2 || report.Diagnostics[0].Category != LogicDiagnosticLoad || report.Diagnostics[1].Category != LogicDiagnosticRuntime {
+		t.Fatalf("diagnostics after the broken reload = %+v, want load and previous runtime entries", report.Diagnostics)
+	}
+	if len(report.Layers[2].Files) != 1 || report.Layers[2].Files[0] != "rules.lisp" || len(report.Layers[2].Definitions) != 2 {
+		t.Fatalf("active layer after the broken reload = %+v, want the previous rules.lisp definitions", report.Layers[2])
+	}
+	value, err := service.CallLogicHook("readinessRule", logic.Str("TSK-1"))
+	if err != nil {
+		t.Fatalf("previous readinessRule after the broken reload: %v", err)
+	}
+	if state, ok := value.String(); !ok || state != "ready" {
+		t.Fatalf("readinessRule = %s, want ready", value.StringForm())
+	}
+
+	if err := os.WriteFile(path, []byte("(defn readinessRule [id] \"ready\")\n(defn failingHook [] (+ 1 nil))\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	report = service.ReloadLogic()
+	if len(report.Diagnostics) != 0 {
+		t.Fatalf("diagnostics after the fixed reload = %+v, want load and runtime entries cleared", report.Diagnostics)
+	}
+}
+
 func TestCallLogicHookLimitBreachTaintsEngineUntilReload(t *testing.T) {
 	service := newLogicTestServiceWithLimits(t, map[string]any{"max_steps": 50})
 	project := filepath.Join(service.Root(), storage.ProjectDirName, storage.LogicDirName)

@@ -80,11 +80,11 @@ func (s *Service) LogicDiagnostics() []LogicDiagnostic {
 	return s.journalLocked()
 }
 
-// ReloadLogic reloads the logic sources of all layers into a fresh engine,
-// replaces the load entries with the issues of the new load, and drops the
-// runtime entries recorded against the previous engine. It returns a report
-// for user feedback: the fresh journal, the loaded files and definitions per
-// layer, and the hook set change.
+// ReloadLogic reloads the logic sources of all layers. A clean build replaces
+// the engine and drops its runtime entries. A failed later build keeps the
+// previous engine, loaded sources, and runtime entries while replacing the
+// load issues with the new diagnostics. It returns a report for user feedback:
+// the current journal, active files and definitions, and the hook set change.
 func (s *Service) ReloadLogic() LogicReloadReport {
 	s.logicMu.Lock()
 	defer s.logicMu.Unlock()
@@ -156,12 +156,13 @@ func (s *Service) ensureLogicLocked() {
 	s.activeHooks = logic.ActiveHooks(s.reloader.Loaded())
 }
 
-// reloadLogicLocked rebuilds the engine, drops the runtime entries of the
-// previous one, and recomputes the active hook set from the loaded sources.
+// reloadLogicLocked applies a clean build and drops runtime entries only
+// when the active engine was actually replaced.
 func (s *Service) reloadLogicLocked() {
-	s.reloader.Reload()
-	s.runtimeDiags = nil
-	s.activeHooks = logic.ActiveHooks(s.reloader.Loaded())
+	if s.reloader.Reload() {
+		s.runtimeDiags = nil
+		s.activeHooks = logic.ActiveHooks(s.reloader.Loaded())
+	}
 }
 
 // layerReportsLocked summarizes the loaded sources per layer, from the

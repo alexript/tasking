@@ -249,17 +249,30 @@ func TestReloaderRefreshesIssues(t *testing.T) {
 	if len(reloader.Issues()) != 0 {
 		t.Fatalf("Issues = %v, want none", reloader.Issues())
 	}
+	previous := reloader.Engine()
 
 	writeLisp(t, project, "extra.lisp", "(defn extra []")
-	reloader.Reload()
+	if reloader.Reload() {
+		t.Fatal("broken reload replaced the active engine")
+	}
 	if issues := reloader.Issues(); len(issues) != 1 || issues[0].File != "extra.lisp" {
 		t.Fatalf("Issues after breaking a file = %v, want one issue for extra.lisp", issues)
 	}
-	// The previous definition no longer applies; built-ins still work.
-	if _, err := reloader.Engine().Eval("(extra)"); err == nil {
-		t.Fatal("Eval extra: expected an error after the defining file broke")
+	if reloader.Engine() != previous {
+		t.Fatal("broken reload changed the engine pointer")
 	}
-	if got, err := reloader.Engine().Eval("(logicClamp 15 0 10)"); err != nil || got != "10" {
-		t.Fatalf("logicClamp = %q, %v; want built-in fallback", got, err)
+	if got, err := reloader.Engine().Eval("(extra)"); err != nil || got != "1" {
+		t.Fatalf("previous extra = %q, %v; want the last consistent definition", got, err)
+	}
+
+	writeLisp(t, project, "extra.lisp", "(defn extra [] 2)")
+	if !reloader.Reload() {
+		t.Fatal("fixed reload did not replace the active engine")
+	}
+	if len(reloader.Issues()) != 0 {
+		t.Fatalf("Issues after fixing a file = %v, want none", reloader.Issues())
+	}
+	if got, err := reloader.Engine().Eval("(extra)"); err != nil || got != "2" {
+		t.Fatalf("fixed extra = %q, %v; want 2", got, err)
 	}
 }

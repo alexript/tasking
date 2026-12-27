@@ -5,8 +5,10 @@ kind: task
 title: Перезагрузка через общий сервис и интеграционные тесты
 priority: 40
 parent: STO-01MARJ6G9TBZZAPYH8RBYGHFZE
+depends_on:
+    - TSK-01MAVE2VZ1PYAGACWF5X07397Q
 created_at: 2026-12-27T09:42:37.610601233Z
-updated_at: 2026-12-27T09:42:37.610601233Z
+updated_at: 2026-12-27T09:46:01.699252161Z
 completed_at: null
 reopened_at: null
 deleted_at: null

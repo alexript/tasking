@@ -6,8 +6,8 @@ title: Экран списка исходников логики по слоям
 priority: 10
 parent: STO-01MAPSTYCTTXVT8NHC5VM19Z0E
 created_at: 2026-12-27T09:41:29.541246936Z
-updated_at: 2026-12-27T09:41:29.541246936Z
-completed_at: null
+updated_at: 2026-12-27T11:46:53.290015867Z
+completed_at: 2026-12-27T11:46:53.290015867Z
 reopened_at: null
 deleted_at: null
 ---

@@ -13,6 +13,7 @@ import (
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/gitcommit"
 	"github.com/alexript/tasking/internal/l10n"
+	"github.com/alexript/tasking/internal/logic"
 	"github.com/alexript/tasking/internal/query"
 	"github.com/alexript/tasking/internal/storage"
 )
@@ -40,6 +41,10 @@ type Service struct {
 	journal      *gitcommit.Journal
 	config       *config.Config
 	capabilities []string
+
+	logicMu      sync.Mutex
+	reloader     *logic.Reloader
+	runtimeDiags []LogicDiagnostic
 }
 
 type CreateInput struct {
@@ -97,6 +102,9 @@ func openWithCapabilities(root string, committer domain.Committer, cfg *config.C
 		return nil, err
 	}
 	if _, err := cfg.WorkSelectionMode(); err != nil {
+		return nil, err
+	}
+	if _, err := cfg.LogicLimits(); err != nil {
 		return nil, err
 	}
 	service := &Service{root: root, now: time.Now, project: project, index: query.NewIndex(project.Entities), committer: committer, config: cfg, journal: gitcommit.NewJournal(root), capabilities: append([]string(nil), capabilities...)}

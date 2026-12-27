@@ -1,0 +1,182 @@
+package service
+
+import (
+	"errors"
+	"fmt"
+	"path/filepath"
+
+	"github.com/alexript/tasking/internal/logic"
+	"github.com/alexript/tasking/internal/storage"
+)
+
+// LogicDiagnosticSeverity ranks one diagnostics journal entry: an error
+// breaks a load or an evaluation, a warning reports a problem that leaves
+// the logic operational.
+type LogicDiagnosticSeverity string
+
+const (
+	LogicDiagnosticError   LogicDiagnosticSeverity = "error"
+	LogicDiagnosticWarning LogicDiagnosticSeverity = "warning"
+)
+
+// LogicDiagnosticCategory identifies when a journal entry was produced:
+// while loading the layer sources or while executing a hook function.
+type LogicDiagnosticCategory string
+
+const (
+	LogicDiagnosticLoad    LogicDiagnosticCategory = "load"
+	LogicDiagnosticRuntime LogicDiagnosticCategory = "runtime"
+)
+
+// LogicDiagnostic is one entry of the unified logic diagnostics journal in
+// the application service. Load entries carry the layer name ("builtin",
+// "personal", or "project"), the source file, and the position reported
+// while loading; runtime entries carry the hook definition name and the
+// position reported by the interpreter. Fields that do not apply to the
+// entry category stay empty.
+type LogicDiagnostic struct {
+	Severity   LogicDiagnosticSeverity
+	Category   LogicDiagnosticCategory
+	Layer      string
+	File       string
+	Position   string
+	Definition string
+	Message    string
+}
+
+// maxLogicRuntimeDiagnostics caps the runtime entries kept in the journal so
+// a repeatedly failing hook cannot grow it without bound; the newest entries
+// survive.
+const maxLogicRuntimeDiagnostics = 200
+
+// LogicDiagnostics returns the unified logic diagnostics journal: the load
+// issues of the last reload in load order, followed by the runtime errors
+// recorded since, in the order they occurred. TUI, CLI, and MCP read the
+// same journal through this service, so every interface shows the same
+// diagnostics.
+func (s *Service) LogicDiagnostics() []LogicDiagnostic {
+	s.logicMu.Lock()
+	defer s.logicMu.Unlock()
+	s.ensureLogicLocked()
+	return s.journalLocked()
+}
+
+// ReloadLogic reloads the logic sources of all layers into a fresh engine,
+// replaces the load entries with the issues of the new load, and drops the
+// runtime entries recorded against the previous engine. It returns the fresh
+// journal.
+func (s *Service) ReloadLogic() []LogicDiagnostic {
+	s.logicMu.Lock()
+	defer s.logicMu.Unlock()
+	s.ensureLogicLocked()
+	s.reloadLogicLocked()
+	return s.journalLocked()
+}
+
+// CallLogicHook evaluates a logic function defined by the loaded layers
+// against a fresh snapshot of the current entities, passing typed arguments.
+// Runtime failures — evaluation errors and execution-limit breaches — are
+// recorded in the diagnostics journal with the definition name and the
+// reported position, then returned to the caller. An engine exhausted by a
+// limit breach refuses every call until ReloadLogic rebuilds it. Calling a
+// function that no layer defines is a caller error: it returns an error
+// without a journal entry, mirroring the hook fallback semantics.
+func (s *Service) CallLogicHook(function string, args ...logic.Value) (logic.Value, error) {
+	entities := s.Entities()
+	s.logicMu.Lock()
+	defer s.logicMu.Unlock()
+	s.ensureLogicLocked()
+	engine := s.reloader.Engine()
+	if engine.Tainted() {
+		return logic.Value{}, errors.New("logic: engine is exhausted after an execution limit breach; reload the logic layers")
+	}
+	if !engine.HasFunction(function) {
+		return logic.Value{}, fmt.Errorf("logic: undefined function %q", function)
+	}
+	logic.RegisterEntityPrimitives(engine, logic.DomainView(entities))
+	value, err := engine.Call(function, args...)
+	if err != nil {
+		s.recordRuntimeDiagnosticLocked(function, err)
+		return logic.Value{}, err
+	}
+	return value, nil
+}
+
+// ensureLogicLocked builds the layer reloader on first use. The layers are
+// read lazily so opening a service never touches the logic directories, and
+// tests that never ask for diagnostics stay isolated from the environment.
+func (s *Service) ensureLogicLocked() {
+	if s.reloader != nil {
+		return
+	}
+	limits := logic.DefaultLimits()
+	if s.config != nil {
+		if configured, err := s.config.LogicLimits(); err == nil {
+			limits = configured
+		}
+	}
+	s.reloader = logic.NewReloader(logic.SourcesOptions{
+		PersonalDir: logic.DefaultPersonalDir(),
+		ProjectDir:  filepath.Join(s.root, storage.ProjectDirName, storage.LogicDirName),
+		Limits:      &limits,
+	})
+	s.runtimeDiags = nil
+}
+
+// reloadLogicLocked rebuilds the engine and drops the runtime entries of the
+// previous one.
+func (s *Service) reloadLogicLocked() {
+	s.reloader.Reload()
+	s.runtimeDiags = nil
+}
+
+// refreshLogicDiagnostics reloads the journal after a write to a layer
+// directory so the diagnostics reflect the saved source. The reload is
+// skipped when the journal was never requested: the next LogicDiagnostics
+// builds a fresh reloader anyway.
+func (s *Service) refreshLogicDiagnostics() {
+	s.logicMu.Lock()
+	defer s.logicMu.Unlock()
+	if s.reloader == nil {
+		return
+	}
+	s.reloadLogicLocked()
+}
+
+// journalLocked assembles the journal snapshot: load entries from the last
+// reload, then the recorded runtime entries.
+func (s *Service) journalLocked() []LogicDiagnostic {
+	load := s.reloader.Issues()
+	journal := make([]LogicDiagnostic, 0, len(load)+len(s.runtimeDiags))
+	for _, issue := range load {
+		journal = append(journal, LogicDiagnostic{
+			Severity: LogicDiagnosticError,
+			Category: LogicDiagnosticLoad,
+			Layer:    issue.Layer.String(),
+			File:     issue.File,
+			Position: issue.Position,
+			Message:  issue.Message,
+		})
+	}
+	return append(journal, s.runtimeDiags...)
+}
+
+// recordRuntimeDiagnosticLocked appends one runtime entry, keeping the
+// interpreter message and position when the error carries them.
+func (s *Service) recordRuntimeDiagnosticLocked(function string, err error) {
+	entry := LogicDiagnostic{
+		Severity:   LogicDiagnosticError,
+		Category:   LogicDiagnosticRuntime,
+		Definition: function,
+		Message:    err.Error(),
+	}
+	var logicErr *logic.Error
+	if errors.As(err, &logicErr) {
+		entry.Message = logicErr.Message
+		entry.Position = logicErr.Position
+	}
+	s.runtimeDiags = append(s.runtimeDiags, entry)
+	if len(s.runtimeDiags) > maxLogicRuntimeDiagnostics {
+		s.runtimeDiags = append([]LogicDiagnostic(nil), s.runtimeDiags[len(s.runtimeDiags)-maxLogicRuntimeDiagnostics:]...)
+	}
+}

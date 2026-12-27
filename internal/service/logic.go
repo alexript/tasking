@@ -95,6 +95,7 @@ func (s *Service) SaveLogicSource(name, content string, expected *storage.Versio
 	if _, err := storage.WriteFileAtomic(path, []byte(content), expected); err != nil {
 		return storage.Version{}, err
 	}
+	s.refreshLogicDiagnostics()
 	return storage.FileVersion(path)
 }
 
@@ -120,6 +121,7 @@ func (s *Service) CopyLogicSourceToPersonal(layer logic.Layer, name string) (sto
 	if _, err := storage.WriteFileAtomic(target, []byte(content), &missing); err != nil {
 		return storage.Version{}, err
 	}
+	s.refreshLogicDiagnostics()
 	return storage.FileVersion(target)
 }
 

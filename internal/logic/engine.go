@@ -112,6 +112,14 @@ func (e *Engine) Call(function string, args ...Value) (Value, error) {
 	})
 }
 
+// Tainted reports whether the engine is exhausted after an execution-limit
+// breach. A tainted engine rejects every operation until the layers are
+// reloaded into a fresh engine; hosts must not mutate or evaluate a tainted
+// engine, because a timed-out evaluation keeps running in the background.
+func (e *Engine) Tainted() bool {
+	return e.tainted.Load()
+}
+
 // HasFunction reports whether the engine defines a callable logic function
 // with the given name. Host code uses it to fall back to the built-in Go
 // rule when a logic source does not override it.

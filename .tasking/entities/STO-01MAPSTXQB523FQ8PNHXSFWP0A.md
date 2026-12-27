@@ -6,8 +6,8 @@ title: Хранилище исходников логики и слои загр
 priority: 2020
 parent: EPI-01MAPSEN2VFCSPNHXGYFFZCSZR
 created_at: 2026-12-25T14:31:47.691552885Z
-updated_at: 2026-12-25T14:31:47.691552885Z
-completed_at: null
+updated_at: 2026-12-27T00:16:26.610729491Z
+completed_at: 2026-12-27T00:16:26.610729491Z
 reopened_at: null
 deleted_at: null
 ---

@@ -5,8 +5,10 @@ kind: task
 title: Подсветка и редактирование с dirty state
 priority: 20
 parent: STO-01MAPSTYRKVSRMXAZDF8VX5GG0
+depends_on:
+    - TSK-01MAVE0VDNVZ6F961Q8NNYK5S2
 created_at: 2026-12-27T09:41:31.570925641Z
-updated_at: 2026-12-27T09:41:31.570925641Z
+updated_at: 2026-12-27T09:45:33.027814778Z
 completed_at: null
 reopened_at: null
 deleted_at: null

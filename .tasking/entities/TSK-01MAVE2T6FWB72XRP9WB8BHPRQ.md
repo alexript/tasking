@@ -5,8 +5,10 @@ kind: task
 title: Экран диагностики ошибок логики в TUI
 priority: 20
 parent: STO-01MARJ6FX78J0433WQNB3PEFAW
+depends_on:
+    - TSK-01MAVE2STTQSF5XPV596R6PM8K
 created_at: 2026-12-27T09:42:35.471742675Z
-updated_at: 2026-12-27T09:42:35.471742675Z
+updated_at: 2026-12-27T09:45:36.37715045Z
 completed_at: null
 reopened_at: null
 deleted_at: null

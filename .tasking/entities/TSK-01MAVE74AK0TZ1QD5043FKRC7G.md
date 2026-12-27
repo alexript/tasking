@@ -1,0 +1,15 @@
+---
+schema: 1
+id: TSK-01MAVE74AK0TZ1QD5043FKRC7G
+kind: task
+title: Переименование и удаление файлов пользовательских слоёв
+priority: 30
+parent: STO-01MARJC923QWT7GRB8PH9NSWC6
+created_at: 2026-12-27T09:44:56.915863339Z
+updated_at: 2026-12-27T09:44:56.915863339Z
+completed_at: null
+reopened_at: null
+deleted_at: null
+---
+
+Переименование файлов пользовательских слоёв с подтверждением; удаление только пользовательских файлов и только по подтверждению; встроенные (base) файлы неизменяемы. Часть истории STO-01MARJC923QWT7GRB8PH9NSWC6.

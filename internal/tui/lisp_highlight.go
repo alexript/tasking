@@ -8,10 +8,11 @@ import (
 	"github.com/alexript/tasking/internal/theme"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
+	"github.com/rivo/uniseg"
 )
 
 func highlightLisp(content string, colors theme.Theme) string {
-	tokens, err := chroma.Tokenise(chroma.Coalesce(lexers.CommonLisp), nil, content)
+	tokens, err := tokeniseLisp(content)
 	if err != nil {
 		return tview.Escape(content)
 	}
@@ -20,6 +21,52 @@ func highlightLisp(content string, colors theme.Theme) string {
 		highlighted.WriteString(semanticText(token.Value, lispTokenColor(token.Type, colors)))
 	}
 	return highlighted.String()
+}
+
+func tokeniseLisp(content string) ([]chroma.Token, error) {
+	return chroma.Tokenise(chroma.Coalesce(lexers.CommonLisp), nil, content)
+}
+
+func (f *logicEditorField) highlightLisp(screen tcell.Screen) {
+	x, y, width, height := f.GetInnerRect()
+	if width <= 0 || height <= 0 {
+		return
+	}
+	tokens, err := tokeniseLisp(f.GetText())
+	if err != nil {
+		return
+	}
+	rowOffset, columnOffset := f.GetOffset()
+	line, column := 0, 0
+	tokenIndex, tokenStart := 0, 0
+	graphemes := uniseg.NewGraphemes(f.GetText())
+	for graphemes.Next() {
+		start, _ := graphemes.Positions()
+		for tokenIndex < len(tokens) && start >= tokenStart+len(tokens[tokenIndex].Value) {
+			tokenStart += len(tokens[tokenIndex].Value)
+			tokenIndex++
+		}
+		cluster := graphemes.Str()
+		if strings.Contains(cluster, "\n") {
+			line++
+			column = 0
+			if line >= rowOffset+height {
+				return
+			}
+			continue
+		}
+		clusterWidth := graphemes.Width()
+		if cluster == "\t" {
+			clusterWidth = tview.TabSize
+		}
+		if tokenIndex < len(tokens) && line >= rowOffset && column-columnOffset >= 0 && column+clusterWidth-columnOffset <= width && clusterWidth > 0 {
+			cellX, cellY := x+column-columnOffset, y+line-rowOffset
+			primary, combining, style, _ := screen.GetContent(cellX, cellY)
+			style = style.Foreground(lispTokenColor(tokens[tokenIndex].Type, f.editor.app.ColorTheme))
+			screen.SetContent(cellX, cellY, primary, combining, style)
+		}
+		column += clusterWidth
+	}
 }
 
 func lispTokenColor(tokenType chroma.TokenType, colors theme.Theme) tcell.Color {

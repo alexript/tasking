@@ -21,6 +21,7 @@ require (
 	github.com/navidys/tvxwidgets v0.14.0
 	github.com/oklog/ulid/v2 v2.1.1
 	github.com/rivo/tview v0.42.0
+	github.com/rivo/uniseg v0.4.7
 	github.com/sahilm/fuzzy v0.1.1
 	golang.org/x/sys v0.43.0
 	golang.org/x/text v0.36.0
@@ -60,7 +61,6 @@ require (
 	github.com/muesli/reflow v0.3.0 // indirect
 	github.com/philhofer/fwd v1.0.0 // indirect
 	github.com/pjbgf/sha1cd v0.3.2 // indirect
-	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/rogpeppe/go-internal v1.16.0 // indirect
 	github.com/segmentio/asm v1.1.3 // indirect
 	github.com/segmentio/encoding v0.5.4 // indirect

@@ -46,6 +46,7 @@ func (f *logicEditorField) Draw(screen tcell.Screen) {
 		f.TextArea.Select(offset, offset)
 		f.TextArea.Draw(screen)
 	}
+	f.highlightLisp(screen)
 }
 
 // buildEditor creates the shared editor page with its tab bar and outline;
@@ -53,6 +54,7 @@ func (f *logicEditorField) Draw(screen tcell.Screen) {
 func (s *LogicSourcesScreen) buildEditor() {
 	editor := &LogicEditorScreen{app: s.app, sources: s, pendingCursor: -1}
 	editor.Area = tview.NewTextArea()
+	editor.Area.SetWrap(false)
 	editor.Area.SetChangedFunc(func() {
 		if editor.loading || editor.buffer == nil {
 			return

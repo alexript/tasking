@@ -105,11 +105,11 @@ From the main screen, `l` opens the logic sources browser:
 | `l` | Main screen | Open the logic sources browser |
 | `n` | Sources list | Create a new source file: choose the layer, name, and an empty or hook-stub template |
 | `/` | Sources list | Search occurrences across every layer; Enter jumps to the match in the viewer or editor |
-| `Enter` | Sources list | Open the file: personal files in the editor, others read-only |
+| `Enter` | Sources list | Open the file: personal and project files in the editor, built-in files read-only |
 | `o` | File viewer, editor | Toggle the definitions outline; `Enter` on an entry jumps to its line |
 | `c` | File viewer | Copy the file into the personal layer and open the copy in the editor |
 | `r` | Sources list, viewer, editor | Reload the layers and report the outcome |
 | `Ctrl-S` | Editor | Save the file (atomic write, expected-version lock) |
 | `Esc` | Every logic screen | Back to the previous screen; from the list, back to the main screen. From the editor with unsaved edits, Esc asks before discarding |
 
-The personal and project layers are editable in the TUI; built-in sources ship inside the binary and open in the read-only viewer. Saving writes exactly the buffer content (LF, no reformatting, atomic temp+rename+fsync) and reports an external modification of the file as a version conflict instead of overwriting it, so project files stay clean under version control.
+The personal and project layers are editable in the TUI; built-in sources ship inside the binary and open in the read-only viewer. The editor highlights lisp tokens with the semantic colors of the active Tasking theme, while preserving the cursor and selection. An unsaved buffer is marked `*`; discarding it requires confirmation, and Cancel or Esc in the confirmation keeps both the edits and the file unchanged. Saving writes exactly the buffer content (LF, no reformatting, atomic temp+rename+fsync) and reports an external modification of the file as a version conflict instead of overwriting it, so project files stay clean under version control.

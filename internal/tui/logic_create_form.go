@@ -93,11 +93,7 @@ func (f *LogicCreateForm) create() error {
 		if entry.header || entry.file.Layer != layer || entry.file.Name != name {
 			continue
 		}
-		if layer == logic.LayerPersonal {
-			f.screen.OpenEditorAt(index)
-		} else {
-			f.screen.OpenAt(index)
-		}
+		f.screen.OpenEditorAt(index)
 		return nil
 	}
 	return nil

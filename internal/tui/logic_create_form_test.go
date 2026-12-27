@@ -72,13 +72,12 @@ func TestLogicCreateFormCreatesEmptyProjectFile(t *testing.T) {
 	if len(data) != 0 {
 		t.Fatalf("project content = %q, want empty", data)
 	}
-	// The project layer is read-only in the TUI for now: the file opens in
-	// the viewer.
-	if app.mode != "logic-file" {
-		t.Fatalf("mode = %q, want logic-file", app.mode)
+	// The new project file opens in the editor like a personal one.
+	if app.mode != "logic-editor" || app.activeLogicEditor == nil {
+		t.Fatalf("mode = %q, want logic-editor", app.mode)
 	}
-	if app.activeLogicFile == nil || !strings.Contains(app.activeLogicFile.GetTitle(), "rules.lisp") {
-		t.Fatalf("project viewer not opened: %v", app.activeLogicFile)
+	if app.activeLogicEditor.buffer.layer != logic.LayerProject || app.activeLogicEditor.buffer.name != "rules.lisp" {
+		t.Fatalf("editor buffer = %s/%s, want project/rules.lisp", app.activeLogicEditor.buffer.layer, app.activeLogicEditor.buffer.name)
 	}
 }
 

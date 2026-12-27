@@ -1,21 +1,17 @@
 package tui
 
 import (
-	"path/filepath"
-
 	"github.com/alexript/tasking/internal/l10n"
-	"github.com/alexript/tasking/internal/logic"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
 
-// LogicEditorScreen edits one personal-layer logic source. Only the
-// personal layer is editable: built-in sources ship inside the binary and
-// the project layer is versioned with the repository, so both open in the
-// read-only viewer instead. The page is shared: switching buffers loads the
-// buffer content into the same text area, keeping every buffer's cursor
-// position and dirty state.
+// LogicEditorScreen edits one personal-layer or project-layer logic
+// source in the shared editor page: built-in sources ship inside the
+// binary and stay read-only. The page is shared: switching buffers loads
+// the buffer content into the same text area, keeping every buffer's
+// cursor position and dirty state.
 type LogicEditorScreen struct {
 	app     *App
 	sources *LogicSourcesScreen
@@ -81,7 +77,7 @@ func (s *LogicSourcesScreen) buildEditor() {
 				editor.ToggleOutline()
 				return nil
 			}
-			editor.Close()
+			editor.requestClose()
 			return nil
 		}
 		if event.Key() == tcell.KeyTab {
@@ -116,7 +112,7 @@ func (s *LogicSourcesScreen) buildEditor() {
 // cursor position.
 func (s *LogicEditorScreen) loadBuffer(buffer *logicBuffer) {
 	s.buffer = buffer
-	path := filepath.Join(logic.DefaultPersonalDir(), buffer.name)
+	path := s.sources.logicSourcePath(buffer.layer, buffer.name)
 	if version, err := storage.FileVersion(path); err == nil {
 		s.version = version
 	} else {
@@ -158,7 +154,7 @@ func (s *LogicEditorScreen) Save() {
 	if s.version.Exists {
 		expected = &s.version
 	}
-	version, err := s.app.Service.SaveLogicSource(s.buffer.name, s.Area.GetText(), expected)
+	version, err := s.app.Service.SaveLogicSource(s.buffer.layer, s.buffer.name, s.Area.GetText(), expected)
 	if err != nil {
 		s.app.setError(err)
 		return
@@ -195,9 +191,58 @@ func (s *LogicEditorScreen) jumpToLine(line int) {
 	s.app.Application.SetFocus(s.Area)
 }
 
+// requestClose closes the editor, asking for confirmation first when the
+// buffer carries unsaved edits.
+func (s *LogicEditorScreen) requestClose() {
+	if s.buffer != nil && s.buffer.dirty {
+		s.confirmDiscard()
+		return
+	}
+	s.Close()
+}
+
+// confirmDiscard asks whether the unsaved edits of the shown buffer should
+// be discarded; keeping the buffer dirty or cancelling leaves the editor
+// open.
+func (s *LogicEditorScreen) confirmDiscard() {
+	modal := tview.NewModal().SetText(l10n.Tr("tui.logic_unsaved_confirm", s.buffer.name)).
+		AddButtons([]string{
+			" " + s.app.iconText(iconCancel, l10n.Tr("tui.logic_discard")) + " ",
+			" " + s.app.iconText(iconCancel, l10n.Tr("tui.cancel")) + " ",
+		})
+	colors := s.app.ColorTheme
+	modal.SetButtonStyle(tcell.StyleDefault.Foreground(colors.Highlight).Background(colors.Styles.ContrastBackgroundColor)).
+		SetButtonActivatedStyle(tcell.StyleDefault.Foreground(colors.Styles.PrimitiveBackgroundColor).Background(colors.Highlight)).
+		SetFocus(1)
+	modal.SetDoneFunc(func(buttonIndex int, _ string) {
+		s.app.Pages.RemovePage("logic-unsaved")
+		if buttonIndex == 0 {
+			s.sources.buffers.drop(s.buffer)
+			s.buffer = nil
+			s.Close()
+			return
+		}
+		s.app.Pages.SwitchToPage("logic-editor")
+		s.app.Application.SetFocus(s.Area)
+	})
+	modal.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEscape {
+			s.app.Pages.RemovePage("logic-unsaved")
+			s.app.Pages.SwitchToPage("logic-editor")
+			s.app.Application.SetFocus(s.Area)
+			return nil
+		}
+		return event
+	})
+	s.app.Pages.AddAndSwitchToPage("logic-unsaved", modal, true)
+	s.app.Application.SetFocus(modal)
+}
+
 func (s *LogicEditorScreen) Close() {
 	s.stashBuffer()
-	s.app.activeLogicEditor = nil
+	if s.buffer != nil && s.app.activeLogicEditor == s {
+		s.app.activeLogicEditor = nil
+	}
 	s.app.Pages.RemovePage("logic-editor")
 	s.sources.editor = nil
 	s.app.Pages.SwitchToPage("logic")

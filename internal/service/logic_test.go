@@ -106,7 +106,7 @@ func writeLogicLayerFile(t *testing.T, directory, name, content string) {
 
 func TestSaveLogicSourceCreatesOverwritesAndLocks(t *testing.T) {
 	service, xdg := newLogicTestService(t)
-	version, err := service.SaveLogicSource("mine.lisp", "(defn mine [] 1)\n", nil)
+	version, err := service.SaveLogicSource(logic.LayerPersonal, "mine.lisp", "(defn mine [] 1)\n", nil)
 	if err != nil {
 		t.Fatalf("SaveLogicSource: %v", err)
 	}
@@ -120,14 +120,14 @@ func TestSaveLogicSourceCreatesOverwritesAndLocks(t *testing.T) {
 	if string(data) != "(defn mine [] 1)\n" {
 		t.Fatalf("file content = %q", data)
 	}
-	next, err := service.SaveLogicSource("mine.lisp", "(defn mine [] 2)\n", &version)
+	next, err := service.SaveLogicSource(logic.LayerPersonal, "mine.lisp", "(defn mine [] 2)\n", &version)
 	if err != nil {
 		t.Fatalf("SaveLogicSource with expected version: %v", err)
 	}
 	if next == version {
 		t.Fatal("version did not change after overwrite")
 	}
-	if _, err := service.SaveLogicSource("mine.lisp", "stale\n", &version); !errors.Is(err, storage.ErrVersionConflict) {
+	if _, err := service.SaveLogicSource(logic.LayerPersonal, "mine.lisp", "stale\n", &version); !errors.Is(err, storage.ErrVersionConflict) {
 		t.Fatalf("stale save error = %v, want version conflict", err)
 	}
 }
@@ -135,7 +135,7 @@ func TestSaveLogicSourceCreatesOverwritesAndLocks(t *testing.T) {
 func TestSaveLogicSourceRejectsInvalidNames(t *testing.T) {
 	service, _ := newLogicTestService(t)
 	for _, name := range []string{"", "../escape.lisp", "nested/mine.lisp", "mine.txt", "mine"} {
-		if _, err := service.SaveLogicSource(name, "x\n", nil); err == nil {
+		if _, err := service.SaveLogicSource(logic.LayerPersonal, name, "x\n", nil); err == nil {
 			t.Fatalf("SaveLogicSource(%q): expected an error", name)
 		}
 	}
@@ -301,5 +301,34 @@ func TestCreateLogicSourceRejectsInvalidTargets(t *testing.T) {
 	}
 	if _, err := service.CreateLogicSource(logic.LayerPersonal, "notes.txt", "x\n"); err == nil {
 		t.Fatal("create with a non-.lisp name: expected an error")
+	}
+}
+
+func TestSaveLogicSourceWritesProjectLayer(t *testing.T) {
+	service, _ := newLogicTestService(t)
+
+	version, err := service.SaveLogicSource(logic.LayerProject, "rules.lisp", "(defn rules [] 1)\n", nil)
+	if err != nil {
+		t.Fatalf("SaveLogicSource(project): %v", err)
+	}
+	data, err := os.ReadFile(filepath.Join(service.Root(), storage.ProjectDirName, storage.LogicDirName, "rules.lisp"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "(defn rules [] 1)\n" {
+		t.Fatalf("project content = %q", data)
+	}
+	next, err := service.SaveLogicSource(logic.LayerProject, "rules.lisp", "(defn rules [] 2)\n", &version)
+	if err != nil {
+		t.Fatalf("project save with expected version: %v", err)
+	}
+	if next == version {
+		t.Fatal("project version did not change after overwrite")
+	}
+	if _, err := service.SaveLogicSource(logic.LayerProject, "rules.lisp", "stale\n", &version); !errors.Is(err, storage.ErrVersionConflict) {
+		t.Fatalf("stale project save error = %v, want version conflict", err)
+	}
+	if _, err := service.SaveLogicSource(logic.LayerBuiltin, "base.lisp", "x\n", nil); err == nil {
+		t.Fatal("save into the built-in layer: expected an error")
 	}
 }

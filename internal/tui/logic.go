@@ -2,11 +2,13 @@ package tui
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/logic"
 	"github.com/alexript/tasking/internal/service"
+	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
@@ -207,10 +209,10 @@ func (s *LogicSourcesScreen) keepSelectionOnFiles() {
 	}
 }
 
-// OpenEntry opens the entry at the given list index: personal-layer files
-// in the editor, everything else in the read-only viewer.
+// OpenEntry opens the entry at the given list index: personal and project
+// files in the editor, the read-only built-in layer in the viewer.
 func (s *LogicSourcesScreen) OpenEntry(index int) {
-	if index >= 0 && index < len(s.entries) && !s.entries[index].header && s.entries[index].file.Layer == logic.LayerPersonal {
+	if index >= 0 && index < len(s.entries) && !s.entries[index].header && s.entries[index].file.Layer != logic.LayerBuiltin {
 		s.OpenEditorAt(index)
 		return
 	}
@@ -234,14 +236,14 @@ func (s *LogicSourcesScreen) OpenAt(index int) *detailsPanel {
 	return s.viewer.view
 }
 
-// OpenEditorAt opens the personal-layer source file at the given list index
-// in the editor. Non-personal entries stay in the read-only viewer.
+// OpenEditorAt opens the personal-layer or project-layer source file at the
+// given list index in the editor. Built-in entries stay read-only.
 func (s *LogicSourcesScreen) OpenEditorAt(index int) *LogicEditorScreen {
 	file, ok := s.fileAt(index)
 	if !ok {
 		return nil
 	}
-	if file.Layer != logic.LayerPersonal {
+	if file.Layer == logic.LayerBuiltin {
 		return nil
 	}
 	s.showInEditor(s.buffers.open(file))
@@ -280,10 +282,10 @@ func (s *LogicSourcesScreen) stashActive() {
 	}
 }
 
-// showBuffer routes one buffer to the editor (personal layer) or the
-// read-only viewer (built-in and project layers).
+// showBuffer routes one buffer to the editor (personal and project layers)
+// or the read-only viewer (built-in layer).
 func (s *LogicSourcesScreen) showBuffer(buffer *logicBuffer) {
-	if buffer.layer == logic.LayerPersonal {
+	if buffer.layer != logic.LayerBuiltin {
 		s.showInEditor(buffer)
 		return
 	}
@@ -343,6 +345,16 @@ func (s *LogicSourcesScreen) showInEditor(buffer *logicBuffer) {
 func (s *LogicSourcesScreen) bufferTitle(buffer *logicBuffer) string {
 	title := l10n.Tr("tui.logic_source_title", logicLayerName(buffer.layer), tview.Escape(buffer.name))
 	return s.app.symbolTitle(iconForAction(ActionLogic), title)
+}
+
+// logicSourcePath resolves the on-disk path of one writable-layer source
+// file: the personal layer lives in the XDG config directory, the project
+// layer in the project storage.
+func (s *LogicSourcesScreen) logicSourcePath(layer logic.Layer, name string) string {
+	if layer == logic.LayerProject {
+		return filepath.Join(s.app.Service.Root(), storage.ProjectDirName, storage.LogicDirName, name)
+	}
+	return filepath.Join(logic.DefaultPersonalDir(), name)
 }
 
 // buildViewer creates the shared read-only viewer page with its tab bar and

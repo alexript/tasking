@@ -199,7 +199,7 @@ func TestLogicDiagnosticsRuntimeEntriesAreCapped(t *testing.T) {
 
 func TestSaveLogicSourceRefreshesDiagnostics(t *testing.T) {
 	service, _ := newLogicTestService(t)
-	if _, err := service.SaveLogicSource("mine.lisp", "(defn broken [])\n", nil); err != nil {
+	if _, err := service.SaveLogicSource(logic.LayerPersonal, "mine.lisp", "(defn broken [])\n", nil); err != nil {
 		t.Fatalf("SaveLogicSource: %v", err)
 	}
 	diags := service.LogicDiagnostics()
@@ -207,7 +207,7 @@ func TestSaveLogicSourceRefreshesDiagnostics(t *testing.T) {
 		t.Fatalf("diagnostics = %v, want one load entry for mine.lisp", diags)
 	}
 
-	if _, err := service.SaveLogicSource("mine.lisp", "(defn fixed [] 1)\n", nil); err != nil {
+	if _, err := service.SaveLogicSource(logic.LayerPersonal, "mine.lisp", "(defn fixed [] 1)\n", nil); err != nil {
 		t.Fatalf("SaveLogicSource: %v", err)
 	}
 	if diags := service.LogicDiagnostics(); len(diags) != 0 {

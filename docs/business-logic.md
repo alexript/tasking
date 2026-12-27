@@ -106,7 +106,7 @@ From the main screen, `l` opens the logic sources browser:
 | `o` | File viewer, editor | Toggle the definitions outline; `Enter` on an entry jumps to its line |
 | `c` | File viewer | Copy the file into the personal layer and open the copy in the editor |
 | `r` | Sources list, viewer, editor | Reload the layers and report the outcome |
-| `Ctrl-S` | Editor | Save the personal-layer file (atomic write, expected-version lock) |
-| `Esc` | Every logic screen | Back to the previous screen; from the list, back to the main screen |
+| `Ctrl-S` | Editor | Save the file (atomic write, expected-version lock) |
+| `Esc` | Every logic screen | Back to the previous screen; from the list, back to the main screen. From the editor with unsaved edits, Esc asks before discarding |
 
-Only the personal layer is editable in the TUI: built-in sources ship inside the binary and project sources are versioned with the repository, so both open in the read-only viewer. Saving writes exactly the buffer content and reports an external modification of the file as a version conflict instead of overwriting it.
+The personal and project layers are editable in the TUI; built-in sources ship inside the binary and open in the read-only viewer. Saving writes exactly the buffer content (LF, no reformatting, atomic temp+rename+fsync) and reports an external modification of the file as a version conflict instead of overwriting it, so project files stay clean under version control.

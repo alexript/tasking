@@ -165,7 +165,7 @@ func TestLogicEditorOpensAndSavesPersonalFile(t *testing.T) {
 	}
 }
 
-func TestLogicEditorRefusesNonPersonalFiles(t *testing.T) {
+func TestLogicEditorRefusesBuiltinFiles(t *testing.T) {
 	app, _ := newTestApp(t)
 	writeTUILogicFile(t, filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName), "rules.lisp", "(defn rules [] 3)\n")
 	screen := app.ShowLogicSources()
@@ -185,8 +185,11 @@ func TestLogicEditorRefusesNonPersonalFiles(t *testing.T) {
 	if editor := screen.OpenEditorAt(builtinIndex); editor != nil {
 		t.Fatalf("editor for built-in file = %v, want nil", editor)
 	}
-	if editor := screen.OpenEditorAt(projectIndex); editor != nil {
-		t.Fatalf("editor for project file = %v, want nil", editor)
+	if editor := screen.OpenEditorAt(projectIndex); editor == nil {
+		t.Fatal("editor for a project file = nil, want the shared editor")
+	}
+	if screen.editor.buffer.layer != logic.LayerProject || screen.editor.buffer.name != "rules.lisp" {
+		t.Fatalf("editor buffer = %s/%s, want project/rules.lisp", screen.editor.buffer.layer, screen.editor.buffer.name)
 	}
 }
 

@@ -123,18 +123,27 @@ func countLines(content string) int {
 	return lines
 }
 
-// SaveLogicSource writes a personal-layer logic source file with the given
-// content, creating the layer directory when needed. The built-in layer is
-// read-only and the project layer is not writable through this API: the
-// only writable layer is the personal one in the XDG config directory.
-// expected optionally pins the last seen version; a mismatch reports a
-// version conflict instead of overwriting external edits. The new file
-// version is returned for the next save.
-func (s *Service) SaveLogicSource(name, content string, expected *storage.Version) (storage.Version, error) {
+// SaveLogicSource writes a logic source file of the given writable layer —
+// the personal layer in the XDG config directory or the project layer in
+// .tasking/logic — with the given content, creating the layer directory
+// when needed. The built-in layer is read-only. expected optionally pins
+// the last seen version; a mismatch reports a version conflict instead of
+// overwriting external edits. The new file version is returned for the next
+// save.
+func (s *Service) SaveLogicSource(layer logic.Layer, name, content string, expected *storage.Version) (storage.Version, error) {
 	if err := validateLogicSourceName(name); err != nil {
 		return storage.Version{}, err
 	}
-	path := filepath.Join(logic.DefaultPersonalDir(), name)
+	var directory string
+	switch layer {
+	case logic.LayerPersonal:
+		directory = logic.DefaultPersonalDir()
+	case logic.LayerProject:
+		directory = filepath.Join(s.root, storage.ProjectDirName, storage.LogicDirName)
+	default:
+		return storage.Version{}, fmt.Errorf("logic: layer %s is not writable", layer)
+	}
+	path := filepath.Join(directory, name)
 	if _, err := storage.WriteFileAtomic(path, []byte(content), expected); err != nil {
 		return storage.Version{}, err
 	}

@@ -68,15 +68,15 @@ func TestLogicBufferSwitchingKeepsPositions(t *testing.T) {
 	editor.Area.Select(byteOffsetOfLine(editor.Area.GetText(), 5), byteOffsetOfLine(editor.Area.GetText(), 5)) // line 5
 	editor.stashBuffer()
 
-	// Tab from the editor cycles to the project buffer in the viewer.
+	// Tab from the editor cycles to the project buffer, also in the editor.
 	pressKey(t, screen.editor.layout, tcell.KeyTab, 0)
-	if app.mode != "logic-file" || screen.active.name != "rules.lisp" {
+	if app.mode != "logic-editor" || screen.active.name != "rules.lisp" {
 		t.Fatalf("after Tab: mode = %q, active = %q", app.mode, screen.active.name)
 	}
 
-	// Tab again wraps back to the personal buffer in the editor; the cursor
-	// restore applies at the next draw.
-	pressKey(t, screen.viewer.flex, tcell.KeyTab, 0)
+	// Tab again wraps back to the personal buffer, cursor restored at line 5
+	// after the next draw.
+	pressKey(t, screen.editor.layout, tcell.KeyTab, 0)
 	if app.mode != "logic-editor" || screen.active.name != "mine.lisp" {
 		t.Fatalf("after second Tab: mode = %q, active = %q", app.mode, screen.active.name)
 	}
@@ -86,9 +86,9 @@ func TestLogicBufferSwitchingKeepsPositions(t *testing.T) {
 		t.Fatalf("cursor row = %d, want 4 (line 5)", row)
 	}
 
-	// Shift-Tab cycles backwards to the viewer.
+	// Shift-Tab cycles backwards to the project buffer.
 	pressKey(t, screen.editor.layout, tcell.KeyBacktab, 0)
-	if app.mode != "logic-file" || screen.active.name != "rules.lisp" {
+	if app.mode != "logic-editor" || screen.active.name != "rules.lisp" {
 		t.Fatalf("after Backtab: mode = %q, active = %q", app.mode, screen.active.name)
 	}
 }
@@ -140,10 +140,10 @@ func TestLogicViewerScrollRestoredOnSwitch(t *testing.T) {
 	writeTUILogicFile(t, projectDir, "other.lisp", "(defn other [] 3)\n")
 
 	screen := app.ShowLogicSources()
-	screen.OpenAt(projectIndexOf(t, screen, "rules.lisp"))
+	screen.OpenAt(builtinIndexOf(t, screen, "readiness.lisp"))
 	viewer := screen.viewer.view
 	viewer.ScrollTo(10, 0)
-	pressKey(t, screen.viewer.flex, tcell.KeyTab, 0) // rules.lisp is the only buffer: stays
+	pressKey(t, screen.viewer.flex, tcell.KeyTab, 0) // single buffer: stays
 	if got := len(screen.buffers.list()); got != 1 {
 		t.Fatalf("buffers = %d, want 1", got)
 	}
@@ -151,12 +151,24 @@ func TestLogicViewerScrollRestoredOnSwitch(t *testing.T) {
 	if got := len(screen.buffers.list()); got != 2 {
 		t.Fatalf("buffers = %d, want 2", got)
 	}
-	// Switch back to rules.lisp: the scroll position is restored.
+	// Switch back to the built-in buffer in the viewer: the scroll position
+	// is restored.
 	screen.showBuffer(screen.buffers.list()[0])
 	row, _ := viewer.GetScrollOffset()
 	if row != 10 {
 		t.Fatalf("scroll row = %d, want 10", row)
 	}
+}
+
+func builtinIndexOf(t *testing.T, screen *LogicSourcesScreen, name string) int {
+	t.Helper()
+	for index, entry := range screen.entries {
+		if !entry.header && entry.file.Layer == logic.LayerBuiltin && entry.file.Name == name {
+			return index
+		}
+	}
+	t.Fatalf("no built-in entry named %q", name)
+	return -1
 }
 
 func TestLogicTabBarMouseClickSwitchesBuffer(t *testing.T) {

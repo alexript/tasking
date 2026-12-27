@@ -59,6 +59,18 @@ func (s *logicBufferSet) list() []*logicBuffer {
 	return s.order
 }
 
+// drop removes a buffer from the set: discarding unsaved edits resets the
+// buffer, so the next open reads the file from disk again.
+func (s *logicBufferSet) drop(buffer *logicBuffer) {
+	for index, candidate := range s.order {
+		if candidate == buffer {
+			s.order = append(s.order[:index], s.order[index+1:]...)
+			break
+		}
+	}
+	delete(s.byKey, logicBufferKey(buffer.layer, buffer.name))
+}
+
 // next cycles from the given buffer to the following one in open order,
 // wrapping around; prev cycles backwards. Both return nil for an empty set.
 func (s *logicBufferSet) next(current *logicBuffer) *logicBuffer {

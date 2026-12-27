@@ -178,6 +178,73 @@ func TestCopyLogicSourceToPersonal(t *testing.T) {
 	}
 }
 
+func TestCopyLogicSourceBetweenLayers(t *testing.T) {
+	service, xdg := newLogicTestService(t)
+	personalDir := filepath.Join(xdg, "tasking", "logic")
+	projectDir := filepath.Join(service.Root(), storage.ProjectDirName, storage.LogicDirName)
+	writeLogicLayerFile(t, personalDir, "mine.lisp", "(defn mine [] 1)\n")
+	builtin := logic.BuiltinSources()[0]
+
+	tests := []struct {
+		name    string
+		source  logic.Layer
+		target  logic.Layer
+		file    string
+		content string
+		path    string
+	}{
+		{name: "builtin to personal", source: logic.LayerBuiltin, target: logic.LayerPersonal, file: builtin.Name, content: builtin.Content, path: filepath.Join(personalDir, builtin.Name)},
+		{name: "builtin to project", source: logic.LayerBuiltin, target: logic.LayerProject, file: builtin.Name, content: builtin.Content, path: filepath.Join(projectDir, builtin.Name)},
+		{name: "personal to project", source: logic.LayerPersonal, target: logic.LayerProject, file: "mine.lisp", content: "(defn mine [] 1)\n", path: filepath.Join(projectDir, "mine.lisp")},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			version, err := service.CopyLogicSource(test.source, test.target, test.file)
+			if err != nil {
+				t.Fatalf("CopyLogicSource: %v", err)
+			}
+			if !version.Exists {
+				t.Fatal("copied version does not exist")
+			}
+			data, err := os.ReadFile(test.path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(data) != test.content {
+				t.Fatalf("copied content = %q, want %q", data, test.content)
+			}
+			if _, err := service.CopyLogicSource(test.source, test.target, test.file); !errors.Is(err, storage.ErrVersionConflict) {
+				t.Fatalf("second copy error = %v, want version conflict", err)
+			}
+		})
+	}
+}
+
+func TestCopyLogicSourceRejectsInvalidDirections(t *testing.T) {
+	service, xdg := newLogicTestService(t)
+	writeLogicLayerFile(t, filepath.Join(xdg, "tasking", "logic"), "mine.lisp", "(defn mine [] 1)\n")
+	writeLogicLayerFile(t, filepath.Join(service.Root(), storage.ProjectDirName, storage.LogicDirName), "rules.lisp", "(defn rules [] 2)\n")
+
+	for _, pair := range [][2]logic.Layer{
+		{logic.LayerBuiltin, logic.LayerBuiltin},
+		{logic.LayerPersonal, logic.LayerPersonal},
+		{logic.LayerProject, logic.LayerProject},
+		{logic.LayerPersonal, logic.LayerBuiltin},
+		{logic.LayerProject, logic.LayerBuiltin},
+		{logic.LayerProject, logic.LayerPersonal},
+	} {
+		if _, err := service.CopyLogicSource(pair[0], pair[1], "mine.lisp"); err == nil {
+			t.Fatalf("copy from %s to %s: expected an error", pair[0], pair[1])
+		}
+	}
+	if _, err := service.CopyLogicSource(logic.LayerPersonal, logic.LayerProject, "absent.lisp"); err == nil {
+		t.Fatal("copy of a missing personal source: expected an error")
+	}
+	if _, err := service.CopyLogicSource(logic.LayerPersonal, logic.LayerProject, "../escape.lisp"); err == nil {
+		t.Fatal("copy with an invalid name: expected an error")
+	}
+}
+
 func TestLogicDefinitionsMarkWinnersInLoadOrder(t *testing.T) {
 	service, xdg := newLogicTestService(t)
 	writeLogicLayerFile(t, filepath.Join(xdg, "tasking", "logic"), "mine.lisp", "(defn mine [] 1)\n(defn shared [] \"personal\")\n")

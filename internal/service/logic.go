@@ -151,6 +151,21 @@ func (s *Service) SaveLogicSource(layer logic.Layer, name, content string, expec
 	return storage.FileVersion(path)
 }
 
+// CopyLogicSource copies a source file to a higher-priority writable layer:
+// built-in to personal or project, and personal to project. The copy is
+// create-only and preserves the source content exactly.
+func (s *Service) CopyLogicSource(source, target logic.Layer, name string) (storage.Version, error) {
+	if err := validateLogicSourceName(name); err != nil {
+		return storage.Version{}, err
+	}
+	allowed := source == logic.LayerBuiltin && (target == logic.LayerPersonal || target == logic.LayerProject) ||
+		source == logic.LayerPersonal && target == logic.LayerProject
+	if !allowed {
+		return storage.Version{}, fmt.Errorf("logic: cannot copy source from %s to %s", source, target)
+	}
+	return s.copyLogicSource(source, target, name)
+}
+
 // CopyLogicSourceToPersonal copies a built-in or project layer source file
 // into the personal layer as a starting point for local changes. The copy
 // is create-only: an existing personal file with the same name reports a
@@ -164,17 +179,30 @@ func (s *Service) CopyLogicSourceToPersonal(layer logic.Layer, name string) (sto
 	if layer == logic.LayerPersonal {
 		return storage.Version{}, fmt.Errorf("logic: source %q already lives in the personal layer", name)
 	}
-	content, err := s.readLogicSourceContent(layer, name)
+	return s.copyLogicSource(layer, logic.LayerPersonal, name)
+}
+
+func (s *Service) copyLogicSource(source, target logic.Layer, name string) (storage.Version, error) {
+	content, err := s.readLogicSourceContent(source, name)
 	if err != nil {
 		return storage.Version{}, err
 	}
-	target := filepath.Join(logic.DefaultPersonalDir(), name)
+	var directory string
+	switch target {
+	case logic.LayerPersonal:
+		directory = logic.DefaultPersonalDir()
+	case logic.LayerProject:
+		directory = filepath.Join(s.root, storage.ProjectDirName, storage.LogicDirName)
+	default:
+		return storage.Version{}, fmt.Errorf("logic: layer %s is not writable", target)
+	}
+	path := filepath.Join(directory, name)
 	missing := storage.Version{}
-	if _, err := storage.WriteFileAtomic(target, []byte(content), &missing); err != nil {
+	if _, err := storage.WriteFileAtomic(path, []byte(content), &missing); err != nil {
 		return storage.Version{}, err
 	}
 	s.refreshLogicDiagnostics()
-	return storage.FileVersion(target)
+	return storage.FileVersion(path)
 }
 
 // ReadLogicSource returns one logic source file of any layer together with
@@ -282,7 +310,7 @@ func (s *Service) CreateLogicSource(layer logic.Layer, name, content string) (st
 	return storage.FileVersion(path)
 }
 
-// readLogicSourceContent reads one source file of a read-only layer.
+// readLogicSourceContent reads one source file from a layer.
 func (s *Service) readLogicSourceContent(layer logic.Layer, name string) (string, error) {
 	switch layer {
 	case logic.LayerBuiltin:
@@ -292,6 +320,15 @@ func (s *Service) readLogicSourceContent(layer logic.Layer, name string) (string
 			}
 		}
 		return "", fmt.Errorf("logic: no built-in source named %q", name)
+	case logic.LayerPersonal:
+		data, err := os.ReadFile(filepath.Join(logic.DefaultPersonalDir(), name))
+		if errors.Is(err, os.ErrNotExist) {
+			return "", fmt.Errorf("logic: no personal source named %q", name)
+		}
+		if err != nil {
+			return "", err
+		}
+		return string(data), nil
 	case logic.LayerProject:
 		data, err := os.ReadFile(filepath.Join(s.root, storage.ProjectDirName, storage.LogicDirName, name))
 		if errors.Is(err, os.ErrNotExist) {

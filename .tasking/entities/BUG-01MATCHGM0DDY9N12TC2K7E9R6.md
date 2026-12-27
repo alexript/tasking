@@ -5,9 +5,10 @@ kind: bug
 title: 'Автокоммит ломается после внешнего git gc: stale packfile-кэш go-git, нет Reindex, сбой не пишется в git-journal'
 priority: 50
 parent: TSK-01MATBGXEVY1ZBX4E0C45D95K6
+result: 'Исправлено в коммите 28aa4ae. (1) Коренная причина: Committer.getTree при object-not-found один раз вызывает Reindex() go-git storer (через type assertion) и повторяет чтение — внешний git gc/repack больше не ломает долгоживущий сервер; тест TestCommitterReadsTreesAfterExternalRepack воспроизводит сценарий реальным `git repack -ad` через os/exec (skip при отсутствии git). (2) Журнал: WriteDecorator принимает *gitcommit.Journal (вариативный параметр, совместимость сохранена) и на ошибке коммита вызывает RecordFailure (ошибка журнала не маскирует исходную); Service создаёт gitcommit.NewJournal(root) при открытии и передаёт в декоратор; configuredCommitter перед новым коммитом делает RetryPending — ретраи не блокируют запись, неуспешные остаются pending. Тесты: TestWriteDecoratorRecordsFailureInJournal, TestServiceRetriesPendingJournalEntriesOnNextWrite (провал → pending → следующая запись ретраит и очищает журнал, контент ретрая совпадает с pending-изменением). (3) Диагностика: tasking doctor выводит pending_git_commits из git-journal (TUI-диагностика уже показывала). Проверки: gofmt, go test ./... (все пакеты), go vet ./..., go build ., CGO_ENABLED=0 — все пройдены. Пункт про компенсацию failed create (откат регистрации/структурированный ответ) в описании бага оставлен как отдельное наблюдение — не реализовано.'
 created_at: 2026-12-26T23:56:25.600221338Z
-updated_at: 2026-12-26T23:58:39.168810389Z
-completed_at: null
+updated_at: 2026-12-27T00:14:04.702820014Z
+completed_at: 2026-12-27T00:14:04.702820014Z
 reopened_at: null
 deleted_at: null
 ---

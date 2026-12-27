@@ -7,9 +7,10 @@ priority: 20
 parent: STO-01MARJ6FFNYNDGMANQS2RSTRZK
 depends_on:
     - TSK-01MAVE2R2G08NWEGKNXNFAADNE
+result: 'Контракт зафиксирован тестами и документацией (коммиты f9ce48d, 2bc79ac). Поведение при превышении лимита: оценка обрывается типизированным LimitError (steps/depth/memory/timeout) в пределах CallTimeout; сбой записывается в журнал диагностики runtime-записью с именем определения (Definition), сообщением интерпретатора и позицией как отчёта интерпретатора («__main:N» конкатенированного потока — best-effort, к исходной строке не привязывается, слой/файл не заполняются; это задокументировано в LogicDiagnostic и закреплено тестом TestCallLogicHookRecordsRuntimeError). Безопасные значения по умолчанию: после пробоя лимита движок помечается tainted и отказывает всем последующим вызовам до перезагрузки (ошибка exhaustion с предложением перезагрузки, сам отказ в журнал не пишется); перезагрузка пересобирает движок и очищает runtime-записи. Приложение продолжает работу: перезагрузка с застрявшим источником ограничена таймаутом и возвращает load issue; после исправления источника журнал чист, определение вычисляется (TestReloadLogicBoundedByExecutionLimits, TestCallLogicHookLimitBreachTaintsEngineUntilReload, TestReloadLogicClearsRuntimeEntriesAndRefreshesLoadEntries). Зафиксировано ограничение: позиция runtime-ошибок zygomys не отображается на строку исходника (проверено экспериментально: константа независимо от содержимого источника), поэтому предсказуемость обеспечивается именем определения и сообщением, а позиция хранится как есть.'
 created_at: 2026-12-27T09:42:33.621619168Z
-updated_at: 2026-12-27T09:45:34.767915732Z
-completed_at: null
+updated_at: 2026-12-27T17:29:20.395367867Z
+completed_at: 2026-12-27T17:29:20.395367867Z
 reopened_at: null
 deleted_at: null
 ---

@@ -5,8 +5,10 @@ kind: task
 title: 'Контракт хоста: доменные примитивы и договорённости вызовов'
 priority: 20
 parent: STO-01MAPSTY1DZS229148FSETJDYD
+depends_on:
+    - TSK-01MATDQBJKEN3808GQMX945AY0
 created_at: 2026-12-27T00:17:18.260728147Z
-updated_at: 2026-12-27T00:17:18.260728147Z
+updated_at: 2026-12-27T00:18:04.774400593Z
 completed_at: null
 reopened_at: null
 deleted_at: null

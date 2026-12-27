@@ -5,8 +5,10 @@ kind: task
 title: Переход к определению с учётом слоёв
 priority: 20
 parent: STO-01MARJC826GAZMHTH46SW86MAA
+depends_on:
+    - TSK-01MAVE65X4F4JPMPFMKZGD4RVK
 created_at: 2026-12-27T09:44:26.215186397Z
-updated_at: 2026-12-27T09:44:26.215186397Z
+updated_at: 2026-12-27T09:46:31.951064371Z
 completed_at: null
 reopened_at: null
 deleted_at: null

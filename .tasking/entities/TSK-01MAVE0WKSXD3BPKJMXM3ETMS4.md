@@ -1,0 +1,15 @@
+---
+schema: 1
+id: TSK-01MAVE0WKSXD3BPKJMXM3ETMS4
+kind: task
+title: Применение изменений без пересборки и тесты редактора
+priority: 40
+parent: STO-01MAPSTYRKVSRMXAZDF8VX5GG0
+created_at: 2026-12-27T09:41:32.409403198Z
+updated_at: 2026-12-27T09:41:32.409403198Z
+completed_at: null
+reopened_at: null
+deleted_at: null
+---
+
+После сохранения новая логика применяется без пересборки (повторная загрузка слоёв). Тесты через tcell.SimulationScreen: создание и правка личных исходников, диагностика ошибок парсинга, применение изменений. Стандартные проверки проходят. Критерий готовности истории STO-01MAPSTYRKVSRMXAZDF8VX5GG0.

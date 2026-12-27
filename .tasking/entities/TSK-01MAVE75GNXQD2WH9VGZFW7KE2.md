@@ -5,8 +5,10 @@ kind: task
 title: Сохранение с минимальными Git-диффами
 priority: 20
 parent: STO-01MARJC9CZNN10W20SC3XXQN35
+depends_on:
+    - TSK-01MAVE754N3M3V7VACQCWMD6N9
 created_at: 2026-12-27T09:44:58.133942076Z
-updated_at: 2026-12-27T09:44:58.133942076Z
+updated_at: 2026-12-27T09:46:36.41713018Z
 completed_at: null
 reopened_at: null
 deleted_at: null

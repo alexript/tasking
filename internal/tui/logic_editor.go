@@ -128,7 +128,7 @@ func (s *LogicEditorScreen) loadBuffer(buffer *logicBuffer) {
 		s.pendingCursor = -1
 	}
 	s.Area.SetTitle(s.sources.bufferTitle(buffer))
-	s.outline.reload(buffer.content)
+	s.outline.reload(buffer.content, s.sources.annotationsFor(buffer))
 }
 
 // stashBuffer stores the edited content and the cursor position of the

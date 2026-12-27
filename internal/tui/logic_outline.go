@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/logic"
 	"github.com/rivo/tview"
 )
@@ -33,14 +34,17 @@ func newLogicOutline(content, title, emptyText string, jump func(line int)) *log
 	}
 	outline.List.SetBorder(true).SetTitle(title)
 	outline.List.ShowSecondaryText(false)
-	outline.reload(content)
+	outline.reload(content, nil)
 	return outline
 }
 
 // reload replaces the listed definitions, keeping the jump callback. The
 // outline panel is shared across buffers, so switching the shown buffer
-// reloads the list from the new content.
-func (o *logicOutline) reload(content string) {
+// reloads the list from the new content. The annotations carry the origin
+// of every definition: overridden entries name the upper layer that wins
+// the name, and added entries mark names new relative to the built-in
+// layer.
+func (o *logicOutline) reload(content string, annotations map[string]defAnnotation) {
 	o.definitions = logic.ScanDefinitions(content)
 	o.List.Clear()
 	if len(o.definitions) == 0 {
@@ -49,7 +53,16 @@ func (o *logicOutline) reload(content string) {
 	}
 	for _, definition := range o.definitions {
 		definition := definition
-		o.List.AddItem(fmt.Sprintf("%s %s (line %d)", definition.Kind, definition.Name, definition.Line), "", 0, nil)
+		label := fmt.Sprintf("%s %s (line %d)", definition.Kind, definition.Name, definition.Line)
+		if annotation, ok := annotations[definition.Name]; ok {
+			if annotation.overridden {
+				label += " [" + l10n.Tr("tui.logic_overridden", logicLayerName(annotation.byLayer)) + "]"
+			}
+			if annotation.added {
+				label += " [" + l10n.Tr("tui.logic_added") + "]"
+			}
+		}
+		o.List.AddItem(label, "", 0, nil)
 	}
 	o.List.SetSelectedFunc(func(index int, _, _ string, _ rune) {
 		if index < 0 || index >= len(o.definitions) {

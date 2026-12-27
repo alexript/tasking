@@ -319,7 +319,7 @@ func (s *LogicSourcesScreen) showInViewer(buffer *logicBuffer) {
 	viewer.view.SetTitle(s.bufferTitle(buffer))
 	viewer.view.SetText(tview.Escape(buffer.content))
 	viewer.view.ScrollTo(buffer.view.scrollRow, 0)
-	viewer.outline.reload(buffer.content)
+	viewer.outline.reload(buffer.content, s.annotationsFor(buffer))
 	s.renderTabs()
 	s.app.Pages.SwitchToPage("logic-file")
 	s.app.Application.SetFocus(viewer.view)
@@ -342,8 +342,71 @@ func (s *LogicSourcesScreen) showInEditor(buffer *logicBuffer) {
 	s.app.activeLogicFile = nil
 }
 
+// defAnnotation is the origin annotation of one definition of the shown
+// file: whether an upper layer overrides it (and which), and whether the
+// name is new relative to the built-in layer.
+type defAnnotation struct {
+	overridden bool
+	byLayer    logic.Layer
+	added      bool
+}
+
+// annotationsFor computes the origin annotations of one buffer's
+// definitions from the service listing: a definition is overridden when the
+// effective origin of its name lives in a higher layer, and added when the
+// name is not defined by the built-in layer.
+func (s *LogicSourcesScreen) annotationsFor(buffer *logicBuffer) map[string]defAnnotation {
+	winner := make(map[string]logic.Layer)
+	builtinDefined := make(map[string]bool)
+	inFile := make(map[string]bool)
+	for _, origin := range s.app.Service.LogicDefinitions() {
+		if origin.Winner {
+			winner[origin.Name] = origin.Layer
+		}
+		if origin.Layer == logic.LayerBuiltin {
+			builtinDefined[origin.Name] = true
+		}
+		if origin.Layer == buffer.layer && origin.File == buffer.name {
+			inFile[origin.Name] = true
+		}
+	}
+	annotations := make(map[string]defAnnotation, len(inFile))
+	for name := range inFile {
+		annotation := defAnnotation{added: !builtinDefined[name]}
+		if won, ok := winner[name]; ok && won > buffer.layer {
+			annotation.overridden = true
+			annotation.byLayer = won
+		}
+		annotations[name] = annotation
+	}
+	return annotations
+}
+
+// shadowingLayer returns the lowest layer above the buffer's layer that
+// carries a source file with the same name, or false: the buffer's file is
+// then shadowed, and its definitions apply only where the upper file does
+// not override them by name.
+func (s *LogicSourcesScreen) shadowingLayer(buffer *logicBuffer) (logic.Layer, bool) {
+	for _, group := range s.app.Service.LogicSources().Groups {
+		if group.Layer <= buffer.layer {
+			continue
+		}
+		for _, file := range group.Files {
+			if file.Name == buffer.name {
+				return group.Layer, true
+			}
+		}
+	}
+	return logic.LayerBuiltin, false
+}
+
+// bufferTitle renders the viewer or editor title of one buffer, appending
+// the shadow marker when an upper layer carries a file with the same name.
 func (s *LogicSourcesScreen) bufferTitle(buffer *logicBuffer) string {
 	title := l10n.Tr("tui.logic_source_title", logicLayerName(buffer.layer), tview.Escape(buffer.name))
+	if layer, ok := s.shadowingLayer(buffer); ok {
+		title += " " + l10n.Tr("tui.logic_shadowed", logicLayerName(layer))
+	}
 	return s.app.symbolTitle(iconForAction(ActionLogic), title)
 }
 

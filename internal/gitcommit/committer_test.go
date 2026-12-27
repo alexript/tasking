@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -249,4 +250,48 @@ func assertCommitContent(t *testing.T, repository *gogit.Repository, hash, name,
 	if string(content) != expected {
 		t.Fatalf("%s content = %q, want %q", name, content, expected)
 	}
+}
+
+func TestCommitterReadsTreesAfterExternalRepack(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git binary not available")
+	}
+	root := t.TempDir()
+	repository, err := gogit.PlainInit(root, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	committer, err := New(repository)
+	if err != nil {
+		t.Fatal(err)
+	}
+	when := time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC)
+	first, err := committer.Commit(t.Context(), domain.CommitRequest{
+		Operation: "create",
+		Message:   "tasking: create TSK-1",
+		Changes: []domain.CommitChange{
+			{Path: ".tasking/entities/TSK-1.md", Content: []byte("task\n")},
+			{Path: "docs/keep.txt", Content: []byte("keep\n")},
+		},
+		Author: domain.CommitSignature{Name: "Tasking", Email: "tasking@example.test", When: when},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// An external git process repacks the repository: the objects of the
+	// base tree move into a pack the open storer has not seen yet.
+	runIndexGit(t, root, "repack", "-ad")
+
+	second, err := committer.Commit(t.Context(), domain.CommitRequest{
+		Operation:    "update",
+		Message:      "tasking: update TSK-1",
+		ExpectedHead: first.CommitHash,
+		Changes:      []domain.CommitChange{{Path: ".tasking/entities/TSK-1.md", Content: []byte("task updated\n")}},
+		Author:       domain.CommitSignature{Name: "Tasking", Email: "tasking@example.test", When: when},
+	})
+	if err != nil {
+		t.Fatalf("commit after external repack: %v", err)
+	}
+	assertCommitContent(t, repository, second.CommitHash, ".tasking/entities/TSK-1.md", "task updated\n")
 }

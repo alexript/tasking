@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
@@ -8,7 +9,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/gitcommit"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/alexript/tasking/internal/testutil"
 )
@@ -23,7 +26,7 @@ func TestWriteDecoratorCommitsWholeChangeSetOnce(t *testing.T) {
 			Author:       domain.CommitSignature{Name: "Tasking", Email: "tasking@example.test", When: time.Unix(1, 0)},
 			ExpectedHead: "head",
 		}, nil
-	})
+	}, nil)
 	changes := storage.ChangeSet{Operation: "batch", Entities: []domain.ID{"TSK-1", "TSK-2"}}
 	for _, change := range []storage.ResourceChange{
 		{Path: ".tasking/entities/TSK-2.md", Kind: storage.ChangeModified, Content: []byte("second")},
@@ -58,7 +61,7 @@ func TestWriteDecoratorSkipsNoOpAndStorageFailure(t *testing.T) {
 	decorator := NewWriteDecorator(fake, func(storage.ChangeSet) (domain.CommitRequest, error) {
 		builderCalls++
 		return domain.CommitRequest{}, nil
-	})
+	}, nil)
 	if _, _, err := RunWrite(t.Context(), decorator, func() (string, storage.ChangeSet, error) {
 		return "unchanged", storage.ChangeSet{}, nil
 	}); err != nil {
@@ -85,7 +88,7 @@ func TestWriteDecoratorGitFailureDoesNotRollBackResource(t *testing.T) {
 	fake := &testutil.FakeCommitter{Err: commitFailure}
 	decorator := NewWriteDecorator(fake, func(storage.ChangeSet) (domain.CommitRequest, error) {
 		return domain.CommitRequest{Message: "tasking: create"}, nil
-	})
+	}, nil)
 	root := t.TempDir()
 	path := filepath.Join(root, storage.ProjectDirName, storage.EntitiesDirName, "TSK-1.md")
 	changes := storage.ChangeSet{Operation: "create", Entities: []domain.ID{"TSK-1"}}
@@ -119,7 +122,7 @@ func TestWriteDecoratorClassifiesRequestBuildFailure(t *testing.T) {
 	buildFailure := errors.New("invalid template")
 	decorator := NewWriteDecorator(fake, func(storage.ChangeSet) (domain.CommitRequest, error) {
 		return domain.CommitRequest{}, buildFailure
-	})
+	}, nil)
 	changes := storage.ChangeSet{Operation: "update"}
 	if err := changes.Add(storage.ResourceChange{Path: ".tasking/config.yaml", Kind: storage.ChangeModified}); err != nil {
 		t.Fatal(err)
@@ -129,5 +132,67 @@ func TestWriteDecoratorClassifiesRequestBuildFailure(t *testing.T) {
 	}
 	if len(fake.Requests()) != 0 {
 		t.Fatal("builder failure invoked Git committer")
+	}
+}
+
+func TestWriteDecoratorRecordsFailureInJournal(t *testing.T) {
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	fake := &testutil.FakeCommitter{Err: errors.New("boom")}
+	journal := gitcommit.NewJournal(t.TempDir())
+	decorator := NewWriteDecorator(fake, func(storage.ChangeSet) (domain.CommitRequest, error) {
+		return domain.CommitRequest{Message: "tasking: create"}, nil
+	}, journal)
+	changes := storage.ChangeSet{Operation: "create"}
+	if err := changes.Add(storage.ResourceChange{Path: ".tasking/entities/TSK-1.md", Kind: storage.ChangeAdded, Content: []byte("task\n")}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := RunWrite(t.Context(), decorator, func() (string, storage.ChangeSet, error) {
+		return "written", changes, nil
+	}); err == nil {
+		t.Fatal("RunWrite: expected a commit error")
+	}
+	pending, err := journal.Pending()
+	if err != nil || len(pending) != 1 {
+		t.Fatalf("journal pending = %v, %v; want one entry", pending, err)
+	}
+}
+
+func TestServiceRetriesPendingJournalEntriesOnNextWrite(t *testing.T) {
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	base := newTestService(t)
+	fake := &testutil.FakeCommitter{Err: errors.New("boom")}
+	service, err := OpenWithCommitter(base.Root(), fake, config.Default())
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := []UXResourceInput{{Path: ".tasking/ux/personas/newcomer.yaml", Content: []byte("id: newcomer\nversion: 1\nname: Newcomer\n")}}
+	if err := service.WriteUXResources(t.Context(), first); err == nil {
+		t.Fatal("WriteUXResources: expected a commit error")
+	}
+	journal := gitcommit.NewJournal(service.Root())
+	pending, err := journal.Pending()
+	if err != nil || len(pending) != 1 {
+		t.Fatalf("journal pending after failure = %v, %v; want one entry", pending, err)
+	}
+
+	fake.Err = nil
+	second := []UXResourceInput{{Path: ".tasking/ux/personas/newcomer.yaml", Content: []byte("id: newcomer\nversion: 1\nname: Newcomer Updated\n")}}
+	if err := service.WriteUXResources(t.Context(), second); err != nil {
+		t.Fatal(err)
+	}
+	pending, err = journal.Pending()
+	if err != nil || len(pending) != 0 {
+		t.Fatalf("journal pending after retry = %v, %v; want none", pending, err)
+	}
+	requests := fake.Requests()
+	if len(requests) != 3 {
+		t.Fatalf("commit requests = %d, want 3 (failed write + retried pending + new write)", len(requests))
+	}
+	if string(requests[1].Changes[0].Content) != string(requests[0].Changes[0].Content) {
+		t.Fatalf("retried request content = %q, want the pending change %q", requests[1].Changes[0].Content, requests[0].Changes[0].Content)
+	}
+	content, err := os.ReadFile(filepath.Join(service.Root(), ".tasking", "ux", "personas", "newcomer.yaml"))
+	if err != nil || !bytes.Contains(content, []byte("Updated")) {
+		t.Fatalf("resource content = %q, %v; want the second write applied", content, err)
 	}
 }

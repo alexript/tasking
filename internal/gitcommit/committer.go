@@ -401,7 +401,7 @@ func (c *Committer) treeEntries(hash plumbing.Hash) (map[string]object.TreeEntry
 	if hash == plumbing.ZeroHash {
 		return result, nil
 	}
-	tree, err := object.GetTree(c.repository.Storer, hash)
+	tree, err := c.getTree(hash)
 	if err != nil {
 		return nil, fmt.Errorf("%w: read tree %s: %v", ErrTreeVerification, hash, err)
 	}
@@ -409,6 +409,22 @@ func (c *Committer) treeEntries(hash plumbing.Hash) (map[string]object.TreeEntry
 		return nil, err
 	}
 	return result, nil
+}
+
+// getTree reads a tree, reindexing the object storage once when the object
+// cannot be found: an external git process (gc, repack) may have moved
+// objects into a pack that the long-running storer has not seen yet.
+func (c *Committer) getTree(hash plumbing.Hash) (*object.Tree, error) {
+	tree, err := object.GetTree(c.repository.Storer, hash)
+	if err == nil {
+		return tree, nil
+	}
+	reindex, ok := c.repository.Storer.(interface{ Reindex() })
+	if !ok {
+		return nil, err
+	}
+	reindex.Reindex()
+	return object.GetTree(c.repository.Storer, hash)
 }
 
 func (c *Committer) collectTreeEntries(tree *object.Tree, prefix string, result map[string]object.TreeEntry) error {
@@ -421,7 +437,7 @@ func (c *Committer) collectTreeEntries(tree *object.Tree, prefix string, result 
 			result[name] = entry
 			continue
 		}
-		child, err := object.GetTree(c.repository.Storer, entry.Hash)
+		child, err := c.getTree(entry.Hash)
 		if err != nil {
 			return fmt.Errorf("%w: read subtree %s: %v", ErrTreeVerification, name, err)
 		}

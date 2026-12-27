@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/alexript/tasking/internal/config"
+	"github.com/alexript/tasking/internal/gitcommit"
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/mcpserver"
 	"github.com/alexript/tasking/internal/storage"
@@ -378,11 +379,12 @@ func resolveRoot(explicit string) (string, error) {
 }
 
 type doctorReport struct {
-	Root          string                      `json:"root"`
-	Valid         bool                        `json:"valid"`
-	Entities      int                         `json:"entities"`
-	Issues        []storage.Issue             `json:"issues"`
-	Compatibility *storage.CompatibilityError `json:"compatibility,omitempty"`
+	Root              string                      `json:"root"`
+	Valid             bool                        `json:"valid"`
+	Entities          int                         `json:"entities"`
+	Issues            []storage.Issue             `json:"issues"`
+	Compatibility     *storage.CompatibilityError `json:"compatibility,omitempty"`
+	PendingGitCommits []gitcommit.JournalEntry    `json:"pending_git_commits,omitempty"`
 }
 
 func runDoctor(root string, stdout io.Writer) error {
@@ -400,6 +402,9 @@ func runDoctor(root string, stdout io.Writer) error {
 		}
 	} else {
 		report.Issues = append(report.Issues, storage.Issue{Code: "not_initialized", Message: err.Error()})
+	}
+	if pending, journalErr := gitcommit.NewJournal(root).Pending(); journalErr == nil && len(pending) > 0 {
+		report.PendingGitCommits = pending
 	}
 	encoder := json.NewEncoder(stdout)
 	if err := encoder.Encode(report); err != nil {

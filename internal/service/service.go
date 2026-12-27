@@ -11,6 +11,7 @@ import (
 
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/gitcommit"
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/query"
 	"github.com/alexript/tasking/internal/storage"
@@ -36,6 +37,7 @@ type Service struct {
 	index        *query.Index
 	writes       *WriteDecorator
 	committer    domain.Committer
+	journal      *gitcommit.Journal
 	config       *config.Config
 	capabilities []string
 }
@@ -97,7 +99,7 @@ func openWithCapabilities(root string, committer domain.Committer, cfg *config.C
 	if _, err := cfg.WorkSelectionMode(); err != nil {
 		return nil, err
 	}
-	service := &Service{root: root, now: time.Now, project: project, index: query.NewIndex(project.Entities), committer: committer, config: cfg, capabilities: append([]string(nil), capabilities...)}
+	service := &Service{root: root, now: time.Now, project: project, index: query.NewIndex(project.Entities), committer: committer, config: cfg, journal: gitcommit.NewJournal(root), capabilities: append([]string(nil), capabilities...)}
 	service.writes = NewWriteDecorator(configuredCommitter{service: service}, func(changes storage.ChangeSet) (domain.CommitRequest, error) {
 		settings, err := service.config.GitAutoCommit()
 		if err != nil {
@@ -112,7 +114,7 @@ func openWithCapabilities(root string, committer domain.Committer, cfg *config.C
 			Author:    domain.CommitSignature{Name: settings.Author.Name, Email: settings.Author.Email},
 			Committer: domain.CommitSignature{Name: settings.Committer.Name, Email: settings.Committer.Email},
 		}, nil
-	})
+	}, service.journal)
 	return service, nil
 }
 
@@ -134,6 +136,9 @@ func (c configuredCommitter) Commit(ctx context.Context, request domain.CommitRe
 	if c.service == nil || c.service.committer == nil || !c.service.config.Bool(config.GitAutoCommitEnabledKey) {
 		return domain.CommitResult{}, nil
 	}
+	// Retry commits that failed after their resource write landed; a retry
+	// failure stays pending in the journal and does not block the new write.
+	_, _ = c.service.journal.RetryPending(ctx, c.service.committer)
 	return c.service.committer.Commit(ctx, request)
 }
 

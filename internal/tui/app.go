@@ -61,6 +61,8 @@ type App struct {
 	activeUXBaseline         *UXBaselineScreen
 	activeUXBaselineSave     *UXBaselineSaveScreen
 	activeReady              *ReadyScreen
+	activeLogicSources       *LogicSourcesScreen
+	activeLogicFile          *detailsPanel
 	activeDocument           *detailsPanel
 	activeDocumentID         domain.DocumentID
 	activeRegressions        *RegressionPlansScreen
@@ -293,6 +295,7 @@ func (a *App) registerActions() {
 	a.registerAgentAction()
 	a.registerDiagnosticsAction()
 	a.registerDocumentsAction()
+	a.registerLogicAction()
 	a.registerRegressionsAction()
 	a.registerUXResourcesAction()
 	a.registerReadyAction()

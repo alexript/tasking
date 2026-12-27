@@ -31,6 +31,7 @@ Default actions on the main tree:
 | `s` | Open settings |
 | `v` | Open storage diagnostics; `r` revalidates |
 | `o` | List and open documents linked to the selected entity |
+| `l` | Browse business-logic sources by layer (built-in, personal, project); Enter opens the selected file read-only |
 | `U` | Browse UX research resources (personas, scenarios, skills, baselines) with a fuzzy filter and previews |
 | `A` | Open an ACP session for the selected entity |
 | `P` | Open an ACP session for the whole project without entity context |

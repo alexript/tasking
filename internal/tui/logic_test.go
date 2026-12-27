@@ -166,6 +166,35 @@ func TestLogicEditorOpensAndSavesPersonalFile(t *testing.T) {
 	}
 }
 
+func TestLogicEditorCtrlSPreservesExactText(t *testing.T) {
+	app, _ := newTestApp(t)
+	personalDir := filepath.Join(app.Service.Root(), "xdg-user", "tasking", "logic")
+	writeTUILogicFile(t, personalDir, "mine.lisp", "(defn mine [] 1)\n")
+
+	screen := app.ShowLogicSources()
+	editor := screen.OpenEditorAt(personalLogicEntryIndex(t, screen, "mine.lisp"))
+	content := "(defn mine []\n  (let [value 1]  \n\n    (+ value 2)))"
+	editor.Area.SetText(content, false)
+	pressKey(t, editor.layout, tcell.KeyCtrlS, 0)
+
+	data, err := os.ReadFile(filepath.Join(personalDir, "mine.lisp"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != content {
+		t.Fatalf("saved content = %q, want exact editor text %q", data, content)
+	}
+	entries, err := os.ReadDir(personalDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), ".tasking-") {
+			t.Fatalf("temporary file remains after save: %s", entry.Name())
+		}
+	}
+}
+
 func TestLogicEditorRefusesBuiltinFiles(t *testing.T) {
 	app, _ := newTestApp(t)
 	writeTUILogicFile(t, filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName), "rules.lisp", "(defn rules [] 3)\n")

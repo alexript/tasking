@@ -5,8 +5,10 @@ kind: task
 title: Экран поиска по исходникам и тесты
 priority: 30
 parent: STO-01MARJ6ZVV3N3W93GP5PESTDFH
+depends_on:
+    - TSK-01MAVE4FYPCTPX6S0YA97WMB6E
 created_at: 2026-12-27T09:43:30.885249729Z
-updated_at: 2026-12-27T09:43:30.885249729Z
+updated_at: 2026-12-27T09:46:04.523879072Z
 completed_at: null
 reopened_at: null
 deleted_at: null

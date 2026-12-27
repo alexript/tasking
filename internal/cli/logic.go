@@ -85,6 +85,26 @@ func runLogicShow(entityService *service.Service, target string, stdout io.Write
 	return fmt.Errorf("logic: no source file or active definition named %q", target)
 }
 
+func runLogicValidate(entityService *service.Service, stdout io.Writer) error {
+	diagnostics := entityService.ValidateLogic()
+	if len(diagnostics) == 0 {
+		_, err := fmt.Fprintln(stdout, "logic valid")
+		return err
+	}
+	var details strings.Builder
+	for _, diagnostic := range diagnostics {
+		location := diagnostic.Layer
+		if diagnostic.File != "" {
+			location += " " + diagnostic.File
+		}
+		if diagnostic.Position != "" {
+			location += ":" + diagnostic.Position
+		}
+		fmt.Fprintf(&details, "%s %s %s: %s\n", diagnostic.Severity, diagnostic.Category, location, diagnostic.Message)
+	}
+	return fmt.Errorf("logic: validation failed: %d errors\n%s", len(diagnostics), details.String())
+}
+
 func writeLogicSource(stdout io.Writer, file service.LogicSourceFile, definition *service.LogicDefinitionOrigin) {
 	fmt.Fprintf(stdout, "layer: %s\nfile: %s\n", file.Layer, file.Name)
 	if definition != nil {

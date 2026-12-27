@@ -113,6 +113,12 @@ func run(args []string, stdout io.Writer) error {
 			return fmt.Errorf("%w; %s", err, l10n.Tr("error.run_init"))
 		}
 		return runLogicShow(entityService, commandArgument, stdout)
+	case "logic validate":
+		entityService, err := openService(projectRoot, effectiveConfig)
+		if err != nil {
+			return fmt.Errorf("%w; %s", err, l10n.Tr("error.run_init"))
+		}
+		return runLogicValidate(entityService, stdout)
 	case "logic":
 		return writeUsage(stdout)
 	default:
@@ -358,7 +364,7 @@ func commandLineLocale(arguments []string) string {
 
 func knownCommand(command string) bool {
 	switch command {
-	case "tui", "init", "mcp", "logic", "logic list", "logic show", "doctor", "version":
+	case "tui", "init", "mcp", "logic", "logic list", "logic show", "logic validate", "doctor", "version":
 		return true
 	default:
 		return false

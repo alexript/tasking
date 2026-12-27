@@ -203,6 +203,38 @@ func TestReloadLogicFailureKeepsEngineAndRuntimeDiagnostics(t *testing.T) {
 	}
 }
 
+func TestValidateLogicChecksActiveHookContracts(t *testing.T) {
+	service, _ := newLogicTestService(t)
+	if diagnostics := service.ValidateLogic(); len(diagnostics) != 0 {
+		t.Fatalf("built-in validation diagnostics = %+v, want none", diagnostics)
+	}
+
+	for _, test := range []struct {
+		name    string
+		content string
+	}{
+		{name: "unexpected result", content: "(defn readinessRule [id] \"surprising\")\n"},
+		{name: "wrong argument count", content: "(defn readinessRule [] \"ready\")\n"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			service, _ := newLogicTestService(t)
+			project := filepath.Join(service.Root(), storage.ProjectDirName, storage.LogicDirName)
+			writeLogicLayerFile(t, project, "rules.lisp", test.content)
+			diagnostics := service.ValidateLogic()
+			if len(diagnostics) == 0 {
+				t.Fatal("invalid hook returned no diagnostics")
+			}
+			diagnostic := diagnostics[len(diagnostics)-1]
+			if diagnostic.Layer != "project" || diagnostic.File != "rules.lisp" || diagnostic.Definition != "readinessRule" || diagnostic.Position == "" || diagnostic.Message == "" {
+				t.Fatalf("hook validation diagnostic = %+v", diagnostic)
+			}
+			if journal := service.LogicDiagnostics(); len(journal) != 0 {
+				t.Fatalf("validation changed the runtime journal: %+v", journal)
+			}
+		})
+	}
+}
+
 func TestCallLogicHookLimitBreachTaintsEngineUntilReload(t *testing.T) {
 	service := newLogicTestServiceWithLimits(t, map[string]any{"max_steps": 50})
 	project := filepath.Join(service.Root(), storage.ProjectDirName, storage.LogicDirName)

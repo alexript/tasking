@@ -188,6 +188,50 @@ func TestLogicShowPrintsFilesAndWinningDefinitions(t *testing.T) {
 	}
 }
 
+func TestLogicValidateCommand(t *testing.T) {
+	t.Run("valid layers", func(t *testing.T) {
+		isolateCLIConfig(t)
+		root := initLogicProject(t)
+		var output, stderr bytes.Buffer
+		if code := execute([]string{"--root", root, "logic", "validate"}, &output, &stderr); code != 0 {
+			t.Fatalf("logic validate code = %d, stderr = %s", code, &stderr)
+		}
+		if !strings.Contains(output.String(), "logic valid") {
+			t.Fatalf("logic validate output = %q", output.String())
+		}
+	})
+
+	for _, test := range []struct {
+		name    string
+		content string
+		want    string
+	}{
+		{name: "hook contract", content: "(defn readinessRule [id] \"surprising\")\n", want: "unexpected result"},
+		{name: "parse error", content: "(defn broken [x]\n", want: "parser"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			isolateCLIConfig(t)
+			root := initLogicProject(t)
+			project := filepath.Join(root, storage.ProjectDirName, storage.LogicDirName)
+			if err := os.MkdirAll(project, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(project, "rules.lisp"), []byte(test.content), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			var output, stderr bytes.Buffer
+			if code := execute([]string{"logic", "validate", "--root", root}, &output, &stderr); code != 1 {
+				t.Fatalf("logic validate code = %d, want 1; stderr = %s", code, &stderr)
+			}
+			for _, wanted := range []string{"project", "rules.lisp", "__main:", test.want} {
+				if !strings.Contains(stderr.String(), wanted) {
+					t.Fatalf("stderr %q does not contain %q", stderr.String(), wanted)
+				}
+			}
+		})
+	}
+}
+
 func TestLogicShowValidatesArgumentsAndTarget(t *testing.T) {
 	isolateCLIConfig(t)
 	root := initLogicProject(t)

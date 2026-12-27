@@ -139,6 +139,46 @@ func (s *Service) ReloadLogic() LogicReloadReport {
 	}
 }
 
+// ValidateLogic reloads all layers and evaluates every active hook on a fixed
+// entity snapshot, checking its result type and permitted values. The returned
+// diagnostics are independent of the runtime journal.
+func (s *Service) ValidateLogic() []LogicDiagnostic {
+	s.logicMu.Lock()
+	defer s.logicMu.Unlock()
+	s.ensureLogicLocked()
+	s.reloadLogicLocked()
+	diagnostics := s.journalLocked()
+	engine := s.reloader.Engine()
+	logic.RegisterEntityPrimitives(engine, logic.HookValidationEntities())
+	for _, point := range logic.HostHookPoints() {
+		if !engine.HasFunction(point.Name) {
+			continue
+		}
+		value, err := engine.Call(point.Name, logic.HookValidationArgs(point)...)
+		if err == nil {
+			err = logic.ValidateHookResult(point, value)
+		}
+		if err == nil {
+			continue
+		}
+		diagnostic := LogicDiagnostic{
+			Severity: LogicDiagnosticError, Category: LogicDiagnosticRuntime,
+			Definition: point.Name, Message: err.Error(),
+		}
+		if origin, ok := s.LogicDefinitionByName(point.Name); ok {
+			diagnostic.Layer = origin.Layer.String()
+			diagnostic.File = origin.File
+			diagnostic.Position = fmt.Sprintf("__main:%d", origin.Line)
+		}
+		var logicErr *logic.Error
+		if errors.As(err, &logicErr) && logicErr.Position != "" {
+			diagnostic.Position = logicErr.Position
+		}
+		diagnostics = append(diagnostics, diagnostic)
+	}
+	return diagnostics
+}
+
 // CallLogicHook evaluates a logic function defined by the loaded layers
 // against a fresh snapshot of the current entities, passing typed arguments.
 // Runtime failures — evaluation errors and execution-limit breaches — are

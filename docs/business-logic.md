@@ -100,6 +100,8 @@ Load problems (an unreadable layer directory, a syntax error in one file) are co
 
 ## Screens and keys
 
+![Logic source viewer, editor, diagnostics, and hook-point reference](images/logic.gif)
+
 From the main screen, `l` opens the logic sources browser:
 
 | Key | Where | Action |

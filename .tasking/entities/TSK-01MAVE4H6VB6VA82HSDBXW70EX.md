@@ -5,8 +5,10 @@ kind: task
 title: MCP-инструменты validate и reload логики
 priority: 20
 parent: STO-01MARJ78TSHVEAZ6SEZBH882N2
+depends_on:
+    - TSK-01MAVE4GRZ0FK4J5MKG1DAA0ZK
 created_at: 2026-12-27T09:43:31.803198808Z
-updated_at: 2026-12-27T09:43:31.803198808Z
+updated_at: 2026-12-27T09:46:04.899919783Z
 completed_at: null
 reopened_at: null
 deleted_at: null

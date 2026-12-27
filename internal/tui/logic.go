@@ -132,6 +132,13 @@ func (a *App) registerLogicAction() {
 		Available: func() bool {
 			return a.mode == "logic"
 		},
+	}, {
+		ID:    ActionLogicDiagnostics,
+		Label: l10n.Tr("action.logic_diagnostics"),
+		Keys:  []KeyBinding{runeBinding('d')},
+		Available: func() bool {
+			return a.mode == "logic"
+		},
 	}}); err != nil {
 		panic(err)
 	}
@@ -163,6 +170,10 @@ func (a *App) ShowLogicSources() *LogicSourcesScreen {
 		}
 		if event.Key() == tcell.KeyRune && event.Rune() == '/' {
 			screen.ShowLogicSearch()
+			return nil
+		}
+		if event.Key() == tcell.KeyRune && event.Rune() == 'd' {
+			a.ShowLogicDiagnostics()
 			return nil
 		}
 		return event

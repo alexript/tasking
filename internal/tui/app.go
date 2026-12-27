@@ -62,6 +62,7 @@ type App struct {
 	activeUXBaselineSave     *UXBaselineSaveScreen
 	activeReady              *ReadyScreen
 	activeLogicSources       *LogicSourcesScreen
+	activeLogicDiagnostics   *LogicDiagnosticsScreen
 	activeLogicFile          *detailsPanel
 	activeLogicEditor        *LogicEditorScreen
 	activeDocument           *detailsPanel

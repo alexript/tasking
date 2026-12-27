@@ -94,7 +94,7 @@ Configuration follows the standard precedence (built-in defaults, system, user, 
 
 ## Diagnostics
 
-Load problems (an unreadable layer directory, a syntax error in one file) are collected per layer and file with position and reason; the broken file is skipped so lower-layer definitions keep working. The TUI reload (`r`) reports the loaded file and definition counts, the error count, and any change of the active hook set in the status line. TUI, CLI, and MCP share the same diagnostics journal through the application service, so every interface shows the same errors.
+Load problems (an unreadable layer directory, a syntax error in one file) are collected per layer and file with position and reason; the broken file is skipped so lower-layer definitions keep working. The TUI reload (`r`) reports the loaded file and definition counts, the error count, and any change of the active hook set in the status line. The diagnostics screen (`d` in the sources list) shows load and runtime entries with severity, category, layer, source, position, and message; its layer filter and reload action update the table from the same journal. TUI, CLI, and MCP share this journal through the application service, so every interface shows the same errors.
 
 ## Screens and keys
 
@@ -105,6 +105,7 @@ From the main screen, `l` opens the logic sources browser:
 | `l` | Main screen | Open the logic sources browser |
 | `n` | Sources list | Create a new source file: choose the layer, name, and an empty or hook-stub template |
 | `/` | Sources list | Search occurrences across every layer; Enter jumps to the match in the viewer or editor |
+| `d` | Sources list | Open logic diagnostics; `f` cycles the layer filter, `r` reloads the layers and refreshes the entries |
 | `Enter` | Sources list | Open the file: personal and project files in the editor, built-in files read-only |
 | `o` | File viewer, editor | Toggle the definitions outline; `Enter` on an entry jumps to its line |
 | `c` | File viewer | Copy the file into the personal layer and open the copy in the editor |

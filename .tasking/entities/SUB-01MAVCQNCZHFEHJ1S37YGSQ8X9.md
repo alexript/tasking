@@ -8,10 +8,10 @@ parent: TSK-01MAVCQD18NPMJFVA00NWE1ZK5
 depends_on:
     - SUB-01MAVCQNCZHFEHJ1S37VS8MBHQ
 created_at: 2026-12-27T09:19:01.535609868Z
-updated_at: 2026-12-27T09:19:01.535609868Z
+updated_at: 2026-12-27T09:23:57.181515815Z
 completed_at: null
 reopened_at: null
-deleted_at: null
+deleted_at: 2026-12-27T09:23:57.181515815Z
 ---
 
 

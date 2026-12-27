@@ -5,8 +5,10 @@ kind: task
 title: Применение изменений без пересборки и тесты редактора
 priority: 40
 parent: STO-01MAPSTYRKVSRMXAZDF8VX5GG0
+depends_on:
+    - TSK-01MAVE0W6STENH4A6NAPTR2N5M
 created_at: 2026-12-27T09:41:32.409403198Z
-updated_at: 2026-12-27T09:41:32.409403198Z
+updated_at: 2026-12-27T09:45:33.767075871Z
 completed_at: null
 reopened_at: null
 deleted_at: null

@@ -6,8 +6,8 @@ title: Каркас редактора личного слоя логики
 priority: 10
 parent: STO-01MAPSTYRKVSRMXAZDF8VX5GG0
 created_at: 2026-12-27T09:41:31.189992746Z
-updated_at: 2026-12-27T09:41:31.189992746Z
-completed_at: null
+updated_at: 2026-12-27T12:07:20.991609376Z
+completed_at: 2026-12-27T12:07:20.991609376Z
 reopened_at: null
 deleted_at: null
 ---

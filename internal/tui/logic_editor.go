@@ -101,6 +101,10 @@ func (s *LogicSourcesScreen) buildEditor() {
 			editor.Save()
 			return nil
 		}
+		if event.Key() == tcell.KeyCtrlG {
+			editor.ShowGoto()
+			return nil
+		}
 		if event.Key() == tcell.KeyCtrlZ {
 			editor.Undo()
 			return nil

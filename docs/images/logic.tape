@@ -42,6 +42,13 @@ Sleep 1s
 Enter
 Sleep 3s
 End
+Ctrl+G
+Sleep 1.5s
+Type "1"
+Sleep 1s
+Enter
+Sleep 1.5s
+End
 Type " // demo"
 Sleep 2s
 Ctrl+Z

@@ -5,8 +5,10 @@ kind: task
 title: Сохранение буферов и защита от внешних изменений
 priority: 30
 parent: STO-01MARJC8Q65HGVTEPPNSEB1RRP
+depends_on:
+    - TSK-01MAVE67ZTFPP6HK6GZYV6P18V
 created_at: 2026-12-27T09:44:28.340841328Z
-updated_at: 2026-12-27T09:44:28.340841328Z
+updated_at: 2026-12-27T09:46:34.404871866Z
 completed_at: null
 reopened_at: null
 deleted_at: null

@@ -86,6 +86,22 @@ func TestScanDefinitionsHandlesEscapedAndMultilineStrings(t *testing.T) {
 	}
 }
 
+func TestDefinitionContentStopsAtMatchingParenthesis(t *testing.T) {
+	content := "(defn shared [x] // closing ) in a comment\n  (println \"closing ) in a string\")\n  (+ x 1))\n(defn next [] 2)\n"
+	definitions := ScanDefinitions(content)
+	if len(definitions) != 2 {
+		t.Fatalf("definitions = %+v, want shared and next", definitions)
+	}
+	got := DefinitionContent(content, definitions[0])
+	want := "(defn shared [x] // closing ) in a comment\n  (println \"closing ) in a string\")\n  (+ x 1))\n"
+	if got != want {
+		t.Fatalf("DefinitionContent = %q, want %q", got, want)
+	}
+	if got := DefinitionContent(content, Definition{Name: "broken", Kind: "defn", Line: 99}); got != "" {
+		t.Fatalf("invalid definition span = %q, want empty", got)
+	}
+}
+
 func TestScanDefinitionsEmptySource(t *testing.T) {
 	if definitions := ScanDefinitions(""); len(definitions) != 0 {
 		t.Fatalf("definitions = %v, want none", definitions)

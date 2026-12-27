@@ -44,6 +44,53 @@ func ScanDefinitions(content string) []Definition {
 	return definitions
 }
 
+// DefinitionContent returns the complete lines of one top-level definition,
+// stopping at its matching closing parenthesis. An invalid or incomplete span
+// returns an empty string.
+func DefinitionContent(content string, target Definition) string {
+	if target.Line <= 0 {
+		return ""
+	}
+	lines := strings.SplitAfter(content, "\n")
+	if target.Line > len(lines) {
+		return ""
+	}
+	tokens := scanTokens(strings.Join(lines[target.Line-1:], ""))
+	depth := 0
+	started := false
+	for index := 0; index < len(tokens); index++ {
+		token := tokens[index]
+		if !started {
+			if token.text == "(" && depth == 0 && index+2 < len(tokens) && tokens[index+1].text == target.Kind && tokens[index+2].text == target.Name {
+				started = true
+				depth = 1
+				index += 2
+				continue
+			}
+			switch token.text {
+			case "(":
+				depth++
+			case ")":
+				if depth > 0 {
+					depth--
+				}
+			}
+			continue
+		}
+		switch token.text {
+		case "(":
+			depth++
+		case ")":
+			depth--
+			if depth == 0 {
+				endLine := target.Line + token.line - 1
+				return strings.Join(lines[target.Line-1:endLine], "")
+			}
+		}
+	}
+	return ""
+}
+
 // SortedDefinitions returns the definitions sorted by name, sharing the
 // order the diagnostics and search views use.
 func SortedDefinitions(definitions []Definition) []Definition {

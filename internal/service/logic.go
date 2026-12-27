@@ -258,6 +258,37 @@ func (s *Service) SearchLogicSources(query string) []LogicMatch {
 	return matches
 }
 
+// SearchLogicDefinitions finds top-level definitions and hook points whose
+// names contain the query case-insensitively. Matches point at the definition
+// form rather than at usages or comments and retain deterministic load order.
+func (s *Service) SearchLogicDefinitions(query string) []LogicMatch {
+	if query == "" {
+		return nil
+	}
+	needle := strings.ToLower(query)
+	var matches []LogicMatch
+	for _, group := range s.LogicSources().Groups {
+		for _, file := range group.Files {
+			lines := strings.Split(file.Content, "\n")
+			for _, definition := range logic.ScanDefinitions(file.Content) {
+				if !strings.Contains(strings.ToLower(definition.Name), needle) {
+					continue
+				}
+				text := lines[definition.Line-1]
+				column := strings.Index(text, definition.Name) + 1
+				if column == 0 {
+					column = 1
+				}
+				matches = append(matches, LogicMatch{
+					Layer: group.Layer, File: file.Name, Line: definition.Line,
+					Column: column, Text: text,
+				})
+			}
+		}
+	}
+	return matches
+}
+
 // searchLogicSource scans one source line by line for the lower-cased
 // needle, reporting every occurrence.
 func searchLogicSource(layer logic.Layer, file LogicSourceFile, needle string) []LogicMatch {

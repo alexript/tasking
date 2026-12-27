@@ -75,6 +75,43 @@ func TestLogicSearchJumpsToViewerForBuiltinMatches(t *testing.T) {
 	}
 }
 
+func TestLogicSearchDefinitionsModeJumpsToHookDefinition(t *testing.T) {
+	app, _ := newTestApp(t)
+	personalDir := filepath.Join(app.Service.Root(), "xdg-user", "tasking", "logic")
+	writeTUILogicFile(t, personalDir, "mine.lisp", "// readinessRule comment\n\n(defn readinessRule [id] \"ready\")\n(defn caller [id] (readinessRule id))\n")
+
+	screen := app.ShowLogicSources()
+	search := screen.ShowLogicSearch()
+	search.Input.SetText("readinessRule")
+	pressKey(t, search.Layout, tcell.KeyCtrlD, 0)
+	if !search.definitionsOnly {
+		t.Fatal("Ctrl+D did not enable definition search")
+	}
+	personalIndex := -1
+	for index, match := range search.matches {
+		if strings.Contains(match.Text, "comment") || strings.Contains(match.Text, "caller") {
+			t.Fatalf("definition mode returned a comment or usage: %+v", match)
+		}
+		if match.Layer == logic.LayerPersonal && match.File == "mine.lisp" {
+			personalIndex = index
+			if match.Line != 3 {
+				t.Fatalf("personal hook match = %+v, want line 3", match)
+			}
+		}
+	}
+	if personalIndex < 0 {
+		t.Fatal("personal hook definition missing")
+	}
+
+	search.List.SetCurrentItem(personalIndex)
+	pressKey(t, search.List, tcell.KeyEnter, 0)
+	newDrawnSimulation(t, app, 120, 40)
+	row, _, _, _ := screen.editor.Area.GetCursor()
+	if app.mode != "logic-editor" || row != 2 {
+		t.Fatalf("after definition jump: mode = %q, cursor row = %d; want editor line 3", app.mode, row)
+	}
+}
+
 func TestLogicSearchNoMatchesPlaceholderAndEscape(t *testing.T) {
 	app, _ := newTestApp(t)
 	screen := app.ShowLogicSources()

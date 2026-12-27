@@ -450,6 +450,34 @@ func TestSearchLogicSourcesFindsOccurrencesInDeterministicOrder(t *testing.T) {
 	}
 }
 
+func TestSearchLogicDefinitionsFindsNamesInsteadOfUsages(t *testing.T) {
+	service, xdg := newLogicTestService(t)
+	writeLogicLayerFile(t, filepath.Join(xdg, "tasking", "logic"), "mine.lisp", "// readinessRule in a comment\n(defn readinessRule [id] \"ready\")\n(defn caller [id] (readinessRule id))\n(def readinessValue 1)\n(defmac readinessMacro [] nil)\n")
+
+	matches := service.SearchLogicDefinitions("READINESS")
+	personal := []LogicMatch{}
+	for _, match := range matches {
+		if match.Layer == logic.LayerPersonal && match.File == "mine.lisp" {
+			personal = append(personal, match)
+			if strings.Contains(match.Text, "comment") || strings.Contains(match.Text, "caller") {
+				t.Fatalf("definition search returned a comment or usage: %+v", match)
+			}
+		}
+	}
+	if len(personal) != 3 {
+		t.Fatalf("personal definition matches = %+v, want readinessRule/readinessValue/readinessMacro and no usages", personal)
+	}
+	if personal[0].Line != 2 || personal[0].Column != 7 || !strings.Contains(personal[0].Text, "defn readinessRule") {
+		t.Fatalf("readinessRule match = %+v, want its defn form at line 2", personal[0])
+	}
+	if len(matches) <= len(personal) {
+		t.Fatalf("definition search omitted built-in hook points: %+v", matches)
+	}
+	if got := service.SearchLogicDefinitions(""); got != nil {
+		t.Fatalf("empty definition query matches = %v, want nil", got)
+	}
+}
+
 func TestSearchLogicSourcesEmptyQueryAndNoMatches(t *testing.T) {
 	service, _ := newLogicTestService(t)
 	if got := service.SearchLogicSources(""); got != nil {

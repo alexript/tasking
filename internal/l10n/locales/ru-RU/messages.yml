@@ -805,3 +805,4 @@ tui.logic_reference_empty: '(подходящие примитивы не най
 tui.logic_reference_example: 'Пример'
 tui.logic_reference_footer: ' Enter к результатам · Esc закрыть '
 error.logic_show_usage: 'использование: tasking logic show <файл или определение>'
+tui.logic_search_footer: ' Ctrl+D определения · Enter результаты · Esc закрыть '

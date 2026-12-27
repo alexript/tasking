@@ -106,7 +106,7 @@ From the main screen, `l` opens the logic sources browser:
 |---|---|---|
 | `l` | Main screen | Open the logic sources browser |
 | `n` | Sources list | Create a new source file: choose the layer, name, and an empty or hook-stub template |
-| `/` | Sources list | Search occurrences across every layer; Enter jumps to the match in the viewer or editor |
+| `/` | Sources list | Search occurrences across every layer; Ctrl+D restricts results to definition and hook-point names; Enter jumps to the match in the viewer or editor |
 | `d` | Sources list | Open logic diagnostics; `f` cycles the layer filter, `r` reloads the layers and refreshes the entries |
 | `p` | Sources list | Open the domain primitive reference; type to filter by name, signature, description, or example |
 | `Enter` | Sources list | Open the file: personal and project files in the editor, built-in files read-only |

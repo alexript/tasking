@@ -15,12 +15,13 @@ import (
 // The search runs over the in-memory layer sources through the application
 // service, so it never touches a disk index.
 type LogicSearchScreen struct {
-	app     *App
-	screen  *LogicSourcesScreen
-	Layout  *tview.Flex
-	Input   *tview.InputField
-	List    *tview.List
-	matches []service.LogicMatch
+	app             *App
+	screen          *LogicSourcesScreen
+	Layout          *tview.Flex
+	Input           *tview.InputField
+	List            *tview.List
+	matches         []service.LogicMatch
+	definitionsOnly bool
 }
 
 // ShowLogicSearch opens the search page over the logic sources screen.
@@ -34,7 +35,8 @@ func (s *LogicSourcesScreen) ShowLogicSearch() *LogicSearchScreen {
 	search.List.ShowSecondaryText(false)
 	search.Layout = tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(search.Input, 1, 0, true).
-		AddItem(search.List, 0, 1, false)
+		AddItem(search.List, 0, 1, false).
+		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.logic_search_footer")), 1, 0, false)
 	search.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			search.Close()
@@ -44,12 +46,14 @@ func (s *LogicSourcesScreen) ShowLogicSearch() *LogicSearchScreen {
 			s.app.Application.SetFocus(search.List)
 			return nil
 		}
+		if event.Key() == tcell.KeyCtrlD {
+			search.definitionsOnly = !search.definitionsOnly
+			search.filter(search.Input.GetText())
+			return nil
+		}
 		return event
 	})
-	search.Input.SetChangedFunc(func(text string) {
-		search.matches = s.app.Service.SearchLogicSources(strings.TrimSpace(text))
-		search.refresh()
-	})
+	search.Input.SetChangedFunc(search.filter)
 	search.List.SetSelectedFunc(func(index int, _, _ string, _ rune) {
 		if index < 0 || index >= len(search.matches) {
 			return
@@ -59,6 +63,16 @@ func (s *LogicSourcesScreen) ShowLogicSearch() *LogicSearchScreen {
 	s.app.Pages.AddAndSwitchToPage("logic-search", search.Layout, true)
 	s.app.Application.SetFocus(search.Input)
 	return search
+}
+
+func (s *LogicSearchScreen) filter(text string) {
+	query := strings.TrimSpace(text)
+	if s.definitionsOnly {
+		s.matches = s.app.Service.SearchLogicDefinitions(query)
+	} else {
+		s.matches = s.app.Service.SearchLogicSources(query)
+	}
+	s.refresh()
 }
 
 // refresh repopulates the result list from the current matches, keeping the

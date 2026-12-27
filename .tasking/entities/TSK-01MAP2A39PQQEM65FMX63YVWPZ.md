@@ -6,8 +6,8 @@ title: Аудит и корректировка описаний остальн�
 priority: 50
 parent: STO-01MAP20XTPQBSMFQBMN6HRW4TH
 created_at: 2026-12-25T07:40:39.094571089Z
-updated_at: 2026-12-27T08:22:30.549767079Z
-completed_at: null
+updated_at: 2026-12-27T09:26:52.110688308Z
+completed_at: 2026-12-27T09:26:52.110688308Z
 reopened_at: 2026-12-27T08:22:30.549767079Z
 deleted_at: null
 ---

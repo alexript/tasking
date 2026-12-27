@@ -6,8 +6,8 @@ title: Описания и схемы MCP-инструментов
 priority: 70
 parent: EPI-01MAP20KYGF5FTW6G73GJPKPSM
 created_at: 2026-12-25T07:35:38.582725039Z
-updated_at: 2026-12-27T08:22:30.549767079Z
-completed_at: null
+updated_at: 2026-12-27T09:26:52.110688308Z
+completed_at: 2026-12-27T09:26:52.110688308Z
 reopened_at: 2026-12-27T08:22:30.549767079Z
 deleted_at: null
 ---

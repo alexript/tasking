@@ -5,9 +5,10 @@ kind: bug
 title: Race в App.rememberSelection при перерисовке TUI
 priority: 10
 parent: TSK-01MAVE2TVVPBQJWSTJTSSA1QQ1
+result: 'Исправлено: rememberSelection захватывает queueUpdate при создании таймера, поэтому отложенный flushSession не читает заменённое поле и не попадает в очередь другой операции. Добавлен регрессионный TestSessionSaveKeepsScheduledUpdateQueue. Связанный преждевременный сигнал готовности перезагрузки устранён: TestLogicDiagnosticsFiltersAndReloads и TestLogicSourcesScreenReloadReportsOutcome прошли 10 повторов под race. Коммит 5b30586 (`fix(tui): keep session timer queue stable`). Полные go test ./..., go test -race ./..., go vet ./..., go build . прошли; покрытие 84.6%.'
 created_at: 2026-12-27T19:53:30.637836394Z
-updated_at: 2026-12-27T19:53:30.637836394Z
-completed_at: null
+updated_at: 2026-12-27T20:02:36.309772064Z
+completed_at: 2026-12-27T20:02:36.309772064Z
 reopened_at: null
 deleted_at: null
 ---

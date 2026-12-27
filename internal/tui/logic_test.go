@@ -11,6 +11,7 @@ import (
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
 )
 
 func TestLogicSourcesScreenListsAllLayers(t *testing.T) {
@@ -223,21 +224,54 @@ func TestLogicEditorRefusesBuiltinFiles(t *testing.T) {
 	}
 }
 
-func TestLogicEditorSaveReportsExternalChange(t *testing.T) {
-	app, _ := newTestApp(t)
-	personalDir := filepath.Join(app.Service.Root(), "xdg-user", "tasking", "logic")
-	writeTUILogicFile(t, personalDir, "mine.lisp", "(defn mine [] 1)\n")
-	screen := app.ShowLogicSources()
-	editor := screen.OpenEditorAt(personalLogicEntryIndex(t, screen, "mine.lisp"))
-	editor.Area.SetText("(defn mine [] 2)\n", false)
-	writeTUILogicFile(t, personalDir, "mine.lisp", "(defn external [] 0)\n")
-	editor.Save()
-	data, err := os.ReadFile(filepath.Join(personalDir, "mine.lisp"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(data) != "(defn external [] 0)\n" {
-		t.Fatalf("external edit overwritten: %q", data)
+func TestLogicEditorExternalChangeChoices(t *testing.T) {
+	for _, test := range []struct {
+		name         string
+		button       int
+		wantOnDisk   string
+		wantInEditor string
+		wantDirty    bool
+	}{
+		{name: "reload external", button: 0, wantOnDisk: "(defn external [] 0)\n", wantInEditor: "(defn external [] 0)\n", wantDirty: false},
+		{name: "overwrite external", button: 1, wantOnDisk: "(defn mine [] 2)\n", wantInEditor: "(defn mine [] 2)\n", wantDirty: false},
+		{name: "cancel", button: 2, wantOnDisk: "(defn external [] 0)\n", wantInEditor: "(defn mine [] 2)\n", wantDirty: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			app, _ := newTestApp(t)
+			personalDir := filepath.Join(app.Service.Root(), "xdg-user", "tasking", "logic")
+			writeTUILogicFile(t, personalDir, "mine.lisp", "(defn mine [] 1)\n")
+			screen := app.ShowLogicSources()
+			editor := screen.OpenEditorAt(personalLogicEntryIndex(t, screen, "mine.lisp"))
+			editor.Area.SetText("(defn mine [] 2)\n", false)
+			writeTUILogicFile(t, personalDir, "mine.lisp", "(defn external [] 0)\n")
+			editor.Save()
+			if !app.Pages.HasPage("logic-external") {
+				t.Fatal("external change did not open the confirmation")
+			}
+			modal, ok := frontPage(t, app).(*tview.Modal)
+			if !ok {
+				t.Fatal("external confirmation is not a modal")
+			}
+			modal.SetFocus(test.button)
+			pressKey(t, modal, tcell.KeyEnter, 0)
+
+			data, err := os.ReadFile(filepath.Join(personalDir, "mine.lisp"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(data) != test.wantOnDisk {
+				t.Fatalf("on-disk content = %q, want %q", data, test.wantOnDisk)
+			}
+			if got := editor.Area.GetText(); got != test.wantInEditor {
+				t.Fatalf("editor content = %q, want %q", got, test.wantInEditor)
+			}
+			if screen.active.dirty != test.wantDirty {
+				t.Fatalf("dirty = %v, want %v", screen.active.dirty, test.wantDirty)
+			}
+			if app.Pages.HasPage("logic-external") {
+				t.Fatal("external confirmation remained open")
+			}
+		})
 	}
 }
 

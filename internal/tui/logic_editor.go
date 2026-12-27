@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"errors"
+
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
@@ -159,22 +161,33 @@ func (s *LogicEditorScreen) stashBuffer() {
 	s.buffer.history.record(s.buffer.content, row)
 }
 
-// Save writes the buffer through the service write API, keeping the
-// expected-version lock across edits so an external change is reported
-// instead of overwritten.
+// Save writes the buffer through the service write API. An external change
+// opens an explicit reload/overwrite/cancel choice instead of overwriting it.
 func (s *LogicEditorScreen) Save() {
 	if s.buffer == nil {
 		return
 	}
-	var expected *storage.Version
-	if s.version.Exists {
-		expected = &s.version
-	}
-	version, err := s.app.Service.SaveLogicSource(s.buffer.layer, s.buffer.name, s.Area.GetText(), expected)
+	version, err := s.persist(nil)
 	if err != nil {
+		var conflict *storage.ResourceConflict
+		if errors.As(err, &conflict) {
+			s.confirmExternal(conflict)
+			return
+		}
 		s.app.setError(err)
 		return
 	}
+	s.finishSave(version)
+}
+
+func (s *LogicEditorScreen) persist(expected *storage.Version) (storage.Version, error) {
+	if expected == nil && s.version.Exists {
+		expected = &s.version
+	}
+	return s.app.Service.SaveLogicSource(s.buffer.layer, s.buffer.name, s.Area.GetText(), expected)
+}
+
+func (s *LogicEditorScreen) finishSave(version storage.Version) {
 	s.version = version
 	s.buffer.version = version
 	s.buffer.content = s.Area.GetText()
@@ -184,6 +197,69 @@ func (s *LogicEditorScreen) Save() {
 	s.sources.renderTabs()
 	s.app.Status.SetText(l10n.Tr("tui.logic_saved", s.buffer.name))
 	s.sources.Reload()
+}
+
+func (s *LogicEditorScreen) confirmExternal(conflict *storage.ResourceConflict) {
+	modal := tview.NewModal().SetText(l10n.Tr("tui.logic_external_confirm", s.buffer.name)).
+		AddButtons([]string{
+			" " + l10n.Tr("tui.logic_reload_external") + " ",
+			" " + l10n.Tr("tui.logic_overwrite_external") + " ",
+			" " + s.app.iconText(iconCancel, l10n.Tr("tui.cancel")) + " ",
+		})
+	colors := s.app.ColorTheme
+	modal.SetButtonStyle(tcell.StyleDefault.Foreground(colors.Highlight).Background(colors.Styles.ContrastBackgroundColor)).
+		SetButtonActivatedStyle(tcell.StyleDefault.Foreground(colors.Styles.PrimitiveBackgroundColor).Background(colors.Highlight)).
+		SetFocus(2)
+	closeModal := func() {
+		s.app.Pages.RemovePage("logic-external")
+		s.app.Pages.SwitchToPage("logic-editor")
+		s.app.Application.SetFocus(s.Area)
+	}
+	modal.SetDoneFunc(func(buttonIndex int, _ string) {
+		switch buttonIndex {
+		case 0:
+			s.reloadExternal(conflict)
+			closeModal()
+			s.sources.Reload()
+		case 1:
+			version, err := s.persist(&conflict.External)
+			if err != nil {
+				s.app.setError(err)
+				return
+			}
+			s.finishSave(version)
+			closeModal()
+		case 2:
+			closeModal()
+		}
+	})
+	modal.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEscape {
+			closeModal()
+			return nil
+		}
+		return event
+	})
+	s.app.Pages.AddAndSwitchToPage("logic-external", modal, true)
+	s.app.Application.SetFocus(modal)
+}
+
+func (s *LogicEditorScreen) reloadExternal(conflict *storage.ResourceConflict) {
+	content := string(conflict.Content)
+	s.version = conflict.External
+	s.buffer.version = conflict.External
+	s.buffer.content = content
+	s.buffer.savedContent = content
+	s.buffer.dirty = false
+	s.buffer.externalReload = true
+	s.buffer.history.reset(content)
+	s.loading = true
+	s.Area.SetText(content, false)
+	s.loading = false
+	s.pendingCursor = 0
+	s.outline.reload(content, s.sources.annotationsFor(s.buffer))
+	s.sources.renderTabs()
+	s.app.Status.SetText(l10n.Tr("tui.logic_external_reloaded", s.buffer.name))
 }
 
 func (s *LogicEditorScreen) Undo() {

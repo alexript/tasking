@@ -808,3 +808,8 @@ error.logic_show_usage: 'uso: tasking logic show <archivo o definición>'
 tui.logic_search_footer: ' Ctrl+D definiciones · Enter resultados · Esc cerrar '
 tui.logic_reference_hook_details: "Modo: %s\nResultados permitidos: %s\nDefinición activa: %s"
 tui.logic_external_reload: '[actualización externa]'
+tui.logic_external_confirm: '%s cambió externamente. ¿Recargar la versión externa o sobrescribirla con sus cambios?'
+tui.logic_reload_external: 'Recargar externa'
+tui.logic_overwrite_external: 'Sobrescribir'
+tui.logic_external_reloaded: 'versión externa cargada: %s'
+mode.logic-external: 'Cambio externo'

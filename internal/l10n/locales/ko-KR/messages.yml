@@ -808,3 +808,8 @@ error.logic_show_usage: '사용법: tasking logic show <파일 또는 정의>'
 tui.logic_search_footer: ' Ctrl+D 정의 · Enter 결과 · Esc 닫기 '
 tui.logic_reference_hook_details: "모드: %s\n허용되는 결과: %s\n활성 정의: %s"
 tui.logic_external_reload: '[외부 업데이트]'
+tui.logic_external_confirm: '%s이(가) 외부에서 변경되었습니다. 외부 버전을 다시 읽을까요, 편집 내용으로 덮어쓸까요?'
+tui.logic_reload_external: '외부 버전 다시 읽기'
+tui.logic_overwrite_external: '덮어쓰기'
+tui.logic_external_reloaded: '외부 버전을 읽었습니다: %s'
+mode.logic-external: '외부 변경'

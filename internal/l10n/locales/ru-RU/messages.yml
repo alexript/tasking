@@ -808,3 +808,8 @@ error.logic_show_usage: 'использование: tasking logic show <фай�
 tui.logic_search_footer: ' Ctrl+D определения · Enter результаты · Esc закрыть '
 tui.logic_reference_hook_details: "Режим: %s\nДопустимые результаты: %s\nАктивное определение: %s"
 tui.logic_external_reload: '[внешнее обновление]'
+tui.logic_external_confirm: '%s изменён извне. Перечитать внешнюю версию или перезаписать её вашими правками?'
+tui.logic_reload_external: 'Перечитать'
+tui.logic_overwrite_external: 'Перезаписать'
+tui.logic_external_reloaded: 'загружена внешняя версия: %s'
+mode.logic-external: 'Внешнее изменение'

@@ -808,3 +808,8 @@ error.logic_show_usage: '使用法: tasking logic show <ファイルまたは定
 tui.logic_search_footer: ' Ctrl+D 定義 · Enter 結果 · Esc 閉じる '
 tui.logic_reference_hook_details: "モード: %s\n許可される結果: %s\nアクティブな定義: %s"
 tui.logic_external_reload: '[外部更新]'
+tui.logic_external_confirm: '%s が外部で変更されました。外部バージョンを再読込みしますか、編集内容で上書きしますか？'
+tui.logic_reload_external: '外部版を再読込み'
+tui.logic_overwrite_external: '上書き'
+tui.logic_external_reloaded: '外部バージョンを読込みました: %s'
+mode.logic-external: '外部変更'

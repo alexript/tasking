@@ -808,3 +808,8 @@ error.logic_show_usage: 'utilisation : tasking logic show <fichier ou définitio
 tui.logic_search_footer: ' Ctrl+D définitions · Enter résultats · Esc fermer '
 tui.logic_reference_hook_details: "Mode : %s\nRésultats autorisés : %s\nDéfinition active : %s"
 tui.logic_external_reload: '[mise à jour externe]'
+tui.logic_external_confirm: '%s a été modifié extérieurement. Recharger la version externe ou l’écraser avec vos modifications ?'
+tui.logic_reload_external: 'Recharger externe'
+tui.logic_overwrite_external: 'Écraser'
+tui.logic_external_reloaded: 'version externe chargée : %s'
+mode.logic-external: 'Modification externe'

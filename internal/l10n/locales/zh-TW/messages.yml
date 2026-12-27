@@ -808,3 +808,8 @@ error.logic_show_usage: '用法：tasking logic show <檔案或定義>'
 tui.logic_search_footer: ' Ctrl+D 定義 · Enter 結果 · Esc 關閉 '
 tui.logic_reference_hook_details: "模式: %s\n允許的結果: %s\n目前定義: %s"
 tui.logic_external_reload: '[外部更新]'
+tui.logic_external_confirm: '%s 已在外部修改。要重新載入外部版本，還是以您的編輯覆寫？'
+tui.logic_reload_external: '重新載入外部版本'
+tui.logic_overwrite_external: '覆寫'
+tui.logic_external_reloaded: '已載入外部版本: %s'
+mode.logic-external: '外部變更'

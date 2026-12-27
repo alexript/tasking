@@ -102,6 +102,7 @@ From the main screen, `l` opens the logic sources browser:
 |---|---|---|
 | `l` | Main screen | Open the logic sources browser |
 | `Enter` | Sources list | Open the file: personal files in the editor, others read-only |
+| `o` | File viewer, editor | Toggle the definitions outline; `Enter` on an entry jumps to its line |
 | `c` | File viewer | Copy the file into the personal layer and open the copy in the editor |
 | `r` | Sources list, viewer, editor | Reload the layers and report the outcome |
 | `Ctrl-S` | Editor | Save the personal-layer file (atomic write, expected-version lock) |

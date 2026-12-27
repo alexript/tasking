@@ -21,7 +21,11 @@ type LogicEditorScreen struct {
 	file    service.LogicSourceFile
 	Area    *tview.TextArea
 	Footer  *tview.TextView
-	version storage.Version
+	layout  *tview.Flex
+	outline *logicOutline
+
+	outlineOpen bool
+	version     storage.Version
 }
 
 // OpenEditorAt opens the personal-layer source file at the given list
@@ -55,11 +59,16 @@ func (s *LogicSourcesScreen) OpenEditorAt(index int) *LogicEditorScreen {
 	screen.Area.SetBorder(true).SetTitle(s.app.symbolTitle(iconForAction(ActionLogic), title))
 	screen.Area.SetText(file.Content, false)
 	screen.Footer.SetText(l10n.Tr("tui.logic_editor_footer"))
-	layout := tview.NewFlex().SetDirection(tview.FlexRow).
+	column := tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(screen.Area, 0, 1, true).
 		AddItem(screen.Footer, 1, 0, false)
-	layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+	screen.layout = tview.NewFlex().AddItem(column, 0, 1, true)
+	screen.layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
+			if screen.outlineOpen {
+				screen.ToggleOutline()
+				return nil
+			}
 			screen.Close()
 			return nil
 		}
@@ -71,10 +80,14 @@ func (s *LogicSourcesScreen) OpenEditorAt(index int) *LogicEditorScreen {
 			screen.sources.Reload()
 			return nil
 		}
+		if event.Key() == tcell.KeyRune && event.Rune() == 'o' {
+			screen.ToggleOutline()
+			return nil
+		}
 		return event
 	})
 	s.app.activeLogicEditor = screen
-	s.app.Pages.AddAndSwitchToPage("logic-editor", layout, true)
+	s.app.Pages.AddAndSwitchToPage("logic-editor", screen.layout, true)
 	s.app.Application.SetFocus(screen.Area)
 	return screen
 }
@@ -94,6 +107,31 @@ func (s *LogicEditorScreen) Save() {
 	}
 	s.version = version
 	s.app.Status.SetText(l10n.Tr("tui.logic_saved", s.file.Name))
+}
+
+// ToggleOutline shows or hides the definitions outline next to the editor.
+// Selecting an entry moves the cursor to the definition line.
+func (s *LogicEditorScreen) ToggleOutline() {
+	if s.outline == nil {
+		s.outline = newLogicOutline(s.file.Content, l10n.Tr("tui.logic_outline_title"), l10n.Tr("tui.logic_no_definitions"), s.jumpToLine)
+	}
+	if s.outlineOpen {
+		s.layout.RemoveItem(s.outline.List)
+		s.outlineOpen = false
+		s.app.Application.SetFocus(s.Area)
+		return
+	}
+	s.layout.AddItem(s.outline.List, 32, 0, false)
+	s.outlineOpen = true
+	s.app.Application.SetFocus(s.outline.List)
+}
+
+// jumpToLine places the cursor at the start of the given 1-based line and
+// returns the focus to the editor.
+func (s *LogicEditorScreen) jumpToLine(line int) {
+	offset := byteOffsetOfLine(s.Area.GetText(), line)
+	s.Area.Select(offset, offset)
+	s.app.Application.SetFocus(s.Area)
 }
 
 func (s *LogicEditorScreen) Close() {

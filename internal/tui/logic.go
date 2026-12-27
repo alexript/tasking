@@ -11,11 +11,12 @@ import (
 )
 
 const (
-	ActionLogic       ActionID = "logic.sources"
-	ActionLogicClose  ActionID = "logic.close"
-	ActionLogicSave   ActionID = "logic.save"
-	ActionLogicCopy   ActionID = "logic.copy"
-	ActionLogicReload ActionID = "logic.reload"
+	ActionLogic        ActionID = "logic.sources"
+	ActionLogicClose   ActionID = "logic.close"
+	ActionLogicSave    ActionID = "logic.save"
+	ActionLogicCopy    ActionID = "logic.copy"
+	ActionLogicReload  ActionID = "logic.reload"
+	ActionLogicOutline ActionID = "logic.outline"
 )
 
 // logicSourceEntry is one row of the sources list: either a layer header
@@ -81,6 +82,13 @@ func (a *App) registerLogicAction() {
 		Keys:  []KeyBinding{runeBinding('r')},
 		Available: func() bool {
 			return a.mode == "logic" || a.mode == "logic-file" || a.mode == "logic-editor"
+		},
+	}, {
+		ID:    ActionLogicOutline,
+		Label: l10n.Tr("action.logic_outline"),
+		Keys:  []KeyBinding{runeBinding('o')},
+		Available: func() bool {
+			return a.mode == "logic-file" || a.mode == "logic-editor"
 		},
 	}}); err != nil {
 		panic(err)
@@ -197,8 +205,40 @@ func (s *LogicSourcesScreen) OpenAt(index int) *detailsPanel {
 	view.SetBorder(true).SetTitle(s.app.symbolTitle(iconForAction(ActionLogic), title))
 	panel := &detailsPanel{TextView: view}
 	panel.SetText(tview.Escape(file.Content))
-	view.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+	outlineOpen := false
+	var outline *logicOutline
+	var flex *tview.Flex
+	toggleOutline := func() {
+		if outline == nil {
+			outline = newLogicOutline(file.Content, l10n.Tr("tui.logic_outline_title"), l10n.Tr("tui.logic_no_definitions"), func(line int) {
+				view.ScrollTo(line-1, 0)
+				s.app.Application.SetFocus(view)
+			})
+		}
+		if outlineOpen {
+			flex.RemoveItem(outline.List)
+			outlineOpen = false
+			s.app.Application.SetFocus(view)
+			return
+		}
+		flex.AddItem(outline.List, 32, 0, false)
+		outlineOpen = true
+		s.app.Application.SetFocus(outline.List)
+	}
+	closeOutline := func() {
+		if outlineOpen {
+			flex.RemoveItem(outline.List)
+			outlineOpen = false
+			s.app.Application.SetFocus(view)
+		}
+	}
+	flex = tview.NewFlex().AddItem(view, 0, 1, true)
+	flex.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
+			if outlineOpen {
+				closeOutline()
+				return nil
+			}
 			s.closeFile()
 			return nil
 		}
@@ -210,10 +250,14 @@ func (s *LogicSourcesScreen) OpenAt(index int) *detailsPanel {
 			s.copyToPersonal(file)
 			return nil
 		}
+		if event.Key() == tcell.KeyRune && event.Rune() == 'o' {
+			toggleOutline()
+			return nil
+		}
 		return event
 	})
 	s.app.activeLogicFile = panel
-	s.app.Pages.AddAndSwitchToPage("logic-file", panel, true)
+	s.app.Pages.AddAndSwitchToPage("logic-file", flex, true)
 	s.app.Application.SetFocus(view)
 	return panel
 }

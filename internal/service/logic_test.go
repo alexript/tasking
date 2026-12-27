@@ -1,6 +1,7 @@
 package service
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -100,5 +101,78 @@ func writeLogicLayerFile(t *testing.T, directory, name, content string) {
 	}
 	if err := os.WriteFile(filepath.Join(directory, name), []byte(content), 0o644); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestSaveLogicSourceCreatesOverwritesAndLocks(t *testing.T) {
+	service, xdg := newLogicTestService(t)
+	version, err := service.SaveLogicSource("mine.lisp", "(defn mine [] 1)\n", nil)
+	if err != nil {
+		t.Fatalf("SaveLogicSource: %v", err)
+	}
+	if !version.Exists {
+		t.Fatal("version.Exists = false, want true")
+	}
+	data, err := os.ReadFile(filepath.Join(xdg, "tasking", "logic", "mine.lisp"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "(defn mine [] 1)\n" {
+		t.Fatalf("file content = %q", data)
+	}
+	next, err := service.SaveLogicSource("mine.lisp", "(defn mine [] 2)\n", &version)
+	if err != nil {
+		t.Fatalf("SaveLogicSource with expected version: %v", err)
+	}
+	if next == version {
+		t.Fatal("version did not change after overwrite")
+	}
+	if _, err := service.SaveLogicSource("mine.lisp", "stale\n", &version); !errors.Is(err, storage.ErrVersionConflict) {
+		t.Fatalf("stale save error = %v, want version conflict", err)
+	}
+}
+
+func TestSaveLogicSourceRejectsInvalidNames(t *testing.T) {
+	service, _ := newLogicTestService(t)
+	for _, name := range []string{"", "../escape.lisp", "nested/mine.lisp", "mine.txt", "mine"} {
+		if _, err := service.SaveLogicSource(name, "x\n", nil); err == nil {
+			t.Fatalf("SaveLogicSource(%q): expected an error", name)
+		}
+	}
+}
+
+func TestCopyLogicSourceToPersonal(t *testing.T) {
+	service, xdg := newLogicTestService(t)
+	writeLogicLayerFile(t, filepath.Join(service.Root(), storage.ProjectDirName, storage.LogicDirName), "rules.lisp", "(defn rules [] 3)\n")
+
+	builtin := logic.BuiltinSources()[0]
+	version, err := service.CopyLogicSourceToPersonal(logic.LayerBuiltin, builtin.Name)
+	if err != nil {
+		t.Fatalf("CopyLogicSourceToPersonal(builtin): %v", err)
+	}
+	if !version.Exists {
+		t.Fatal("version.Exists = false, want true")
+	}
+	data, err := os.ReadFile(filepath.Join(xdg, "tasking", "logic", builtin.Name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != builtin.Content {
+		t.Fatalf("copied content = %q, want built-in %q", data, builtin.Content)
+	}
+	if _, err := service.CopyLogicSourceToPersonal(logic.LayerBuiltin, builtin.Name); !errors.Is(err, storage.ErrVersionConflict) {
+		t.Fatalf("second copy error = %v, want version conflict", err)
+	}
+	if _, err := service.CopyLogicSourceToPersonal(logic.LayerProject, "rules.lisp"); err != nil {
+		t.Fatalf("CopyLogicSourceToPersonal(project): %v", err)
+	}
+	if data, err := os.ReadFile(filepath.Join(xdg, "tasking", "logic", "rules.lisp")); err != nil || string(data) != "(defn rules [] 3)\n" {
+		t.Fatalf("copied project content = %q, err = %v", data, err)
+	}
+	if _, err := service.CopyLogicSourceToPersonal(logic.LayerPersonal, "mine.lisp"); err == nil {
+		t.Fatal("copy from personal layer: expected an error")
+	}
+	if _, err := service.CopyLogicSourceToPersonal(logic.LayerBuiltin, "absent.lisp"); err == nil {
+		t.Fatal("copy of a missing built-in source: expected an error")
 	}
 }

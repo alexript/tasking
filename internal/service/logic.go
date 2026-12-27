@@ -1,6 +1,9 @@
 package service
 
 import (
+	"errors"
+	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -75,4 +78,80 @@ func countLines(content string) int {
 		lines++
 	}
 	return lines
+}
+
+// SaveLogicSource writes a personal-layer logic source file with the given
+// content, creating the layer directory when needed. The built-in layer is
+// read-only and the project layer is not writable through this API: the
+// only writable layer is the personal one in the XDG config directory.
+// expected optionally pins the last seen version; a mismatch reports a
+// version conflict instead of overwriting external edits. The new file
+// version is returned for the next save.
+func (s *Service) SaveLogicSource(name, content string, expected *storage.Version) (storage.Version, error) {
+	if err := validateLogicSourceName(name); err != nil {
+		return storage.Version{}, err
+	}
+	path := filepath.Join(logic.DefaultPersonalDir(), name)
+	if _, err := storage.WriteFileAtomic(path, []byte(content), expected); err != nil {
+		return storage.Version{}, err
+	}
+	return storage.FileVersion(path)
+}
+
+// CopyLogicSourceToPersonal copies a built-in or project layer source file
+// into the personal layer as a starting point for local changes. The copy
+// is create-only: an existing personal file with the same name reports a
+// version conflict instead of being overwritten. Copying from the personal
+// layer is rejected, and the built-in layer stays read-only — the copy
+// reads it but never writes back to it.
+func (s *Service) CopyLogicSourceToPersonal(layer logic.Layer, name string) (storage.Version, error) {
+	if err := validateLogicSourceName(name); err != nil {
+		return storage.Version{}, err
+	}
+	if layer == logic.LayerPersonal {
+		return storage.Version{}, fmt.Errorf("logic: source %q already lives in the personal layer", name)
+	}
+	content, err := s.readLogicSourceContent(layer, name)
+	if err != nil {
+		return storage.Version{}, err
+	}
+	target := filepath.Join(logic.DefaultPersonalDir(), name)
+	missing := storage.Version{}
+	if _, err := storage.WriteFileAtomic(target, []byte(content), &missing); err != nil {
+		return storage.Version{}, err
+	}
+	return storage.FileVersion(target)
+}
+
+// readLogicSourceContent reads one source file of a read-only layer.
+func (s *Service) readLogicSourceContent(layer logic.Layer, name string) (string, error) {
+	switch layer {
+	case logic.LayerBuiltin:
+		for _, source := range logic.BuiltinSources() {
+			if source.Name == name {
+				return source.Content, nil
+			}
+		}
+		return "", fmt.Errorf("logic: no built-in source named %q", name)
+	case logic.LayerProject:
+		data, err := os.ReadFile(filepath.Join(s.root, storage.ProjectDirName, storage.LogicDirName, name))
+		if errors.Is(err, os.ErrNotExist) {
+			return "", fmt.Errorf("logic: no project source named %q", name)
+		}
+		if err != nil {
+			return "", err
+		}
+		return string(data), nil
+	}
+	return "", fmt.Errorf("logic: layer %s is not readable", layer)
+}
+
+// validateLogicSourceName accepts only plain .lisp file names: the layer
+// loaders discover exactly those, and path separators would escape the
+// layer directory.
+func validateLogicSourceName(name string) error {
+	if name == "" || filepath.Base(name) != name || strings.ContainsAny(name, `/\`) || !strings.HasSuffix(name, ".lisp") {
+		return fmt.Errorf("logic: invalid source file name %q", name)
+	}
+	return nil
 }

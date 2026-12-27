@@ -5,9 +5,9 @@ kind: epic
 title: Улучшение обнаруживаемости и описаний MCP-инструментов
 priority: 70
 created_at: 2026-12-25T07:35:28.464820008Z
-updated_at: 2026-12-26T20:52:19.52251007Z
-completed_at: 2026-12-26T20:52:19.52251007Z
-reopened_at: null
+updated_at: 2026-12-27T08:22:30.549767079Z
+completed_at: null
+reopened_at: 2026-12-27T08:22:30.549767079Z
 deleted_at: null
 ---
 

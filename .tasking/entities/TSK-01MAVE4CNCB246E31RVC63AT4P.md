@@ -5,9 +5,10 @@ kind: task
 title: Отображение происхождения файлов и определений в просмотрщике
 priority: 10
 parent: STO-01MARJ6Z7P6VW5A3D3K86WA4PV
+result: 'Происхождение файлов и определений отображается в просмотрщике и редакторе (коммит 28fa6b7). Аннотации (internal/tui/logic.go, annotationsFor): для буфера вычисляется по общему листингу сервиса LogicDefinitions — определение помечается [overridden by <Layer>], когда эффективное происхождение его имени в верхнем слое, и [new], когда имени нет во встроенном слое. Outline просмотрщика и редактора рендерит метки на записях (reload принимает карту аннотаций). Заголовок буфера (bufferTitle) получает маркер [shadowed by <Layer>], когда в верхнем слое есть файл с тем же именем — затенённый файл виден сразу; верхний файл маркер не получает. Строки tui.logic_overridden, tui.logic_added, tui.logic_shadowed добавлены через localetl (ru-RU переведены), validate OK. Тесты SimulationScreen: встроенный readiness.lisp показывает [overridden by Personal] при личном переопределении; личный файл не маркирует собственные выигравшие определения и помечает новое [new]; заголовок встроенного файла содержит [shadowed by Personal], заголовок верхнего файла — нет. Проверки: go test ./internal/tui (включая race), vet, build — зелёные. Разблокированы diff-режим и детерминизм diff''а следующей истории.'
 created_at: 2026-12-27T09:43:27.148969766Z
-updated_at: 2026-12-27T09:43:27.148969766Z
-completed_at: null
+updated_at: 2026-12-27T16:02:59.414480089Z
+completed_at: 2026-12-27T16:02:59.414480089Z
 reopened_at: null
 deleted_at: null
 ---

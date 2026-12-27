@@ -2,7 +2,10 @@ package logic
 
 import (
 	"fmt"
+	"sort"
 	"time"
+
+	"github.com/alexript/tasking/internal/domain"
 )
 
 // HostEntity is the read-only entity view exposed to logic source through
@@ -23,14 +26,16 @@ type HostEntity struct {
 }
 
 // hostSnapshot carries the caller's view together with the computed graph
-// values (hidden, done, blocked dependency count, active child count) that
-// the readiness primitives and the built-in Go composition read.
+// values (hidden, done, blocked dependency count, active child count,
+// reverse dependency references) that the readiness and dependency
+// primitives and the built-in Go compositions read.
 type hostSnapshot struct {
 	entities map[string]HostEntity
 	hidden   map[string]bool
 	done     map[string]bool
 	blocked  map[string]int
 	active   map[string]int
+	blocks   map[string][]string
 }
 
 // EntityView is the registered entity snapshot together with the engine it
@@ -56,6 +61,9 @@ type EntityView struct {
 //	entityDone(id)               -> bool (computed done, mirroring domain.IsDone)
 //	entityBlockedCount(id)       -> int (unfinished visible dependencies)
 //	entityActiveChildCount(id)   -> int (non-deleted children)
+//	entityBlocks(id)             -> list of strings (sorted reverse references)
+//	entityDependsPath(from, to)  -> bool (dependency reachability, cycle-safe)
+//	kindCanHaveDependencies(kind) -> bool (mirrors domain.Kind.CanHaveDependencies)
 //
 // Primitive names are camelCase: hyphens tokenize as the minus operator in
 // the lisp dialect.
@@ -140,6 +148,34 @@ func RegisterEntityPrimitives(engine *Engine, entities map[string]HostEntity) *E
 		}
 		return Int(int64(snapshot.active[id])), nil
 	})
+	engine.Register("entityBlocks", func(args []Value) (Value, error) {
+		id, err := hostStringArg("entityBlocks", args)
+		if err != nil {
+			return Value{}, err
+		}
+		return Strings(snapshot.blocks[id]...), nil
+	})
+	engine.Register("entityDependsPath", func(args []Value) (Value, error) {
+		if len(args) != 2 {
+			return Value{}, fmt.Errorf("entityDependsPath: expected 2 arguments, got %d", len(args))
+		}
+		from, ok := args[0].String()
+		if !ok {
+			return Value{}, fmt.Errorf("entityDependsPath: argument must be a string")
+		}
+		to, ok := args[1].String()
+		if !ok {
+			return Value{}, fmt.Errorf("entityDependsPath: argument must be a string")
+		}
+		return Bool(dependsPath(snapshot.entities, from, to, map[string]bool{})), nil
+	})
+	engine.Register("kindCanHaveDependencies", func(args []Value) (Value, error) {
+		kind, err := hostStringArg("kindCanHaveDependencies", args)
+		if err != nil {
+			return Value{}, err
+		}
+		return Bool(domain.Kind(kind).CanHaveDependencies()), nil
+	})
 	return view
 }
 
@@ -186,6 +222,62 @@ func (v *EntityView) goReadiness(id string) string {
 	return "ready"
 }
 
+// DependencyClass evaluates the dependency policy for a candidate
+// dependency of the entity: the lisp hook dependencyClassRule(id,
+// dependencyID) when a layer defines it, otherwise the same classification
+// in Go over the snapshot. The result is one of "self" (dependency on
+// itself), "missing" (unknown target), "invalid_type" (epic or story on
+// either side), "cycle" (the target already reaches the entity through
+// dependencies), "hidden" (deleted target: allowed, skipped for blocking),
+// "ok".
+func (v *EntityView) DependencyClass(id, dependencyID string) (string, error) {
+	if v.engine != nil && v.engine.HasFunction("dependencyClassRule") {
+		value, err := v.engine.Call("dependencyClassRule", Str(id), Str(dependencyID))
+		if err != nil {
+			return "", err
+		}
+		class, ok := value.String()
+		if !ok {
+			return "", fmt.Errorf("dependencyClassRule %q %q: expected a string class, got %s", id, dependencyID, value.StringForm())
+		}
+		switch class {
+		case "self", "missing", "invalid_type", "cycle", "hidden", "ok":
+			return class, nil
+		}
+		return "", fmt.Errorf("dependencyClassRule %q %q: unknown class %q", id, dependencyID, class)
+	}
+	return v.goDependencyClass(id, dependencyID), nil
+}
+
+// goDependencyClass is the built-in classification, mirroring the
+// validation order of domain.SetDependencies: the source kind is checked
+// first, then the candidate (self, missing, kind), then cycles; the hidden
+// verdict classifies deleted targets that the domain permits and skips for
+// blocking.
+func (v *EntityView) goDependencyClass(id, dependencyID string) string {
+	entity, exists := v.snapshot.entities[id]
+	if !exists || !domain.Kind(entity.Kind).CanHaveDependencies() {
+		return "invalid_type"
+	}
+	if id == dependencyID {
+		return "self"
+	}
+	dependency, exists := v.snapshot.entities[dependencyID]
+	if !exists {
+		return "missing"
+	}
+	if !domain.Kind(dependency.Kind).CanHaveDependencies() {
+		return "invalid_type"
+	}
+	if dependsPath(v.snapshot.entities, dependencyID, id, map[string]bool{}) {
+		return "cycle"
+	}
+	if v.snapshot.hidden[dependencyID] {
+		return "hidden"
+	}
+	return "ok"
+}
+
 // newHostSnapshot copies the caller's view and computes the derived graph
 // values once, mirroring the domain algorithms: hidden (deleted or under a
 // deleted ancestor, cycle-safe), done (computed completion with memoization
@@ -212,6 +304,7 @@ func newHostSnapshot(entities map[string]HostEntity) *hostSnapshot {
 		done:     make(map[string]bool, len(copied)),
 		blocked:  make(map[string]int, len(copied)),
 		active:   make(map[string]int, len(copied)),
+		blocks:   computeBlocks(copied),
 	}
 	for id := range copied {
 		snapshot.hidden[id] = computeHidden(copied, id)
@@ -334,6 +427,46 @@ func activeChildren(entities map[string]HostEntity, id string) []string {
 
 func countActiveChildren(entities map[string]HostEntity, id string) int {
 	return len(activeChildren(entities, id))
+}
+
+// computeBlocks mirrors domain.Blocks: the sorted IDs of every entity that
+// lists id in its DependsOn.
+func computeBlocks(entities map[string]HostEntity) map[string][]string {
+	blockedBy := make(map[string][]string, len(entities))
+	for id, entity := range entities {
+		for _, dependencyID := range entity.DependsOn {
+			blockedBy[dependencyID] = append(blockedBy[dependencyID], id)
+		}
+	}
+	blocks := make(map[string][]string, len(entities))
+	for id := range entities {
+		references := append([]string(nil), blockedBy[id]...)
+		sort.Strings(references)
+		blocks[id] = references
+	}
+	return blocks
+}
+
+// dependsPath mirrors domain.dependencyPath: true when target is reachable
+// from id through DependsOn edges; the visited set guards against cycles.
+func dependsPath(entities map[string]HostEntity, from, target string, visited map[string]bool) bool {
+	if from == target {
+		return true
+	}
+	if visited[from] {
+		return false
+	}
+	visited[from] = true
+	entity, exists := entities[from]
+	if !exists {
+		return false
+	}
+	for _, dependencyID := range entity.DependsOn {
+		if dependsPath(entities, dependencyID, target, visited) {
+			return true
+		}
+	}
+	return false
 }
 
 func hostStringArg(name string, args []Value) (string, error) {

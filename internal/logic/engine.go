@@ -78,6 +78,18 @@ func (e *Engine) Call(function string, args ...Value) (Value, error) {
 	return Value{sexp: result}, nil
 }
 
+// HasFunction reports whether the engine defines a callable logic function
+// with the given name. Host code uses it to fall back to the built-in Go
+// rule when a logic source does not override it.
+func (e *Engine) HasFunction(name string) bool {
+	target, found := e.env.FindObject(name)
+	if !found {
+		return false
+	}
+	_, ok := target.(*zygo.SexpFunction)
+	return ok
+}
+
 // Value is a logic value exchanged between Go and logic source. It is an
 // opaque handle; inspect it with the typed accessors.
 type Value struct {
@@ -92,6 +104,15 @@ func Int(v int64) Value {
 // Str builds a string logic value.
 func Str(s string) Value {
 	return Value{sexp: &zygo.SexpStr{S: s}}
+}
+
+// Strings builds a list logic value from strings.
+func Strings(items ...string) Value {
+	expressions := make([]zygo.Sexp, len(items))
+	for i, item := range items {
+		expressions[i] = &zygo.SexpStr{S: item}
+	}
+	return Value{sexp: zygo.MakeList(expressions)}
 }
 
 // Bool builds a boolean logic value.
@@ -124,6 +145,23 @@ func (v Value) Bool() (bool, bool) {
 		return false, false
 	}
 	return b.Val, true
+}
+
+// Strings reads the value as a list of strings.
+func (v Value) Strings() ([]string, bool) {
+	items, err := zygo.ListToArray(v.sexp)
+	if err != nil {
+		return nil, false
+	}
+	result := make([]string, 0, len(items))
+	for _, item := range items {
+		text, ok := item.(*zygo.SexpStr)
+		if !ok {
+			return nil, false
+		}
+		result = append(result, text.S)
+	}
+	return result, true
 }
 
 // StringForm returns the logic-source representation of the value.

@@ -5,8 +5,10 @@ kind: task
 title: Восстановление буферов после перезапуска и тесты
 priority: 40
 parent: STO-01MARJC8Q65HGVTEPPNSEB1RRP
+depends_on:
+    - TSK-01MAVE68DM3QEHT4K0WABFGM1D
 created_at: 2026-12-27T09:44:28.955640898Z
-updated_at: 2026-12-27T09:44:28.955640898Z
+updated_at: 2026-12-27T09:46:34.883665411Z
 completed_at: null
 reopened_at: null
 deleted_at: null

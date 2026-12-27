@@ -6,8 +6,8 @@ title: Портирование существующей бизнеслогик�
 priority: 2030
 parent: EPI-01MAPSEN2VFCSPNHXGYFFZCSZR
 created_at: 2026-12-25T14:31:48.013143491Z
-updated_at: 2026-12-25T14:32:25.921591155Z
-completed_at: null
+updated_at: 2026-12-27T09:12:26.134818715Z
+completed_at: 2026-12-27T09:12:26.134818715Z
 reopened_at: null
 deleted_at: null
 ---

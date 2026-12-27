@@ -7,9 +7,10 @@ priority: 30
 parent: STO-01MARJC9CZNN10W20SC3XXQN35
 depends_on:
     - TSK-01MAVE75GNXQD2WH9VGZFW7KE2
+result: 'Валидация перед Save и проверка активных hook-контрактов работают через общий сервис; поведение при parse/load ошибке совпадает с личным слоем: запись блокируется. Внешний ResourceConflict теперь открывает модальное подтверждение: Reload external загружает содержимое и External version, Overwrite сохраняет локальный буфер с ожиданием внешней версии, Cancel/Esc оставляет dirty-правки и оба файла нетронутыми. Добавлены локали всех строк и mode.logic-external, TUI-тесты трёх выборов и обновлённая docs. Коммит 2aa7554 (`feat(tui): confirm external logic edits`). Полные go test ./..., go test -race ./..., go vet ./..., go build . прошли; покрытие 84.5%.'
 created_at: 2026-12-27T09:44:58.668359613Z
-updated_at: 2026-12-27T09:46:36.776090087Z
-completed_at: null
+updated_at: 2026-12-27T23:21:34.371200896Z
+completed_at: 2026-12-27T23:21:34.371200896Z
 reopened_at: null
 deleted_at: null
 ---

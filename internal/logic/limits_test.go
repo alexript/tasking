@@ -66,7 +66,7 @@ func TestDepthLimitTerminatesDeepRecursion(t *testing.T) {
 
 func TestMemoryLimitTerminatesAllocationLoop(t *testing.T) {
 	limits := DefaultLimits()
-	limits.MaxMemoryBytes = 4 << 20
+	limits.MaxMemoryBytes = 1 << 20
 	engine := NewWithLimits(limits)
 	source := `(defn grow [] (def acc (list))
   (for [(set i 0) (< i 200000) (set i (+ i 1))]

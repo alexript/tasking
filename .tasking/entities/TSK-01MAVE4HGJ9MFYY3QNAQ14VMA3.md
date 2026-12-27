@@ -5,8 +5,10 @@ kind: task
 title: Сквозной MCP-сценарий, тесты и документация
 priority: 30
 parent: STO-01MARJ78TSHVEAZ6SEZBH882N2
+depends_on:
+    - TSK-01MAVE4H6VB6VA82HSDBXW70EX
 created_at: 2026-12-27T09:43:32.114468462Z
-updated_at: 2026-12-27T09:43:32.114468462Z
+updated_at: 2026-12-27T09:46:05.406317721Z
 completed_at: null
 reopened_at: null
 deleted_at: null

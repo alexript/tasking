@@ -168,6 +168,34 @@ func (s *Service) CopyLogicSourceToPersonal(layer logic.Layer, name string) (sto
 	return storage.FileVersion(target)
 }
 
+// CreateLogicSource writes a new logic source file with the given content
+// in the given writable layer — the personal layer in the XDG config
+// directory or the project layer in .tasking/logic. The built-in layer is
+// read-only. The write is create-only: an existing file with the same name
+// reports a version conflict instead of being overwritten. The new file
+// version is returned for the next save.
+func (s *Service) CreateLogicSource(layer logic.Layer, name, content string) (storage.Version, error) {
+	if err := validateLogicSourceName(name); err != nil {
+		return storage.Version{}, err
+	}
+	var directory string
+	switch layer {
+	case logic.LayerPersonal:
+		directory = logic.DefaultPersonalDir()
+	case logic.LayerProject:
+		directory = filepath.Join(s.root, storage.ProjectDirName, storage.LogicDirName)
+	default:
+		return storage.Version{}, fmt.Errorf("logic: layer %s is not writable", layer)
+	}
+	path := filepath.Join(directory, name)
+	missing := storage.Version{}
+	if _, err := storage.WriteFileAtomic(path, []byte(content), &missing); err != nil {
+		return storage.Version{}, err
+	}
+	s.refreshLogicDiagnostics()
+	return storage.FileVersion(path)
+}
+
 // readLogicSourceContent reads one source file of a read-only layer.
 func (s *Service) readLogicSourceContent(layer logic.Layer, name string) (string, error) {
 	switch layer {

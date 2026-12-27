@@ -162,3 +162,24 @@ func assertSortedUniqueNames(t *testing.T, label string, names []string) {
 		seen[name] = true
 	}
 }
+
+// TestHookTemplateIsDeterministicNoopCatalog verifies the starter template
+// against the manifest: it lists every hook point, stays inert (every
+// definition commented out), and renders byte-identically on repeat.
+func TestHookTemplateIsDeterministicNoopCatalog(t *testing.T) {
+	template := HookTemplate()
+	if HookTemplate() != template {
+		t.Fatal("hook template is not deterministic")
+	}
+	for _, hook := range HostHookPoints() {
+		if !strings.Contains(template, "// "+hook.signature()) {
+			t.Fatalf("template misses the stub signature for %q", hook.Name)
+		}
+	}
+	// Inert: no uncommented definition form may reach the scanner.
+	if definitions := ScanDefinitions(template); len(definitions) != 0 {
+		t.Fatalf("template scans %d active definitions, want 0 (all stubs commented out)", len(definitions))
+	}
+	// Uncommenting a stub yields a definition that loads: the example is
+	// the manifest example, which the comparison test already exercises.
+}

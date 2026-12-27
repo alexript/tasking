@@ -101,6 +101,7 @@ From the main screen, `l` opens the logic sources browser:
 | Key | Where | Action |
 |---|---|---|
 | `l` | Main screen | Open the logic sources browser |
+| `n` | Sources list | Create a new source file: choose the layer, name, and an empty or hook-stub template |
 | `Enter` | Sources list | Open the file: personal files in the editor, others read-only |
 | `o` | File viewer, editor | Toggle the definitions outline; `Enter` on an entry jumps to its line |
 | `c` | File viewer | Copy the file into the personal layer and open the copy in the editor |

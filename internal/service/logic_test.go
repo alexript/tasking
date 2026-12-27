@@ -248,3 +248,58 @@ func TestLogicDefinitionsReadsLineNumbers(t *testing.T) {
 		t.Fatalf("second = %+v, want line 3", second)
 	}
 }
+
+func TestCreateLogicSourceWritesChosenLayer(t *testing.T) {
+	service, xdg := newLogicTestService(t)
+
+	personal, err := service.CreateLogicSource(logic.LayerPersonal, "mine.lisp", "// personal\n")
+	if err != nil {
+		t.Fatalf("CreateLogicSource(personal): %v", err)
+	}
+	if !personal.Exists {
+		t.Fatal("personal version.Exists = false, want true")
+	}
+	data, err := os.ReadFile(filepath.Join(xdg, "tasking", "logic", "mine.lisp"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "// personal\n" {
+		t.Fatalf("personal content = %q", data)
+	}
+
+	project, err := service.CreateLogicSource(logic.LayerProject, "rules.lisp", "// project\n")
+	if err != nil {
+		t.Fatalf("CreateLogicSource(project): %v", err)
+	}
+	if !project.Exists {
+		t.Fatal("project version.Exists = false, want true")
+	}
+	data, err = os.ReadFile(filepath.Join(service.Root(), storage.ProjectDirName, storage.LogicDirName, "rules.lisp"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "// project\n" {
+		t.Fatalf("project content = %q", data)
+	}
+
+	// Create-only: a second write reports the conflict instead of overwriting.
+	if _, err := service.CreateLogicSource(logic.LayerPersonal, "mine.lisp", "changed\n"); !errors.Is(err, storage.ErrVersionConflict) {
+		t.Fatalf("second create error = %v, want version conflict", err)
+	}
+	if _, err := service.CreateLogicSource(logic.LayerProject, "rules.lisp", "changed\n"); !errors.Is(err, storage.ErrVersionConflict) {
+		t.Fatalf("second project create error = %v, want version conflict", err)
+	}
+}
+
+func TestCreateLogicSourceRejectsInvalidTargets(t *testing.T) {
+	service, _ := newLogicTestService(t)
+	if _, err := service.CreateLogicSource(logic.LayerBuiltin, "base.lisp", "x\n"); err == nil {
+		t.Fatal("create in the built-in layer: expected an error")
+	}
+	if _, err := service.CreateLogicSource(logic.LayerPersonal, "nested/mine.lisp", "x\n"); err == nil {
+		t.Fatal("create with a nested name: expected an error")
+	}
+	if _, err := service.CreateLogicSource(logic.LayerPersonal, "notes.txt", "x\n"); err == nil {
+		t.Fatal("create with a non-.lisp name: expected an error")
+	}
+}

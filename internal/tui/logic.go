@@ -18,6 +18,7 @@ const (
 	ActionLogicCopy    ActionID = "logic.copy"
 	ActionLogicReload  ActionID = "logic.reload"
 	ActionLogicOutline ActionID = "logic.outline"
+	ActionLogicNew     ActionID = "logic.new"
 )
 
 // logicSourceEntry is one row of the sources list: either a layer header
@@ -114,6 +115,13 @@ func (a *App) registerLogicAction() {
 		Available: func() bool {
 			return a.mode == "logic-file" || a.mode == "logic-editor"
 		},
+	}, {
+		ID:    ActionLogicNew,
+		Label: l10n.Tr("action.logic_new"),
+		Keys:  []KeyBinding{runeBinding('n')},
+		Available: func() bool {
+			return a.mode == "logic"
+		},
 	}}); err != nil {
 		panic(err)
 	}
@@ -137,6 +145,10 @@ func (a *App) ShowLogicSources() *LogicSourcesScreen {
 		}
 		if event.Key() == tcell.KeyRune && event.Rune() == 'r' {
 			screen.Reload()
+			return nil
+		}
+		if event.Key() == tcell.KeyRune && event.Rune() == 'n' {
+			screen.ShowCreateForm()
 			return nil
 		}
 		return event

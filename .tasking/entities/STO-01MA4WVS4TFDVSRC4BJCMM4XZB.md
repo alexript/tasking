@@ -6,9 +6,9 @@ title: Режимы выбора работы
 priority: 200
 parent: EPI-01MA4S5Z29ZNFWF4SC19PCVBVW
 created_at: 2026-12-18T15:38:21.722567742Z
-updated_at: 2026-12-22T02:30:40.6024879Z
-completed_at: 2026-12-22T02:30:40.6024879Z
-reopened_at: null
+updated_at: 2026-12-27T17:32:29.498358085Z
+completed_at: null
+reopened_at: 2026-12-27T17:32:29.498358085Z
 deleted_at: null
 ---
 

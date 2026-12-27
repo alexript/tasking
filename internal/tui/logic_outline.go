@@ -15,6 +15,9 @@ import (
 type logicOutline struct {
 	List        *tview.List
 	definitions []logic.Definition
+	title       string
+	emptyText   string
+	jump        func(line int)
 }
 
 // newLogicOutline builds the outline for one source content. Selecting an
@@ -23,26 +26,37 @@ type logicOutline struct {
 // focus to the viewer or editor.
 func newLogicOutline(content, title, emptyText string, jump func(line int)) *logicOutline {
 	outline := &logicOutline{
-		List:        tview.NewList(),
-		definitions: logic.ScanDefinitions(content),
+		List:      tview.NewList(),
+		title:     title,
+		emptyText: emptyText,
+		jump:      jump,
 	}
 	outline.List.SetBorder(true).SetTitle(title)
 	outline.List.ShowSecondaryText(false)
-	if len(outline.definitions) == 0 {
-		outline.List.AddItem(emptyText, "", 0, nil)
-		return outline
+	outline.reload(content)
+	return outline
+}
+
+// reload replaces the listed definitions, keeping the jump callback. The
+// outline panel is shared across buffers, so switching the shown buffer
+// reloads the list from the new content.
+func (o *logicOutline) reload(content string) {
+	o.definitions = logic.ScanDefinitions(content)
+	o.List.Clear()
+	if len(o.definitions) == 0 {
+		o.List.AddItem(o.emptyText, "", 0, nil)
+		return
 	}
-	for _, definition := range outline.definitions {
+	for _, definition := range o.definitions {
 		definition := definition
-		outline.List.AddItem(fmt.Sprintf("%s %s (line %d)", definition.Kind, definition.Name, definition.Line), "", 0, nil)
+		o.List.AddItem(fmt.Sprintf("%s %s (line %d)", definition.Kind, definition.Name, definition.Line), "", 0, nil)
 	}
-	outline.List.SetSelectedFunc(func(index int, _, _ string, _ rune) {
-		if index < 0 || index >= len(outline.definitions) {
+	o.List.SetSelectedFunc(func(index int, _, _ string, _ rune) {
+		if index < 0 || index >= len(o.definitions) {
 			return
 		}
-		jump(outline.definitions[index].Line)
+		o.jump(o.definitions[index].Line)
 	})
-	return outline
 }
 
 // byteOffsetOfLine returns the byte offset of the start of the given 1-based

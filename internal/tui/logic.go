@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/logic"
@@ -32,6 +33,29 @@ type LogicSourcesScreen struct {
 	List    *tview.List
 	Footer  *tview.TextView
 	entries []logicSourceEntry
+
+	// buffers holds every open file; active is the buffer shown on the
+	// current file page. Both pages are built once and reused: switching
+	// buffers loads the buffer content instead of creating a new page.
+	buffers *logicBufferSet
+	active  *logicBuffer
+	viewer  *logicFileViewer
+	editor  *LogicEditorScreen
+
+	// tabStarts remembers the rune offset of every tab label for mouse
+	// hit-testing; it is rebuilt by renderTabs.
+	tabStarts []int
+}
+
+// logicFileViewer is the shared read-only viewer page: the text view, the
+// definitions outline, and the buffer tab bar.
+type logicFileViewer struct {
+	view        *detailsPanel
+	outline     *logicOutline
+	outlineOpen bool
+	tabs        *tview.TextView
+	row         *tview.Flex
+	flex        *tview.Flex
 }
 
 // logicList wraps the sources list and moves the selection off the layer
@@ -99,6 +123,7 @@ func (a *App) ShowLogicSources() *LogicSourcesScreen {
 	screen := &LogicSourcesScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
 		List: tview.NewList(), Footer: tview.NewTextView(),
+		buffers: newLogicBufferSet(),
 	}
 	screen.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionLogic), l10n.Tr("tui.logic_sources")))
 	screen.List.ShowSecondaryText(false)
@@ -185,81 +210,197 @@ func (s *LogicSourcesScreen) OpenSelected() *detailsPanel {
 	return s.OpenAt(s.List.GetCurrentItem())
 }
 
-// OpenAt opens the source file at the given list index in a read-only
+// OpenAt opens the source file at the given list index in the read-only
 // viewer page. See DocumentsScreen.OpenAt for why the index is passed
 // explicitly from the selection callbacks.
 func (s *LogicSourcesScreen) OpenAt(index int) *detailsPanel {
-	if index < 0 || index >= len(s.entries) {
+	file, ok := s.fileAt(index)
+	if !ok {
 		return nil
+	}
+	s.showInViewer(s.buffers.open(file))
+	return s.viewer.view
+}
+
+// OpenEditorAt opens the personal-layer source file at the given list index
+// in the editor. Non-personal entries stay in the read-only viewer.
+func (s *LogicSourcesScreen) OpenEditorAt(index int) *LogicEditorScreen {
+	file, ok := s.fileAt(index)
+	if !ok {
+		return nil
+	}
+	if file.Layer != logic.LayerPersonal {
+		return nil
+	}
+	s.showInEditor(s.buffers.open(file))
+	return s.editor
+}
+
+// fileAt resolves a list index to a source file, moving the selection off a
+// layer header first.
+func (s *LogicSourcesScreen) fileAt(index int) (service.LogicSourceFile, bool) {
+	if index < 0 || index >= len(s.entries) {
+		return service.LogicSourceFile{}, false
 	}
 	if s.entries[index].header {
 		s.keepSelectionOnFiles()
 		index = s.List.GetCurrentItem()
 		if index < 0 || index >= len(s.entries) || s.entries[index].header {
-			return nil
+			return service.LogicSourceFile{}, false
 		}
 	}
-	file := s.entries[index].file
+	return s.entries[index].file, true
+}
+
+// stashActive stores the view position (and the edited content, for the
+// editor) of the currently shown buffer back into the buffer.
+func (s *LogicSourcesScreen) stashActive() {
+	if s.active == nil {
+		return
+	}
+	if s.editor != nil && s.app.activeLogicEditor != nil && s.editor.buffer == s.active {
+		s.editor.stashBuffer()
+		return
+	}
+	if s.viewer != nil && s.app.activeLogicFile != nil {
+		row, _ := s.viewer.view.GetScrollOffset()
+		s.active.view.scrollRow = row
+	}
+}
+
+// showBuffer routes one buffer to the editor (personal layer) or the
+// read-only viewer (built-in and project layers).
+func (s *LogicSourcesScreen) showBuffer(buffer *logicBuffer) {
+	if buffer.layer == logic.LayerPersonal {
+		s.showInEditor(buffer)
+		return
+	}
+	s.showInViewer(buffer)
+}
+
+// switchBuffer cycles the shown buffer in open order, wrapping around.
+func (s *LogicSourcesScreen) switchBuffer(step int) {
+	if s.active == nil {
+		return
+	}
+	var next *logicBuffer
+	if step < 0 {
+		next = s.buffers.prev(s.active)
+	} else {
+		next = s.buffers.next(s.active)
+	}
+	if next != nil && next != s.active {
+		s.showBuffer(next)
+	}
+}
+
+// showInViewer shows one buffer in the shared read-only viewer page.
+func (s *LogicSourcesScreen) showInViewer(buffer *logicBuffer) {
+	s.stashActive()
+	s.active = buffer
+	if s.viewer == nil {
+		s.buildViewer()
+	}
+	viewer := s.viewer
+	viewer.view.SetTitle(s.bufferTitle(buffer))
+	viewer.view.SetText(tview.Escape(buffer.content))
+	viewer.view.ScrollTo(buffer.view.scrollRow, 0)
+	viewer.outline.reload(buffer.content)
+	s.renderTabs()
+	s.app.Pages.SwitchToPage("logic-file")
+	s.app.Application.SetFocus(viewer.view)
+	s.app.activeLogicFile = viewer.view
+	s.app.activeLogicEditor = nil
+}
+
+// showInEditor shows one buffer in the shared editor page.
+func (s *LogicSourcesScreen) showInEditor(buffer *logicBuffer) {
+	s.stashActive()
+	s.active = buffer
+	if s.editor == nil {
+		s.buildEditor()
+	}
+	s.editor.loadBuffer(buffer)
+	s.renderTabs()
+	s.app.Pages.SwitchToPage("logic-editor")
+	s.app.Application.SetFocus(s.editor.Area)
+	s.app.activeLogicEditor = s.editor
+	s.app.activeLogicFile = nil
+}
+
+func (s *LogicSourcesScreen) bufferTitle(buffer *logicBuffer) string {
+	title := l10n.Tr("tui.logic_source_title", logicLayerName(buffer.layer), tview.Escape(buffer.name))
+	return s.app.symbolTitle(iconForAction(ActionLogic), title)
+}
+
+// buildViewer creates the shared read-only viewer page with its tab bar and
+// outline; showInViewer reuses it for every buffer.
+func (s *LogicSourcesScreen) buildViewer() {
 	view := tview.NewTextView().SetWrap(false).SetDynamicColors(true)
-	title := l10n.Tr("tui.logic_source_title", logicLayerName(file.Layer), tview.Escape(file.Name))
-	view.SetBorder(true).SetTitle(s.app.symbolTitle(iconForAction(ActionLogic), title))
-	panel := &detailsPanel{TextView: view}
-	panel.SetText(tview.Escape(file.Content))
-	outlineOpen := false
-	var outline *logicOutline
-	var flex *tview.Flex
-	toggleOutline := func() {
-		if outline == nil {
-			outline = newLogicOutline(file.Content, l10n.Tr("tui.logic_outline_title"), l10n.Tr("tui.logic_no_definitions"), func(line int) {
-				view.ScrollTo(line-1, 0)
-				s.app.Application.SetFocus(view)
-			})
-		}
-		if outlineOpen {
-			flex.RemoveItem(outline.List)
-			outlineOpen = false
-			s.app.Application.SetFocus(view)
-			return
-		}
-		flex.AddItem(outline.List, 32, 0, false)
-		outlineOpen = true
-		s.app.Application.SetFocus(outline.List)
-	}
-	closeOutline := func() {
-		if outlineOpen {
-			flex.RemoveItem(outline.List)
-			outlineOpen = false
-			s.app.Application.SetFocus(view)
-		}
-	}
-	flex = tview.NewFlex().AddItem(view, 0, 1, true)
-	flex.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+	viewer := &logicFileViewer{view: &detailsPanel{TextView: view}}
+	viewer.outline = newLogicOutline("", l10n.Tr("tui.logic_outline_title"), l10n.Tr("tui.logic_no_definitions"), func(line int) {
+		view.ScrollTo(line-1, 0)
+		s.app.Application.SetFocus(view)
+	})
+	viewer.tabs = s.newTabBar()
+	viewer.row = tview.NewFlex().AddItem(view, 0, 1, true)
+	viewer.flex = tview.NewFlex().SetDirection(tview.FlexRow).
+		AddItem(viewer.tabs, 1, 0, false).
+		AddItem(viewer.row, 0, 1, true)
+	viewer.flex.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
-			if outlineOpen {
-				closeOutline()
+			if viewer.outlineOpen {
+				s.toggleViewerOutline()
 				return nil
 			}
 			s.closeFile()
 			return nil
 		}
-		if event.Key() == tcell.KeyRune && event.Rune() == 'r' {
-			s.Reload()
+		if event.Key() == tcell.KeyTab {
+			s.switchBuffer(1)
 			return nil
 		}
-		if event.Key() == tcell.KeyRune && event.Rune() == 'c' {
-			s.copyToPersonal(file)
+		if event.Key() == tcell.KeyBacktab {
+			s.switchBuffer(-1)
 			return nil
 		}
-		if event.Key() == tcell.KeyRune && event.Rune() == 'o' {
-			toggleOutline()
-			return nil
+		if event.Key() == tcell.KeyRune {
+			switch event.Rune() {
+			case 'r':
+				s.Reload()
+				return nil
+			case 'c':
+				if s.active != nil {
+					s.copyToPersonal(service.LogicSourceFile{Layer: s.active.layer, Name: s.active.name, Content: s.active.content})
+				}
+				return nil
+			case 'o':
+				s.toggleViewerOutline()
+				return nil
+			}
 		}
 		return event
 	})
-	s.app.activeLogicFile = panel
-	s.app.Pages.AddAndSwitchToPage("logic-file", flex, true)
-	s.app.Application.SetFocus(view)
-	return panel
+	s.viewer = viewer
+	s.app.Pages.AddAndSwitchToPage("logic-file", viewer.flex, true)
+}
+
+// toggleViewerOutline shows or hides the definitions outline next to the
+// viewer.
+func (s *LogicSourcesScreen) toggleViewerOutline() {
+	viewer := s.viewer
+	if viewer == nil {
+		return
+	}
+	if viewer.outlineOpen {
+		viewer.row.RemoveItem(viewer.outline.List)
+		viewer.outlineOpen = false
+		s.app.Application.SetFocus(viewer.view)
+		return
+	}
+	viewer.row.AddItem(viewer.outline.List, 32, 0, false)
+	viewer.outlineOpen = true
+	s.app.Application.SetFocus(viewer.outline.List)
 }
 
 // Reload reloads the logic layers through the service and reports the
@@ -327,9 +468,84 @@ func (s *LogicSourcesScreen) openPersonal(name, content string) {
 	}
 }
 
+// newTabBar creates the buffer tab bar. Clicking a tab switches to that
+// buffer; the labels render in buffer open order with the active buffer in
+// brackets and an asterisk on unsaved edits.
+func (s *LogicSourcesScreen) newTabBar() *tview.TextView {
+	bar := tview.NewTextView()
+	bar.SetMouseCapture(func(action tview.MouseAction, event *tcell.EventMouse) (tview.MouseAction, *tcell.EventMouse) {
+		if action == tview.MouseLeftClick {
+			x, _ := event.Position()
+			if index := s.tabIndexAt(x); index >= 0 {
+				s.showBuffer(s.buffers.list()[index])
+			}
+			return tview.MouseConsumed, nil
+		}
+		return action, event
+	})
+	return bar
+}
+
+// renderTabs redraws the tab bar of every open file page from the buffer
+// set. It remembers the rune offset of every label for mouse hit-testing.
+func (s *LogicSourcesScreen) renderTabs() {
+	buffers := s.buffers.list()
+	if len(buffers) == 0 {
+		return
+	}
+	var text strings.Builder
+	s.tabStarts = s.tabStarts[:0]
+	offset := 0
+	for _, buffer := range buffers {
+		s.tabStarts = append(s.tabStarts, offset)
+		label := " " + buffer.label() + " "
+		if buffer == s.active {
+			label = "[" + strings.TrimSpace(label) + "]"
+		}
+		offset += len([]rune(label))
+		text.WriteString(label)
+	}
+	for _, bar := range s.tabBars() {
+		bar.SetText(text.String())
+	}
+}
+
+func (s *LogicSourcesScreen) tabBars() []*tview.TextView {
+	var bars []*tview.TextView
+	if s.viewer != nil {
+		bars = append(bars, s.viewer.tabs)
+	}
+	if s.editor != nil {
+		bars = append(bars, s.editor.tabs)
+	}
+	return bars
+}
+
+// tabIndexAt maps an x position in the tab bar to a buffer index, or -1.
+func (s *LogicSourcesScreen) tabIndexAt(x int) int {
+	if x < 0 {
+		return -1
+	}
+	buffers := s.buffers.list()
+	for index, start := range s.tabStarts {
+		end := 1 << 30
+		if index+1 < len(s.tabStarts) {
+			end = s.tabStarts[index+1]
+		}
+		if x >= start && x < end && index < len(buffers) {
+			return index
+		}
+	}
+	return -1
+}
+
 func (s *LogicSourcesScreen) closeFile() {
+	s.stashActive()
 	s.app.activeLogicFile = nil
-	s.app.Pages.RemovePage("logic-file")
+	if s.viewer != nil {
+		s.app.Pages.RemovePage("logic-file")
+		s.viewer = nil
+	}
 	s.app.Pages.SwitchToPage("logic")
 	s.app.Application.SetFocus(s.List)
 }

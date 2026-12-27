@@ -27,6 +27,8 @@ layer: personal
 
 The command accepts `--root` like every other command, its output is deterministic, and it reports unreadable layer directories as `issue:` lines instead of failing.
 
+`tasking logic show <file-or-definition>` prints source content with its layer and file. A `.lisp` argument prints every same-named file in deterministic layer order. A definition argument prints the file containing the active winning definition, including its kind and line, so shadowed occurrences are not selected accidentally. A missing argument, extra arguments, or an unknown target produces a clear error and a non-zero exit code.
+
 ## The dialect
 
 The dialect is zygomys with a few differences from familiar lisps:

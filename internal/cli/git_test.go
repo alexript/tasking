@@ -20,7 +20,7 @@ import (
 
 func TestGitAutoCommitCLIFlags(t *testing.T) {
 	isolateCLIConfig(t)
-	_, command, values, err := parseFlags([]string{
+	_, command, _, values, err := parseFlags([]string{
 		"--git-auto-commit=false",
 		"--git-author-name", "CLI Author",
 		"--git-author-email", "author@example.test",
@@ -62,7 +62,7 @@ func TestGitAutoCommitCLIFlags(t *testing.T) {
 }
 
 func TestGitTemplateCLIFlagValidationAndUsage(t *testing.T) {
-	if _, _, _, err := parseFlags([]string{"--git-template", "missing-separator", "version"}); err == nil {
+	if _, _, _, _, err := parseFlags([]string{"--git-template", "missing-separator", "version"}); err == nil {
 		t.Fatal("invalid git template flag was accepted")
 	}
 	var output bytes.Buffer

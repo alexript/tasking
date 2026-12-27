@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/alexript/tasking/internal/service"
 )
@@ -48,4 +49,50 @@ func runLogicList(entityService *service.Service, stdout io.Writer) error {
 		fmt.Fprintf(stdout, "issue: %s\n", issue)
 	}
 	return nil
+}
+
+// runLogicShow prints a source file by name, or the file containing the
+// active definition after layer overrides. Same-named files are shown in
+// deterministic layer order; a definition resolves only to its winning origin.
+func runLogicShow(entityService *service.Service, target string, stdout io.Writer) error {
+	if strings.HasSuffix(target, ".lisp") {
+		found := false
+		for _, group := range entityService.LogicSources().Groups {
+			for _, file := range group.Files {
+				if file.Name != target {
+					continue
+				}
+				found = true
+				writeLogicSource(stdout, file, nil)
+			}
+		}
+		if !found {
+			return fmt.Errorf("logic: no source file named %q", target)
+		}
+		return nil
+	}
+	for _, origin := range entityService.LogicDefinitions() {
+		if origin.Name != target || !origin.Winner {
+			continue
+		}
+		file, err := entityService.ReadLogicSource(origin.Layer, origin.File)
+		if err != nil {
+			return err
+		}
+		writeLogicSource(stdout, file, &origin)
+		return nil
+	}
+	return fmt.Errorf("logic: no source file or active definition named %q", target)
+}
+
+func writeLogicSource(stdout io.Writer, file service.LogicSourceFile, definition *service.LogicDefinitionOrigin) {
+	fmt.Fprintf(stdout, "layer: %s\nfile: %s\n", file.Layer, file.Name)
+	if definition != nil {
+		fmt.Fprintf(stdout, "definition: %s %s (line %d)\n", definition.Kind, definition.Name, definition.Line)
+	}
+	fmt.Fprintln(stdout)
+	io.WriteString(stdout, file.Content)
+	if !strings.HasSuffix(file.Content, "\n") {
+		fmt.Fprintln(stdout)
+	}
 }

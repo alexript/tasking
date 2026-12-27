@@ -93,10 +93,10 @@ func TestLogicListRejectsUnknownSubcommand(t *testing.T) {
 	isolateCLIConfig(t)
 	root := initLogicProject(t)
 	var output, stderr bytes.Buffer
-	if code := execute([]string{"--root", root, "logic", "show"}, &output, &stderr); code != 1 {
-		t.Fatalf("logic show code = %d, want 1", code)
+	if code := execute([]string{"--root", root, "logic", "bogus"}, &output, &stderr); code != 1 {
+		t.Fatalf("logic bogus code = %d, want 1", code)
 	}
-	if !strings.Contains(stderr.String(), `"logic show"`) {
+	if !strings.Contains(stderr.String(), `"logic bogus"`) {
 		t.Fatalf("stderr = %q, want the unknown command name", stderr.String())
 	}
 }
@@ -131,5 +131,83 @@ func TestLogicListReportsLoadIssues(t *testing.T) {
 	}
 	if !strings.Contains(output.String(), "issue:") {
 		t.Fatalf("logic list output misses the load issue:\n%s", output.String())
+	}
+}
+
+func TestLogicShowPrintsFilesAndWinningDefinitions(t *testing.T) {
+	isolateCLIConfig(t)
+	root := initLogicProject(t)
+	writePersonalLogic(t, "mine.lisp", "(defn mine [] 1)\n(defn readinessRule [id] \"personal\")\n")
+	project := filepath.Join(root, storage.ProjectDirName, storage.LogicDirName)
+	if err := os.MkdirAll(project, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(project, "mine.lisp"), []byte("(defn mine [] 2)\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(project, "rules.lisp"), []byte("(defn rules [] 3)\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var files, stderr bytes.Buffer
+	if code := execute([]string{"--root", root, "logic", "show", "mine.lisp"}, &files, &stderr); code != 0 {
+		t.Fatalf("logic show file code = %d, stderr = %s", code, &stderr)
+	}
+	text := files.String()
+	personal := strings.Index(text, "layer: personal\nfile: mine.lisp")
+	projectOrigin := strings.Index(text, "layer: project\nfile: mine.lisp")
+	if personal < 0 || projectOrigin <= personal || !strings.Contains(text, "(defn mine [] 1)") || !strings.Contains(text, "(defn mine [] 2)") {
+		t.Fatalf("logic show same-named files output:\n%s", text)
+	}
+
+	var definition bytes.Buffer
+	stderr.Reset()
+	if code := execute([]string{"logic", "show", "--root", root, "readinessRule"}, &definition, &stderr); code != 0 {
+		t.Fatalf("logic show definition code = %d, stderr = %s", code, &stderr)
+	}
+	text = definition.String()
+	for _, wanted := range []string{
+		"layer: personal\nfile: mine.lisp\ndefinition: defn readinessRule (line 2)\n",
+		`(defn readinessRule [id] "personal")`,
+	} {
+		if !strings.Contains(text, wanted) {
+			t.Fatalf("logic show definition misses %q:\n%s", wanted, text)
+		}
+	}
+	if strings.Contains(text, "layer: builtin") {
+		t.Fatalf("logic show returned a shadowed definition:\n%s", text)
+	}
+
+	var projectDefinition bytes.Buffer
+	stderr.Reset()
+	if code := execute([]string{"--root", root, "logic", "show", "rules"}, &projectDefinition, &stderr); code != 0 {
+		t.Fatalf("logic show project definition code = %d, stderr = %s", code, &stderr)
+	}
+	if !strings.Contains(projectDefinition.String(), "layer: project\nfile: rules.lisp\ndefinition: defn rules (line 1)\n") {
+		t.Fatalf("logic show project definition output:\n%s", projectDefinition.String())
+	}
+}
+
+func TestLogicShowValidatesArgumentsAndTarget(t *testing.T) {
+	isolateCLIConfig(t)
+	root := initLogicProject(t)
+	for name, arguments := range map[string][]string{
+		"missing": {"logic", "show"},
+		"extra":   {"logic", "show", "one", "two"},
+	} {
+		var output, stderr bytes.Buffer
+		if code := execute(append([]string{"--root", root}, arguments...), &output, &stderr); code != 1 {
+			t.Fatalf("%s argument code = %d, stderr = %s", name, code, &stderr)
+		}
+		if !strings.Contains(stderr.String(), "usage: tasking logic show") {
+			t.Fatalf("%s argument stderr = %q", name, stderr.String())
+		}
+	}
+	var output, stderr bytes.Buffer
+	if code := execute([]string{"--root", root, "logic", "show", "missing"}, &output, &stderr); code != 1 {
+		t.Fatalf("missing target code = %d, stderr = %s", code, &stderr)
+	}
+	if !strings.Contains(stderr.String(), "no source file or active definition") {
+		t.Fatalf("missing target stderr = %q", stderr.String())
 	}
 }

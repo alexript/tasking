@@ -38,7 +38,7 @@ func execute(args []string, stdout, stderr io.Writer) int {
 
 func run(args []string, stdout io.Writer) error {
 	_ = l10n.SetLocale(commandLineLocale(args))
-	root, command, cli, err := parseFlags(args)
+	root, command, commandArgument, cli, err := parseFlags(args)
 	if errors.Is(err, flag.ErrHelp) {
 		if localeErr := loadCommandLocale(root, cli); localeErr != nil {
 			return localeErr
@@ -107,6 +107,12 @@ func run(args []string, stdout io.Writer) error {
 			return fmt.Errorf("%w; %s", err, l10n.Tr("error.run_init"))
 		}
 		return runLogicList(entityService, stdout)
+	case "logic show":
+		entityService, err := openService(projectRoot, effectiveConfig)
+		if err != nil {
+			return fmt.Errorf("%w; %s", err, l10n.Tr("error.run_init"))
+		}
+		return runLogicShow(entityService, commandArgument, stdout)
 	case "logic":
 		return writeUsage(stdout)
 	default:
@@ -189,13 +195,13 @@ type cliFlags struct {
 	defaultPriority   map[string]*int
 }
 
-func parseFlags(args []string) (string, string, map[string]any, error) {
+func parseFlags(args []string) (string, string, string, map[string]any, error) {
 	flags, defs := newCLIFlags()
-	command, parseErr := parseCLICommand(flags, args)
+	command, commandArgument, parseErr := parseCLICommand(flags, args)
 	if parseErr != nil && !errors.Is(parseErr, flag.ErrHelp) {
-		return "", "", nil, parseErr
+		return "", "", "", nil, parseErr
 	}
-	return *defs.root, command, cliConfigOverrides(flags, defs), parseErr
+	return *defs.root, command, commandArgument, cliConfigOverrides(flags, defs), parseErr
 }
 
 // newCLIFlags registers the tasking command-line flags.
@@ -229,17 +235,18 @@ func newCLIFlags() (*flag.FlagSet, *cliFlags) {
 // positional argument selects the command and the rest is parsed as its
 // flags. It defaults to the TUI and reports unknown commands and leftover
 // arguments.
-func parseCLICommand(flags *flag.FlagSet, args []string) (string, error) {
+func parseCLICommand(flags *flag.FlagSet, args []string) (string, string, error) {
 	parseErr := flags.Parse(args)
 	if parseErr != nil && !errors.Is(parseErr, flag.ErrHelp) {
-		return "", parseErr
+		return "", "", parseErr
 	}
 	command := "tui"
+	commandArgument := ""
 	if parseErr == nil && flags.NArg() > 0 {
 		command = flags.Arg(0)
 		parseErr = flags.Parse(flags.Args()[1:])
 		if parseErr != nil && !errors.Is(parseErr, flag.ErrHelp) {
-			return "", parseErr
+			return "", "", parseErr
 		}
 	}
 	if parseErr == nil && command == "logic" && flags.NArg() > 0 {
@@ -247,20 +254,25 @@ func parseCLICommand(flags *flag.FlagSet, args []string) (string, error) {
 		// command checks and the dispatcher treat it like any other command.
 		command = "logic " + flags.Arg(0)
 		if !knownCommand(command) {
-			return "", errors.New(l10n.Tr("error.unknown_command", command))
+			return "", "", errors.New(l10n.Tr("error.unknown_command", command))
 		}
 		parseErr = flags.Parse(flags.Args()[1:])
 		if parseErr != nil && !errors.Is(parseErr, flag.ErrHelp) {
-			return "", parseErr
+			return "", "", parseErr
 		}
 	}
 	if parseErr == nil && !knownCommand(command) {
-		return "", errors.New(l10n.Tr("error.unknown_command", command))
+		return "", "", errors.New(l10n.Tr("error.unknown_command", command))
 	}
-	if parseErr == nil && flags.NArg() > 0 {
-		return "", errors.New(l10n.Tr("error.command_arguments", command))
+	if parseErr == nil && command == "logic show" {
+		if flags.NArg() != 1 {
+			return "", "", errors.New(l10n.Tr("error.logic_show_usage"))
+		}
+		commandArgument = flags.Arg(0)
+	} else if parseErr == nil && flags.NArg() > 0 {
+		return "", "", errors.New(l10n.Tr("error.command_arguments", command))
 	}
-	return command, parseErr
+	return command, commandArgument, parseErr
 }
 
 // cliConfigOverrides builds the configuration override map from the flags
@@ -346,7 +358,7 @@ func commandLineLocale(arguments []string) string {
 
 func knownCommand(command string) bool {
 	switch command {
-	case "tui", "init", "mcp", "logic", "logic list", "doctor", "version":
+	case "tui", "init", "mcp", "logic", "logic list", "logic show", "doctor", "version":
 		return true
 	default:
 		return false

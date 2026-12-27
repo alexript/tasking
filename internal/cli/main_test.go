@@ -80,7 +80,7 @@ func TestParseFlagsBuildsCLIConfigLayer(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, storage.ProjectDirName, storage.ConfigFileName), []byte("schema_version: 1\ntheme: project\nnerdfont: always\nscrollbars: true\nsearch:\n  limit: 10\ndefault_priority:\n  task: 20\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	parsedRoot, command, cli, err := parseFlags([]string{
+	parsedRoot, command, _, cli, err := parseFlags([]string{
 		"--root", root,
 		"--theme", "cli",
 		"--nerdfont", "never",
@@ -132,7 +132,7 @@ func TestFlagsAfterCommand(t *testing.T) {
 
 func TestParseFlagsOmitsUnsetConfigValues(t *testing.T) {
 	isolateCLIConfig(t)
-	_, _, cli, err := parseFlags([]string{"version"})
+	_, _, _, cli, err := parseFlags([]string{"version"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +143,7 @@ func TestParseFlagsOmitsUnsetConfigValues(t *testing.T) {
 
 func TestProjectLockWaitFlag(t *testing.T) {
 	isolateCLIConfig(t)
-	_, _, cli, err := parseFlags([]string{"--project-lock-wait", "7", "version"})
+	_, _, _, cli, err := parseFlags([]string{"--project-lock-wait", "7", "version"})
 	if err != nil {
 		t.Fatal(err)
 	}

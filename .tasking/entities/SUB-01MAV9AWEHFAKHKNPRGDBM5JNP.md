@@ -5,8 +5,10 @@ kind: subtask
 title: 'Итерация 4: завершение и переоткрытие из lisp'
 priority: 30
 parent: TSK-01MATDRHG7CCTGDZQB40JK977G
+depends_on:
+    - SUB-01MAV9AWEHFAKHKNPRGCM778ZK
 created_at: 2026-12-27T08:19:37.041696661Z
-updated_at: 2026-12-27T08:19:37.041696661Z
+updated_at: 2026-12-27T08:19:48.487030945Z
 completed_at: null
 reopened_at: null
 deleted_at: null

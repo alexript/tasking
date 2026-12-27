@@ -5,8 +5,10 @@ kind: task
 title: Diff-режим сравнения слоёв
 priority: 20
 parent: STO-01MARJ6Z7P6VW5A3D3K86WA4PV
+depends_on:
+    - TSK-01MAVE4CNCB246E31RVC63AT4P
 created_at: 2026-12-27T09:43:27.487768611Z
-updated_at: 2026-12-27T09:43:27.487768611Z
+updated_at: 2026-12-27T09:46:02.078882136Z
 completed_at: null
 reopened_at: null
 deleted_at: null

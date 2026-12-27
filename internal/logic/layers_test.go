@@ -111,3 +111,104 @@ func TestDefaultPersonalDir(t *testing.T) {
 		t.Fatalf("DefaultPersonalDir = %q, want %q", got, want)
 	}
 }
+
+func TestLoadWithDiagnosticsSkipsBrokenSource(t *testing.T) {
+	project := t.TempDir()
+	writeLisp(t, project, "broken.lisp", "(defn broken [x]")
+
+	engine, issues := LoadWithDiagnostics(SourcesOptions{ProjectDir: project})
+	if len(issues) != 1 {
+		t.Fatalf("LoadWithDiagnostics issues = %v, want exactly one", issues)
+	}
+	issue := issues[0]
+	if issue.Layer != LayerProject || issue.File != "broken.lisp" {
+		t.Fatalf("issue location = %s %q, want project broken.lisp", issue.Layer, issue.File)
+	}
+	if issue.Message == "" {
+		t.Fatal("issue carries no message")
+	}
+	if _, err := engine.Eval("(logicClamp 15 0 10)"); err != nil {
+		t.Fatalf("built-in definitions must keep working after a broken project source: %v", err)
+	}
+}
+
+func TestLoadWithDiagnosticsFallsBackToLowerLayerDefinition(t *testing.T) {
+	project := t.TempDir()
+	writeLisp(t, project, "override.lisp", "(defn logicClamp [value low high] (quote overridden)\n")
+
+	engine, issues := LoadWithDiagnostics(SourcesOptions{ProjectDir: project})
+	if len(issues) != 1 {
+		t.Fatalf("LoadWithDiagnostics issues = %v, want exactly one", issues)
+	}
+	got, err := engine.Eval("(logicClamp 15 0 10)")
+	if err != nil {
+		t.Fatalf("Eval: %v", err)
+	}
+	if got != "10" {
+		t.Fatalf("logicClamp = %q, want built-in fallback %q", got, "10")
+	}
+}
+
+func TestLoadWithDiagnosticsCollectsAllBrokenSourcesInOrder(t *testing.T) {
+	personal := t.TempDir()
+	project := t.TempDir()
+	writeLisp(t, personal, "a-broken.lisp", "(defn a [x]")
+	writeLisp(t, project, "b-broken.lisp", "(defn b [x]")
+	writeLisp(t, project, "c-broken.lisp", "(defn c [x]")
+
+	_, issues := LoadWithDiagnostics(SourcesOptions{PersonalDir: personal, ProjectDir: project})
+	if len(issues) != 3 {
+		t.Fatalf("LoadWithDiagnostics issues = %v, want three", issues)
+	}
+	want := []struct {
+		layer Layer
+		file  string
+	}{
+		{LayerPersonal, "a-broken.lisp"},
+		{LayerProject, "b-broken.lisp"},
+		{LayerProject, "c-broken.lisp"},
+	}
+	for i, w := range want {
+		if issues[i].Layer != w.layer || issues[i].File != w.file {
+			t.Fatalf("issues[%d] = %s %q, want %s %q", i, issues[i].Layer, issues[i].File, w.layer, w.file)
+		}
+	}
+}
+
+func TestLoadWithDiagnosticsUnreadableDirectory(t *testing.T) {
+	notDir := filepath.Join(t.TempDir(), "not-a-directory")
+	if err := os.WriteFile(notDir, []byte("x"), 0o644); err != nil {
+		t.Fatalf("WriteFile: %v", err)
+	}
+
+	engine, issues := LoadWithDiagnostics(SourcesOptions{PersonalDir: notDir})
+	if len(issues) != 1 {
+		t.Fatalf("LoadWithDiagnostics issues = %v, want exactly one", issues)
+	}
+	if issues[0].Layer != LayerPersonal {
+		t.Fatalf("issue layer = %s, want personal", issues[0].Layer)
+	}
+	if _, err := engine.Eval("(logicClamp 15 0 10)"); err != nil {
+		t.Fatalf("built-in definitions must keep working after an unreadable directory: %v", err)
+	}
+}
+
+func TestLoadWithDiagnosticsCleanLayers(t *testing.T) {
+	project := t.TempDir()
+	writeLisp(t, project, "extra.lisp", "(defn extra [] 1)")
+	engine, issues := LoadWithDiagnostics(SourcesOptions{ProjectDir: project})
+	if len(issues) != 0 {
+		t.Fatalf("LoadWithDiagnostics issues = %v, want none", issues)
+	}
+	if got, err := engine.Eval("(extra)"); err != nil || got != "1" {
+		t.Fatalf("Eval extra = %q, %v; want %q", got, err, "1")
+	}
+}
+
+func TestLoadIssueString(t *testing.T) {
+	issue := LoadIssue{Layer: LayerProject, File: "broken.lisp", Position: "__main:2", Message: "boom"}
+	got := issue.String()
+	if !strings.Contains(got, "project") || !strings.Contains(got, "broken.lisp") || !strings.Contains(got, "__main:2") || !strings.Contains(got, "boom") {
+		t.Fatalf("LoadIssue.String() = %q, want it to include layer, file, position, and message", got)
+	}
+}

@@ -64,12 +64,25 @@ func DefaultPersonalDir() string {
 
 // LoadSources collects the logic sources of all layers in deterministic
 // order: files sorted by name within each layer, layers from lowest to
-// highest priority. Missing layer directories contribute no sources.
+// highest priority. Missing layer directories contribute no sources. A
+// directory that cannot be read aborts the load with an error; use
+// LoadWithDiagnostics to skip unreadable directories instead.
 func LoadSources(options SourcesOptions) ([]LayeredSource, error) {
+	sources, issues := loadSources(options)
+	if len(issues) > 0 {
+		return nil, errors.New(issues[0].Message)
+	}
+	return sources, nil
+}
+
+// loadSources collects the logic sources of all layers, reporting unreadable
+// directories as issues instead of aborting.
+func loadSources(options SourcesOptions) ([]LayeredSource, []LoadIssue) {
 	sources := []LayeredSource{}
 	for _, source := range BuiltinSources() {
 		sources = append(sources, LayeredSource{Layer: LayerBuiltin, Name: source.Name, Content: source.Content})
 	}
+	var issues []LoadIssue
 	for _, layerDir := range []struct {
 		layer Layer
 		path  string
@@ -79,11 +92,12 @@ func LoadSources(options SourcesOptions) ([]LayeredSource, error) {
 	} {
 		layerSources, err := readLayerDirectory(layerDir.layer, layerDir.path)
 		if err != nil {
-			return nil, err
+			issues = append(issues, LoadIssue{Layer: layerDir.layer, Message: err.Error()})
+			continue
 		}
 		sources = append(sources, layerSources...)
 	}
-	return sources, nil
+	return sources, issues
 }
 
 // readLayerDirectory lists the .lisp files of one layer. os.ReadDir returns
@@ -115,7 +129,8 @@ func readLayerDirectory(layer Layer, directory string) ([]LayeredSource, error) 
 
 // LoadEngine builds an Engine and loads every source from all layers in
 // order, so higher layers override lower-layer definitions with the same
-// name.
+// name. The first broken source aborts the load with an error; use
+// LoadWithDiagnostics to skip broken sources instead.
 func LoadEngine(options SourcesOptions) (*Engine, error) {
 	sources, err := LoadSources(options)
 	if err != nil {
@@ -128,4 +143,51 @@ func LoadEngine(options SourcesOptions) (*Engine, error) {
 		}
 	}
 	return engine, nil
+}
+
+// LoadIssue describes one problem found while loading logic sources. A
+// broken source never prevents lower-layer definitions from working: the
+// file is skipped and the issue stays visible here.
+type LoadIssue struct {
+	Layer    Layer
+	File     string
+	Position string
+	Message  string
+}
+
+// String formats the issue with its layer, file, and position when known.
+func (i LoadIssue) String() string {
+	location := i.Layer.String()
+	if i.File != "" {
+		location += " " + i.File
+	}
+	if i.Position != "" {
+		location += ": " + i.Position
+	}
+	return location + ": " + i.Message
+}
+
+// LoadWithDiagnostics builds an Engine from all layers, skipping broken
+// sources and collecting every problem: an unreadable directory contributes
+// an issue and no sources, a broken source file is skipped so definitions
+// from lower layers keep working. Issues are returned in load order.
+func LoadWithDiagnostics(options SourcesOptions) (*Engine, []LoadIssue) {
+	sources, issues := loadSources(options)
+	engine := New()
+	for _, source := range sources {
+		if err := engine.Load(source.Content); err != nil {
+			issues = append(issues, newLoadIssue(source, err))
+		}
+	}
+	return engine, issues
+}
+
+func newLoadIssue(source LayeredSource, err error) LoadIssue {
+	issue := LoadIssue{Layer: source.Layer, File: source.Name, Message: err.Error()}
+	var logicErr *Error
+	if errors.As(err, &logicErr) {
+		issue.Position = logicErr.Position
+		issue.Message = logicErr.Message
+	}
+	return issue
 }

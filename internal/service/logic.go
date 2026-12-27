@@ -67,6 +67,49 @@ func (s *Service) LogicSources() LogicSourceReport {
 	return report
 }
 
+// LogicDefinitionOrigin is one top-level definition found in a logic source,
+// with the layer and file it was found in and whether it wins its name after
+// the layers are applied.
+type LogicDefinitionOrigin struct {
+	Name   string
+	Kind   string // "defn", "def", or "defmac"
+	Layer  logic.Layer
+	File   string
+	Line   int
+	Winner bool
+}
+
+// LogicDefinitions lists the top-level definitions of every logic source in
+// load order — built-in, personal, and project layers, files sorted by name
+// within a layer, source order within a file — and marks the occurrence that
+// wins its name: the last occurrence in load order, so a definition in a
+// higher layer overrides the same name from a lower layer. The result is
+// deterministic.
+func (s *Service) LogicDefinitions() []LogicDefinitionOrigin {
+	report := s.LogicSources()
+	var origins []LogicDefinitionOrigin
+	winner := make(map[string]int)
+	for _, group := range report.Groups {
+		for _, file := range group.Files {
+			for _, definition := range logic.ScanDefinitions(file.Content) {
+				if previous, ok := winner[definition.Name]; ok {
+					origins[previous].Winner = false
+				}
+				origins = append(origins, LogicDefinitionOrigin{
+					Name:   definition.Name,
+					Kind:   definition.Kind,
+					Layer:  group.Layer,
+					File:   file.Name,
+					Line:   definition.Line,
+					Winner: true,
+				})
+				winner[definition.Name] = len(origins) - 1
+			}
+		}
+	}
+	return origins
+}
+
 // countLines counts the content lines the way an editor reports them: a
 // trailing newline does not start a new line.
 func countLines(content string) int {

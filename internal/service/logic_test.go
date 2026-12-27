@@ -176,3 +176,75 @@ func TestCopyLogicSourceToPersonal(t *testing.T) {
 		t.Fatal("copy of a missing built-in source: expected an error")
 	}
 }
+
+func TestLogicDefinitionsMarkWinnersInLoadOrder(t *testing.T) {
+	service, xdg := newLogicTestService(t)
+	writeLogicLayerFile(t, filepath.Join(xdg, "tasking", "logic"), "mine.lisp", "(defn mine [] 1)\n(defn shared [] \"personal\")\n")
+	project := filepath.Join(service.Root(), storage.ProjectDirName, storage.LogicDirName)
+	writeLogicLayerFile(t, project, "rules.lisp", "(defn shared [] \"project\")\n")
+
+	origins := service.LogicDefinitions()
+	if len(origins) == 0 {
+		t.Fatal("no definitions found")
+	}
+	// Load order: built-in sources first, then personal, then project.
+	lastLayer := logic.LayerBuiltin
+	for _, origin := range origins {
+		if origin.Layer < lastLayer {
+			t.Fatalf("origins out of load order at %+v", origin)
+		}
+		lastLayer = origin.Layer
+	}
+	byName := make(map[string][]LogicDefinitionOrigin)
+	for _, origin := range origins {
+		byName[origin.Name] = append(byName[origin.Name], origin)
+	}
+	shared := byName["shared"]
+	if len(shared) != 2 {
+		t.Fatalf("shared definitions = %+v, want personal and project occurrences", shared)
+	}
+	if shared[0].Winner || !shared[1].Winner {
+		t.Fatalf("shared winners = %v/%v, want personal overridden by project", shared[0].Winner, shared[1].Winner)
+	}
+	if shared[0].Layer != logic.LayerPersonal || shared[1].Layer != logic.LayerProject {
+		t.Fatalf("shared layers = %v/%v, want personal/project", shared[0].Layer, shared[1].Layer)
+	}
+	mine := byName["mine"]
+	if len(mine) != 1 || !mine[0].Winner || mine[0].Layer != logic.LayerPersonal {
+		t.Fatalf("mine = %+v, want one winning personal occurrence", mine)
+	}
+	winners := 0
+	for _, origin := range origins {
+		if origin.Winner {
+			winners++
+		}
+	}
+	if winners != len(byName) {
+		t.Fatalf("winners = %d, want one per distinct name %d", winners, len(byName))
+	}
+}
+
+func TestLogicDefinitionsReadsLineNumbers(t *testing.T) {
+	service, xdg := newLogicTestService(t)
+	writeLogicLayerFile(t, filepath.Join(xdg, "tasking", "logic"), "lined.lisp", "(defn first [] 1)\n\n(defn second [] 2)\n")
+
+	origins := service.LogicDefinitions()
+	var first, second *LogicDefinitionOrigin
+	for i := range origins {
+		if origins[i].File != "lined.lisp" {
+			continue
+		}
+		switch origins[i].Name {
+		case "first":
+			first = &origins[i]
+		case "second":
+			second = &origins[i]
+		}
+	}
+	if first == nil || first.Line != 1 {
+		t.Fatalf("first = %+v, want line 1", first)
+	}
+	if second == nil || second.Line != 3 {
+		t.Fatalf("second = %+v, want line 3", second)
+	}
+}

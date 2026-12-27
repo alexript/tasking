@@ -101,6 +101,14 @@ func run(args []string, stdout io.Writer) error {
 		return mcpserver.NewWithConfig(entityService, version, effectiveConfig).Run(context.Background())
 	case "doctor":
 		return runDoctor(projectRoot, stdout)
+	case "logic list":
+		entityService, err := openService(projectRoot, effectiveConfig)
+		if err != nil {
+			return fmt.Errorf("%w; %s", err, l10n.Tr("error.run_init"))
+		}
+		return runLogicList(entityService, stdout)
+	case "logic":
+		return writeUsage(stdout)
 	default:
 		return errors.New(l10n.Tr("error.unknown_command", command))
 	}
@@ -113,6 +121,7 @@ func writeUsage(output io.Writer) error {
   tui       %s
   init      %s
   mcp       %s
+  logic     %s
   doctor    %s
   version   %s
 
@@ -142,7 +151,7 @@ func writeUsage(output io.Writer) error {
 `,
 		l10n.Tr("cli.usage"), l10n.Tr("cli.commands"),
 		l10n.Tr("cli.command_tui"), l10n.Tr("cli.command_init"), l10n.Tr("cli.command_mcp"),
-		l10n.Tr("cli.command_doctor"), l10n.Tr("cli.command_version"), l10n.Tr("cli.options"),
+		l10n.Tr("cli.command_logic"), l10n.Tr("cli.command_doctor"), l10n.Tr("cli.command_version"), l10n.Tr("cli.options"),
 		l10n.Tr("cli.flag_root"), l10n.Tr("cli.flag_locale"), l10n.Tr("cli.flag_theme"),
 		l10n.Tr("cli.flag_nerdfont"), l10n.Tr("cli.flag_scrollbars"), l10n.Tr("cli.flag_git_auto_commit"),
 		l10n.Tr("cli.flag_git_author_name"), l10n.Tr("cli.flag_git_author_email"),
@@ -228,6 +237,18 @@ func parseCLICommand(flags *flag.FlagSet, args []string) (string, error) {
 	command := "tui"
 	if parseErr == nil && flags.NArg() > 0 {
 		command = flags.Arg(0)
+		parseErr = flags.Parse(flags.Args()[1:])
+		if parseErr != nil && !errors.Is(parseErr, flag.ErrHelp) {
+			return "", parseErr
+		}
+	}
+	if parseErr == nil && command == "logic" && flags.NArg() > 0 {
+		// Fold the logic subcommand into the command name so the generic
+		// command checks and the dispatcher treat it like any other command.
+		command = "logic " + flags.Arg(0)
+		if !knownCommand(command) {
+			return "", errors.New(l10n.Tr("error.unknown_command", command))
+		}
 		parseErr = flags.Parse(flags.Args()[1:])
 		if parseErr != nil && !errors.Is(parseErr, flag.ErrHelp) {
 			return "", parseErr
@@ -325,7 +346,7 @@ func commandLineLocale(arguments []string) string {
 
 func knownCommand(command string) bool {
 	switch command {
-	case "tui", "init", "mcp", "doctor", "version":
+	case "tui", "init", "mcp", "logic", "logic list", "doctor", "version":
 		return true
 	default:
 		return false

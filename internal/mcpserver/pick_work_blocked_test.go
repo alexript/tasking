@@ -62,6 +62,16 @@ func TestPickWorkExcludesDependencyBlockedTask(t *testing.T) {
 	if !found {
 		t.Fatalf("blocked candidates = %+v, want A listed", result.BlockedCandidates)
 	}
+
+	testutil.CallTool[mcpserver.MutationOutput](t, session, "tasking_complete", map[string]any{"id": b.ID})
+	result = testutil.CallTool[mcpserver.PickWorkOutput](t, session, "tasking_pick_work", map[string]any{})
+	if result.Selected == nil || result.Selected.ID != a.ID || result.Selected.State != domain.StateReady {
+		t.Fatalf("selected after completing dependency = %+v, want ready A", result.Selected)
+	}
+	completed := testutil.CallTool[mcpserver.MutationOutput](t, session, "tasking_complete", map[string]any{"id": a.ID})
+	if completed.Entity.CompletedAt == nil {
+		t.Fatalf("previously blocked task was not completed: %+v", completed.Entity)
+	}
 }
 
 func ptr10() *int64 { v := int64(10); return &v }

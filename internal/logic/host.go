@@ -34,13 +34,15 @@ type HostEntity struct {
 // reverse dependency references) that the readiness and dependency
 // primitives and the built-in Go compositions read.
 type hostSnapshot struct {
-	entities map[string]HostEntity
-	hidden   map[string]bool
-	done     map[string]bool
-	blocked  map[string]int
-	active   map[string]int
-	blocks   map[string][]string
-	related  map[string][]string
+	entities          map[string]HostEntity
+	hidden            map[string]bool
+	done              map[string]bool
+	blocked           map[string]int
+	active            map[string]int
+	blocks            map[string][]string
+	related           map[string][]string
+	cycleCounts       map[string]int
+	dupRelationCounts map[string]int
 }
 
 // EntityView is the registered entity snapshot together with the engine it
@@ -75,6 +77,8 @@ type EntityView struct {
 //	kindCanHaveRelations(kind)   -> bool (mirrors domain.Kind.CanHaveRelations)
 //	entityResultEmpty(id)        -> bool (completion report is blank)
 //	entityReopenChain(id)        -> list of strings (affected ancestors in chain order)
+//	parentKindFor(kind)          -> string (required parent kind, "" for epic or unknown)
+//	titleBlank(title)            -> bool (title is empty or whitespace)
 //
 // Primitive names are camelCase: hyphens tokenize as the minus operator in
 // the lisp dialect.
@@ -235,6 +239,34 @@ func RegisterEntityPrimitives(engine *Engine, entities map[string]HostEntity) *E
 			return Value{}, err
 		}
 		return Strings(snapshot.reopenChain(id)...), nil
+	})
+	engine.Register("parentKindFor", func(args []Value) (Value, error) {
+		kind, err := hostStringArg("parentKindFor", args)
+		if err != nil {
+			return Value{}, err
+		}
+		return Str(parentKindFor(kind)), nil
+	})
+	engine.Register("titleBlank", func(args []Value) (Value, error) {
+		title, err := hostStringArg("titleBlank", args)
+		if err != nil {
+			return Value{}, err
+		}
+		return Bool(strings.TrimSpace(title) == ""), nil
+	})
+	engine.Register("entityDependencyCycleCount", func(args []Value) (Value, error) {
+		id, err := hostStringArg("entityDependencyCycleCount", args)
+		if err != nil {
+			return Value{}, err
+		}
+		return Int(int64(snapshot.cycleCounts[id])), nil
+	})
+	engine.Register("entityDuplicateRelationCount", func(args []Value) (Value, error) {
+		id, err := hostStringArg("entityDuplicateRelationCount", args)
+		if err != nil {
+			return Value{}, err
+		}
+		return Int(int64(snapshot.dupRelationCounts[id])), nil
 	})
 	return view
 }
@@ -488,6 +520,278 @@ func (v *EntityView) goReopenChain(id string) []string {
 	return v.snapshot.reopenChain(id)
 }
 
+// ParentClass evaluates the hierarchy pairing policy: the lisp hook
+// parentClassRule(childID, parentID) when a layer defines it, otherwise
+// the built-in Go rule. The result is one of "missing" (unknown child or
+// parent), "ok", "epic_parent" (an epic with a parent), "parent_required"
+// (a non-epic without a parent), "wrong_kind", "own_parent" — mirroring
+// domain.ValidateParent.
+func (v *EntityView) ParentClass(childID, parentID string) (string, error) {
+	if v.engine != nil && v.engine.HasFunction("parentClassRule") {
+		value, err := v.engine.Call("parentClassRule", Str(childID), Str(parentID))
+		if err != nil {
+			return "", err
+		}
+		class, ok := value.String()
+		if !ok {
+			return "", fmt.Errorf("parentClassRule %q %q: expected a string class, got %s", childID, parentID, value.StringForm())
+		}
+		switch class {
+		case "missing", "ok", "epic_parent", "parent_required", "wrong_kind", "own_parent":
+			return class, nil
+		}
+		return "", fmt.Errorf("parentClassRule %q %q: unknown class %q", childID, parentID, class)
+	}
+	return v.goParentClass(childID, parentID), nil
+}
+
+func (v *EntityView) goParentClass(childID, parentID string) string {
+	child, exists := v.snapshot.entities[childID]
+	if !exists {
+		return "missing"
+	}
+	if parentID == "" {
+		if child.Kind == "epic" {
+			return "ok"
+		}
+		return "parent_required"
+	}
+	parent, exists := v.snapshot.entities[parentID]
+	if !exists {
+		return "missing"
+	}
+	if child.Kind == "epic" {
+		return "epic_parent"
+	}
+	if parent.Kind != parentKindFor(child.Kind) {
+		return "wrong_kind"
+	}
+	if childID == parentID {
+		return "own_parent"
+	}
+	return "ok"
+}
+
+// ParentAvailability evaluates the move-target policy: the lisp hook
+// parentAvailabilityRule(parentID) when a layer defines it, otherwise the
+// built-in Go rule, mirroring domain.ValidateParentAvailability. The
+// result is "ok", "deleted_parent", or "done_parent". An empty parentID
+// and unknown parents are available (the domain resolves them elsewhere).
+func (v *EntityView) ParentAvailability(parentID string) (string, error) {
+	if v.engine != nil && v.engine.HasFunction("parentAvailabilityRule") {
+		value, err := v.engine.Call("parentAvailabilityRule", Str(parentID))
+		if err != nil {
+			return "", err
+		}
+		class, ok := value.String()
+		if !ok {
+			return "", fmt.Errorf("parentAvailabilityRule %q: expected a string class, got %s", parentID, value.StringForm())
+		}
+		switch class {
+		case "ok", "deleted_parent", "done_parent":
+			return class, nil
+		}
+		return "", fmt.Errorf("parentAvailabilityRule %q: unknown class %q", parentID, class)
+	}
+	return v.goParentAvailability(parentID), nil
+}
+
+func (v *EntityView) goParentAvailability(parentID string) string {
+	if parentID != "" && v.snapshot.hidden[parentID] {
+		return "deleted_parent"
+	}
+	if parentID != "" && v.snapshot.done[parentID] {
+		return "done_parent"
+	}
+	return "ok"
+}
+
+// ParentForCreation evaluates the creation-target policy: the lisp hook
+// parentForCreationRule(parentID, childKind) when a layer defines it,
+// otherwise the built-in Go rule, mirroring domain.ValidateParentForCreation.
+// The result is "ok" (create directly), "reopen" (creating a subtask or
+// bug under a completed parent auto-reopens it), "deleted_parent", or
+// "done_parent".
+func (v *EntityView) ParentForCreation(parentID, childKind string) (string, error) {
+	if v.engine != nil && v.engine.HasFunction("parentForCreationRule") {
+		value, err := v.engine.Call("parentForCreationRule", Str(parentID), Str(childKind))
+		if err != nil {
+			return "", err
+		}
+		class, ok := value.String()
+		if !ok {
+			return "", fmt.Errorf("parentForCreationRule %q %q: expected a string class, got %s", parentID, childKind, value.StringForm())
+		}
+		switch class {
+		case "ok", "reopen", "deleted_parent", "done_parent":
+			return class, nil
+		}
+		return "", fmt.Errorf("parentForCreationRule %q %q: unknown class %q", parentID, childKind, class)
+	}
+	return v.goParentForCreation(parentID, childKind), nil
+}
+
+func (v *EntityView) goParentForCreation(parentID, childKind string) string {
+	if parentID != "" && v.snapshot.hidden[parentID] {
+		return "deleted_parent"
+	}
+	if parentID == "" || !v.snapshot.done[parentID] {
+		return "ok"
+	}
+	if childKind == "subtask" || childKind == "bug" {
+		return "reopen"
+	}
+	return "done_parent"
+}
+
+// MoveClass evaluates the move policy of an entity to a new parent: the
+// lisp hook moveClassRule(id, parentID) when a layer defines it, otherwise
+// the built-in Go rule, mirroring domain.Entity.Move (which checks the
+// shape, not the target's existence or kind). The result is "missing",
+// "ok", "epic_parent", "parent_required", or "own_parent".
+func (v *EntityView) MoveClass(id, parentID string) (string, error) {
+	if v.engine != nil && v.engine.HasFunction("moveClassRule") {
+		value, err := v.engine.Call("moveClassRule", Str(id), Str(parentID))
+		if err != nil {
+			return "", err
+		}
+		class, ok := value.String()
+		if !ok {
+			return "", fmt.Errorf("moveClassRule %q %q: expected a string class, got %s", id, parentID, value.StringForm())
+		}
+		switch class {
+		case "missing", "ok", "epic_parent", "parent_required", "own_parent":
+			return class, nil
+		}
+		return "", fmt.Errorf("moveClassRule %q %q: unknown class %q", id, parentID, class)
+	}
+	return v.goMoveClass(id, parentID), nil
+}
+
+func (v *EntityView) goMoveClass(id, parentID string) string {
+	entity, exists := v.snapshot.entities[id]
+	if !exists {
+		return "missing"
+	}
+	if entity.Kind == "epic" {
+		if parentID == "" {
+			return "ok"
+		}
+		return "epic_parent"
+	}
+	if parentID == "" {
+		return "parent_required"
+	}
+	if id == parentID {
+		return "own_parent"
+	}
+	return "ok"
+}
+
+// RenameClass evaluates the rename policy: the lisp hook renameRule(title)
+// when a layer defines it, otherwise the built-in Go rule, mirroring
+// domain.Entity.Rename. The result is "ok" or "title_required".
+func (v *EntityView) RenameClass(title string) (string, error) {
+	if v.engine != nil && v.engine.HasFunction("renameRule") {
+		value, err := v.engine.Call("renameRule", Str(title))
+		if err != nil {
+			return "", err
+		}
+		class, ok := value.String()
+		if !ok {
+			return "", fmt.Errorf("renameRule %q: expected a string class, got %s", title, value.StringForm())
+		}
+		switch class {
+		case "ok", "title_required":
+			return class, nil
+		}
+		return "", fmt.Errorf("renameRule %q: unknown class %q", title, class)
+	}
+	if strings.TrimSpace(title) == "" {
+		return "title_required", nil
+	}
+	return "ok", nil
+}
+
+// IssueCodes evaluates the per-entity cross-validation policy: the lisp
+// hook entityIssueCodesRule(id) when a layer defines it, otherwise the
+// built-in Go rule. It returns the storage.ValidateEntities issue codes
+// for the entity in the validator's per-entity order: "missing_parent",
+// "invalid_parent", then the dependency codes in their stored order, then
+// the relation codes, then "duplicate_relation" for every pair the entity
+// stores more than once, then "dependency_cycle" for every distinct cycle
+// starting at the entity. The graph walks behind the cycle and duplicate
+// counts are host snapshot primitives mirroring storage.dependencyCycles
+// and storage.duplicateRelations.
+func (v *EntityView) IssueCodes(id string) ([]string, error) {
+	if v.engine != nil && v.engine.HasFunction("entityIssueCodesRule") {
+		value, err := v.engine.Call("entityIssueCodesRule", Str(id))
+		if err != nil {
+			return nil, err
+		}
+		codes, ok := value.Strings()
+		if !ok {
+			return nil, fmt.Errorf("entityIssueCodesRule %q: expected a list of strings, got %s", id, value.StringForm())
+		}
+		for _, code := range codes {
+			switch code {
+			case "missing_parent", "invalid_parent", "missing_dependency", "invalid_dependency",
+				"missing_relation", "invalid_relation", "duplicate_relation", "dependency_cycle":
+			default:
+				return nil, fmt.Errorf("entityIssueCodesRule %q: unknown issue code %q", id, code)
+			}
+		}
+		if len(codes) == 0 {
+			return nil, nil
+		}
+		return codes, nil
+	}
+	return v.goIssueCodes(id), nil
+}
+
+func (v *EntityView) goIssueCodes(id string) []string {
+	entity, exists := v.snapshot.entities[id]
+	if !exists {
+		return nil
+	}
+	var codes []string
+	if entity.ParentID != "" {
+		if _, exists := v.snapshot.entities[entity.ParentID]; !exists {
+			codes = append(codes, "missing_parent")
+		} else if v.goParentClass(id, entity.ParentID) != "ok" {
+			codes = append(codes, "invalid_parent")
+		}
+	}
+	childKind := domain.Kind(entity.Kind)
+	for _, dependencyID := range entity.DependsOn {
+		dependency, exists := v.snapshot.entities[dependencyID]
+		if !exists {
+			codes = append(codes, "missing_dependency")
+			continue
+		}
+		if !childKind.CanHaveDependencies() || !domain.Kind(dependency.Kind).CanHaveDependencies() {
+			codes = append(codes, "invalid_dependency")
+		}
+	}
+	for _, relatedID := range entity.RelatedTo {
+		related, exists := v.snapshot.entities[relatedID]
+		if !exists {
+			codes = append(codes, "missing_relation")
+			continue
+		}
+		if !childKind.CanHaveRelations() || !domain.Kind(related.Kind).CanHaveRelations() {
+			codes = append(codes, "invalid_relation")
+		}
+	}
+	for i := 0; i < v.snapshot.dupRelationCounts[id]; i++ {
+		codes = append(codes, "duplicate_relation")
+	}
+	for i := 0; i < v.snapshot.cycleCounts[id]; i++ {
+		codes = append(codes, "dependency_cycle")
+	}
+	return codes
+}
+
 // newHostSnapshot copies the caller's view and computes the derived graph
 // values once, mirroring the domain algorithms: hidden (deleted or under a
 // deleted ancestor, cycle-safe), done (computed completion with memoization
@@ -511,13 +815,15 @@ func newHostSnapshot(entities map[string]HostEntity) *hostSnapshot {
 		}
 	}
 	snapshot := &hostSnapshot{
-		entities: copied,
-		hidden:   make(map[string]bool, len(copied)),
-		done:     make(map[string]bool, len(copied)),
-		blocked:  make(map[string]int, len(copied)),
-		active:   make(map[string]int, len(copied)),
-		blocks:   computeBlocks(copied),
-		related:  computeRelated(copied),
+		entities:          copied,
+		hidden:            make(map[string]bool, len(copied)),
+		done:              make(map[string]bool, len(copied)),
+		blocked:           make(map[string]int, len(copied)),
+		active:            make(map[string]int, len(copied)),
+		blocks:            computeBlocks(copied),
+		related:           computeRelated(copied),
+		cycleCounts:       computeCycleCounts(copied),
+		dupRelationCounts: computeDuplicateRelationCounts(copied),
 	}
 	for id := range copied {
 		snapshot.hidden[id] = computeHidden(copied, id)
@@ -756,6 +1062,101 @@ func (s *hostSnapshot) reopenChain(id string) []string {
 		current, exists = s.entities[current.ParentID]
 	}
 	return chain
+}
+
+// parentKindFor mirrors the domain parent table: the kind a child of the
+// given kind must have as its parent ("" for epics and unknown kinds).
+func parentKindFor(kind string) string {
+	switch domain.Kind(kind) {
+	case domain.KindStory:
+		return string(domain.KindEpic)
+	case domain.KindTask:
+		return string(domain.KindStory)
+	case domain.KindSubtask, domain.KindBug:
+		return string(domain.KindTask)
+	default:
+		return ""
+	}
+}
+
+func sortedHostKeys(entities map[string]HostEntity) []string {
+	ids := make([]string, 0, len(entities))
+	for id := range entities {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	return ids
+}
+
+// computeCycleCounts mirrors storage.dependencyCycles: a depth-first walk
+// over the dependency edges in sorted-ID and stored-order, reporting every
+// distinct cycle once at its start entity. The result counts, per entity,
+// how many distinct cycles start there.
+func computeCycleCounts(entities map[string]HostEntity) map[string]int {
+	ids := sortedHostKeys(entities)
+	state := make(map[string]uint8, len(entities))
+	seen := make(map[string]bool)
+	counts := make(map[string]int)
+	var stack []string
+	var visit func(id string)
+	visit = func(id string) {
+		switch state[id] {
+		case 2:
+			return
+		case 1:
+			start := 0
+			for start < len(stack) && stack[start] != id {
+				start++
+			}
+			parts := append([]string(nil), stack[start:]...)
+			parts = append(parts, id)
+			key := strings.Join(parts, " -> ")
+			if !seen[key] {
+				seen[key] = true
+				counts[id]++
+			}
+			return
+		}
+		state[id] = 1
+		stack = append(stack, id)
+		for _, dependencyID := range entities[id].DependsOn {
+			if _, exists := entities[dependencyID]; exists {
+				visit(dependencyID)
+			}
+		}
+		stack = stack[:len(stack)-1]
+		state[id] = 2
+	}
+	for _, id := range ids {
+		visit(id)
+	}
+	return counts
+}
+
+// computeDuplicateRelationCounts mirrors storage.duplicateRelations: a
+// canonical pair stored more than once — on both endpoints, or repeated
+// within one holder — is reported on the later holder in sorted-ID order.
+// The result counts, per entity, how many duplicate pairs it stores.
+func computeDuplicateRelationCounts(entities map[string]HostEntity) map[string]int {
+	ids := sortedHostKeys(entities)
+	seen := make(map[string]bool)
+	reported := make(map[string]bool)
+	counts := make(map[string]int)
+	for _, id := range ids {
+		for _, relatedID := range entities[id].RelatedTo {
+			left, right := id, relatedID
+			if right < left {
+				left, right = right, left
+			}
+			key := left + "->" + right
+			if seen[key] && !reported[key] {
+				reported[key] = true
+				counts[id]++
+			}
+			seen[key] = true
+		}
+	}
+	return counts
 }
 
 func hostStringArg(name string, args []Value) (string, error) {

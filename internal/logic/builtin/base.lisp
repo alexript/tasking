@@ -15,3 +15,8 @@
   (cond (< value low) low
         (> value high) high
         value))
+
+// Append two lists, tolerating nil (the empty list) on either side.
+(defn logicAppend [left right]
+  (cond (empty? left) right
+        (cons (first left) (logicAppend (rest left) right))))

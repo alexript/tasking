@@ -5,8 +5,10 @@ kind: subtask
 title: TUI-экран списка исходников по слоям с навигацией
 priority: 20
 parent: TSK-01MAVE0ST5TTZSTPDFATADZHHK
+depends_on:
+    - SUB-01MAVG5YCPPMV676RB4MP229HP
 created_at: 2026-12-27T10:19:28.220143134Z
-updated_at: 2026-12-27T10:19:28.220143134Z
+updated_at: 2026-12-27T10:19:45.691496189Z
 completed_at: null
 reopened_at: null
 deleted_at: null

@@ -144,8 +144,8 @@ func TestReloadLogicClearsRuntimeEntriesAndRefreshesLoadEntries(t *testing.T) {
 	}
 
 	writeLogicLayerFile(t, project, "hook.lisp", "(defn readinessRule [id] \"ready\")\n")
-	diags := service.ReloadLogic()
-	if len(diags) != 0 {
+	report := service.ReloadLogic()
+	if diags := report.Diagnostics; len(diags) != 0 {
 		t.Fatalf("diagnostics after reload = %v, want empty journal", diags)
 	}
 	value, err := service.CallLogicHook("readinessRule", logic.Str("TSK-1"))
@@ -239,4 +239,73 @@ func newLogicTestServiceWithLimits(t *testing.T, limits map[string]any) *Service
 		t.Fatal(err)
 	}
 	return service
+}
+
+func TestReloadLogicReportsLayersAndHookChanges(t *testing.T) {
+	service, _ := newLogicTestService(t)
+	project := filepath.Join(service.Root(), storage.ProjectDirName, storage.LogicDirName)
+	writeLogicLayerFile(t, project, "rules.lisp", "(defn readinessRule [id] \"ready\")\n(defn mine [id] 1)\n")
+
+	report := service.ReloadLogic()
+	if len(report.Layers) != 3 || report.Layers[0].Layer != "builtin" || report.Layers[1].Layer != "personal" || report.Layers[2].Layer != "project" {
+		t.Fatalf("report layers = %+v, want builtin/personal/project", report.Layers)
+	}
+	if len(report.Layers[0].Files) == 0 || len(report.Layers[0].Definitions) == 0 {
+		t.Fatalf("built-in layer report = %+v, want files and definitions", report.Layers[0])
+	}
+	if len(report.Layers[1].Files) != 0 {
+		t.Fatalf("personal layer report = %+v, want no files", report.Layers[1])
+	}
+	if len(report.Layers[2].Files) != 1 || report.Layers[2].Files[0] != "rules.lisp" {
+		t.Fatalf("project layer files = %+v, want rules.lisp", report.Layers[2].Files)
+	}
+	names := map[string]bool{}
+	for _, definition := range report.Layers[2].Definitions {
+		names[definition.Name] = true
+	}
+	if !names["readinessRule"] || !names["mine"] {
+		t.Fatalf("project definitions = %v, want readinessRule and mine", names)
+	}
+	if len(report.Diagnostics) != 0 {
+		t.Fatalf("diagnostics = %v, want none", report.Diagnostics)
+	}
+	// The lazy initial load already established the hook set, so the first
+	// reload reports it as the unchanged before/after pair: the built-in
+	// layer defines every hook.
+	if len(report.HooksBefore) != len(logic.HookNames) || len(report.HooksAfter) != len(logic.HookNames) {
+		t.Fatalf("hook change = %v -> %v, want the full manifest on both sides", report.HooksBefore, report.HooksAfter)
+	}
+
+	// The built-in layer defines every hook, so reloading edited layer
+	// sources keeps the active hook set unchanged while the definitions and
+	// files change.
+	writeLogicLayerFile(t, project, "rules.lisp", "(defn mine [id] 1)\n")
+	report = service.ReloadLogic()
+	if len(report.Diagnostics) != 0 {
+		t.Fatalf("diagnostics = %v, want none", report.Diagnostics)
+	}
+	if len(report.HooksAfter) != len(logic.HookNames) {
+		t.Fatalf("hooks after reload = %v, want every hook of the manifest", report.HooksAfter)
+	}
+	if len(report.Layers[2].Definitions) != 1 || report.Layers[2].Definitions[0].Name != "mine" {
+		t.Fatalf("project definitions after reload = %+v, want mine only", report.Layers[2].Definitions)
+	}
+}
+
+func TestReloadLogicReportMarksBrokenFilesAsNotLoaded(t *testing.T) {
+	service, _ := newLogicTestService(t)
+	project := filepath.Join(service.Root(), storage.ProjectDirName, storage.LogicDirName)
+	writeLogicLayerFile(t, project, "good.lisp", "(defn good [id] 1)\n")
+	writeLogicLayerFile(t, project, "bad.lisp", "(defn bad [])\n")
+
+	report := service.ReloadLogic()
+	if len(report.Diagnostics) != 1 || report.Diagnostics[0].File != "bad.lisp" {
+		t.Fatalf("diagnostics = %v, want one issue for bad.lisp", report.Diagnostics)
+	}
+	if len(report.Layers[2].Files) != 1 || report.Layers[2].Files[0] != "good.lisp" {
+		t.Fatalf("project layer files = %+v, want only the loaded good.lisp", report.Layers[2].Files)
+	}
+	if len(report.Layers[2].Definitions) != 1 || report.Layers[2].Definitions[0].Name != "good" {
+		t.Fatalf("project definitions = %+v, want good only", report.Layers[2].Definitions)
+	}
 }

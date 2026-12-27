@@ -11,6 +11,7 @@ type Reloader struct {
 	mu     sync.RWMutex
 	engine *Engine
 	issues []LoadIssue
+	loaded []LayeredSource
 }
 
 // NewReloader returns a Reloader with all layers loaded once.
@@ -34,12 +35,22 @@ func (r *Reloader) Issues() []LoadIssue {
 	return append([]LoadIssue(nil), r.issues...)
 }
 
+// Loaded returns the sources successfully evaluated into the engine by the
+// last reload, in load order. Broken sources are absent; their issues are
+// reported by Issues.
+func (r *Reloader) Loaded() []LayeredSource {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return append([]LayeredSource(nil), r.loaded...)
+}
+
 // Reload rebuilds the engine from all layers with the same merging and
 // diagnostics rules as the initial load.
 func (r *Reloader) Reload() {
-	engine, issues := LoadWithDiagnostics(r.options)
+	engine, issues, loaded := loadWithReport(r.options)
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.engine = engine
 	r.issues = issues
+	r.loaded = loaded
 }

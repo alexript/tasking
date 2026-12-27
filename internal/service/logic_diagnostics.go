@@ -49,6 +49,25 @@ type LogicDiagnostic struct {
 // survive.
 const maxLogicRuntimeDiagnostics = 200
 
+// LogicReloadReport is the user-facing summary of one layer reload: the
+// diagnostics journal after the reload, the files and definitions loaded per
+// layer, and the change of the active hook set.
+type LogicReloadReport struct {
+	Diagnostics []LogicDiagnostic
+	Layers      []LogicLayerReport
+	HooksBefore []string
+	HooksAfter  []string
+}
+
+// LogicLayerReport lists the sources of one layer that the reload evaluated
+// successfully, in load order, together with the top-level definitions the
+// scanner found in them. Layers without sources yield empty slices.
+type LogicLayerReport struct {
+	Layer       string
+	Files       []string
+	Definitions []logic.Definition
+}
+
 // LogicDiagnostics returns the unified logic diagnostics journal: the load
 // issues of the last reload in load order, followed by the runtime errors
 // recorded since, in the order they occurred. TUI, CLI, and MCP read the
@@ -63,14 +82,21 @@ func (s *Service) LogicDiagnostics() []LogicDiagnostic {
 
 // ReloadLogic reloads the logic sources of all layers into a fresh engine,
 // replaces the load entries with the issues of the new load, and drops the
-// runtime entries recorded against the previous engine. It returns the fresh
-// journal.
-func (s *Service) ReloadLogic() []LogicDiagnostic {
+// runtime entries recorded against the previous engine. It returns a report
+// for user feedback: the fresh journal, the loaded files and definitions per
+// layer, and the hook set change.
+func (s *Service) ReloadLogic() LogicReloadReport {
 	s.logicMu.Lock()
 	defer s.logicMu.Unlock()
 	s.ensureLogicLocked()
+	before := s.activeHooks
 	s.reloadLogicLocked()
-	return s.journalLocked()
+	return LogicReloadReport{
+		Diagnostics: s.journalLocked(),
+		Layers:      s.layerReportsLocked(),
+		HooksBefore: append([]string(nil), before...),
+		HooksAfter:  append([]string(nil), s.activeHooks...),
+	}
 }
 
 // CallLogicHook evaluates a logic function defined by the loaded layers
@@ -121,13 +147,34 @@ func (s *Service) ensureLogicLocked() {
 		Limits:      &limits,
 	})
 	s.runtimeDiags = nil
+	s.activeHooks = logic.ActiveHooks(s.reloader.Loaded())
 }
 
-// reloadLogicLocked rebuilds the engine and drops the runtime entries of the
-// previous one.
+// reloadLogicLocked rebuilds the engine, drops the runtime entries of the
+// previous one, and recomputes the active hook set from the loaded sources.
 func (s *Service) reloadLogicLocked() {
 	s.reloader.Reload()
 	s.runtimeDiags = nil
+	s.activeHooks = logic.ActiveHooks(s.reloader.Loaded())
+}
+
+// layerReportsLocked summarizes the loaded sources per layer, from the
+// built-in layer through the personal and project layers.
+func (s *Service) layerReportsLocked() []LogicLayerReport {
+	loaded := s.reloader.Loaded()
+	reports := make([]LogicLayerReport, 0, 3)
+	for _, layer := range []logic.Layer{logic.LayerBuiltin, logic.LayerPersonal, logic.LayerProject} {
+		report := LogicLayerReport{Layer: layer.String(), Files: []string{}, Definitions: []logic.Definition{}}
+		for _, source := range loaded {
+			if source.Layer != layer {
+				continue
+			}
+			report.Files = append(report.Files, source.Name)
+			report.Definitions = append(report.Definitions, logic.ScanDefinitions(source.Content)...)
+		}
+		reports = append(reports, report)
+	}
+	return reports
 }
 
 // refreshLogicDiagnostics reloads the journal after a write to a layer

@@ -67,6 +67,10 @@ func (s *LogicSourcesScreen) OpenEditorAt(index int) *LogicEditorScreen {
 			screen.Save()
 			return nil
 		}
+		if event.Key() == tcell.KeyRune && event.Rune() == 'r' {
+			screen.sources.Reload()
+			return nil
+		}
 		return event
 	})
 	s.app.activeLogicEditor = screen

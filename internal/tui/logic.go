@@ -11,10 +11,11 @@ import (
 )
 
 const (
-	ActionLogic      ActionID = "logic.sources"
-	ActionLogicClose ActionID = "logic.close"
-	ActionLogicSave  ActionID = "logic.save"
-	ActionLogicCopy  ActionID = "logic.copy"
+	ActionLogic       ActionID = "logic.sources"
+	ActionLogicClose  ActionID = "logic.close"
+	ActionLogicSave   ActionID = "logic.save"
+	ActionLogicCopy   ActionID = "logic.copy"
+	ActionLogicReload ActionID = "logic.reload"
 )
 
 // logicSourceEntry is one row of the sources list: either a layer header
@@ -74,6 +75,13 @@ func (a *App) registerLogicAction() {
 		Available: func() bool {
 			return a.mode == "logic-file"
 		},
+	}, {
+		ID:    ActionLogicReload,
+		Label: l10n.Tr("action.logic_reload"),
+		Keys:  []KeyBinding{runeBinding('r')},
+		Available: func() bool {
+			return a.mode == "logic" || a.mode == "logic-file" || a.mode == "logic-editor"
+		},
 	}}); err != nil {
 		panic(err)
 	}
@@ -92,6 +100,10 @@ func (a *App) ShowLogicSources() *LogicSourcesScreen {
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			screen.Close()
+			return nil
+		}
+		if event.Key() == tcell.KeyRune && event.Rune() == 'r' {
+			screen.Reload()
 			return nil
 		}
 		return event
@@ -190,6 +202,10 @@ func (s *LogicSourcesScreen) OpenAt(index int) *detailsPanel {
 			s.closeFile()
 			return nil
 		}
+		if event.Key() == tcell.KeyRune && event.Rune() == 'r' {
+			s.Reload()
+			return nil
+		}
 		if event.Key() == tcell.KeyRune && event.Rune() == 'c' {
 			s.copyToPersonal(file)
 			return nil
@@ -200,6 +216,47 @@ func (s *LogicSourcesScreen) OpenAt(index int) *detailsPanel {
 	s.app.Pages.AddAndSwitchToPage("logic-file", panel, true)
 	s.app.Application.SetFocus(view)
 	return panel
+}
+
+// Reload reloads the logic layers through the service and reports the
+// outcome in the status line: loaded files and definitions per layer, the
+// error count, and the hook-set change when it is not empty. The sources
+// list refreshes from the same reload.
+func (s *LogicSourcesScreen) Reload() {
+	report := s.app.Service.ReloadLogic()
+	s.Refresh()
+	files, definitions := 0, 0
+	for _, layer := range report.Layers {
+		files += len(layer.Files)
+		definitions += len(layer.Definitions)
+	}
+	message := l10n.Tr("tui.logic_reloaded", files, definitions, len(report.Diagnostics))
+	if added, removed := hookDelta(report.HooksBefore, report.HooksAfter); added > 0 || removed > 0 {
+		message += " " + l10n.Tr("tui.logic_hooks_changed", added, removed)
+	}
+	s.app.Status.SetText(message)
+}
+
+// hookDelta counts the hooks that appeared and disappeared between two
+// active hook sets. Both inputs are sorted.
+func hookDelta(before, after []string) (added, removed int) {
+	beforeSet := make(map[string]bool, len(before))
+	for _, name := range before {
+		beforeSet[name] = true
+	}
+	afterSet := make(map[string]bool, len(after))
+	for _, name := range after {
+		afterSet[name] = true
+		if !beforeSet[name] {
+			added++
+		}
+	}
+	for _, name := range before {
+		if !afterSet[name] {
+			removed++
+		}
+	}
+	return added, removed
 }
 
 // copyToPersonal copies the viewed built-in or project source into the

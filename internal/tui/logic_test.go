@@ -236,3 +236,54 @@ func TestLogicCopyToPersonalFromViewer(t *testing.T) {
 		t.Fatal("second copy changed the editor buffer")
 	}
 }
+
+func TestLogicSourcesScreenReloadReportsOutcome(t *testing.T) {
+	app, _ := newTestApp(t)
+	projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)
+	writeTUILogicFile(t, projectDir, "rules.lisp", "(defn rules [id] 1)\n")
+	writeTUILogicFile(t, projectDir, "broken.lisp", "(defn broken [])\n")
+
+	screen := app.ShowLogicSources()
+	screen.Reload()
+
+	status := app.Status.GetText(false)
+	if !strings.Contains(status, "logic reloaded") || !strings.Contains(status, "errors") {
+		t.Fatalf("status after reload = %q, want the reload summary", status)
+	}
+	if !strings.Contains(status, "1 errors") {
+		t.Fatalf("status after reload = %q, want the broken file counted", status)
+	}
+
+	// The list refreshes from the same reload: both project files still
+	// appear (broken files stay listed, their issue is in the journal).
+	builtinCount := len(logic.BuiltinSources())
+	if screen.List.GetItemCount() != 3+builtinCount+2 {
+		t.Fatalf("list items after reload = %d, want %d", screen.List.GetItemCount(), 3+builtinCount+2)
+	}
+
+	// Fixing the broken file and reloading clears the error count.
+	writeTUILogicFile(t, projectDir, "broken.lisp", "(defn broken [id] 2)\n")
+	screen.Reload()
+	if status := app.Status.GetText(false); !strings.Contains(status, "0 errors") {
+		t.Fatalf("status after fix = %q, want zero errors", status)
+	}
+}
+
+func TestLogicViewerScreenReloadsLayers(t *testing.T) {
+	app, _ := newTestApp(t)
+	projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)
+	writeTUILogicFile(t, projectDir, "rules.lisp", "(defn rules [id] 1)\n")
+
+	screen := app.ShowLogicSources()
+	viewer := screen.OpenSelected()
+	if viewer == nil {
+		t.Fatal("OpenSelected returned nil")
+	}
+	if app.mode != "logic-file" {
+		t.Fatalf("mode = %q, want logic-file", app.mode)
+	}
+	screen.Reload()
+	if status := app.Status.GetText(false); !strings.Contains(status, "logic reloaded") {
+		t.Fatalf("status after viewer reload = %q, want the reload summary", status)
+	}
+}

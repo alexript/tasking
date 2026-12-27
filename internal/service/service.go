@@ -45,6 +45,7 @@ type Service struct {
 	logicMu      sync.Mutex
 	reloader     *logic.Reloader
 	runtimeDiags []LogicDiagnostic
+	activeHooks  []string
 }
 
 type CreateInput struct {

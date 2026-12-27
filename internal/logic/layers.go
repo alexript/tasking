@@ -183,14 +183,26 @@ func (i LoadIssue) String() string {
 // an issue and no sources, a broken source file is skipped so definitions
 // from lower layers keep working. Issues are returned in load order.
 func LoadWithDiagnostics(options SourcesOptions) (*Engine, []LoadIssue) {
+	engine, issues, _ := loadWithReport(options)
+	return engine, issues
+}
+
+// loadWithReport loads all layers like LoadWithDiagnostics and additionally
+// returns the sources that were evaluated into the engine, in load order. A
+// source with a load error is not part of the result: its definitions did
+// not reliably make it into the engine.
+func loadWithReport(options SourcesOptions) (*Engine, []LoadIssue, []LayeredSource) {
 	sources, issues := loadSources(options)
 	engine := newEngine(options)
+	loaded := make([]LayeredSource, 0, len(sources))
 	for _, source := range sources {
 		if err := engine.Load(source.Content); err != nil {
 			issues = append(issues, newLoadIssue(source, err))
+			continue
 		}
+		loaded = append(loaded, source)
 	}
-	return engine, issues
+	return engine, issues, loaded
 }
 
 // newEngine builds the engine for a load, applying the limits override when

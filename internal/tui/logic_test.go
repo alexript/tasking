@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/alexript/tasking/internal/logic"
 	"github.com/alexript/tasking/internal/service"
@@ -247,7 +248,7 @@ func TestLogicSourcesScreenReloadReportsOutcome(t *testing.T) {
 	writeTUILogicFile(t, projectDir, "broken.lisp", "(defn broken [])\n")
 
 	screen := app.ShowLogicSources()
-	screen.Reload()
+	reloadAndWait(t, app, screen)
 
 	status := app.Status.GetText(false)
 	if !strings.Contains(status, "logic reloaded") || !strings.Contains(status, "errors") {
@@ -266,9 +267,29 @@ func TestLogicSourcesScreenReloadReportsOutcome(t *testing.T) {
 
 	// Fixing the broken file and reloading clears the error count.
 	writeTUILogicFile(t, projectDir, "broken.lisp", "(defn broken [id] 2)\n")
-	screen.Reload()
+	reloadAndWait(t, app, screen)
 	if status := app.Status.GetText(false); !strings.Contains(status, "0 errors") {
 		t.Fatalf("status after fix = %q, want zero errors", status)
+	}
+}
+
+// reloadAndWait runs the reload off the UI loop and waits for the report to
+// apply through the update queue, stubbed to execute synchronously.
+func reloadAndWait(t *testing.T, app *App, screen *LogicSourcesScreen) {
+	t.Helper()
+	applied := make(chan struct{}, 1)
+	app.queueUpdate = func(update func()) {
+		update()
+		select {
+		case applied <- struct{}{}:
+		default:
+		}
+	}
+	screen.Reload()
+	select {
+	case <-applied:
+	case <-time.After(10 * time.Second):
+		t.Fatal("logic reload did not apply")
 	}
 }
 
@@ -285,8 +306,42 @@ func TestLogicViewerScreenReloadsLayers(t *testing.T) {
 	if app.mode != "logic-file" {
 		t.Fatalf("mode = %q, want logic-file", app.mode)
 	}
-	screen.Reload()
+	reloadAndWait(t, app, screen)
 	if status := app.Status.GetText(false); !strings.Contains(status, "logic reloaded") {
 		t.Fatalf("status after viewer reload = %q, want the reload summary", status)
+	}
+}
+
+func TestLogicReloadAppliesThroughTheUpdateQueue(t *testing.T) {
+	app, _ := newTestApp(t)
+	projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)
+	writeTUILogicFile(t, projectDir, "rules.lisp", "(defn rules [id] 1)\n")
+
+	screen := app.ShowLogicSources()
+	// The reload runs off the UI loop; the report reaches the interface
+	// only through the update queue, stubbed here to record the crossing.
+	// The send on applied synchronizes the memory, so a plain flag is
+	// enough once the receive completes.
+	queued := false
+	applied := make(chan struct{}, 1)
+	app.queueUpdate = func(update func()) {
+		queued = true
+		update()
+		select {
+		case applied <- struct{}{}:
+		default:
+		}
+	}
+	screen.Reload()
+	select {
+	case <-applied:
+	case <-time.After(10 * time.Second):
+		t.Fatal("logic reload did not apply through the update queue")
+	}
+	if !queued {
+		t.Fatal("the reload report bypassed the update queue")
+	}
+	if status := app.Status.GetText(false); !strings.Contains(status, "logic reloaded") {
+		t.Fatalf("status = %q, want the reload summary", status)
 	}
 }

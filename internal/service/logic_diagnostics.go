@@ -107,6 +107,12 @@ func (s *Service) ReloadLogic() LogicReloadReport {
 // limit breach refuses every call until ReloadLogic rebuilds it. Calling a
 // function that no layer defines is a caller error: it returns an error
 // without a journal entry, mirroring the hook fallback semantics.
+//
+// The call is bounded by the configured execution limits: a non-terminating
+// evaluation returns after CallTimeout with a limit error. The bound caps
+// the wait but the caller still blocks for it, so interface code must
+// invoke the hook off the UI event loop, like LogicSourcesScreen.Reload
+// does for the layer reload.
 func (s *Service) CallLogicHook(function string, args ...logic.Value) (logic.Value, error) {
 	entities := s.Entities()
 	s.logicMu.Lock()

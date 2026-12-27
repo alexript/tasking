@@ -502,12 +502,21 @@ func (s *LogicSourcesScreen) toggleViewerOutline() {
 	s.app.Application.SetFocus(viewer.outline.List)
 }
 
-// Reload reloads the logic layers through the service and reports the
-// outcome in the status line: loaded files and definitions per layer, the
-// error count, and the hook-set change when it is not empty. The sources
-// list refreshes from the same reload.
+// Reload reloads the logic layers off the UI event loop: an infinite loop
+// or a stuck call in a user source burns its execution limit in the reload
+// goroutine, never in the interface, and the report applies through the UI
+// update queue when done.
 func (s *LogicSourcesScreen) Reload() {
-	report := s.app.Service.ReloadLogic()
+	go func() {
+		report := s.app.Service.ReloadLogic()
+		s.app.queueUpdate(func() { s.applyReload(report) })
+	}()
+}
+
+// applyReload refreshes the sources list and reports the outcome in the
+// status line: loaded files and definitions per layer, the error count, and
+// the hook-set change when it is not empty. It runs on the UI event loop.
+func (s *LogicSourcesScreen) applyReload(report service.LogicReloadReport) {
 	s.Refresh()
 	files, definitions := 0, 0
 	for _, layer := range report.Layers {

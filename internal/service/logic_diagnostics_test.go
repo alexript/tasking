@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/logic"
@@ -307,5 +308,69 @@ func TestReloadLogicReportMarksBrokenFilesAsNotLoaded(t *testing.T) {
 	}
 	if len(report.Layers[2].Definitions) != 1 || report.Layers[2].Definitions[0].Name != "good" {
 		t.Fatalf("project definitions = %+v, want good only", report.Layers[2].Definitions)
+	}
+}
+
+// TestReloadLogicBoundedByExecutionLimits verifies the non-blocking
+// contract of a reload: a source whose top-level evaluation never
+// terminates burns the configured call timeout in the engine and the
+// reload returns with a load issue; fixing the source and reloading makes
+// the journal clean again — the application keeps working.
+func TestReloadLogicBoundedByExecutionLimits(t *testing.T) {
+	root := t.TempDir()
+	if _, err := storage.Initialize(root); err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.Default()
+	cfg.Values["logic"] = map[string]any{"limits": map[string]any{
+		"call_timeout_ms":  50,
+		"max_steps":        1000000,
+		"max_depth":        1000,
+		"max_memory_bytes": 64 << 20,
+	}}
+	service, err := OpenWithCommitter(root, nil, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	projectDir := filepath.Join(root, storage.ProjectDirName, storage.LogicDirName)
+	if err := os.MkdirAll(projectDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// Tail-recursive top-level call: only the call timeout can stop it.
+	if err := os.WriteFile(filepath.Join(projectDir, "spin.lisp"), []byte("(defn spin [] (spin))\n(spin)\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	start := time.Now()
+	report := service.ReloadLogic()
+	elapsed := time.Since(start)
+	if elapsed > 2*time.Second {
+		t.Fatalf("reload with a stuck source took %v, want it bounded by the 50 ms call timeout", elapsed)
+	}
+	found := false
+	for _, diagnostic := range report.Diagnostics {
+		if diagnostic.File == "spin.lisp" && diagnostic.Message != "" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("diagnostics = %+v, want a spin.lisp load issue", report.Diagnostics)
+	}
+
+	// The application continues to work: fix the source and reload; the
+	// journal is clean again and the definition is active.
+	if err := os.WriteFile(filepath.Join(projectDir, "spin.lisp"), []byte("(defn spin [] 1)\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	report = service.ReloadLogic()
+	for _, diagnostic := range report.Diagnostics {
+		if diagnostic.File == "spin.lisp" {
+			t.Fatalf("spin.lisp still reported after the fix: %+v", diagnostic)
+		}
+	}
+	if value, err := service.CallLogicHook("spin"); err != nil {
+		t.Fatalf("CallLogicHook(spin): %v", err)
+	} else if number, ok := value.Int(); !ok || number != 1 {
+		t.Fatalf("spin = %s, want 1", value.StringForm())
 	}
 }

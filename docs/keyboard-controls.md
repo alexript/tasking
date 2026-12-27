@@ -31,7 +31,9 @@ Default actions on the main tree:
 | `s` | Open settings |
 | `v` | Open storage diagnostics; `r` revalidates |
 | `o` | List and open documents linked to the selected entity |
-| `l` | Browse business-logic sources by layer (built-in, personal, project); Enter opens the selected file read-only |
+| `l` | Browse business-logic sources by layer (built-in, personal, project); Enter opens the selected file — personal-layer files in the editor, others read-only |
+
+On the logic source screens, `Ctrl+S` saves the edited personal-layer file (external changes since opening are reported, not overwritten), `c` in the read-only viewer copies the built-in or project source into the personal layer as a starting point, and `Esc` steps back to the list or closes it.
 | `U` | Browse UX research resources (personas, scenarios, skills, baselines) with a fuzzy filter and previews |
 | `A` | Open an ACP session for the selected entity |
 | `P` | Open an ACP session for the whole project without entity context |

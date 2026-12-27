@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/alexript/tasking/internal/logic"
+	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
 )
@@ -119,5 +120,119 @@ func writeTUILogicFile(t *testing.T, directory, name, content string) {
 	}
 	if err := os.WriteFile(filepath.Join(directory, name), []byte(content), 0o644); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func personalLogicEntryIndex(t *testing.T, screen *LogicSourcesScreen, name string) int {
+	t.Helper()
+	for index, entry := range screen.entries {
+		if !entry.header && entry.file.Layer == logic.LayerPersonal && entry.file.Name == name {
+			return index
+		}
+	}
+	t.Fatalf("no personal entry named %q", name)
+	return -1
+}
+
+func TestLogicEditorOpensAndSavesPersonalFile(t *testing.T) {
+	app, _ := newTestApp(t)
+	personalDir := filepath.Join(app.Service.Root(), "xdg-user", "tasking", "logic")
+	writeTUILogicFile(t, personalDir, "mine.lisp", "(defn mine [] 1)\n")
+
+	screen := app.ShowLogicSources()
+	editor := screen.OpenEditorAt(personalLogicEntryIndex(t, screen, "mine.lisp"))
+	if editor == nil {
+		t.Fatal("OpenEditorAt returned nil for a personal file")
+	}
+	if got := editor.Area.GetText(); got != "(defn mine [] 1)\n" {
+		t.Fatalf("editor text = %q", got)
+	}
+	if app.mode != "logic-editor" {
+		t.Fatalf("mode = %q, want logic-editor", app.mode)
+	}
+	editor.Area.SetText("(defn mine [] 2)\n", false)
+	editor.Save()
+	data, err := os.ReadFile(filepath.Join(personalDir, "mine.lisp"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "(defn mine [] 2)\n" {
+		t.Fatalf("saved content = %q", data)
+	}
+	editor.Close()
+	if app.mode != "logic" || app.activeLogicEditor != nil {
+		t.Fatalf("after Close: mode = %q, activeLogicEditor = %v", app.mode, app.activeLogicEditor)
+	}
+}
+
+func TestLogicEditorRefusesNonPersonalFiles(t *testing.T) {
+	app, _ := newTestApp(t)
+	writeTUILogicFile(t, filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName), "rules.lisp", "(defn rules [] 3)\n")
+	screen := app.ShowLogicSources()
+	builtinIndex := -1
+	projectIndex := -1
+	for index, entry := range screen.entries {
+		if entry.header {
+			continue
+		}
+		if entry.file.Layer == logic.LayerBuiltin && builtinIndex == -1 {
+			builtinIndex = index
+		}
+		if entry.file.Layer == logic.LayerProject {
+			projectIndex = index
+		}
+	}
+	if editor := screen.OpenEditorAt(builtinIndex); editor != nil {
+		t.Fatalf("editor for built-in file = %v, want nil", editor)
+	}
+	if editor := screen.OpenEditorAt(projectIndex); editor != nil {
+		t.Fatalf("editor for project file = %v, want nil", editor)
+	}
+}
+
+func TestLogicEditorSaveReportsExternalChange(t *testing.T) {
+	app, _ := newTestApp(t)
+	personalDir := filepath.Join(app.Service.Root(), "xdg-user", "tasking", "logic")
+	writeTUILogicFile(t, personalDir, "mine.lisp", "(defn mine [] 1)\n")
+	screen := app.ShowLogicSources()
+	editor := screen.OpenEditorAt(personalLogicEntryIndex(t, screen, "mine.lisp"))
+	editor.Area.SetText("(defn mine [] 2)\n", false)
+	writeTUILogicFile(t, personalDir, "mine.lisp", "(defn external [] 0)\n")
+	editor.Save()
+	data, err := os.ReadFile(filepath.Join(personalDir, "mine.lisp"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "(defn external [] 0)\n" {
+		t.Fatalf("external edit overwritten: %q", data)
+	}
+}
+
+func TestLogicCopyToPersonalFromViewer(t *testing.T) {
+	app, _ := newTestApp(t)
+	screen := app.ShowLogicSources()
+	builtin := logic.BuiltinSources()[0]
+	viewer := screen.OpenAt(1) // first built-in file
+	if viewer == nil {
+		t.Fatal("OpenAt returned nil")
+	}
+	screen.copyToPersonal(service.LogicSourceFile{Layer: logic.LayerBuiltin, Name: builtin.Name, Content: builtin.Content})
+	data, err := os.ReadFile(filepath.Join(app.Service.Root(), "xdg-user", "tasking", "logic", builtin.Name))
+	if err != nil {
+		t.Fatalf("copy not written: %v", err)
+	}
+	if string(data) != builtin.Content {
+		t.Fatalf("copied content = %q", data)
+	}
+	if app.activeLogicEditor == nil {
+		t.Fatal("copy did not open the editor")
+	}
+	if got := app.activeLogicEditor.Area.GetText(); got != builtin.Content {
+		t.Fatalf("editor text = %q", got)
+	}
+	// A second copy of the same source reports the conflict instead of overwriting.
+	screen.copyToPersonal(service.LogicSourceFile{Layer: logic.LayerBuiltin, Name: builtin.Name, Content: builtin.Content})
+	if app.activeLogicEditor.Area.GetText() != builtin.Content {
+		t.Fatal("second copy changed the editor buffer")
 	}
 }

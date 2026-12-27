@@ -13,6 +13,8 @@ import (
 const (
 	ActionLogic      ActionID = "logic.sources"
 	ActionLogicClose ActionID = "logic.close"
+	ActionLogicSave  ActionID = "logic.save"
+	ActionLogicCopy  ActionID = "logic.copy"
 )
 
 // logicSourceEntry is one row of the sources list: either a layer header
@@ -56,7 +58,21 @@ func (a *App) registerLogicAction() {
 		Label: l10n.Tr("action.close"),
 		Keys:  []KeyBinding{{Key: tcell.KeyEscape}},
 		Available: func() bool {
-			return a.mode == "logic" || a.mode == "logic-file"
+			return a.mode == "logic" || a.mode == "logic-file" || a.mode == "logic-editor"
+		},
+	}, {
+		ID:    ActionLogicSave,
+		Label: l10n.Tr("action.logic_save"),
+		Keys:  []KeyBinding{{Key: tcell.KeyCtrlS}},
+		Available: func() bool {
+			return a.mode == "logic-editor"
+		},
+	}, {
+		ID:    ActionLogicCopy,
+		Label: l10n.Tr("action.logic_copy"),
+		Keys:  []KeyBinding{runeBinding('c')},
+		Available: func() bool {
+			return a.mode == "logic-file"
 		},
 	}}); err != nil {
 		panic(err)
@@ -72,7 +88,7 @@ func (a *App) ShowLogicSources() *LogicSourcesScreen {
 	screen.List.ShowSecondaryText(false)
 	screen.Footer.SetText(l10n.Tr("tui.enter_open_esc_close"))
 	screen.Layout.AddItem(&logicList{List: screen.List, screen: screen}, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
-	screen.List.SetSelectedFunc(func(index int, _, _ string, _ rune) { screen.OpenAt(index) })
+	screen.List.SetSelectedFunc(func(index int, _, _ string, _ rune) { screen.OpenEntry(index) })
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			screen.Close()
@@ -134,6 +150,16 @@ func (s *LogicSourcesScreen) keepSelectionOnFiles() {
 	}
 }
 
+// OpenEntry opens the entry at the given list index: personal-layer files
+// in the editor, everything else in the read-only viewer.
+func (s *LogicSourcesScreen) OpenEntry(index int) {
+	if index >= 0 && index < len(s.entries) && !s.entries[index].header && s.entries[index].file.Layer == logic.LayerPersonal {
+		s.OpenEditorAt(index)
+		return
+	}
+	s.OpenAt(index)
+}
+
 // OpenSelected opens the highlighted source file in the read-only viewer.
 func (s *LogicSourcesScreen) OpenSelected() *detailsPanel {
 	return s.OpenAt(s.List.GetCurrentItem())
@@ -164,12 +190,40 @@ func (s *LogicSourcesScreen) OpenAt(index int) *detailsPanel {
 			s.closeFile()
 			return nil
 		}
+		if event.Key() == tcell.KeyRune && event.Rune() == 'c' {
+			s.copyToPersonal(file)
+			return nil
+		}
 		return event
 	})
 	s.app.activeLogicFile = panel
 	s.app.Pages.AddAndSwitchToPage("logic-file", panel, true)
 	s.app.Application.SetFocus(view)
 	return panel
+}
+
+// copyToPersonal copies the viewed built-in or project source into the
+// personal layer and opens the copy in the editor as a starting point.
+// An existing personal file with the same name reports a version conflict
+// instead of being overwritten.
+func (s *LogicSourcesScreen) copyToPersonal(file service.LogicSourceFile) {
+	if _, err := s.app.Service.CopyLogicSourceToPersonal(file.Layer, file.Name); err != nil {
+		s.app.setError(err)
+		return
+	}
+	s.app.Status.SetText(l10n.Tr("tui.logic_copied", file.Name))
+	s.Refresh()
+	s.openPersonal(file.Name, file.Content)
+}
+
+// openPersonal opens a personal-layer file in the editor by name.
+func (s *LogicSourcesScreen) openPersonal(name, content string) {
+	for index, entry := range s.entries {
+		if !entry.header && entry.file.Layer == logic.LayerPersonal && entry.file.Name == name {
+			s.OpenEditorAt(index)
+			return
+		}
+	}
 }
 
 func (s *LogicSourcesScreen) closeFile() {
@@ -182,6 +236,8 @@ func (s *LogicSourcesScreen) closeFile() {
 func (s *LogicSourcesScreen) Close() {
 	s.app.activeLogicSources = nil
 	s.app.activeLogicFile = nil
+	s.app.activeLogicEditor = nil
+	s.app.Pages.RemovePage("logic-editor")
 	s.app.Pages.RemovePage("logic-file")
 	s.app.Pages.RemovePage("logic")
 	s.app.Pages.SwitchToPage("main")

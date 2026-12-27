@@ -5,8 +5,10 @@ kind: task
 title: История переходов назад/вперёд и тесты навигации
 priority: 40
 parent: STO-01MARJC826GAZMHTH46SW86MAA
+depends_on:
+    - TSK-01MAVE66QHD1EEGVYRVSYN9PXS
 created_at: 2026-12-27T09:44:27.026389372Z
-updated_at: 2026-12-27T09:44:27.026389372Z
+updated_at: 2026-12-27T09:46:33.431660996Z
 completed_at: null
 reopened_at: null
 deleted_at: null

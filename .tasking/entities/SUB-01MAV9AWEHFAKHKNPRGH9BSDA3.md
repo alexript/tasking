@@ -5,8 +5,10 @@ kind: subtask
 title: 'Итерация 5: валидация иерархии и проекта из lisp'
 priority: 40
 parent: TSK-01MATDRHG7CCTGDZQB40JK977G
+depends_on:
+    - SUB-01MAV9AWEHFAKHKNPRGDBM5JNP
 created_at: 2026-12-27T08:19:37.041696661Z
-updated_at: 2026-12-27T08:19:37.041696661Z
+updated_at: 2026-12-27T08:19:48.829732687Z
 completed_at: null
 reopened_at: null
 deleted_at: null

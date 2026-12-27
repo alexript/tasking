@@ -5,8 +5,10 @@ kind: task
 title: Предсказуемые ошибки превышения лимитов
 priority: 20
 parent: STO-01MARJ6FFNYNDGMANQS2RSTRZK
+depends_on:
+    - TSK-01MAVE2R2G08NWEGKNXNFAADNE
 created_at: 2026-12-27T09:42:33.621619168Z
-updated_at: 2026-12-27T09:42:33.621619168Z
+updated_at: 2026-12-27T09:45:34.767915732Z
 completed_at: null
 reopened_at: null
 deleted_at: null

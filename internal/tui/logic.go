@@ -218,6 +218,36 @@ func (s *LogicSourcesScreen) Refresh() {
 			break
 		}
 	}
+	s.refreshBuffers(report)
+	if s.active == nil {
+		return
+	}
+	if s.viewer != nil && s.app.activeLogicFile != nil {
+		s.viewer.view.SetTitle(s.bufferTitle(s.active))
+		s.viewer.view.SetText(highlightLisp(s.active.content, s.app.ColorTheme))
+		s.viewer.outline.reload(s.active.content, s.annotationsFor(s.active))
+	}
+	if s.editor != nil && s.editor.buffer == s.active && !s.active.dirty {
+		s.editor.loadBuffer(s.active)
+	}
+}
+
+func (s *LogicSourcesScreen) refreshBuffers(report service.LogicSourceReport) {
+	files := make(map[string]service.LogicSourceFile)
+	for _, group := range report.Groups {
+		for _, file := range group.Files {
+			files[logicBufferKey(file.Layer, file.Name)] = file
+		}
+	}
+	for _, buffer := range s.buffers.order {
+		if buffer.dirty {
+			continue
+		}
+		file := files[logicBufferKey(buffer.layer, buffer.name)]
+		buffer.content = file.Content
+		buffer.savedContent = file.Content
+		buffer.history.reset(file.Content)
+	}
 }
 
 // keepSelectionOnFiles moves the selection to the nearest file row when it
@@ -351,7 +381,7 @@ func (s *LogicSourcesScreen) showInViewer(buffer *logicBuffer) {
 	}
 	viewer := s.viewer
 	viewer.view.SetTitle(s.bufferTitle(buffer))
-	viewer.view.SetText(tview.Escape(buffer.content))
+	viewer.view.SetText(highlightLisp(buffer.content, s.app.ColorTheme))
 	viewer.view.ScrollTo(buffer.view.scrollRow, 0)
 	viewer.outline.reload(buffer.content, s.annotationsFor(buffer))
 	s.renderTabs()

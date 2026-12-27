@@ -3,6 +3,7 @@ package logic
 import (
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/alexript/tasking/internal/domain"
@@ -21,6 +22,8 @@ type HostEntity struct {
 	Children  []string
 	Deleted   bool
 	Completed bool
+	// Result is the completion report; only subtasks and bugs require it.
+	Result string
 	// CompletedAt and ReopenedAt are RFC3339 UTC timestamps or empty.
 	CompletedAt string
 	ReopenedAt  string
@@ -70,6 +73,8 @@ type EntityView struct {
 //	entityRelated(id)            -> list of strings (direct+reverse, sorted)
 //	entityRelationPresent(id, relatedID) -> bool (relation stored either way)
 //	kindCanHaveRelations(kind)   -> bool (mirrors domain.Kind.CanHaveRelations)
+//	entityResultEmpty(id)        -> bool (completion report is blank)
+//	entityReopenChain(id)        -> list of strings (affected ancestors in chain order)
 //
 // Primitive names are camelCase: hyphens tokenize as the minus operator in
 // the lisp dialect.
@@ -216,6 +221,20 @@ func RegisterEntityPrimitives(engine *Engine, entities map[string]HostEntity) *E
 			return Value{}, err
 		}
 		return Bool(domain.Kind(kind).CanHaveRelations()), nil
+	})
+	engine.Register("entityResultEmpty", func(args []Value) (Value, error) {
+		id, err := hostStringArg("entityResultEmpty", args)
+		if err != nil {
+			return Value{}, err
+		}
+		return Bool(strings.TrimSpace(snapshot.entities[id].Result) == ""), nil
+	})
+	engine.Register("entityReopenChain", func(args []Value) (Value, error) {
+		id, err := hostStringArg("entityReopenChain", args)
+		if err != nil {
+			return Value{}, err
+		}
+		return Strings(snapshot.reopenChain(id)...), nil
 	})
 	return view
 }
@@ -372,6 +391,103 @@ func (v *EntityView) goRelationClass(id, relatedID string) string {
 	return "ok"
 }
 
+// CompletionClass evaluates the manual-completion policy for the entity:
+// the lisp hook completionClassRule(id) when a layer defines it, otherwise
+// the same classification in Go over the snapshot. The result is one of
+// "missing" (unknown entity), "hidden" (deleted or under a deleted
+// ancestor), "container" (epic, story, or an entity with active children —
+// containers complete automatically), "blocked" (unfinished visible
+// dependencies), "result_required" (subtask or bug without a completion
+// report), "already_done" (the completed marker is set), "ok".
+func (v *EntityView) CompletionClass(id string) (string, error) {
+	if v.engine != nil && v.engine.HasFunction("completionClassRule") {
+		value, err := v.engine.Call("completionClassRule", Str(id))
+		if err != nil {
+			return "", err
+		}
+		class, ok := value.String()
+		if !ok {
+			return "", fmt.Errorf("completionClassRule %q: expected a string class, got %s", id, value.StringForm())
+		}
+		switch class {
+		case "missing", "hidden", "container", "blocked", "result_required", "already_done", "ok":
+			return class, nil
+		}
+		return "", fmt.Errorf("completionClassRule %q: unknown class %q", id, class)
+	}
+	return v.goCompletionClass(id), nil
+}
+
+// goCompletionClass is the built-in classification, mirroring the
+// validation order of domain.Complete.
+func (v *EntityView) goCompletionClass(id string) string {
+	entity, exists := v.snapshot.entities[id]
+	if !exists {
+		return "missing"
+	}
+	if v.snapshot.hidden[id] {
+		return "hidden"
+	}
+	if entity.Kind == "epic" || entity.Kind == "story" || v.snapshot.active[id] > 0 {
+		return "container"
+	}
+	if v.snapshot.blocked[id] > 0 {
+		return "blocked"
+	}
+	if (entity.Kind == "subtask" || entity.Kind == "bug") && strings.TrimSpace(entity.Result) == "" {
+		return "result_required"
+	}
+	if entity.Completed {
+		return "already_done"
+	}
+	return "ok"
+}
+
+// ReopenChain evaluates the reopen policy for the entity: the lisp hook
+// reopenRule(id) when a layer defines it, otherwise the built-in Go rule.
+// It returns the entities the host must reopen (clear the completed marker,
+// set reopened_at) in chain order from the entity up; an empty list means
+// the reopen is a no-op. The host applies the timestamp mutations.
+func (v *EntityView) ReopenChain(id string) ([]string, error) {
+	if v.engine != nil && v.engine.HasFunction("reopenRule") {
+		value, err := v.engine.Call("reopenRule", Str(id))
+		if err != nil {
+			return nil, err
+		}
+		chain, ok := value.Strings()
+		if !ok {
+			return nil, fmt.Errorf("reopenRule %q: expected a list of strings, got %s", id, value.StringForm())
+		}
+		for _, target := range chain {
+			if _, exists := v.snapshot.entities[target]; !exists {
+				return nil, fmt.Errorf("reopenRule %q: unknown entity %q in the reopen chain", id, target)
+			}
+		}
+		if len(chain) == 0 {
+			return nil, nil
+		}
+		return chain, nil
+	}
+	return v.goReopenChain(id), nil
+}
+
+// goReopenChain is the built-in rule, mirroring the no-op condition and the
+// affected-chain of domain.Reopen: the entity itself must carry the
+// completed marker, or be computed done while remaining visible (hidden
+// entities read as deleted, not done); the chain holds every affected
+// entity on the parent path to the root.
+func (v *EntityView) goReopenChain(id string) []string {
+	entity, exists := v.snapshot.entities[id]
+	if !exists {
+		return nil
+	}
+	visibleDone := v.snapshot.done[id] && !v.snapshot.hidden[id]
+	if !entity.Completed && !visibleDone {
+		return nil
+	}
+	return v.snapshot.reopenChain(id)
+}
+
 // newHostSnapshot copies the caller's view and computes the derived graph
 // values once, mirroring the domain algorithms: hidden (deleted or under a
 // deleted ancestor, cycle-safe), done (computed completion with memoization
@@ -389,6 +505,7 @@ func newHostSnapshot(entities map[string]HostEntity) *hostSnapshot {
 			Children:    append([]string(nil), entity.Children...),
 			Deleted:     entity.Deleted,
 			Completed:   entity.Completed,
+			Result:      entity.Result,
 			CompletedAt: entity.CompletedAt,
 			ReopenedAt:  entity.ReopenedAt,
 		}
@@ -618,6 +735,27 @@ func slicesContains(items []string, value string) bool {
 		}
 	}
 	return false
+}
+
+// reopenChain mirrors the affected-chain computation of domain.Reopen: the
+// affected entities (completed marker or computed done) on the parent path
+// from id to the root, in chain order; the visited set guards against
+// parent cycles.
+func (s *hostSnapshot) reopenChain(id string) []string {
+	var chain []string
+	visited := make(map[string]bool)
+	current, exists := s.entities[id]
+	for exists && !visited[current.ID] {
+		visited[current.ID] = true
+		if current.Completed || s.done[current.ID] {
+			chain = append(chain, current.ID)
+		}
+		if current.ParentID == "" {
+			break
+		}
+		current, exists = s.entities[current.ParentID]
+	}
+	return chain
 }
 
 func hostStringArg(name string, args []Value) (string, error) {

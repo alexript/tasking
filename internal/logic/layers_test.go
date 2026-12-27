@@ -39,6 +39,7 @@ func TestLoadSourcesLayerOrderAndFileOrder(t *testing.T) {
 	}
 	wantSuffix := []key{
 		{LayerBuiltin, "base.lisp"},
+		{LayerBuiltin, "completion.lisp"},
 		{LayerBuiltin, "dependencies.lisp"},
 		{LayerBuiltin, "readiness.lisp"},
 		{LayerBuiltin, "relations.lisp"},

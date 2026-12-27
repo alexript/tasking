@@ -5,8 +5,10 @@ kind: task
 title: Прототип подсветки lisp и выбор решения (femto/chroma)
 priority: 20
 parent: STO-01MAPSTYCTTXVT8NHC5VM19Z0E
+depends_on:
+    - TSK-01MAVE0ST5TTZSTPDFATADZHHK
 created_at: 2026-12-27T09:41:29.930433478Z
-updated_at: 2026-12-27T09:41:29.930433478Z
+updated_at: 2026-12-27T09:45:31.978234547Z
 completed_at: null
 reopened_at: null
 deleted_at: null

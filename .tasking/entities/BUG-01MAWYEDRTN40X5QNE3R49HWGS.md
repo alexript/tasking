@@ -5,9 +5,10 @@ kind: bug
 title: UX create-first-task зависает после создания сущности
 priority: 10
 parent: TSK-01MAVE65KH3F40Q1J2FK1YFN34
+result: 'Причина зависания устранена: StartUXDriver теперь читает initialDraw до запуска App.Run, поэтому первый кадр всегда учитывается и awaitFirstDraw не ждёт несуществующий следующий. Добавлен TestUXDriverRepeatedStartClose (50 итераций). Проверки: 10 повторов driver start/close, 5 полных internal/ux и полный go test ./... успешны. Коммит a9d720b (`fix(ux): capture initial draw before app starts`).'
 created_at: 2026-12-27T23:47:47.610528666Z
-updated_at: 2026-12-27T23:47:47.610528666Z
-completed_at: null
+updated_at: 2026-12-27T23:59:04.222029611Z
+completed_at: 2026-12-27T23:59:04.222029611Z
 reopened_at: null
 deleted_at: null
 ---

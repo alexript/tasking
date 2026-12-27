@@ -212,3 +212,48 @@ func TestLoadIssueString(t *testing.T) {
 		t.Fatalf("LoadIssue.String() = %q, want it to include layer, file, position, and message", got)
 	}
 }
+
+func TestReloaderPicksUpLayerChanges(t *testing.T) {
+	project := t.TempDir()
+	writeLisp(t, project, "extra.lisp", "(defn extra [] 1)")
+	reloader := NewReloader(SourcesOptions{ProjectDir: project})
+
+	if got, err := reloader.Engine().Eval("(extra)"); err != nil || got != "1" {
+		t.Fatalf("Eval extra = %q, %v; want %q", got, err, "1")
+	}
+	if issues := reloader.Issues(); len(issues) != 0 {
+		t.Fatalf("Issues = %v, want none", issues)
+	}
+
+	// External change: the new definition is invisible until Reload.
+	writeLisp(t, project, "extra.lisp", "(defn extra [] 2)")
+	if got, err := reloader.Engine().Eval("(extra)"); err != nil || got != "1" {
+		t.Fatalf("Eval extra before reload = %q, %v; want %q", got, err, "1")
+	}
+	reloader.Reload()
+	if got, err := reloader.Engine().Eval("(extra)"); err != nil || got != "2" {
+		t.Fatalf("Eval extra after reload = %q, %v; want %q", got, err, "2")
+	}
+}
+
+func TestReloaderRefreshesIssues(t *testing.T) {
+	project := t.TempDir()
+	writeLisp(t, project, "extra.lisp", "(defn extra [] 1)")
+	reloader := NewReloader(SourcesOptions{ProjectDir: project})
+	if len(reloader.Issues()) != 0 {
+		t.Fatalf("Issues = %v, want none", reloader.Issues())
+	}
+
+	writeLisp(t, project, "extra.lisp", "(defn extra []")
+	reloader.Reload()
+	if issues := reloader.Issues(); len(issues) != 1 || issues[0].File != "extra.lisp" {
+		t.Fatalf("Issues after breaking a file = %v, want one issue for extra.lisp", issues)
+	}
+	// The previous definition no longer applies; built-ins still work.
+	if _, err := reloader.Engine().Eval("(extra)"); err == nil {
+		t.Fatal("Eval extra: expected an error after the defining file broke")
+	}
+	if got, err := reloader.Engine().Eval("(logicClamp 15 0 10)"); err != nil || got != "10" {
+		t.Fatalf("logicClamp = %q, %v; want built-in fallback", got, err)
+	}
+}

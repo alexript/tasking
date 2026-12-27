@@ -1,0 +1,45 @@
+package logic
+
+import "sync"
+
+// Reloader owns the loaded logic state and rebuilds it on demand: it picks
+// up edits made through the editor and external changes to the personal or
+// project layer directories without restarting the process.
+type Reloader struct {
+	options SourcesOptions
+
+	mu     sync.RWMutex
+	engine *Engine
+	issues []LoadIssue
+}
+
+// NewReloader returns a Reloader with all layers loaded once.
+func NewReloader(options SourcesOptions) *Reloader {
+	reloader := &Reloader{options: options}
+	reloader.Reload()
+	return reloader
+}
+
+// Engine returns the engine of the last reload.
+func (r *Reloader) Engine() *Engine {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.engine
+}
+
+// Issues returns the load issues of the last reload.
+func (r *Reloader) Issues() []LoadIssue {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return append([]LoadIssue(nil), r.issues...)
+}
+
+// Reload rebuilds the engine from all layers with the same merging and
+// diagnostics rules as the initial load.
+func (r *Reloader) Reload() {
+	engine, issues := LoadWithDiagnostics(r.options)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.engine = engine
+	r.issues = issues
+}

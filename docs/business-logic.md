@@ -57,7 +57,9 @@ The recognized hook points:
 | `renameRule` | `title` | `ok`, `title_required` |
 | `entityIssueCodesRule` | `id` | list of storage issue codes |
 
-Any other result is an error that rejects the operation being validated.
+Any other result is an error that rejects the operation being validated, and the error names the hook. When no loaded layer defines a hook, the built-in Go rule applies unchanged, so behavior never depends on the presence of an override.
+
+Hook points are the contract-bound extension surface: a rule override adjusts the policy on top of the host primitives without reimplementing the graph walks. Every other definition of a layer — helper functions and compositions such as `dependencyIssueCodes` or `logicAppend` — is fully overridable by name and carries no call contract: a higher layer may redefine it for its own rules, and nothing outside the layer calls it. The authoritative description of every hook — arguments, permitted results, error contract — is generated from the hook point manifest in the host registry (`internal/logic`), which comparison tests keep in sync with the code.
 
 ## Extending a rule
 

@@ -59,10 +59,22 @@ const (
 
 // HookPoint describes one rule hook the host recognizes: when it is called,
 // its arguments, the expected result, and the error contract. The hook
-// manifest below is the source of truth for HookNames: the EntityView rule
-// methods call exactly these names through Engine.HasFunction, and the
-// reference renders from the same data. Allowed lists the permitted string
-// results and is empty for list-valued hooks.
+// point manifest below is the source of truth for HookNames: the EntityView
+// rule methods call exactly these names through Engine.HasFunction, and the
+// reference renders from the same data.
+//
+// The contract of one call is fixed: the hook receives exactly the
+// documented arguments, and it must return one of the permitted results (or
+// a list of the permitted codes). Any other value, a wrong argument count,
+// or an evaluation error rejects the operation with an error naming the
+// hook; when no loaded layer defines the hook, the built-in Go rule
+// applies, so the behavior never depends on the presence of an override.
+//
+// Hook points are the contract-bound extension surface of the logic
+// sources. Every other definition of a layer — helper functions and
+// compositions such as dependencyIssueCodes or logicAppend — is fully
+// overridable by name and carries no call contract: a higher layer may
+// redefine it for its own rules, and nothing outside the layer calls it.
 type HookPoint struct {
 	Name        string
 	Args        []PrimitiveArg
@@ -752,6 +764,17 @@ func HostHookPoints() []HookPoint {
 	copy(points, hookPoints)
 	sort.Slice(points, func(i, j int) bool { return points[i].Name < points[j].Name })
 	return points
+}
+
+// HookPointByName returns the manifest entry for one hook point, or false
+// when the name is not a recognized hook.
+func HookPointByName(name string) (HookPoint, bool) {
+	for _, point := range hookPoints {
+		if point.Name == name {
+			return point, true
+		}
+	}
+	return HookPoint{}, false
 }
 
 // HostReference generates the host reference from the primitive registry and

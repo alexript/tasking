@@ -183,3 +183,60 @@ func TestHookTemplateIsDeterministicNoopCatalog(t *testing.T) {
 	// Uncommenting a stub yields a definition that loads: the example is
 	// the manifest example, which the comparison test already exercises.
 }
+
+// TestHookPointLookup covers the manifest lookup: every recognized name
+// resolves, anything else does not.
+func TestHookPointLookup(t *testing.T) {
+	for _, name := range HookNames {
+		point, ok := HookPointByName(name)
+		if !ok || point.Name != name {
+			t.Fatalf("HookPointByName(%q) = %+v, %v", name, point, ok)
+		}
+	}
+	if _, ok := HookPointByName("notAHook"); ok {
+		t.Fatal("HookPointByName(notAHook) = true, want false")
+	}
+}
+
+// TestHookErrorContract fixes the error handling of every hook point: an
+// invalid result, a wrong argument count, or a failing evaluation rejects
+// the operation with an error naming the hook, so a broken override fails
+// loudly instead of silently changing the rules.
+func TestHookErrorContract(t *testing.T) {
+	cases := []struct {
+		hook string
+		defn string
+		call func(*EntityView) error
+	}{
+		{"readinessRule", `(defn readinessRule [id] 42)`, func(v *EntityView) error { _, err := v.Readiness("TSK-1"); return err }},
+		{"readinessRule", `(defn readinessRule [id] "nonsense")`, func(v *EntityView) error { _, err := v.Readiness("TSK-1"); return err }},
+		{"dependencyClassRule", `(defn dependencyClassRule [id dep] "nonsense")`, func(v *EntityView) error { _, err := v.DependencyClass("TSK-1", "TSK-2"); return err }},
+		{"relationClassRule", `(defn relationClassRule [id rel] "nonsense")`, func(v *EntityView) error { _, err := v.RelationClass("TSK-1", "TSK-2"); return err }},
+		{"completionClassRule", `(defn completionClassRule [id] "nonsense")`, func(v *EntityView) error { _, err := v.CompletionClass("TSK-1"); return err }},
+		{"reopenRule", `(defn reopenRule [id] (list "NOPE"))`, func(v *EntityView) error { _, err := v.ReopenChain("TSK-1"); return err }},
+		{"parentClassRule", `(defn parentClassRule [child parent] "nonsense")`, func(v *EntityView) error { _, err := v.ParentClass("TSK-1", "STO-1"); return err }},
+		{"parentAvailabilityRule", `(defn parentAvailabilityRule [parentID] "nonsense")`, func(v *EntityView) error { _, err := v.ParentAvailability("STO-1"); return err }},
+		{"parentForCreationRule", `(defn parentForCreationRule [parentID childKind] "nonsense")`, func(v *EntityView) error { _, err := v.ParentForCreation("STO-1", "task"); return err }},
+		{"moveClassRule", `(defn moveClassRule [id parentID] "nonsense")`, func(v *EntityView) error { _, err := v.MoveClass("TSK-1", "STO-1"); return err }},
+		{"renameRule", `(defn renameRule [title] "nonsense")`, func(v *EntityView) error { _, err := v.RenameClass("x"); return err }},
+		{"entityIssueCodesRule", `(defn entityIssueCodesRule [id] (list "bogus_code"))`, func(v *EntityView) error { _, err := v.IssueCodes("TSK-1"); return err }},
+		// A wrong argument count is an error too, naming the hook.
+		{"renameRule", `(defn renameRule [title extra] "ok")`, func(v *EntityView) error { _, err := v.RenameClass("x"); return err }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.hook+"/"+tc.defn, func(t *testing.T) {
+			engine := New()
+			view := RegisterEntityPrimitives(engine, referenceFixture())
+			if err := engine.Load(tc.defn); err != nil {
+				t.Fatalf("load %s: %v", tc.defn, err)
+			}
+			err := tc.call(view)
+			if err == nil {
+				t.Fatalf("%s: expected a contract error, got nil", tc.defn)
+			}
+			if !strings.Contains(err.Error(), tc.hook) {
+				t.Fatalf("error = %q, want it to name the hook %q", err.Error(), tc.hook)
+			}
+		})
+	}
+}

@@ -5,8 +5,10 @@ kind: task
 title: 'Итерация 1: правила готовности из lisp через хост-примитивы'
 priority: 30
 parent: STO-01MAPSTY1DZS229148FSETJDYD
+depends_on:
+    - TSK-01MATDQQXM3M8K3R1W9Z0TVTYR
 created_at: 2026-12-27T00:17:31.60309252Z
-updated_at: 2026-12-27T00:17:31.60309252Z
+updated_at: 2026-12-27T00:18:05.102974277Z
 completed_at: null
 reopened_at: null
 deleted_at: null

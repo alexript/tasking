@@ -102,6 +102,34 @@ func TestLogicReferenceShowsHookContractAndActiveOrigin(t *testing.T) {
 	if !strings.Contains(content, "readinessRule") || !strings.Contains(content, "Active definition") {
 		t.Fatalf("hook reference is not rendered:\n%s", content)
 	}
+
+	pressKey(t, screen.List, tcell.KeyEnter, 0)
+	if app.mode != "logic-editor" || app.activeLogicSources.active == nil || app.activeLogicSources.active.layer != logic.LayerProject {
+		t.Fatalf("hook Enter did not open the active project definition: mode = %q", app.mode)
+	}
+	newDrawnSimulation(t, app, 120, 40)
+	row, _, _, _ := app.activeLogicSources.editor.Area.GetCursor()
+	if row != 1 {
+		t.Fatalf("hook definition cursor row = %d, want project definition line 2", row)
+	}
+}
+
+func TestLogicReferencePrimitiveEnterJumpsToUsage(t *testing.T) {
+	app, _ := newTestApp(t)
+	app.ShowLogicSources()
+	screen := app.ShowLogicReference()
+	screen.Input.SetText("entityDependsPath")
+	first := app.Service.SearchLogicSources("entityDependsPath")[0]
+
+	pressKey(t, screen.List, tcell.KeyEnter, 0)
+	sources := app.activeLogicSources
+	if app.mode != "logic-file" || sources.active == nil || sources.active.layer != first.Layer || sources.active.name != first.File {
+		t.Fatalf("primitive Enter opened mode %q, buffer %+v; want %s/%s", app.mode, sources.active, first.Layer, first.File)
+	}
+	row, _ := sources.viewer.view.GetScrollOffset()
+	if row != first.Line-1 {
+		t.Fatalf("primitive usage scroll row = %d, want %d", row, first.Line-1)
+	}
 }
 
 func assertPrimitiveMatchesRegistry(t *testing.T, actual, expected logic.Primitive) {

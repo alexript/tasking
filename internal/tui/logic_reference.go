@@ -54,6 +54,7 @@ func (a *App) ShowLogicReference() *LogicReferenceScreen {
 	screen.Layout.SetInputCapture(screen.handleInput)
 	screen.Input.SetChangedFunc(screen.filter)
 	screen.List.SetChangedFunc(func(index int, _, _ string, _ rune) { screen.showEntry(index) })
+	screen.List.SetSelectedFunc(func(index int, _, _ string, _ rune) { screen.openEntry(index) })
 	a.activeLogicReference = screen
 	screen.filter("")
 	a.Pages.AddAndSwitchToPage("logic-reference", screen.Layout, true)
@@ -144,6 +145,42 @@ func (s *LogicReferenceScreen) showEntry(index int) {
 		}
 	}
 	s.Details.SetText(text)
+}
+
+func (s *LogicReferenceScreen) openEntry(index int) {
+	if index < 0 || index >= len(s.filtered) {
+		return
+	}
+	entry := s.filtered[index]
+	if entry.hook != nil {
+		origin, ok := s.app.Service.LogicDefinitionByName(entry.name)
+		if !ok {
+			s.app.setError(fmt.Errorf("logic: no active definition for %s", entry.name))
+			return
+		}
+		s.Close()
+		sources := s.app.activeLogicSources
+		if sources == nil {
+			sources = s.app.ShowLogicSources()
+		}
+		if err := sources.openLogicLocation(origin.Layer, origin.File, origin.Line); err != nil {
+			s.app.setError(err)
+		}
+		return
+	}
+	matches := s.app.Service.SearchLogicSources(entry.name)
+	if len(matches) == 0 {
+		s.app.setError(fmt.Errorf("logic: no source usage for %s", entry.name))
+		return
+	}
+	s.Close()
+	sources := s.app.activeLogicSources
+	if sources == nil {
+		sources = s.app.ShowLogicSources()
+	}
+	if err := sources.openLogicLocation(matches[0].Layer, matches[0].File, matches[0].Line); err != nil {
+		s.app.setError(err)
+	}
 }
 
 func (s *LogicReferenceScreen) Close() {

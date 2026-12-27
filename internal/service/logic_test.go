@@ -292,6 +292,21 @@ func TestLogicDefinitionsMarkWinnersInLoadOrder(t *testing.T) {
 	}
 }
 
+func TestLogicDefinitionByNameReturnsWinningOrigin(t *testing.T) {
+	service, xdg := newLogicTestService(t)
+	writeLogicLayerFile(t, filepath.Join(xdg, "tasking", "logic"), "mine.lisp", "(defn shared [] \"personal\")\n")
+	project := filepath.Join(service.Root(), storage.ProjectDirName, storage.LogicDirName)
+	writeLogicLayerFile(t, project, "rules.lisp", "(defn shared [] \"project\")\n")
+
+	origin, ok := service.LogicDefinitionByName("shared")
+	if !ok || origin.Layer != logic.LayerProject || origin.File != "rules.lisp" || origin.Line != 1 || !origin.Winner {
+		t.Fatalf("shared origin = %+v, ok = %v; want project/rules.lisp:1", origin, ok)
+	}
+	if _, ok := service.LogicDefinitionByName("absent"); ok {
+		t.Fatal("absent definition unexpectedly resolved")
+	}
+}
+
 func TestLogicDefinitionsReadsLineNumbers(t *testing.T) {
 	service, xdg := newLogicTestService(t)
 	writeLogicLayerFile(t, filepath.Join(xdg, "tasking", "logic"), "lined.lisp", "(defn first [] 1)\n\n(defn second [] 2)\n")

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/alexript/tasking/internal/l10n"
+	"github.com/alexript/tasking/internal/logic"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
@@ -94,26 +95,32 @@ func (s *LogicSearchScreen) refresh() {
 // file in the viewer or editor, scrolled to the match line.
 func (s *LogicSearchScreen) jump(match service.LogicMatch) {
 	s.Close()
-	for _, entry := range s.screen.entries {
-		if entry.header || entry.file.Layer != match.Layer || entry.file.Name != match.File {
+	if err := s.screen.openLogicLocation(match.Layer, match.File, match.Line); err != nil {
+		s.app.setError(err)
+	}
+}
+
+func (s *LogicSourcesScreen) openLogicLocation(layer logic.Layer, name string, line int) error {
+	for _, entry := range s.entries {
+		if entry.header || entry.file.Layer != layer || entry.file.Name != name {
 			continue
 		}
-		s.screen.showBuffer(s.screen.buffers.open(entry.file))
-		if s.screen.active == nil {
-			return
+		s.showBuffer(s.buffers.open(entry.file))
+		if s.active == nil {
+			return nil
 		}
-		s.screen.active.view.scrollRow = match.Line - 1
-		s.screen.active.view.cursorLine = match.Line - 1
-		if s.app.mode == "logic-file" && s.screen.viewer != nil {
-			s.screen.viewer.view.ScrollTo(match.Line-1, 0)
-			return
+		s.active.view.scrollRow = line - 1
+		s.active.view.cursorLine = line - 1
+		if s.app.mode == "logic-file" && s.viewer != nil {
+			s.viewer.view.ScrollTo(line-1, 0)
+			return nil
 		}
-		if s.app.mode == "logic-editor" && s.screen.editor != nil {
-			s.screen.editor.jumpToLine(match.Line)
+		if s.app.mode == "logic-editor" && s.editor != nil {
+			s.editor.jumpToLine(line)
 		}
-		return
+		return nil
 	}
-	s.app.setError(fmt.Errorf("logic: no source %s/%s", match.Layer, match.File))
+	return fmt.Errorf("logic: no source %s/%s", layer, name)
 }
 
 // Close removes the search page and returns the focus to the sources list.

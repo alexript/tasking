@@ -110,6 +110,17 @@ func (s *Service) LogicDefinitions() []LogicDefinitionOrigin {
 	return origins
 }
 
+// LogicDefinitionByName resolves the active winning origin of one definition
+// after all layers are applied.
+func (s *Service) LogicDefinitionByName(name string) (LogicDefinitionOrigin, bool) {
+	for _, origin := range s.LogicDefinitions() {
+		if origin.Name == name && origin.Winner {
+			return origin, true
+		}
+	}
+	return LogicDefinitionOrigin{}, false
+}
+
 // countLines counts the content lines the way an editor reports them: a
 // trailing newline does not start a new line.
 func countLines(content string) int {

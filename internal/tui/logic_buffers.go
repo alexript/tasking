@@ -15,12 +15,14 @@ import (
 // scroll position or the editor cursor line so switching back to the buffer
 // restores the previous position.
 type logicBuffer struct {
-	layer   logic.Layer
-	name    string
-	content string
-	dirty   bool
-	version storage.Version
-	view    logicBufferView
+	layer        logic.Layer
+	name         string
+	content      string
+	savedContent string
+	dirty        bool
+	version      storage.Version
+	view         logicBufferView
+	history      logicEditHistory
 }
 
 // logicBufferView is the remembered position of one buffer: either the
@@ -29,6 +31,50 @@ type logicBuffer struct {
 type logicBufferView struct {
 	scrollRow  int
 	cursorLine int
+}
+
+type logicEditState struct {
+	content    string
+	cursorLine int
+}
+
+type logicEditHistory struct {
+	states []logicEditState
+	index  int
+}
+
+func (h *logicEditHistory) reset(content string) {
+	h.states = []logicEditState{{content: content}}
+	h.index = 0
+}
+
+func (h *logicEditHistory) record(content string, cursorLine int) {
+	if len(h.states) == 0 {
+		h.reset(content)
+	}
+	current := &h.states[h.index]
+	if current.content == content {
+		current.cursorLine = cursorLine
+		return
+	}
+	h.states = append(h.states[:h.index+1], logicEditState{content: content, cursorLine: cursorLine})
+	h.index++
+}
+
+func (h *logicEditHistory) undo() (logicEditState, bool) {
+	if len(h.states) == 0 || h.index == 0 {
+		return logicEditState{}, false
+	}
+	h.index--
+	return h.states[h.index], true
+}
+
+func (h *logicEditHistory) redo() (logicEditState, bool) {
+	if len(h.states) == 0 || h.index+1 >= len(h.states) {
+		return logicEditState{}, false
+	}
+	h.index++
+	return h.states[h.index], true
 }
 
 // logicBufferSet is the set of open buffers in the order they were opened.
@@ -48,7 +94,8 @@ func (s *logicBufferSet) open(file service.LogicSourceFile) *logicBuffer {
 	if buffer, ok := s.byKey[key]; ok {
 		return buffer
 	}
-	buffer := &logicBuffer{layer: file.Layer, name: file.Name, content: file.Content}
+	buffer := &logicBuffer{layer: file.Layer, name: file.Name, content: file.Content, savedContent: file.Content}
+	buffer.history.reset(file.Content)
 	s.order = append(s.order, buffer)
 	s.byKey[key] = buffer
 	return buffer

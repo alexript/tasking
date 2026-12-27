@@ -59,7 +59,12 @@ func (s *LogicSourcesScreen) buildEditor() {
 		if editor.loading || editor.buffer == nil {
 			return
 		}
-		editor.buffer.dirty = true
+		content := editor.Area.GetText()
+		row, _, _, _ := editor.Area.GetCursor()
+		editor.buffer.content = content
+		editor.buffer.view.cursorLine = row
+		editor.buffer.history.record(content, row)
+		editor.buffer.dirty = content != editor.buffer.savedContent
 		editor.sources.renderTabs()
 	})
 	editor.Footer = tview.NewTextView()
@@ -92,6 +97,14 @@ func (s *LogicSourcesScreen) buildEditor() {
 		}
 		if event.Key() == tcell.KeyCtrlS {
 			editor.Save()
+			return nil
+		}
+		if event.Key() == tcell.KeyCtrlZ {
+			editor.Undo()
+			return nil
+		}
+		if event.Key() == tcell.KeyCtrlY {
+			editor.Redo()
 			return nil
 		}
 		if event.Key() == tcell.KeyRune {
@@ -143,6 +156,7 @@ func (s *LogicEditorScreen) stashBuffer() {
 	s.buffer.content = s.Area.GetText()
 	row, _, _, _ := s.Area.GetCursor()
 	s.buffer.view.cursorLine = row
+	s.buffer.history.record(s.buffer.content, row)
 }
 
 // Save writes the buffer through the service write API, keeping the
@@ -164,9 +178,44 @@ func (s *LogicEditorScreen) Save() {
 	s.version = version
 	s.buffer.version = version
 	s.buffer.content = s.Area.GetText()
+	s.buffer.savedContent = s.buffer.content
 	s.buffer.dirty = false
 	s.sources.renderTabs()
 	s.app.Status.SetText(l10n.Tr("tui.logic_saved", s.buffer.name))
+}
+
+func (s *LogicEditorScreen) Undo() {
+	if s.buffer == nil {
+		return
+	}
+	state, ok := s.buffer.history.undo()
+	if ok {
+		s.applyHistoryState(state)
+	}
+}
+
+func (s *LogicEditorScreen) Redo() {
+	if s.buffer == nil {
+		return
+	}
+	state, ok := s.buffer.history.redo()
+	if ok {
+		s.applyHistoryState(state)
+	}
+}
+
+func (s *LogicEditorScreen) applyHistoryState(state logicEditState) {
+	s.loading = true
+	s.Area.SetText(state.content, false)
+	s.loading = false
+	offset := byteOffsetOfLine(state.content, state.cursorLine+1)
+	s.Area.Select(offset, offset)
+	s.pendingCursor = offset
+	s.buffer.content = state.content
+	s.buffer.view.cursorLine = state.cursorLine
+	s.buffer.dirty = state.content != s.buffer.savedContent
+	s.outline.reload(state.content, s.sources.annotationsFor(s.buffer))
+	s.sources.renderTabs()
 }
 
 // ToggleOutline shows or hides the definitions outline next to the editor.

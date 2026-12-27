@@ -128,6 +128,64 @@ func TestLogicBufferDirtyIndicatorClearsOnSave(t *testing.T) {
 	}
 }
 
+func TestLogicEditorUndoRedoIsIndependentPerBuffer(t *testing.T) {
+	app, _ := newTestApp(t)
+	personalDir := filepath.Join(app.Service.Root(), "xdg-user", "tasking", "logic")
+	writeTUILogicFile(t, personalDir, "mine.lisp", "(defn mine [] 1)\n")
+	projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)
+	writeTUILogicFile(t, projectDir, "rules.lisp", "(defn rules [] 2)\n")
+
+	screen := app.ShowLogicSources()
+	screen.OpenAt(projectIndex(t, screen))
+	editor := screen.OpenEditorAt(personalLogicEntryIndex(t, screen, "mine.lisp"))
+	newDrawnSimulation(t, app, 120, 40)
+	personalEdit := "(defn mine [] 10)\n"
+	editor.Area.Replace(0, editor.Area.GetTextLength(), personalEdit)
+
+	pressKey(t, editor.layout, tcell.KeyTab, 0)
+	projectEdit := "(defn rules [] 20)\n"
+	editor.Area.Replace(0, editor.Area.GetTextLength(), projectEdit)
+	editor.Save()
+	pressKey(t, editor.layout, tcell.KeyCtrlZ, 0)
+	if got := editor.Area.GetText(); got != "(defn rules [] 2)\n" {
+		t.Fatalf("project undo = %q", got)
+	}
+	if !screen.active.dirty {
+		t.Fatal("project buffer is clean after undoing the saved edit")
+	}
+	pressKey(t, editor.layout, tcell.KeyCtrlY, 0)
+	if got := editor.Area.GetText(); got != projectEdit {
+		t.Fatalf("project redo = %q, want %q", got, projectEdit)
+	}
+	if screen.active.dirty {
+		t.Fatal("project buffer is dirty after redoing the saved edit")
+	}
+
+	pressKey(t, editor.layout, tcell.KeyTab, 0)
+	if got := editor.Area.GetText(); got != personalEdit {
+		t.Fatalf("personal text after switching = %q, want %q", got, personalEdit)
+	}
+	pressKey(t, editor.layout, tcell.KeyCtrlZ, 0)
+	if got := editor.Area.GetText(); got != "(defn mine [] 1)\n" {
+		t.Fatalf("personal undo = %q", got)
+	}
+	if screen.active.dirty {
+		t.Fatal("personal buffer is dirty after undoing back to its saved text")
+	}
+
+	alternateEdit := "(defn mine [] 11)\n"
+	editor.Area.Replace(0, editor.Area.GetTextLength(), alternateEdit)
+	pressKey(t, editor.layout, tcell.KeyCtrlY, 0)
+	if got := editor.Area.GetText(); got != alternateEdit {
+		t.Fatalf("redo after a new edit = %q, want %q", got, alternateEdit)
+	}
+
+	pressKey(t, editor.layout, tcell.KeyTab, 0)
+	if got := editor.Area.GetText(); got != projectEdit {
+		t.Fatalf("project text after personal edits = %q, want %q", got, projectEdit)
+	}
+}
+
 func TestLogicViewerScrollRestoredOnSwitch(t *testing.T) {
 	app, _ := newTestApp(t)
 	projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)

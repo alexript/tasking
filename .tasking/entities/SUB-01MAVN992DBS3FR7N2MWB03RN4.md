@@ -5,8 +5,10 @@ kind: subtask
 title: TUI-экран редактора личного слоя логики
 priority: 20
 parent: TSK-01MAVE0VDNVZ6F961Q8NNYK5S2
+depends_on:
+    - SUB-01MAVN8QMDYKJ5G8ANJPPSRN7G
 created_at: 2026-12-27T11:48:27.34144475Z
-updated_at: 2026-12-27T11:48:27.34144475Z
+updated_at: 2026-12-27T11:48:34.99319315Z
 completed_at: null
 reopened_at: null
 deleted_at: null

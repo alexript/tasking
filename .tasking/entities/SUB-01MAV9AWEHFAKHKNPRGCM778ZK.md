@@ -5,8 +5,10 @@ kind: subtask
 title: 'Итерация 3: правила related_to из lisp'
 priority: 20
 parent: TSK-01MATDRHG7CCTGDZQB40JK977G
+depends_on:
+    - SUB-01MAV9AWEHFAKHKNPRGC987ZX4
 created_at: 2026-12-27T08:19:37.041696661Z
-updated_at: 2026-12-27T08:19:37.041696661Z
+updated_at: 2026-12-27T08:19:48.012820838Z
 completed_at: null
 reopened_at: null
 deleted_at: null

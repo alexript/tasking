@@ -14,7 +14,7 @@ func HookTemplate() string {
 	b.WriteString("// built-in Go rule until it is removed again. Permitted results are listed\n")
 	b.WriteString("// above each stub.\n\n")
 	for _, hook := range HostHookPoints() {
-		b.WriteString("// " + hook.signature() + "\n")
+		b.WriteString("// " + hook.Signature() + "\n")
 		if len(hook.Allowed) > 0 {
 			b.WriteString("// Permitted results: " + quoteList(hook.Allowed) + ".\n")
 		}

@@ -794,7 +794,7 @@ func (r Reference) Markdown() string {
 	for _, primitive := range r.Primitives {
 		fmt.Fprintf(&b, "### `%s`\n\n", primitive.Name)
 		b.WriteString("```lisp\n")
-		b.WriteString(primitive.signature())
+		b.WriteString(primitive.Signature())
 		b.WriteString("\n```\n\n")
 		b.WriteString(primitive.Description)
 		b.WriteString("\n\n")
@@ -806,7 +806,7 @@ func (r Reference) Markdown() string {
 	for _, hook := range r.Hooks {
 		fmt.Fprintf(&b, "### `%s`\n\n", hook.Name)
 		b.WriteString("```lisp\n")
-		b.WriteString(hook.signature())
+		b.WriteString(hook.Signature())
 		b.WriteString("\n```\n\n")
 		fmt.Fprintf(&b, "Mode: `%s`. ", hook.Mode)
 		b.WriteString(hook.Description)
@@ -821,13 +821,14 @@ func (r Reference) Markdown() string {
 	return b.String()
 }
 
-// signature renders the call signature of the primitive, for example
+// Signature renders the call signature of the primitive, for example
 // "(entityKind id string) -> string".
-func (p Primitive) signature() string {
+func (p Primitive) Signature() string {
 	return callSignature(p.Name, p.Args) + " -> " + string(p.Result)
 }
 
-func (h HookPoint) signature() string {
+// Signature renders the call signature and result type of the hook point.
+func (h HookPoint) Signature() string {
 	return callSignature(h.Name, h.Args) + " -> " + string(h.Result)
 }
 

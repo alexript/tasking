@@ -63,6 +63,7 @@ type App struct {
 	activeReady              *ReadyScreen
 	activeLogicSources       *LogicSourcesScreen
 	activeLogicDiagnostics   *LogicDiagnosticsScreen
+	activeLogicReference     *LogicReferenceScreen
 	activeLogicFile          *detailsPanel
 	activeLogicEditor        *LogicEditorScreen
 	activeDocument           *detailsPanel

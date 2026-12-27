@@ -172,7 +172,7 @@ func TestHookTemplateIsDeterministicNoopCatalog(t *testing.T) {
 		t.Fatal("hook template is not deterministic")
 	}
 	for _, hook := range HostHookPoints() {
-		if !strings.Contains(template, "// "+hook.signature()) {
+		if !strings.Contains(template, "// "+hook.Signature()) {
 			t.Fatalf("template misses the stub signature for %q", hook.Name)
 		}
 	}

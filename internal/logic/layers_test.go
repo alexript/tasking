@@ -76,6 +76,60 @@ func TestLoadEngineHigherLayerOverridesDefinition(t *testing.T) {
 	}
 }
 
+func TestLoadEngineResolvesDefinitionConflictsDeterministically(t *testing.T) {
+	t.Run("project beats personal and built-in", func(t *testing.T) {
+		personal := t.TempDir()
+		project := t.TempDir()
+		writeLisp(t, personal, "override.lisp", `(defn logicClamp [value low high] (quote personal))`)
+		writeLisp(t, project, "override.lisp", `(defn logicClamp [value low high] (quote project))`)
+
+		engine, err := LoadEngine(SourcesOptions{PersonalDir: personal, ProjectDir: project})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := engine.Eval("(logicClamp 15 0 10)"); err != nil || got != "project" {
+			t.Fatalf("logicClamp = %q, %v; want project", got, err)
+		}
+	})
+
+	t.Run("personal wins when project is empty", func(t *testing.T) {
+		personal := t.TempDir()
+		writeLisp(t, personal, "override.lisp", `(defn logicClamp [value low high] (quote personal))`)
+
+		engine, err := LoadEngine(SourcesOptions{PersonalDir: personal, ProjectDir: t.TempDir()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := engine.Eval("(logicClamp 15 0 10)"); err != nil || got != "personal" {
+			t.Fatalf("logicClamp = %q, %v; want personal", got, err)
+		}
+	})
+
+	t.Run("built-in wins when upper layers are empty", func(t *testing.T) {
+		engine, err := LoadEngine(SourcesOptions{PersonalDir: t.TempDir(), ProjectDir: t.TempDir()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := engine.Eval("(logicClamp 15 0 10)"); err != nil || got != "10" {
+			t.Fatalf("logicClamp = %q, %v; want built-in 10", got, err)
+		}
+	})
+
+	t.Run("later files and definitions win within a layer", func(t *testing.T) {
+		personal := t.TempDir()
+		writeLisp(t, personal, "a.lisp", `(defn shared [] "from-a")`)
+		writeLisp(t, personal, "b.lisp", "(defn shared [] \"first-in-b\")\n(defn shared [] \"last-in-b\")")
+
+		engine, err := LoadEngine(SourcesOptions{PersonalDir: personal, ProjectDir: t.TempDir()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := engine.Eval("(shared)"); err != nil || got != `"last-in-b"` {
+			t.Fatalf("shared = %q, %v; want quoted last-in-b", got, err)
+		}
+	})
+}
+
 func TestLoadEngineWithoutOptionalLayers(t *testing.T) {
 	engine, err := LoadEngine(SourcesOptions{})
 	if err != nil {

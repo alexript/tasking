@@ -10,9 +10,9 @@ Three layers load from lowest to highest priority:
 |---|---|---|
 | Built-in | Shipped inside the binary | Read-only |
 | Personal | `$XDG_CONFIG_HOME/tasking/logic` (or `~/.config/tasking/logic`) | Editable |
-| Project | `.tasking/logic` of the project, versioned with the repository | Read-only in the TUI |
+| Project | `.tasking/logic` of the project, versioned with the repository | Editable |
 
-Within a layer, files load in name order; within a file, definitions apply top to bottom. A definition reuses a name from a lower layer by overriding it: the **last occurrence in load order wins**, so a project definition beats a personal one, and a personal one beats the built-in one. A definition that loses its name stays in the source but no longer takes part in evaluation.
+Within a layer, files load in name order; within a file, definitions apply top to bottom. A definition reuses a name from a lower layer by overriding it: the **last occurrence in load order wins**, so a project definition beats a personal one, and a personal one beats the built-in one. A definition that loses its name stays in the source but no longer takes part in evaluation. If an upper layer is missing, empty, or does not define a particular name, the latest lower-layer occurrence remains active without an error or a placeholder.
 
 `tasking logic list` prints every layer, file, and definition with the winning origin:
 

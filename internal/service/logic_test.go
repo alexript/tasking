@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/alexript/tasking/internal/logic"
@@ -330,5 +331,64 @@ func TestSaveLogicSourceWritesProjectLayer(t *testing.T) {
 	}
 	if _, err := service.SaveLogicSource(logic.LayerBuiltin, "base.lisp", "x\n", nil); err == nil {
 		t.Fatal("save into the built-in layer: expected an error")
+	}
+}
+
+func TestSearchLogicSourcesFindsOccurrencesInDeterministicOrder(t *testing.T) {
+	service, xdg := newLogicTestService(t)
+	writeLogicLayerFile(t, filepath.Join(xdg, "tasking", "logic"), "mine.lisp", "(defn mine [] 1)\n// Readiness policy\n")
+	project := filepath.Join(service.Root(), storage.ProjectDirName, storage.LogicDirName)
+	writeLogicLayerFile(t, project, "rules.lisp", "(defn rules [] 2) ; readiness\n")
+
+	matches := service.SearchLogicSources("readiness")
+	if len(matches) == 0 {
+		t.Fatal("no matches for 'readiness'")
+	}
+	// Layer order: built-in first, then personal, then project; files by
+	// name within a layer; lines top to bottom.
+	lastLayer := logic.LayerBuiltin
+	for _, match := range matches {
+		if match.Layer < lastLayer {
+			t.Fatalf("matches out of layer order at %+v", match)
+		}
+		lastLayer = match.Layer
+		if match.File == "" || match.Line <= 0 || match.Column <= 0 || match.Text == "" {
+			t.Fatalf("incomplete match: %+v", match)
+		}
+		if !strings.Contains(strings.ToLower(match.Text), "readiness") {
+			t.Fatalf("context line %q does not contain the query", match.Text)
+		}
+	}
+	// Case-insensitive: the personal file mentions "Readiness".
+	personalFound := false
+	for _, match := range matches {
+		if match.Layer == logic.LayerPersonal && match.File == "mine.lisp" && match.Line == 2 {
+			personalFound = true
+		}
+	}
+	if !personalFound {
+		t.Fatalf("personal match missing: %+v", matches)
+	}
+	// Multiple occurrences on one line produce multiple matches with
+	// increasing columns.
+	writeLogicLayerFile(t, project, "dup.lisp", "(defn dup [] 1) ; readiness and readiness again\n")
+	columns := []int{}
+	for _, match := range service.SearchLogicSources("readiness") {
+		if match.File == "dup.lisp" {
+			columns = append(columns, match.Column)
+		}
+	}
+	if len(columns) != 2 || columns[0] >= columns[1] {
+		t.Fatalf("dup.lisp columns = %v, want two ascending matches", columns)
+	}
+}
+
+func TestSearchLogicSourcesEmptyQueryAndNoMatches(t *testing.T) {
+	service, _ := newLogicTestService(t)
+	if got := service.SearchLogicSources(""); got != nil {
+		t.Fatalf("empty query matches = %v, want nil", got)
+	}
+	if got := service.SearchLogicSources("no-such-string-anywhere"); len(got) != 0 {
+		t.Fatalf("no-match query matches = %v, want empty", got)
 	}
 }

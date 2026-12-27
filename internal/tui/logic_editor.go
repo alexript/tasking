@@ -183,10 +183,12 @@ func (s *LogicEditorScreen) ToggleOutline() {
 
 // jumpToLine places the cursor at the start of the given 1-based line,
 // remembers the position in the buffer, and returns the focus to the
-// editor.
+// editor. The pending restore keeps the position when the page has not
+// been drawn yet: the text area lays out its lines only while drawing.
 func (s *LogicEditorScreen) jumpToLine(line int) {
 	offset := byteOffsetOfLine(s.Area.GetText(), line)
 	s.Area.Select(offset, offset)
+	s.pendingCursor = offset
 	s.stashBuffer()
 	s.app.Application.SetFocus(s.Area)
 }

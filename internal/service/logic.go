@@ -177,6 +177,62 @@ func (s *Service) CopyLogicSourceToPersonal(layer logic.Layer, name string) (sto
 	return storage.FileVersion(target)
 }
 
+// LogicMatch is one occurrence of a search query in a logic source: the
+// layer and file it was found in, the 1-based line and byte column of the
+// match, and the full matching line as the context.
+type LogicMatch struct {
+	Layer  logic.Layer
+	File   string
+	Line   int
+	Column int
+	Text   string
+}
+
+// SearchLogicSources finds the occurrences of the query in every loaded
+// logic source — the search runs over the in-memory layer sources, with no
+// disk index. The match is a case-insensitive substring. The result order
+// is deterministic: layers from lowest to highest priority, files sorted by
+// name within a layer, lines top to bottom. An empty query yields no
+// matches.
+func (s *Service) SearchLogicSources(query string) []LogicMatch {
+	if query == "" {
+		return nil
+	}
+	needle := strings.ToLower(query)
+	report := s.LogicSources()
+	var matches []LogicMatch
+	for _, group := range report.Groups {
+		for _, file := range group.Files {
+			matches = append(matches, searchLogicSource(group.Layer, file, needle)...)
+		}
+	}
+	return matches
+}
+
+// searchLogicSource scans one source line by line for the lower-cased
+// needle, reporting every occurrence.
+func searchLogicSource(layer logic.Layer, file LogicSourceFile, needle string) []LogicMatch {
+	var matches []LogicMatch
+	for lineIndex, line := range strings.Split(file.Content, "\n") {
+		lowered := strings.ToLower(line)
+		for offset := 0; ; {
+			found := strings.Index(lowered[offset:], needle)
+			if found < 0 {
+				break
+			}
+			matches = append(matches, LogicMatch{
+				Layer:  layer,
+				File:   file.Name,
+				Line:   lineIndex + 1,
+				Column: offset + found + 1,
+				Text:   line,
+			})
+			offset += found + len(needle)
+		}
+	}
+	return matches
+}
+
 // CreateLogicSource writes a new logic source file with the given content
 // in the given writable layer — the personal layer in the XDG config
 // directory or the project layer in .tasking/logic. The built-in layer is

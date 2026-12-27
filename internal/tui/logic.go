@@ -21,6 +21,7 @@ const (
 	ActionLogicReload  ActionID = "logic.reload"
 	ActionLogicOutline ActionID = "logic.outline"
 	ActionLogicNew     ActionID = "logic.new"
+	ActionLogicSearch  ActionID = "logic.search"
 )
 
 // logicSourceEntry is one row of the sources list: either a layer header
@@ -124,6 +125,13 @@ func (a *App) registerLogicAction() {
 		Available: func() bool {
 			return a.mode == "logic"
 		},
+	}, {
+		ID:    ActionLogicSearch,
+		Label: l10n.Tr("action.logic_search"),
+		Keys:  []KeyBinding{runeBinding('/')},
+		Available: func() bool {
+			return a.mode == "logic"
+		},
 	}}); err != nil {
 		panic(err)
 	}
@@ -151,6 +159,10 @@ func (a *App) ShowLogicSources() *LogicSourcesScreen {
 		}
 		if event.Key() == tcell.KeyRune && event.Rune() == 'n' {
 			screen.ShowCreateForm()
+			return nil
+		}
+		if event.Key() == tcell.KeyRune && event.Rune() == '/' {
+			screen.ShowLogicSearch()
 			return nil
 		}
 		return event

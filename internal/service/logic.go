@@ -140,7 +140,7 @@ func countLines(content string) int {
 // when needed. The built-in layer is read-only. expected optionally pins
 // the last seen version; a mismatch reports a version conflict instead of
 // overwriting external edits. The new file version is returned for the next
-// save.
+// save. Invalid source text is rejected before any file write.
 func (s *Service) SaveLogicSource(layer logic.Layer, name, content string, expected *storage.Version) (storage.Version, error) {
 	if err := validateLogicSourceName(name); err != nil {
 		return storage.Version{}, err
@@ -155,6 +155,18 @@ func (s *Service) SaveLogicSource(layer logic.Layer, name, content string, expec
 		return storage.Version{}, fmt.Errorf("logic: layer %s is not writable", layer)
 	}
 	path := filepath.Join(directory, name)
+	if expected != nil {
+		current, external, err := storage.ReadResourceFile(path)
+		if err != nil {
+			return storage.Version{}, err
+		}
+		if current != *expected {
+			return storage.Version{}, &storage.ResourceConflict{Path: path, Expected: *expected, External: current, Content: external}
+		}
+	}
+	if report := s.ValidateLogicContent(layer, name, content); !report.Valid {
+		return storage.Version{}, &LogicValidationError{Issue: *report.Issue}
+	}
 	if _, err := storage.WriteFileAtomic(path, []byte(content), expected); err != nil {
 		return storage.Version{}, err
 	}
@@ -345,6 +357,16 @@ func (s *Service) CreateLogicSource(layer logic.Layer, name, content string) (st
 	}
 	path := filepath.Join(directory, name)
 	missing := storage.Version{}
+	current, external, err := storage.ReadResourceFile(path)
+	if err != nil {
+		return storage.Version{}, err
+	}
+	if current.Exists {
+		return storage.Version{}, &storage.ResourceConflict{Path: path, Expected: missing, External: current, Content: external}
+	}
+	if report := s.ValidateLogicContent(layer, name, content); !report.Valid {
+		return storage.Version{}, &LogicValidationError{Issue: *report.Issue}
+	}
 	if _, err := storage.WriteFileAtomic(path, []byte(content), &missing); err != nil {
 		return storage.Version{}, err
 	}

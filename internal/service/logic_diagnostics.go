@@ -75,16 +75,17 @@ type LogicValidationReport struct {
 	Issue *logic.LoadIssue
 }
 
-// ValidateLogicSource checks one file in an isolated interpreter with the
-// configured limits. Validation does not replace the active engine or journal.
-func (s *Service) ValidateLogicSource(layer logic.Layer, name string) (LogicValidationReport, error) {
-	source, err := s.ReadLogicSource(layer, name)
-	if err != nil {
-		return LogicValidationReport{}, err
-	}
+type LogicValidationError struct {
+	Issue logic.LoadIssue
+}
+
+func (e *LogicValidationError) Error() string { return e.Issue.String() }
+
+// ValidateLogicContent checks unsaved source text in an isolated interpreter.
+func (s *Service) ValidateLogicContent(layer logic.Layer, name, content string) LogicValidationReport {
 	report := LogicValidationReport{Layer: layer, File: name, Valid: true}
 	engine := logic.NewWithLimits(s.configuredLogicLimits())
-	if err := engine.Load(source.Content); err != nil {
+	if err := engine.Load(content); err != nil {
 		report.Valid = false
 		issue := logic.LoadIssue{Layer: layer, File: name, Message: err.Error()}
 		var logicErr *logic.Error
@@ -94,7 +95,17 @@ func (s *Service) ValidateLogicSource(layer logic.Layer, name string) (LogicVali
 		}
 		report.Issue = &issue
 	}
-	return report, nil
+	return report
+}
+
+// ValidateLogicSource checks one file in an isolated interpreter with the
+// configured limits. Validation does not replace the active engine or journal.
+func (s *Service) ValidateLogicSource(layer logic.Layer, name string) (LogicValidationReport, error) {
+	source, err := s.ReadLogicSource(layer, name)
+	if err != nil {
+		return LogicValidationReport{}, err
+	}
+	return s.ValidateLogicContent(layer, name, source.Content), nil
 }
 
 // LogicDiagnostics returns the unified logic diagnostics journal: the load

@@ -241,6 +241,35 @@ func TestLogicEditorSaveReportsExternalChange(t *testing.T) {
 	}
 }
 
+func TestLogicEditorSaveRejectsParseError(t *testing.T) {
+	app, _ := newTestApp(t)
+	personalDir := filepath.Join(app.Service.Root(), "xdg-user", "tasking", "logic")
+	original := "(defn mine [] 1)\n"
+	writeTUILogicFile(t, personalDir, "mine.lisp", original)
+
+	screen := app.ShowLogicSources()
+	editor := screen.OpenEditorAt(personalLogicEntryIndex(t, screen, "mine.lisp"))
+	editor.Area.SetText("(defn broken [x]\n", false)
+	editor.Save()
+
+	data, err := os.ReadFile(filepath.Join(personalDir, "mine.lisp"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != original {
+		t.Fatalf("parse error changed the saved file to %q", data)
+	}
+	if !screen.active.dirty {
+		t.Fatal("buffer is clean after the rejected save")
+	}
+	status := app.Status.GetText(false)
+	for _, wanted := range []string{"personal", "mine.lisp", "__main:0", "parser needs more input"} {
+		if !strings.Contains(status, wanted) {
+			t.Fatalf("validation status %q does not contain %q", status, wanted)
+		}
+	}
+}
+
 func TestLogicCopyToPersonalFromViewer(t *testing.T) {
 	app, _ := newTestApp(t)
 	screen := app.ShowLogicSources()

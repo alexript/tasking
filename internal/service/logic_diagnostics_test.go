@@ -243,11 +243,9 @@ func TestLogicDiagnosticsRuntimeEntriesAreCapped(t *testing.T) {
 	}
 }
 
-func TestSaveLogicSourceRefreshesDiagnostics(t *testing.T) {
-	service, _ := newLogicTestService(t)
-	if _, err := service.SaveLogicSource(logic.LayerPersonal, "mine.lisp", "(defn broken [])\n", nil); err != nil {
-		t.Fatalf("SaveLogicSource: %v", err)
-	}
+func TestSaveLogicSourceClearsDiagnosticsAfterExternalError(t *testing.T) {
+	service, xdg := newLogicTestService(t)
+	writeLogicLayerFile(t, filepath.Join(xdg, "tasking", "logic"), "mine.lisp", "(defn broken [])\n")
 	diags := service.LogicDiagnostics()
 	if len(diags) != 1 || diags[0].Category != LogicDiagnosticLoad || diags[0].Layer != "personal" || diags[0].File != "mine.lisp" {
 		t.Fatalf("diagnostics = %v, want one load entry for mine.lisp", diags)

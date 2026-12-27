@@ -133,6 +133,36 @@ func TestSaveLogicSourceCreatesOverwritesAndLocks(t *testing.T) {
 	}
 }
 
+func TestSaveLogicSourceRejectsInvalidContentWithoutWriting(t *testing.T) {
+	service, xdg := newLogicTestService(t)
+	path := filepath.Join(xdg, "tasking", "logic", "mine.lisp")
+	original := "(defn mine [] 1)\n"
+	version, err := service.SaveLogicSource(logic.LayerPersonal, "mine.lisp", original, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = service.SaveLogicSource(logic.LayerPersonal, "mine.lisp", "(defn broken [x]\n", &version)
+	var validationErr *LogicValidationError
+	if !errors.As(err, &validationErr) {
+		t.Fatalf("invalid save error = %v, want LogicValidationError", err)
+	}
+	if validationErr.Issue.Layer != logic.LayerPersonal || validationErr.Issue.File != "mine.lisp" || validationErr.Issue.Message == "" {
+		t.Fatalf("validation issue = %+v", validationErr.Issue)
+	}
+	data, readErr := os.ReadFile(path)
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+	if string(data) != original {
+		t.Fatalf("invalid save changed the file to %q", data)
+	}
+	current, err := storage.FileVersion(path)
+	if err != nil || current != version {
+		t.Fatalf("version after rejected save = %+v, %v; want unchanged %+v", current, err, version)
+	}
+}
+
 func TestSaveLogicSourceRejectsInvalidNames(t *testing.T) {
 	service, _ := newLogicTestService(t)
 	for _, name := range []string{"", "../escape.lisp", "nested/mine.lisp", "mine.txt", "mine"} {
@@ -375,7 +405,7 @@ func TestCreateLogicSourceWritesChosenLayer(t *testing.T) {
 }
 
 func TestCreateLogicSourceRejectsInvalidTargets(t *testing.T) {
-	service, _ := newLogicTestService(t)
+	service, xdg := newLogicTestService(t)
 	if _, err := service.CreateLogicSource(logic.LayerBuiltin, "base.lisp", "x\n"); err == nil {
 		t.Fatal("create in the built-in layer: expected an error")
 	}
@@ -384,6 +414,12 @@ func TestCreateLogicSourceRejectsInvalidTargets(t *testing.T) {
 	}
 	if _, err := service.CreateLogicSource(logic.LayerPersonal, "notes.txt", "x\n"); err == nil {
 		t.Fatal("create with a non-.lisp name: expected an error")
+	}
+	if _, err := service.CreateLogicSource(logic.LayerPersonal, "broken.lisp", "(defn broken [x]\n"); err == nil {
+		t.Fatal("create with invalid content: expected an error")
+	}
+	if _, err := os.Stat(filepath.Join(xdg, "tasking", "logic", "broken.lisp")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("invalid create left a file behind: %v", err)
 	}
 }
 

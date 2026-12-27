@@ -57,6 +57,7 @@ Resources:
 Tools:
 
 - Read: `tasking_search`, `tasking_get`, `tasking_tree`, `tasking_ready`, `tasking_find_similar`, `tasking_find_parent_candidates`, `tasking_find_complex_tasks`, `tasking_plan_decomposition`, `tasking_related`, `tasking_analyze_priorities`, `tasking_validate`, `tasking_server_info`.
+- Logic sources: `tasking_logic_list`, `tasking_logic_read`, `tasking_logic_diagnostics`.
 - Write: `tasking_create`, `tasking_update`, `tasking_move`, `tasking_set_dependencies`, `tasking_link_related`, `tasking_unlink_related`, `tasking_adjust_priorities`, `tasking_decompose_task`, `tasking_complete`, `tasking_reopen`, `tasking_delete`, `tasking_restore`.
 - Documents: `tasking_document_create`, `tasking_document_list`, `tasking_document_get`, `tasking_document_update`, `tasking_document_delete`.
 - UX research: `tasking_ux_start`, `tasking_ux_action`, `tasking_ux_observe`, `tasking_ux_finish`, `tasking_ux_create_tasks`, `tasking_ux_replay`, `tasking_ux_compare`, `tasking_ux_save_baseline`.
@@ -64,6 +65,8 @@ Tools:
 - Regression: `tasking_regression_plan_create`, `tasking_regression_plan_list`, `tasking_regression_plan_get`, `tasking_regression_plan_update`, `tasking_regression_plan_delete`, `tasking_regression_plan_restore`, `tasking_regression_run_record`.
 
 Document tools use typed inputs and outputs with `id`, `title`, `entity_id`, `content`, timestamps, and `deleted_at`; reads and mutations also include canonical Markdown. `tasking_document_list` requires `entity_id` and returns only active documents linked to that entity, sorted by creation time and ID. Update accepts optional `title` and `content`; delete preserves the file and sets `deleted_at`.
+
+Logic source tools read the business-logic layers (built-in, personal, project) through the same application service as the TUI and CLI. `tasking_logic_list` (optional `layer` filter) returns every source file with its line count, every definition with its layer, file, line, and a `winner` flag marking the effective origin of the name, and the layer load issues. `tasking_logic_read` (`layer`, `file`) returns the source content; unknown layers and missing files return structured errors. `tasking_logic_diagnostics` (optional `layer` filter) returns the unified diagnostics journal — load errors with layer, file, and position, and runtime hook errors with the definition name and position.
 
 `tasking_find_similar` ranks task, subtask, and bug candidates related by content or context to the source `id`, without network or LLM calls. Optional filters are `kinds`, `ancestor_id`, `min_score`, `limit`, `include_done`, and `include_deleted`; defaults are task/subtask/bug, `min_score: 0`, `limit: 10`, and false for both inclusion flags. Each candidate carries a [0,1] `score`, `already_related`, and explainable `reasons` with factor `name`, `weight`, factor `score`, matched `terms`, and `distinctive_terms`. Ranking is deterministic: descending score, smaller numeric priority, earlier creation, then ID. `related_to` is a symmetric non-blocking relation, unlike the directional and completion-blocking `depends_on`; adding a relation can change later related-neighbor scores, so candidate search should be rerun after linking.
 

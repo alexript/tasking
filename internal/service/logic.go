@@ -177,6 +177,27 @@ func (s *Service) CopyLogicSourceToPersonal(layer logic.Layer, name string) (sto
 	return storage.FileVersion(target)
 }
 
+// ReadLogicSource returns one logic source file of any layer together with
+// its content, or an error when the layer or the file does not exist. It
+// serves the read interfaces (MCP, CLI): they never read the layer
+// directories directly.
+func (s *Service) ReadLogicSource(layer logic.Layer, name string) (LogicSourceFile, error) {
+	if err := validateLogicSourceName(name); err != nil {
+		return LogicSourceFile{}, err
+	}
+	for _, group := range s.LogicSources().Groups {
+		if group.Layer != layer {
+			continue
+		}
+		for _, file := range group.Files {
+			if file.Name == name {
+				return file, nil
+			}
+		}
+	}
+	return LogicSourceFile{}, fmt.Errorf("logic: no %s source named %q", layer, name)
+}
+
 // LogicMatch is one occurrence of a search query in a logic source: the
 // layer and file it was found in, the 1-based line and byte column of the
 // match, and the full matching line as the context.

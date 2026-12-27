@@ -37,8 +37,13 @@ func New() *Engine {
 
 // NewWithLimits creates an empty logic environment with the given execution
 // limits. A zero field disables that limit.
+var engineInitMu sync.Mutex
+
 func NewWithLimits(limits Limits) *Engine {
-	engine := &Engine{env: zygo.NewZlisp(), limits: limits}
+	engineInitMu.Lock()
+	env := zygo.NewZlisp()
+	engineInitMu.Unlock()
+	engine := &Engine{env: env, limits: limits}
 	engine.env.AddPreHook(func(_ *zygo.Zlisp, _ string, _ []zygo.Sexp) {
 		if guard := engine.guard.Load(); guard != nil {
 			guard.preCall()

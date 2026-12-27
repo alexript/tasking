@@ -2,8 +2,28 @@ package logic
 
 import (
 	"errors"
+	"sync"
 	"testing"
 )
+
+func TestEngineInitializationIsConcurrentSafe(t *testing.T) {
+	const count = 16
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Add(count)
+	for range count {
+		go func() {
+			defer wg.Done()
+			<-start
+			engine := New()
+			if err := engine.Load("(defn value [] 1)"); err != nil {
+				t.Errorf("concurrent engine load: %v", err)
+			}
+		}()
+	}
+	close(start)
+	wg.Wait()
+}
 
 func TestEngineEval(t *testing.T) {
 	engine := New()

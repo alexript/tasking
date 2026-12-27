@@ -41,6 +41,7 @@ Detailed documentation is split into chapters in the `docs` directory:
 | [Data model and storage format](docs/data-model.md) | Hierarchy rules, Markdown storage, and linked documents. |
 | [Keyboard controls](docs/keyboard-controls.md) | Key bindings for every screen. |
 | [Configuration](docs/configuration.md) | Configuration layers, Git auto-commit, themes, and languages. |
+| [Business-logic sources](docs/business-logic.md) | Lisp layers, rule hooks, execution limits, and diagnostics. |
 | [MCP server](docs/mcp-server.md) | MCP resources, tools, concurrency, and compatibility rules. |
 | [ACP agents](docs/acp-agents.md) | Running external coding agents. |
 | [Release builds](docs/release-builds.md) | Reproducible multi-platform release binaries. |

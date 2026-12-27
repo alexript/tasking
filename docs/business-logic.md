@@ -1,0 +1,110 @@
+# Business-logic sources
+
+Tasking evaluates its domain rules — readiness, dependencies, relations, completion, hierarchy — in an embedded lisp interpreter ([zygomys](https://github.com/glycerine/zygomys), isolated behind `internal/logic`). The sources are plain text files that layers load on top of each other, so a project or a user can adjust the rules without rebuilding Tasking. TUI, CLI, and MCP read the same layers through the same application service and therefore always agree on the effective rules.
+
+## Layers and override order
+
+Three layers load from lowest to highest priority:
+
+| Layer | Location | Editable |
+|---|---|---|
+| Built-in | Shipped inside the binary | Read-only |
+| Personal | `$XDG_CONFIG_HOME/tasking/logic` (or `~/.config/tasking/logic`) | Editable |
+| Project | `.tasking/logic` of the project, versioned with the repository | Read-only in the TUI |
+
+Within a layer, files load in name order; within a file, definitions apply top to bottom. A definition reuses a name from a lower layer by overriding it: the **last occurrence in load order wins**, so a project definition beats a personal one, and a personal one beats the built-in one. A definition that loses its name stays in the source but no longer takes part in evaluation.
+
+`tasking logic list` prints every layer, file, and definition with the winning origin:
+
+```text
+layer: builtin
+  file: readiness.lisp
+    defn readinessRule (line 10) [overridden by personal/mine.lisp:2]
+layer: personal
+  file: mine.lisp
+    defn readinessRule (line 2)
+```
+
+The command accepts `--root` like every other command, its output is deterministic, and it reports unreadable layer directories as `issue:` lines instead of failing.
+
+## The dialect
+
+The dialect is zygomys with a few differences from familiar lisps:
+
+- Conditions use flat `cond` clauses: `(cond test then ... default)`. There is no `if` special form.
+- There is no `'` shorthand; quote explicitly: `(quote x)`.
+- Macros are defined with `defmac` (syntax-quote `^`, unquote `~`).
+- Both `;` and `//` start comments.
+- Host primitive and function names use camelCase: a hyphen inside a symbol tokenizes as the minus operator.
+
+## Host primitives and hook points
+
+The host exposes domain primitives to lisp (entity snapshots, dependency graph walks, kind tables) and recognizes rule hooks named `<domain>Rule`. When no loaded layer defines a hook, the built-in Go rule applies unchanged, so behavior never depends on the presence of an override. The authoritative description of every primitive and hook — signature, argument and result types, permitted values, example call — is generated from the host registry in `internal/logic` and is covered by comparison tests, so it cannot drift away from the code. The TUI reference screen renders the same registry.
+
+The recognized hook points:
+
+| Hook | Arguments | Result |
+|---|---|---|
+| `readinessRule` | `id` | one of `open`, `ready`, `blocked`, `done`, `deleted` |
+| `dependencyClassRule` | `id`, `dependencyID` | `self`, `missing`, `invalid_type`, `cycle`, `hidden`, `ok` |
+| `relationClassRule` | `id`, `relatedID` | `missing`, `self`, `invalid_type`, `deleted`, `already_linked`, `ok` |
+| `completionClassRule` | `id` | `missing`, `hidden`, `container`, `blocked`, `result_required`, `already_done`, `ok` |
+| `reopenRule` | `id` | list of entity IDs to reopen, or an empty list |
+| `parentClassRule` | `childID`, `parentID` | `missing`, `ok`, `epic_parent`, `parent_required`, `wrong_kind`, `own_parent` |
+| `parentAvailabilityRule` | `parentID` | `ok`, `deleted_parent`, `done_parent` |
+| `parentForCreationRule` | `parentID`, `childKind` | `ok`, `reopen`, `deleted_parent`, `done_parent` |
+| `moveClassRule` | `id`, `parentID` | `missing`, `ok`, `epic_parent`, `parent_required`, `own_parent` |
+| `renameRule` | `title` | `ok`, `title_required` |
+| `entityIssueCodesRule` | `id` | list of storage issue codes |
+
+Any other result is an error that rejects the operation being validated.
+
+## Extending a rule
+
+To change a rule for one project, add a `.lisp` file to `.tasking/logic` (or to the personal layer for all your projects) and define the hook. For example, copy the built-in `readiness.lisp` into the personal layer (press `c` on it in the TUI) and adjust the composition — this is the exact built-in policy, ready for edits:
+
+```lisp
+// ~/.config/tasking/logic/readiness.lisp
+(defn readinessRule [id]
+  (cond (entityHidden id) "deleted"
+        (entityDone id) "done"
+        (> (entityBlockedCount id) 0) "blocked"
+        (> (entityActiveChildCount id) 0) "open"
+        "ready"))
+```
+
+The built-in rule composes host primitives, so an override adjusts the policy without reimplementing the graph: swap two clauses, add another primitive-based test, or fall back to `"ready"` earlier. The permitted result values are fixed — anything outside `open`/`ready`/`blocked`/`done`/`deleted` is an error that rejects the evaluation.
+
+Changes take effect after a reload (`r` in the TUI); no rebuild is required.
+
+## Execution limits
+
+One evaluation is bounded by `logic.Limits`:
+
+| Limit | Default | Configuration key |
+|---|---|---|
+| Call timeout | 2000 ms | `logic.limits.call_timeout_ms` |
+| Function calls per evaluation | 1 000 000 | `logic.limits.max_steps` |
+| Call nesting depth | 500 | `logic.limits.max_depth` |
+| Heap growth per evaluation | 64 MiB | `logic.limits.max_memory_bytes` |
+
+Configuration follows the standard precedence (built-in defaults, system, user, project `.tasking/config.yaml`, CLI flags, session); a zero value disables that limit. Because an embedded interpreter cannot be interrupted from outside, a timed-out evaluation keeps running in the background: the engine is then marked tainted and every further operation fails fast until the layers are reloaded into a fresh engine. A limit breach therefore surfaces as a reload-forcing error, never as a hung interface.
+
+## Diagnostics
+
+Load problems (an unreadable layer directory, a syntax error in one file) are collected per layer and file with position and reason; the broken file is skipped so lower-layer definitions keep working. The TUI reload (`r`) reports the loaded file and definition counts, the error count, and any change of the active hook set in the status line. TUI, CLI, and MCP share the same diagnostics journal through the application service, so every interface shows the same errors.
+
+## Screens and keys
+
+From the main screen, `l` opens the logic sources browser:
+
+| Key | Where | Action |
+|---|---|---|
+| `l` | Main screen | Open the logic sources browser |
+| `Enter` | Sources list | Open the file: personal files in the editor, others read-only |
+| `c` | File viewer | Copy the file into the personal layer and open the copy in the editor |
+| `r` | Sources list, viewer, editor | Reload the layers and report the outcome |
+| `Ctrl-S` | Editor | Save the personal-layer file (atomic write, expected-version lock) |
+| `Esc` | Every logic screen | Back to the previous screen; from the list, back to the main screen |
+
+Only the personal layer is editable in the TUI: built-in sources ship inside the binary and project sources are versioned with the repository, so both open in the read-only viewer. Saving writes exactly the buffer content and reports an external modification of the file as a version conflict instead of overwriting it.

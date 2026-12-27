@@ -1,22 +1,22 @@
 package logic
 
+import "sort"
+
 // HookNames lists the rule hook functions the host recognizes, in stable
-// name order. A hook takes part in rule evaluation when a loaded layer
-// defines it; otherwise the built-in Go rule applies, so the behavior never
-// depends on the presence of an override. The EntityView rule methods call
-// exactly these names through Engine.HasFunction.
-var HookNames = []string{
-	"completionClassRule",
-	"dependencyClassRule",
-	"entityIssueCodesRule",
-	"moveClassRule",
-	"parentAvailabilityRule",
-	"parentClassRule",
-	"parentForCreationRule",
-	"readinessRule",
-	"relationClassRule",
-	"renameRule",
-	"reopenRule",
+// name order. It is derived from the hook point manifest (hookPoints), the
+// source of truth for the reference: a hook takes part in rule evaluation
+// when a loaded layer defines it; otherwise the built-in Go rule applies, so
+// the behavior never depends on the presence of an override. The EntityView
+// rule methods call exactly these names through Engine.HasFunction.
+var HookNames = hookNames(hookPoints)
+
+func hookNames(points []HookPoint) []string {
+	names := make([]string, len(points))
+	for i, point := range points {
+		names[i] = point.Name
+	}
+	sort.Strings(names)
+	return names
 }
 
 // ActiveHooks returns the hook names defined by the given sources, sorted.

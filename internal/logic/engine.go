@@ -5,6 +5,7 @@ package logic
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -23,6 +24,10 @@ type Engine struct {
 	mu      sync.Mutex
 	guard   atomic.Pointer[runGuard]
 	tainted atomic.Bool
+
+	// registered holds the names added through Register, in registration
+	// order; RegisteredPrimitives renders them sorted.
+	registered []string
 }
 
 // New creates an empty logic environment with DefaultLimits.
@@ -75,6 +80,9 @@ func (e *Engine) Eval(expression string) (string, error) {
 // source. Primitive names must be valid logic symbols: use camelCase, as
 // hyphens tokenize as the minus operator.
 func (e *Engine) Register(name string, primitive func(args []Value) (Value, error)) {
+	e.mu.Lock()
+	e.registered = append(e.registered, name)
+	e.mu.Unlock()
 	e.env.AddFunction(name, func(_ *zygo.Zlisp, _ string, args []zygo.Sexp) (zygo.Sexp, error) {
 		values := make([]Value, len(args))
 		for i, arg := range args {
@@ -118,6 +126,18 @@ func (e *Engine) Call(function string, args ...Value) (Value, error) {
 // engine, because a timed-out evaluation keeps running in the background.
 func (e *Engine) Tainted() bool {
 	return e.tainted.Load()
+}
+
+// RegisteredPrimitives returns the sorted names of the primitives added
+// through Register. The registry comparison test matches the result against
+// the host primitive registry so a manual registration cannot drift away
+// from the documented reference.
+func (e *Engine) RegisteredPrimitives() []string {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	names := append([]string(nil), e.registered...)
+	sort.Strings(names)
+	return names
 }
 
 // HasFunction reports whether the engine defines a callable logic function

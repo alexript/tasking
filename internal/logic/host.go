@@ -2,6 +2,7 @@ package logic
 
 import (
 	"fmt"
+	"time"
 )
 
 // HostEntity is the read-only entity view exposed to logic source through
@@ -16,30 +17,57 @@ type HostEntity struct {
 	Children  []string
 	Deleted   bool
 	Completed bool
+	// CompletedAt and ReopenedAt are RFC3339 UTC timestamps or empty.
+	CompletedAt string
+	ReopenedAt  string
+}
+
+// hostSnapshot carries the caller's view together with the computed graph
+// values (hidden, done, blocked dependency count, active child count) that
+// the readiness primitives and the built-in Go composition read.
+type hostSnapshot struct {
+	entities map[string]HostEntity
+	hidden   map[string]bool
+	done     map[string]bool
+	blocked  map[string]int
+	active   map[string]int
+}
+
+// EntityView is the registered entity snapshot together with the engine it
+// serves. It evaluates rule hooks such as readinessRule, falling back to the
+// built-in Go composition when no layer defines the hook.
+type EntityView struct {
+	engine   *Engine
+	snapshot *hostSnapshot
 }
 
 // RegisterEntityPrimitives registers the domain host primitives on the
-// engine. The primitives read a snapshot of the given entities, so logic
-// rules always evaluate a consistent view:
+// engine and returns the view handle. The primitives read a snapshot of the
+// given entities, so logic rules always evaluate a consistent view:
 //
-//	entityExists(id)          -> bool
-//	entityKind(id)            -> string ("" for an unknown entity)
-//	entityParent(id)          -> string
-//	entityDeleted(id)         -> bool
-//	entityCompleted(id)       -> bool
-//	entityDependsOn(id)       -> list of strings
-//	entityChildren(id)        -> list of strings
+//	entityExists(id)             -> bool
+//	entityKind(id)               -> string ("" for an unknown entity)
+//	entityParent(id)             -> string
+//	entityDeleted(id)            -> bool
+//	entityCompleted(id)          -> bool (marker)
+//	entityDependsOn(id)          -> list of strings
+//	entityChildren(id)           -> list of strings
+//	entityHidden(id)             -> bool (deleted or under a deleted ancestor)
+//	entityDone(id)               -> bool (computed done, mirroring domain.IsDone)
+//	entityBlockedCount(id)       -> int (unfinished visible dependencies)
+//	entityActiveChildCount(id)   -> int (non-deleted children)
 //
 // Primitive names are camelCase: hyphens tokenize as the minus operator in
 // the lisp dialect.
-func RegisterEntityPrimitives(engine *Engine, entities map[string]HostEntity) {
-	snapshot := snapshotHostEntities(entities)
+func RegisterEntityPrimitives(engine *Engine, entities map[string]HostEntity) *EntityView {
+	view := &EntityView{engine: engine, snapshot: newHostSnapshot(entities)}
+	snapshot := view.snapshot
 	engine.Register("entityExists", func(args []Value) (Value, error) {
 		id, err := hostStringArg("entityExists", args)
 		if err != nil {
 			return Value{}, err
 		}
-		_, exists := snapshot[id]
+		_, exists := snapshot.entities[id]
 		return Bool(exists), nil
 	})
 	engine.Register("entityKind", func(args []Value) (Value, error) {
@@ -47,61 +75,265 @@ func RegisterEntityPrimitives(engine *Engine, entities map[string]HostEntity) {
 		if err != nil {
 			return Value{}, err
 		}
-		return Str(snapshot[id].Kind), nil
+		return Str(snapshot.entities[id].Kind), nil
 	})
 	engine.Register("entityParent", func(args []Value) (Value, error) {
 		id, err := hostStringArg("entityParent", args)
 		if err != nil {
 			return Value{}, err
 		}
-		return Str(snapshot[id].ParentID), nil
+		return Str(snapshot.entities[id].ParentID), nil
 	})
 	engine.Register("entityDeleted", func(args []Value) (Value, error) {
 		id, err := hostStringArg("entityDeleted", args)
 		if err != nil {
 			return Value{}, err
 		}
-		return Bool(snapshot[id].Deleted), nil
+		return Bool(snapshot.entities[id].Deleted), nil
 	})
 	engine.Register("entityCompleted", func(args []Value) (Value, error) {
 		id, err := hostStringArg("entityCompleted", args)
 		if err != nil {
 			return Value{}, err
 		}
-		return Bool(snapshot[id].Completed), nil
+		return Bool(snapshot.entities[id].Completed), nil
 	})
 	engine.Register("entityDependsOn", func(args []Value) (Value, error) {
 		id, err := hostStringArg("entityDependsOn", args)
 		if err != nil {
 			return Value{}, err
 		}
-		return Strings(snapshot[id].DependsOn...), nil
+		return Strings(snapshot.entities[id].DependsOn...), nil
 	})
 	engine.Register("entityChildren", func(args []Value) (Value, error) {
 		id, err := hostStringArg("entityChildren", args)
 		if err != nil {
 			return Value{}, err
 		}
-		return Strings(snapshot[id].Children...), nil
+		return Strings(snapshot.entities[id].Children...), nil
 	})
+	engine.Register("entityHidden", func(args []Value) (Value, error) {
+		id, err := hostStringArg("entityHidden", args)
+		if err != nil {
+			return Value{}, err
+		}
+		return Bool(snapshot.hidden[id]), nil
+	})
+	engine.Register("entityDone", func(args []Value) (Value, error) {
+		id, err := hostStringArg("entityDone", args)
+		if err != nil {
+			return Value{}, err
+		}
+		return Bool(snapshot.done[id]), nil
+	})
+	engine.Register("entityBlockedCount", func(args []Value) (Value, error) {
+		id, err := hostStringArg("entityBlockedCount", args)
+		if err != nil {
+			return Value{}, err
+		}
+		return Int(int64(snapshot.blocked[id])), nil
+	})
+	engine.Register("entityActiveChildCount", func(args []Value) (Value, error) {
+		id, err := hostStringArg("entityActiveChildCount", args)
+		if err != nil {
+			return Value{}, err
+		}
+		return Int(int64(snapshot.active[id])), nil
+	})
+	return view
 }
 
-// snapshotHostEntities copies the view so later mutations of the caller's
-// map do not affect registered primitives.
-func snapshotHostEntities(entities map[string]HostEntity) map[string]HostEntity {
-	snapshot := make(map[string]HostEntity, len(entities))
+// Readiness evaluates the readiness policy for the entity: the lisp hook
+// readinessRule(id) when a layer defines it, otherwise the same composition
+// in Go over the snapshot. The result is one of "open", "ready", "blocked",
+// "done", "deleted".
+func (v *EntityView) Readiness(id string) (string, error) {
+	if v.engine != nil && v.engine.HasFunction("readinessRule") {
+		value, err := v.engine.Call("readinessRule", Str(id))
+		if err != nil {
+			return "", err
+		}
+		state, ok := value.String()
+		if !ok {
+			return "", fmt.Errorf("readinessRule %q: expected a string state, got %s", id, value.StringForm())
+		}
+		switch state {
+		case "open", "ready", "blocked", "done", "deleted":
+			return state, nil
+		}
+		return "", fmt.Errorf("readinessRule %q: unknown state %q", id, state)
+	}
+	return v.goReadiness(id), nil
+}
+
+// goReadiness is the built-in composition, mirroring domain.EntityState.
+func (v *EntityView) goReadiness(id string) string {
+	if _, exists := v.snapshot.entities[id]; !exists {
+		return "deleted"
+	}
+	if v.snapshot.hidden[id] {
+		return "deleted"
+	}
+	if v.snapshot.done[id] {
+		return "done"
+	}
+	if v.snapshot.blocked[id] > 0 {
+		return "blocked"
+	}
+	if v.snapshot.active[id] > 0 {
+		return "open"
+	}
+	return "ready"
+}
+
+// newHostSnapshot copies the caller's view and computes the derived graph
+// values once, mirroring the domain algorithms: hidden (deleted or under a
+// deleted ancestor, cycle-safe), done (computed completion with memoization
+// and the reopened marker rule), blocked dependency count, and active child
+// count.
+func newHostSnapshot(entities map[string]HostEntity) *hostSnapshot {
+	copied := make(map[string]HostEntity, len(entities))
 	for id, entity := range entities {
-		snapshot[id] = HostEntity{
-			ID:        entity.ID,
-			Kind:      entity.Kind,
-			ParentID:  entity.ParentID,
-			DependsOn: append([]string(nil), entity.DependsOn...),
-			Children:  append([]string(nil), entity.Children...),
-			Deleted:   entity.Deleted,
-			Completed: entity.Completed,
+		copied[id] = HostEntity{
+			ID:          entity.ID,
+			Kind:        entity.Kind,
+			ParentID:    entity.ParentID,
+			DependsOn:   append([]string(nil), entity.DependsOn...),
+			Children:    append([]string(nil), entity.Children...),
+			Deleted:     entity.Deleted,
+			Completed:   entity.Completed,
+			CompletedAt: entity.CompletedAt,
+			ReopenedAt:  entity.ReopenedAt,
 		}
 	}
+	snapshot := &hostSnapshot{
+		entities: copied,
+		hidden:   make(map[string]bool, len(copied)),
+		done:     make(map[string]bool, len(copied)),
+		blocked:  make(map[string]int, len(copied)),
+		active:   make(map[string]int, len(copied)),
+	}
+	for id := range copied {
+		snapshot.hidden[id] = computeHidden(copied, id)
+	}
+	memo := make(map[string]bool, len(copied))
+	visiting := make(map[string]bool, len(copied))
+	for id := range copied {
+		snapshot.done[id] = snapshot.computeDone(id, visiting, memo)
+	}
+	for id := range copied {
+		snapshot.blocked[id] = snapshot.countBlocked(id)
+		snapshot.active[id] = countActiveChildren(copied, id)
+	}
 	return snapshot
+}
+
+// computeHidden mirrors domain.IsHidden: an entity is hidden when it or any
+// ancestor is deleted; parent cycles hide the entity.
+func computeHidden(entities map[string]HostEntity, id string) bool {
+	visited := map[string]bool{}
+	current, exists := entities[id]
+	for exists {
+		if visited[current.ID] {
+			return true
+		}
+		visited[current.ID] = true
+		if current.Deleted {
+			return true
+		}
+		if current.ParentID == "" {
+			return false
+		}
+		current, exists = entities[current.ParentID]
+	}
+	return false
+}
+
+// computeDone mirrors domain.isDone (non-synchronization variant) over the
+// snapshot: deleted entities are done; leaf non-container entities are done
+// by the completed marker; containers are done when all active children are
+// done, with the reopened marker rule re-opening a container whose children
+// all completed before the reopen.
+func (s *hostSnapshot) computeDone(id string, visiting, memo map[string]bool) bool {
+	if value, ok := memo[id]; ok {
+		return value
+	}
+	entity, exists := s.entities[id]
+	if !exists {
+		return false
+	}
+	if entity.Deleted {
+		return true
+	}
+	if visiting[id] {
+		return false
+	}
+	visiting[id] = true
+	children := activeChildren(s.entities, id)
+	done := false
+	if len(children) == 0 {
+		done = entity.Kind != "epic" && entity.Kind != "story" && entity.CompletedAt != ""
+	} else {
+		done = true
+		for _, child := range children {
+			if !s.computeDone(child, visiting, memo) {
+				done = false
+				break
+			}
+		}
+		if done && !entity.Completed && entity.ReopenedAt != "" {
+			done = false
+			for _, child := range children {
+				childEntity := s.entities[child]
+				if childEntity.CompletedAt != "" && childEntity.CompletedAt > entity.ReopenedAt {
+					done = true
+					break
+				}
+			}
+		}
+	}
+	visiting[id] = false
+	memo[id] = done
+	return done
+}
+
+// countBlocked mirrors domain.BlockedDependencies: missing dependencies
+// block; hidden dependencies are skipped; unfinished visible dependencies
+// block.
+func (s *hostSnapshot) countBlocked(id string) int {
+	entity, exists := s.entities[id]
+	if !exists {
+		return 0
+	}
+	count := 0
+	for _, dependencyID := range entity.DependsOn {
+		if _, found := s.entities[dependencyID]; !found {
+			count++
+			continue
+		}
+		if s.hidden[dependencyID] {
+			continue
+		}
+		if !s.done[dependencyID] {
+			count++
+		}
+	}
+	return count
+}
+
+func activeChildren(entities map[string]HostEntity, id string) []string {
+	entity := entities[id]
+	var children []string
+	for _, childID := range entity.Children {
+		if child, exists := entities[childID]; exists && !child.Deleted {
+			children = append(children, childID)
+		}
+	}
+	return children
+}
+
+func countActiveChildren(entities map[string]HostEntity, id string) int {
+	return len(activeChildren(entities, id))
 }
 
 func hostStringArg(name string, args []Value) (string, error) {
@@ -113,4 +345,12 @@ func hostStringArg(name string, args []Value) (string, error) {
 		return "", fmt.Errorf("%s: argument must be a string", name)
 	}
 	return value, nil
+}
+
+// formatHostTime renders a timestamp as RFC3339 UTC or empty.
+func formatHostTime(value *time.Time) string {
+	if value == nil {
+		return ""
+	}
+	return value.UTC().Format(time.RFC3339)
 }

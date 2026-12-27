@@ -181,12 +181,74 @@ func (s *Service) CopyLogicSource(source, target logic.Layer, name string) (stor
 	if err := validateLogicSourceName(name); err != nil {
 		return storage.Version{}, err
 	}
-	allowed := source == logic.LayerBuiltin && (target == logic.LayerPersonal || target == logic.LayerProject) ||
-		source == logic.LayerPersonal && target == logic.LayerProject
-	if !allowed {
-		return storage.Version{}, fmt.Errorf("logic: cannot copy source from %s to %s", source, target)
+	if err := validateLogicCopyLayers(source, target); err != nil {
+		return storage.Version{}, err
 	}
 	return s.copyLogicSource(source, target, name)
+}
+
+// CopyLogicDefinition copies the active form of one definition to a higher
+// layer. The target file keeps its existing content and the operation is
+// create-only for the definition name within the target layer.
+func (s *Service) CopyLogicDefinition(source, target logic.Layer, name string) (storage.Version, error) {
+	if name == "" {
+		return storage.Version{}, fmt.Errorf("logic: definition name is required")
+	}
+	if err := validateLogicCopyLayers(source, target); err != nil {
+		return storage.Version{}, err
+	}
+	var origin LogicDefinitionOrigin
+	var content string
+	for _, candidate := range s.LogicDefinitions() {
+		if candidate.Layer == source && candidate.Name == name {
+			origin = candidate
+		}
+	}
+	if origin.Name == "" {
+		return storage.Version{}, fmt.Errorf("logic: no %s definition named %q", source, name)
+	}
+	sourceFile, err := s.ReadLogicSource(source, origin.File)
+	if err != nil {
+		return storage.Version{}, err
+	}
+	for _, definition := range logic.ScanDefinitions(sourceFile.Content) {
+		if definition.Name == name && definition.Kind == origin.Kind && definition.Line == origin.Line {
+			content = logic.DefinitionContent(sourceFile.Content, definition)
+		}
+	}
+	if content == "" {
+		return storage.Version{}, fmt.Errorf("logic: cannot extract %s definition %q", source, name)
+	}
+	for _, candidate := range s.LogicDefinitions() {
+		if candidate.Layer == target && candidate.Name == name {
+			return storage.Version{}, fmt.Errorf("logic: definition %q already exists in the %s layer", name, target)
+		}
+	}
+	var directory string
+	switch target {
+	case logic.LayerPersonal:
+		directory = logic.DefaultPersonalDir()
+	case logic.LayerProject:
+		directory = filepath.Join(s.root, storage.ProjectDirName, storage.LogicDirName)
+	}
+	path := filepath.Join(directory, origin.File)
+	expected, existing, err := storage.ReadResourceFile(path)
+	if err != nil {
+		return storage.Version{}, err
+	}
+	updated := string(existing)
+	if updated != "" {
+		if !strings.HasSuffix(updated, "\n") {
+			updated += "\n"
+		}
+		updated += "\n"
+	}
+	updated += content
+	if _, err := storage.WriteFileAtomic(path, []byte(updated), &expected); err != nil {
+		return storage.Version{}, err
+	}
+	s.refreshLogicDiagnostics()
+	return storage.FileVersion(path)
 }
 
 // CopyLogicSourceToPersonal copies a built-in or project layer source file
@@ -404,6 +466,15 @@ func (s *Service) readLogicSourceContent(layer logic.Layer, name string) (string
 		return string(data), nil
 	}
 	return "", fmt.Errorf("logic: layer %s is not readable", layer)
+}
+
+func validateLogicCopyLayers(source, target logic.Layer) error {
+	allowed := source == logic.LayerBuiltin && (target == logic.LayerPersonal || target == logic.LayerProject) ||
+		source == logic.LayerPersonal && target == logic.LayerProject
+	if !allowed {
+		return fmt.Errorf("logic: cannot copy source from %s to %s", source, target)
+	}
+	return nil
 }
 
 // validateLogicSourceName accepts only plain .lisp file names: the layer

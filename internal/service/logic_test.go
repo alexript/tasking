@@ -275,6 +275,63 @@ func TestCopyLogicSourceRejectsInvalidDirections(t *testing.T) {
 	}
 }
 
+func TestCopyLogicDefinitionBetweenLayers(t *testing.T) {
+	service, xdg := newLogicTestService(t)
+	personalDir := filepath.Join(xdg, "tasking", "logic")
+	projectDir := filepath.Join(service.Root(), storage.ProjectDirName, storage.LogicDirName)
+	definitionText := func(content, name string) string {
+		for _, definition := range logic.ScanDefinitions(content) {
+			if definition.Name == name {
+				return logic.DefinitionContent(content, definition)
+			}
+		}
+		return ""
+	}
+
+	builtin := logic.BuiltinSources()[0]
+	if _, err := service.CopyLogicDefinition(logic.LayerBuiltin, logic.LayerPersonal, "logicClamp"); err != nil {
+		t.Fatalf("copy built-in definition to personal: %v", err)
+	}
+	data, err := os.ReadFile(filepath.Join(personalDir, builtin.Name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := definitionText(builtin.Content, "logicClamp"); string(data) != want {
+		t.Fatalf("personal definition = %q, want %q", data, want)
+	}
+	if _, err := service.CopyLogicDefinition(logic.LayerBuiltin, logic.LayerProject, "logicClamp"); err != nil {
+		t.Fatalf("copy built-in definition to project: %v", err)
+	}
+
+	writeLogicLayerFile(t, personalDir, "mine.lisp", "(defn shared [x] (+ x 1))\n(defn other [] 0)\n")
+	writeLogicLayerFile(t, projectDir, "mine.lisp", "// keep this comment\n")
+	if _, err := service.CopyLogicDefinition(logic.LayerPersonal, logic.LayerProject, "shared"); err != nil {
+		t.Fatalf("copy personal definition to project: %v", err)
+	}
+	data, err = os.ReadFile(filepath.Join(projectDir, "mine.lisp"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	if !strings.HasPrefix(text, "// keep this comment\n\n") || !strings.Contains(text, "(defn shared [x] (+ x 1))") || strings.Contains(text, "defn other") {
+		t.Fatalf("project definition copy = %q, want preserved comment and shared only", text)
+	}
+	before := text
+	if _, err := service.CopyLogicDefinition(logic.LayerPersonal, logic.LayerProject, "shared"); err == nil {
+		t.Fatal("duplicate definition copy: expected an error")
+	}
+	data, err = os.ReadFile(filepath.Join(projectDir, "mine.lisp"))
+	if err != nil || string(data) != before {
+		t.Fatalf("duplicate copy changed target = %q, err = %v", data, err)
+	}
+	if _, err := service.CopyLogicDefinition(logic.LayerProject, logic.LayerPersonal, "shared"); err == nil {
+		t.Fatal("copy to a lower layer: expected an error")
+	}
+	if _, err := service.CopyLogicDefinition(logic.LayerPersonal, logic.LayerProject, "absent"); err == nil {
+		t.Fatal("copy of a missing definition: expected an error")
+	}
+}
+
 func TestLogicDefinitionsMarkWinnersInLoadOrder(t *testing.T) {
 	service, xdg := newLogicTestService(t)
 	writeLogicLayerFile(t, filepath.Join(xdg, "tasking", "logic"), "mine.lisp", "(defn mine [] 1)\n(defn shared [] \"personal\")\n")

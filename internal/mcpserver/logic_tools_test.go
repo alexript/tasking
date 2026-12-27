@@ -57,7 +57,7 @@ func TestLogicListToolListsFilesDefinitionsAndIssues(t *testing.T) {
 	for _, tool := range tools.Tools {
 		registered[tool.Name] = tool
 	}
-	for _, name := range []string{"tasking_logic_list", "tasking_logic_read", "tasking_logic_diagnostics"} {
+	for _, name := range []string{"tasking_logic_list", "tasking_logic_read", "tasking_logic_diagnostics", "tasking_logic_validate", "tasking_logic_reload"} {
 		tool := registered[name]
 		if tool == nil || tool.InputSchema == nil || tool.OutputSchema == nil {
 			t.Fatalf("tool %s or schemas missing: %#v", name, tool)
@@ -175,6 +175,49 @@ func TestLogicReadToolRejectsInvalidLayer(t *testing.T) {
 	text, ok := result.Content[0].(*mcp.TextContent)
 	if !ok || !strings.Contains(text.Text, "builtin, personal, project") {
 		t.Fatalf("structured error = %+v, want it to name the allowed layers", result.Content)
+	}
+}
+
+func TestLogicValidateAndReloadTools(t *testing.T) {
+	root, entityService := openLogicProject(t)
+	project := filepath.Join(root, storage.ProjectDirName, storage.LogicDirName)
+	writeLogicFile(t, project, "hook.lisp", "(defn readinessRule [id] \"before\")\n")
+	if _, err := entityService.CallLogicHook("readinessRule", logic.Str("TSK-1")); err != nil {
+		t.Fatal(err)
+	}
+	writeLogicFile(t, project, "broken.lisp", "(defn broken [x]\n")
+
+	session := connectTestServerWithService(t, entityService, nil)
+	defer session.Close()
+	invalid := testutil.CallTool[mcpserver.LogicValidateOutput](t, session, "tasking_logic_validate", map[string]any{"layer": "project", "file": "broken.lisp"})
+	if invalid.Valid || invalid.Issue == nil || invalid.Issue.Layer != "project" || invalid.Issue.File != "broken.lisp" || invalid.Issue.Message == "" {
+		t.Fatalf("invalid validation = %+v, want a project load issue", invalid)
+	}
+	if diagnostics := entityService.LogicDiagnostics(); len(diagnostics) != 0 {
+		t.Fatalf("isolated validation changed the active journal: %+v", diagnostics)
+	}
+
+	valid := testutil.CallTool[mcpserver.LogicValidateOutput](t, session, "tasking_logic_validate", map[string]any{"layer": "project", "file": "hook.lisp"})
+	if !valid.Valid || valid.Issue != nil || valid.Layer != "project" || valid.File != "hook.lisp" {
+		t.Fatalf("valid validation = %+v", valid)
+	}
+	writeLogicFile(t, project, "hook.lisp", "(defn readinessRule [id] \"after\")\n")
+	writeLogicFile(t, project, "broken.lisp", "(defn broken [x] x)\n")
+	value, err := entityService.CallLogicHook("readinessRule", logic.Str("TSK-1"))
+	if state, ok := value.String(); err != nil || !ok || state != "before" {
+		t.Fatalf("hook before reload = %s, %v; want before", value.StringForm(), err)
+	}
+
+	reloaded := testutil.CallTool[mcpserver.LogicReloadOutput](t, session, "tasking_logic_reload", map[string]any{})
+	if len(reloaded.Diagnostics) != 0 || len(reloaded.Layers) != 3 {
+		t.Fatalf("reload report = %+v, want clean diagnostics and three layers", reloaded)
+	}
+	if len(reloaded.HooksAfter) == 0 {
+		t.Fatal("reload report has no active hooks")
+	}
+	value, err = entityService.CallLogicHook("readinessRule", logic.Str("TSK-1"))
+	if state, ok := value.String(); err != nil || !ok || state != "after" {
+		t.Fatalf("hook after reload = %s, %v; want after", value.StringForm(), err)
 	}
 }
 

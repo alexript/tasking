@@ -46,7 +46,7 @@ func NewWithConfig(entityService *service.Service, version string, effectiveConf
 	server.UXSessions = ux.NewSessionManager(server.startUXSession)
 	server.registerResources()
 	server.registerReadTools()
-	server.registerLogicReadTools()
+	server.registerLogicTools()
 	server.registerServerInfoTool()
 	server.registerWriteTools()
 	server.registerDocumentTools()

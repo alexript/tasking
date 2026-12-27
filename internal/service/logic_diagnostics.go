@@ -68,6 +68,35 @@ type LogicLayerReport struct {
 	Definitions []logic.Definition
 }
 
+type LogicValidationReport struct {
+	Layer logic.Layer
+	File  string
+	Valid bool
+	Issue *logic.LoadIssue
+}
+
+// ValidateLogicSource checks one file in an isolated interpreter with the
+// configured limits. Validation does not replace the active engine or journal.
+func (s *Service) ValidateLogicSource(layer logic.Layer, name string) (LogicValidationReport, error) {
+	source, err := s.ReadLogicSource(layer, name)
+	if err != nil {
+		return LogicValidationReport{}, err
+	}
+	report := LogicValidationReport{Layer: layer, File: name, Valid: true}
+	engine := logic.NewWithLimits(s.configuredLogicLimits())
+	if err := engine.Load(source.Content); err != nil {
+		report.Valid = false
+		issue := logic.LoadIssue{Layer: layer, File: name, Message: err.Error()}
+		var logicErr *logic.Error
+		if errors.As(err, &logicErr) {
+			issue.Position = logicErr.Position
+			issue.Message = logicErr.Message
+		}
+		report.Issue = &issue
+	}
+	return report, nil
+}
+
 // LogicDiagnostics returns the unified logic diagnostics journal: the load
 // issues of the last reload in load order, followed by the runtime errors
 // recorded since, in the order they occurred. TUI, CLI, and MCP read the
@@ -141,12 +170,7 @@ func (s *Service) ensureLogicLocked() {
 	if s.reloader != nil {
 		return
 	}
-	limits := logic.DefaultLimits()
-	if s.config != nil {
-		if configured, err := s.config.LogicLimits(); err == nil {
-			limits = configured
-		}
-	}
+	limits := s.configuredLogicLimits()
 	s.reloader = logic.NewReloader(logic.SourcesOptions{
 		PersonalDir: logic.DefaultPersonalDir(),
 		ProjectDir:  filepath.Join(s.root, storage.ProjectDirName, storage.LogicDirName),
@@ -154,6 +178,16 @@ func (s *Service) ensureLogicLocked() {
 	})
 	s.runtimeDiags = nil
 	s.activeHooks = logic.ActiveHooks(s.reloader.Loaded())
+}
+
+func (s *Service) configuredLogicLimits() logic.Limits {
+	limits := logic.DefaultLimits()
+	if s.config != nil {
+		if configured, err := s.config.LogicLimits(); err == nil {
+			limits = configured
+		}
+	}
+	return limits
 }
 
 // reloadLogicLocked applies a clean build and drops runtime entries only

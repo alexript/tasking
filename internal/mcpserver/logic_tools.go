@@ -57,6 +57,27 @@ type LogicReadOutput struct {
 	Content   string `json:"content"`
 }
 
+type LogicValidateInput struct {
+	Layer string `json:"layer" jsonschema:"source layer: builtin, personal, or project"`
+	File  string `json:"file" jsonschema:"source file name to validate in an isolated interpreter"`
+}
+
+type LogicValidateOutput struct {
+	Layer string              `json:"layer"`
+	File  string              `json:"file"`
+	Valid bool                `json:"valid"`
+	Issue *LogicLoadIssueView `json:"issue,omitempty"`
+}
+
+type LogicReloadInput struct{}
+
+type LogicReloadOutput struct {
+	Diagnostics []service.LogicDiagnostic  `json:"diagnostics"`
+	Layers      []service.LogicLayerReport `json:"layers"`
+	HooksBefore []string                   `json:"hooks_before"`
+	HooksAfter  []string                   `json:"hooks_after"`
+}
+
 // LogicDiagnosticsInput reads the unified logic diagnostics journal; the
 // layer filter keeps only the entries of one layer (load entries carry a
 // layer, runtime entries do not and are dropped by the filter).
@@ -68,10 +89,12 @@ type LogicDiagnosticsOutput struct {
 	Diagnostics []service.LogicDiagnostic `json:"diagnostics"`
 }
 
-func (s *Server) registerLogicReadTools() {
+func (s *Server) registerLogicTools() {
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_logic_list", Description: "List the business-logic source files and definitions of every layer, with the winning origin of every definition and the layer load issues"}, s.logicListTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_logic_read", Description: "Read one logic source file of one layer (built-in, personal, or project) with its content"}, s.logicReadTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_logic_diagnostics", Description: "Read the unified logic diagnostics journal: load errors of the layers and runtime errors of the rule hooks, with file, layer, position, and reason"}, s.logicDiagnosticsTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_logic_validate", Description: "Validate one logic source file in an isolated interpreter without changing the active engine or diagnostics journal"}, s.logicValidateTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_logic_reload", Description: "Reload every business-logic layer through the application service and return the active sources, definitions, diagnostics, and hook changes"}, s.logicReloadTool)
 }
 
 // parseLogicLayer resolves one layer name, or an error naming the allowed
@@ -142,6 +165,33 @@ func (s *Server) logicReadTool(_ context.Context, _ *mcp.CallToolRequest, input 
 	}
 	return nil, LogicReadOutput{
 		Layer: layer.String(), File: file.Name, LineCount: file.LineCount, Content: file.Content,
+	}, nil
+}
+
+func (s *Server) logicValidateTool(_ context.Context, _ *mcp.CallToolRequest, input LogicValidateInput) (*mcp.CallToolResult, LogicValidateOutput, error) {
+	layer, err := parseLogicLayer(input.Layer)
+	if err != nil {
+		return nil, LogicValidateOutput{}, err
+	}
+	report, err := s.Service.ValidateLogicSource(layer, input.File)
+	if err != nil {
+		return nil, LogicValidateOutput{}, err
+	}
+	output := LogicValidateOutput{Layer: layer.String(), File: report.File, Valid: report.Valid}
+	if report.Issue != nil {
+		output.Issue = &LogicLoadIssueView{
+			Layer: report.Issue.Layer.String(), File: report.Issue.File,
+			Position: report.Issue.Position, Message: report.Issue.Message,
+		}
+	}
+	return nil, output, nil
+}
+
+func (s *Server) logicReloadTool(_ context.Context, _ *mcp.CallToolRequest, _ LogicReloadInput) (*mcp.CallToolResult, LogicReloadOutput, error) {
+	report := s.Service.ReloadLogic()
+	return nil, LogicReloadOutput{
+		Diagnostics: report.Diagnostics, Layers: report.Layers,
+		HooksBefore: report.HooksBefore, HooksAfter: report.HooksAfter,
 	}, nil
 }
 

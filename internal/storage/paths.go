@@ -11,6 +11,7 @@ const (
 	RegressionsDirName = "regressions"
 	PlansDirName       = "plans"
 	RunsDirName        = "runs"
+	LogicDirName       = "logic"
 	UXDirName          = "ux"
 	PersonasDirName    = "personas"
 	ScenariosDirName   = "scenarios"

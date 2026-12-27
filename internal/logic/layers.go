@@ -102,6 +102,15 @@ func loadSources(options SourcesOptions) ([]LayeredSource, []LoadIssue) {
 	return sources, issues
 }
 
+// ListSources collects the logic sources of all layers together with the
+// load issues, without building an engine. Sources are in load order:
+// layers from lowest to highest priority, files sorted by name within each
+// layer. Call it for read-only listings; use LoadWithDiagnostics when the
+// definitions must also be evaluated.
+func ListSources(options SourcesOptions) ([]LayeredSource, []LoadIssue) {
+	return loadSources(options)
+}
+
 // readLayerDirectory lists the .lisp files of one layer. os.ReadDir returns
 // entries sorted by name, which keeps the load order deterministic.
 func readLayerDirectory(layer Layer, directory string) ([]LayeredSource, error) {

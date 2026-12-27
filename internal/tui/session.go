@@ -85,6 +85,7 @@ const sessionSaveDelay = 350 * time.Millisecond
 
 func (a *App) rememberSelection() {
 	a.Session.Selected = string(a.selected)
+	queueUpdate := a.queueUpdate
 	a.sessionMu.Lock()
 	defer a.sessionMu.Unlock()
 	a.sessionDirty = true
@@ -92,7 +93,7 @@ func (a *App) rememberSelection() {
 		a.sessionTimer.Stop()
 	}
 	a.sessionTimer = time.AfterFunc(sessionSaveDelay, func() {
-		a.queueUpdate(a.flushSession)
+		queueUpdate(a.flushSession)
 	})
 }
 

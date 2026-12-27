@@ -5,6 +5,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/service"
@@ -105,6 +106,23 @@ func TestSessionSaveIsDebounced(t *testing.T) {
 	app.flushSession()
 	if got := calls.Load(); got != 1 {
 		t.Fatalf("session writes = %d, want 1", got)
+	}
+}
+
+func TestSessionSaveKeepsScheduledUpdateQueue(t *testing.T) {
+	app, _ := newTestApp(t)
+	scheduled := make(chan struct{}, 1)
+	replaced := make(chan struct{}, 1)
+	app.queueUpdate = func(func()) { scheduled <- struct{}{} }
+	app.rememberSelection()
+	app.queueUpdate = func(func()) { replaced <- struct{}{} }
+
+	select {
+	case <-scheduled:
+	case <-replaced:
+		t.Fatal("session timer used a queue replaced after scheduling")
+	case <-time.After(sessionSaveDelay + time.Second):
+		t.Fatal("session timer did not use the scheduled queue")
 	}
 }
 

@@ -51,4 +51,6 @@ Host contract (stable API):
 - Hook functions follow the `<domain>Rule` naming (for example `readinessRule(id)`); the host checks `Engine.HasFunction(name)` and applies the built-in Go rule when the hook is absent, so behavior never depends on whether a layer overrides the rule.
 - Errors surface as `*logic.Error{Message, Position}`: runtime errors carry the call position from the interpreter stack trace, syntax errors carry the line number in the message.
 
+Evaluations are bounded by `logic.Limits` (timeout, steps, call depth, heap growth; defaults in `logic.DefaultLimits`, configuration keys under `logic.limits`). `Load`, `Eval`, and `Call` are serialized per engine — the embedded interpreter is not safe for concurrent use. A breached limit fails the evaluation with a typed `*logic.LimitError` and taints the engine: every further operation fails fast until the layers are reloaded into a fresh engine. Step counting observes function invocations; tail calls optimized into jumps only stop at the timeout.
+
 Dialect notes for writing sources: comments are `//` or `/* */` (not `;`), conditions use `(cond test then ... default)` — there is no `if`, quoting is `(quote x)` (no `'` shorthand), macros use `defmac` with syntax-quote `^` and unquote `~`.

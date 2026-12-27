@@ -6,37 +6,69 @@ package logic
 import (
 	"fmt"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	zygo "github.com/glycerine/zygomys/v9/zygo"
 )
 
-// Engine is a single embedded logic interpreter environment.
+// Engine is a single embedded logic interpreter environment. Evaluations
+// are serialized: the embedded interpreter is not safe for concurrent use.
+// After an execution limit breach the engine is tainted and every operation
+// fails fast until the layers are reloaded into a fresh engine.
 type Engine struct {
-	env *zygo.Zlisp
+	env    *zygo.Zlisp
+	limits Limits
+
+	mu      sync.Mutex
+	guard   atomic.Pointer[runGuard]
+	tainted atomic.Bool
 }
 
-// New creates an empty logic environment.
+// New creates an empty logic environment with DefaultLimits.
 func New() *Engine {
-	return &Engine{env: zygo.NewZlisp()}
+	return NewWithLimits(DefaultLimits())
+}
+
+// NewWithLimits creates an empty logic environment with the given execution
+// limits. A zero field disables that limit.
+func NewWithLimits(limits Limits) *Engine {
+	engine := &Engine{env: zygo.NewZlisp(), limits: limits}
+	engine.env.AddPreHook(func(_ *zygo.Zlisp, _ string, _ []zygo.Sexp) {
+		if guard := engine.guard.Load(); guard != nil {
+			guard.preCall()
+		}
+	})
+	engine.env.AddPostHook(func(_ *zygo.Zlisp, _ string, _ zygo.Sexp) {
+		if guard := engine.guard.Load(); guard != nil {
+			guard.postCall()
+		}
+	})
+	return engine
 }
 
 // Load parses and runs source code, adding its definitions to the
 // environment. Syntax errors carry the line number in the error message.
 func (e *Engine) Load(source string) error {
-	if err := e.env.LoadString(source); err != nil {
-		return wrapError(e.env, err)
-	}
-	_, err := e.env.Run()
-	return wrapError(e.env, err)
+	_, err := withGuard(e, func() (struct{}, error) {
+		if err := e.env.LoadString(source); err != nil {
+			return struct{}{}, wrapError(e.env, err)
+		}
+		_, err := e.env.Run()
+		return struct{}{}, wrapError(e.env, err)
+	})
+	return err
 }
 
 // Eval evaluates a single expression and returns its string form.
 func (e *Engine) Eval(expression string) (string, error) {
-	value, err := e.env.EvalString(expression)
-	if err != nil {
-		return "", wrapError(e.env, err)
-	}
-	return value.SexpString(nil), nil
+	return withGuard(e, func() (string, error) {
+		value, err := e.env.EvalString(expression)
+		if err != nil {
+			return "", wrapError(e.env, err)
+		}
+		return value.SexpString(nil), nil
+	})
 }
 
 // Register adds a Go primitive under the given name, callable from logic
@@ -59,29 +91,33 @@ func (e *Engine) Register(name string, primitive func(args []Value) (Value, erro
 // Call invokes a logic function previously defined by Load, passing typed
 // values and returning the typed result.
 func (e *Engine) Call(function string, args ...Value) (Value, error) {
-	target, found := e.env.FindObject(function)
-	if !found {
-		return Value{}, &Error{Message: fmt.Sprintf("logic: undefined function %q", function)}
-	}
-	fn, ok := target.(*zygo.SexpFunction)
-	if !ok {
-		return Value{}, fmt.Errorf("logic: %q is not a logic function", function)
-	}
-	sexps := make([]zygo.Sexp, len(args))
-	for i, arg := range args {
-		sexps[i] = arg.sexp
-	}
-	result, err := e.env.Apply(fn, sexps)
-	if err != nil {
-		return Value{}, wrapError(e.env, err)
-	}
-	return Value{sexp: result}, nil
+	return withGuard(e, func() (Value, error) {
+		target, found := e.env.FindObject(function)
+		if !found {
+			return Value{}, &Error{Message: fmt.Sprintf("logic: undefined function %q", function)}
+		}
+		fn, ok := target.(*zygo.SexpFunction)
+		if !ok {
+			return Value{}, fmt.Errorf("logic: %q is not a logic function", function)
+		}
+		sexps := make([]zygo.Sexp, len(args))
+		for i, arg := range args {
+			sexps[i] = arg.sexp
+		}
+		result, err := e.env.Apply(fn, sexps)
+		if err != nil {
+			return Value{}, wrapError(e.env, err)
+		}
+		return Value{sexp: result}, nil
+	})
 }
 
 // HasFunction reports whether the engine defines a callable logic function
 // with the given name. Host code uses it to fall back to the built-in Go
 // rule when a logic source does not override it.
 func (e *Engine) HasFunction(name string) bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
 	target, found := e.env.FindObject(name)
 	if !found {
 		return false

@@ -42,10 +42,12 @@ type LayeredSource struct {
 }
 
 // SourcesOptions locates the personal and project logic source directories.
-// An empty directory disables the layer.
+// An empty directory disables the layer. Limits overrides the engine
+// execution limits; nil keeps DefaultLimits.
 type SourcesOptions struct {
 	PersonalDir string
 	ProjectDir  string
+	Limits      *Limits
 }
 
 // DefaultPersonalDir returns the personal logic source directory:
@@ -136,7 +138,7 @@ func LoadEngine(options SourcesOptions) (*Engine, error) {
 	if err != nil {
 		return nil, err
 	}
-	engine := New()
+	engine := newEngine(options)
 	for _, source := range sources {
 		if err := engine.Load(source.Content); err != nil {
 			return nil, fmt.Errorf("load %s logic source %q: %w", source.Layer, source.Name, err)
@@ -173,13 +175,22 @@ func (i LoadIssue) String() string {
 // from lower layers keep working. Issues are returned in load order.
 func LoadWithDiagnostics(options SourcesOptions) (*Engine, []LoadIssue) {
 	sources, issues := loadSources(options)
-	engine := New()
+	engine := newEngine(options)
 	for _, source := range sources {
 		if err := engine.Load(source.Content); err != nil {
 			issues = append(issues, newLoadIssue(source, err))
 		}
 	}
 	return engine, issues
+}
+
+// newEngine builds the engine for a load, applying the limits override when
+// the caller provided one.
+func newEngine(options SourcesOptions) *Engine {
+	if options.Limits != nil {
+		return NewWithLimits(*options.Limits)
+	}
+	return New()
 }
 
 func newLoadIssue(source LayeredSource, err error) LoadIssue {

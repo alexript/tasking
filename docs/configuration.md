@@ -46,6 +46,12 @@ work:
     selection_mode: default
 lock:
     project_wait_seconds: 5
+logic:
+    limits:
+        call_timeout_ms: 2000
+        max_steps: 1000000
+        max_depth: 500
+        max_memory_bytes: 67108864
 keys:
     entity.create: C
     search.open:
@@ -122,6 +128,8 @@ Commits use low-level Git objects derived from HEAD. Tasking honors native `inde
 `default_priority` controls the initial priority in the entity creation form. Every kind defaults to `20` and can be changed independently in the settings dialog or in any configuration layer. Values must be non-negative integers.
 
 `lock.project_wait_seconds` bounds how long a write waits for the project lock before failing. The default is `5` seconds; `0` keeps waiting until the caller cancels. Every configuration layer accepts the key, and `--project-lock-wait <seconds>` overrides it for one invocation. When the wait expires, the operation is rejected with the structured `lock_busy` error, whose `action` field tells the agent to wait for the current holder and retry; cancelling the caller's context still cancels the wait.
+
+`logic.limits` bounds the embedded business-logic interpreter (see the development chapter). `call_timeout_ms` (default `2000`) caps one evaluation; `max_steps` (default `1000000`) caps the number of function invocations; `max_depth` (default `500`) caps call nesting; `max_memory_bytes` (default `67108864`) caps heap growth during one evaluation. A `0` disables the limit, negative values are rejected. When a limit is exceeded, the evaluation fails with a typed limit error and the engine refuses further evaluations until the logic layers are reloaded.
 
 `search.sort`, `search.group`, and `search.limit` control the initial TUI search view. The MCP `tasking_search` tool inherits the configured limit; its optional `limit` argument overrides it, and `0` disables the limit. Sort and group values are validated in the settings dialog.
 

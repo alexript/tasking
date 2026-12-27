@@ -56,6 +56,14 @@ func DefaultValues() map[string]any {
 		"lock": map[string]any{
 			"project_wait_seconds": 5,
 		},
+		"logic": map[string]any{
+			"limits": map[string]any{
+				"call_timeout_ms":  2000,
+				"max_steps":        1000000,
+				"max_depth":        500,
+				"max_memory_bytes": 67108864,
+			},
+		},
 		"git": map[string]any{
 			"auto_commit": map[string]any{
 				"enabled":   true,
@@ -106,6 +114,9 @@ func Load(options LoadOptions) (*Config, error) {
 	if _, err := config.WorkSelectionMode(); err != nil {
 		return nil, err
 	}
+	if _, err := config.LogicLimits(); err != nil {
+		return nil, err
+	}
 	return config, nil
 }
 
@@ -137,6 +148,9 @@ func LoadIsolatedWithOverrides(base *Config, user map[string]any, projectRoot st
 		return nil, err
 	}
 	if _, err := config.WorkSelectionMode(); err != nil {
+		return nil, err
+	}
+	if _, err := config.LogicLimits(); err != nil {
 		return nil, err
 	}
 	return config, nil
@@ -188,6 +202,9 @@ func SaveResource(scope Scope, projectRoot string, patch map[string]any) (string
 		return "", storage.ChangeSet{}, err
 	}
 	if err := validateLockValues(values); err != nil {
+		return "", storage.ChangeSet{}, err
+	}
+	if err := validateLogicValues(values); err != nil {
 		return "", storage.ChangeSet{}, err
 	}
 	candidate := Default()

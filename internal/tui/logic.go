@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/logic"
@@ -49,6 +50,8 @@ type LogicSourcesScreen struct {
 	// tabStarts remembers the rune offset of every tab label for mouse
 	// hit-testing; it is rebuilt by renderTabs.
 	tabStarts []int
+	reloadMu  sync.Mutex
+	reloadWG  sync.WaitGroup
 }
 
 // logicFileViewer is the shared read-only viewer page: the text view, the
@@ -244,6 +247,10 @@ func (s *LogicSourcesScreen) refreshBuffers(report service.LogicSourceReport) {
 			continue
 		}
 		file := files[logicBufferKey(buffer.layer, buffer.name)]
+		buffer.externalReload = buffer.content != file.Content
+		if !buffer.externalReload {
+			continue
+		}
 		buffer.content = file.Content
 		buffer.savedContent = file.Content
 		buffer.history.reset(file.Content)
@@ -471,6 +478,9 @@ func (s *LogicSourcesScreen) bufferTitle(buffer *logicBuffer) string {
 	if layer, ok := s.shadowingLayer(buffer); ok {
 		title += " " + l10n.Tr("tui.logic_shadowed", logicLayerName(layer))
 	}
+	if buffer.externalReload {
+		title += " " + l10n.Tr("tui.logic_external_reload")
+	}
 	return s.app.symbolTitle(iconForAction(ActionLogic), title)
 }
 
@@ -559,10 +569,23 @@ func (s *LogicSourcesScreen) toggleViewerOutline() {
 // goroutine, never in the interface, and the report applies through the UI
 // update queue when done.
 func (s *LogicSourcesScreen) Reload() {
+	if !s.app.running.Load() {
+		report := s.app.Service.ReloadLogic()
+		s.app.queueUpdate(func() { s.applyReload(report) })
+		return
+	}
+	s.reloadWG.Add(1)
 	go func() {
+		defer s.reloadWG.Done()
+		s.reloadMu.Lock()
+		defer s.reloadMu.Unlock()
 		report := s.app.Service.ReloadLogic()
 		s.app.queueUpdate(func() { s.applyReload(report) })
 	}()
+}
+
+func (s *LogicSourcesScreen) waitForReload() {
+	s.reloadWG.Wait()
 }
 
 // applyReload refreshes the sources list and reports the outcome in the

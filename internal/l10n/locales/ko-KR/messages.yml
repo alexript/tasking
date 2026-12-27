@@ -807,3 +807,4 @@ tui.logic_reference_footer: ' Enter 결과 · Esc 닫기 '
 error.logic_show_usage: '사용법: tasking logic show <파일 또는 정의>'
 tui.logic_search_footer: ' Ctrl+D 정의 · Enter 결과 · Esc 닫기 '
 tui.logic_reference_hook_details: "모드: %s\n허용되는 결과: %s\n활성 정의: %s"
+tui.logic_external_reload: '[외부 업데이트]'

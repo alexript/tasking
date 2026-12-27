@@ -807,3 +807,4 @@ tui.logic_reference_footer: ' Enter к результатам · Esc закры�
 error.logic_show_usage: 'использование: tasking logic show <файл или определение>'
 tui.logic_search_footer: ' Ctrl+D определения · Enter результаты · Esc закрыть '
 tui.logic_reference_hook_details: "Режим: %s\nДопустимые результаты: %s\nАктивное определение: %s"
+tui.logic_external_reload: '[внешнее обновление]'

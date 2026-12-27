@@ -147,7 +147,12 @@ func newTestApp(t *testing.T) (*App, *domain.Entity) {
 
 func cleanupTestApp(t *testing.T, app *App) {
 	t.Helper()
-	t.Cleanup(app.flushSession)
+	t.Cleanup(func() {
+		if app.activeLogicSources != nil {
+			app.activeLogicSources.waitForReload()
+		}
+		app.flushSession()
+	})
 }
 
 func uiValue[V any](app *App, read func() V) V {

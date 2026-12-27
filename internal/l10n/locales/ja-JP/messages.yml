@@ -807,3 +807,4 @@ tui.logic_reference_footer: ' Enter 結果へ · Esc 閉じる '
 error.logic_show_usage: '使用法: tasking logic show <ファイルまたは定義>'
 tui.logic_search_footer: ' Ctrl+D 定義 · Enter 結果 · Esc 閉じる '
 tui.logic_reference_hook_details: "モード: %s\n許可される結果: %s\nアクティブな定義: %s"
+tui.logic_external_reload: '[外部更新]'

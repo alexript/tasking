@@ -3,8 +3,11 @@ package tui
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/alexript/tasking/internal/logic"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/alexript/tasking/internal/theme"
 	"github.com/gdamore/tcell/v2"
@@ -36,6 +39,39 @@ func TestLogicEditorSavesProjectLayer(t *testing.T) {
 	}
 	if string(data) != "(defn rules [] 2)\n" {
 		t.Fatalf("project file = %q", data)
+	}
+}
+
+func TestLogicEditorSaveReloadsLogic(t *testing.T) {
+	app, _ := newTestApp(t)
+	projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)
+	writeTUILogicFile(t, projectDir, "rules.lisp", "(defn readinessRule [id] \"before\")\n")
+
+	screen := app.ShowLogicSources()
+	editor := screen.OpenEditorAt(projectIndexOf(t, screen, "rules.lisp"))
+	newDrawnSimulation(t, app, 120, 40)
+	editor.Area.Replace(0, editor.Area.GetTextLength(), "(defn readinessRule [id] \"after\")\n")
+	applied := make(chan struct{}, 1)
+	app.queueUpdate = func(update func()) {
+		update()
+		select {
+		case applied <- struct{}{}:
+		default:
+		}
+	}
+	editor.Save()
+	select {
+	case <-applied:
+	case <-time.After(5 * time.Second):
+		t.Fatal("save did not reload the logic layers")
+	}
+
+	value, err := app.Service.CallLogicHook("readinessRule", logic.Str("TSK-1"))
+	if state, ok := value.String(); err != nil || !ok || state != "after" {
+		t.Fatalf("hook after save = %s, %v; want after", value.StringForm(), err)
+	}
+	if status := app.Status.GetText(false); !strings.Contains(status, "logic reloaded") {
+		t.Fatalf("status after save = %q, want reload summary", status)
 	}
 }
 

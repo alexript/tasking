@@ -15,14 +15,15 @@ import (
 // scroll position or the editor cursor line so switching back to the buffer
 // restores the previous position.
 type logicBuffer struct {
-	layer        logic.Layer
-	name         string
-	content      string
-	savedContent string
-	dirty        bool
-	version      storage.Version
-	view         logicBufferView
-	history      logicEditHistory
+	layer          logic.Layer
+	name           string
+	content        string
+	savedContent   string
+	dirty          bool
+	version        storage.Version
+	view           logicBufferView
+	history        logicEditHistory
+	externalReload bool
 }
 
 // logicBufferView is the remembered position of one buffer: either the

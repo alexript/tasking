@@ -807,3 +807,4 @@ tui.logic_reference_footer: ' Enter resultados · Esc cerrar '
 error.logic_show_usage: 'uso: tasking logic show <archivo o definición>'
 tui.logic_search_footer: ' Ctrl+D definiciones · Enter resultados · Esc cerrar '
 tui.logic_reference_hook_details: "Modo: %s\nResultados permitidos: %s\nDefinición activa: %s"
+tui.logic_external_reload: '[actualización externa]'

@@ -180,8 +180,10 @@ func (s *LogicEditorScreen) Save() {
 	s.buffer.content = s.Area.GetText()
 	s.buffer.savedContent = s.buffer.content
 	s.buffer.dirty = false
+	s.buffer.externalReload = false
 	s.sources.renderTabs()
 	s.app.Status.SetText(l10n.Tr("tui.logic_saved", s.buffer.name))
+	s.sources.Reload()
 }
 
 func (s *LogicEditorScreen) Undo() {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/alexript/tasking/internal/acpclient"
@@ -77,6 +78,7 @@ type App struct {
 	activeAgent              *AgentScreen
 	agentSelection           *tview.List
 	queueUpdate              func(func())
+	running                  atomic.Bool
 	permissionMu             sync.Mutex
 	agentFactory             func(acpclient.AgentConfig, domain.ID) agentStart
 	uxSessionDriverFactory   ux.SessionDriverFactory
@@ -242,7 +244,13 @@ func newAppBase(service *service.Service, options config.LoadOptions, dependenci
 		nodes:            map[domain.ID]*tview.TreeNode{},
 		epicGroups:       newTreeGroups(),
 	}
-	app.queueUpdate = func(update func()) { app.Application.QueueUpdateDraw(update) }
+	app.queueUpdate = func(update func()) {
+		if !app.running.Load() {
+			update()
+			return
+		}
+		app.Application.QueueUpdateDraw(update)
+	}
 	app.Application.EnableMouse(true)
 	app.Application.SetMouseCapture(func(event *tcell.EventMouse, action tview.MouseAction) (*tcell.EventMouse, tview.MouseAction) {
 		return event, normalizeSingleClick(action)
@@ -319,6 +327,8 @@ func (a *App) registerActions() {
 }
 
 func (a *App) Run() error {
+	a.running.Store(true)
+	defer a.running.Store(false)
 	if !a.watcherDisabled {
 		watcher, err := a.runWatcher()
 		if err != nil {

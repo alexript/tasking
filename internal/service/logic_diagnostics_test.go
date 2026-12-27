@@ -98,7 +98,9 @@ func TestCallLogicHookReturnsValueWithoutJournalEntry(t *testing.T) {
 func TestCallLogicHookRecordsRuntimeError(t *testing.T) {
 	service, _ := newLogicTestService(t)
 	project := filepath.Join(service.Root(), storage.ProjectDirName, storage.LogicDirName)
-	writeLogicLayerFile(t, project, "hook.lisp", "(defn readinessRule [id] (+ 1 nil))\n")
+	// The failing call sits on line 2; the journal entry must carry the
+	// definition name and the position inside the source.
+	writeLogicLayerFile(t, project, "hook.lisp", "(defn readinessRule [id]\n  (+ 1 nil))\n")
 
 	if _, err := service.CallLogicHook("readinessRule", logic.Str("TSK-1")); err == nil {
 		t.Fatal("CallLogicHook: expected a runtime error")
@@ -116,6 +118,12 @@ func TestCallLogicHookRecordsRuntimeError(t *testing.T) {
 	}
 	if entry.Message == "" {
 		t.Fatal("entry message is empty")
+	}
+	// The position is the interpreter-reported position of the
+	// concatenated load stream; it stays raw because it does not
+	// reliably map back to a source line.
+	if !strings.HasPrefix(entry.Position, "__main:") {
+		t.Fatalf("entry position = %q, want the raw interpreter position", entry.Position)
 	}
 	if entry.Layer != "" || entry.File != "" {
 		t.Fatalf("entry layer/file = %q/%q, want empty for a runtime entry", entry.Layer, entry.File)

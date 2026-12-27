@@ -32,8 +32,8 @@ const (
 // the application service. Load entries carry the layer name ("builtin",
 // "personal", or "project"), the source file, and the position reported
 // while loading; runtime entries carry the hook definition name and the
-// position reported by the interpreter. Fields that do not apply to the
-// entry category stay empty.
+// interpreter-reported position. Fields that do not apply to the entry
+// category stay empty.
 type LogicDiagnostic struct {
 	Severity   LogicDiagnosticSeverity
 	Category   LogicDiagnosticCategory
@@ -215,7 +215,11 @@ func (s *Service) journalLocked() []LogicDiagnostic {
 }
 
 // recordRuntimeDiagnosticLocked appends one runtime entry, keeping the
-// interpreter message and position when the error carries them.
+// interpreter message and position when the error carries them. The
+// position is the interpreter-reported position of the concatenated load
+// stream ("__main:N") and is best-effort: it identifies the failing
+// definition together with the entry's Definition field, but it does not
+// always map back to a source line, so no layer or file is attached.
 func (s *Service) recordRuntimeDiagnosticLocked(function string, err error) {
 	entry := LogicDiagnostic{
 		Severity:   LogicDiagnosticError,

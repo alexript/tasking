@@ -41,6 +41,7 @@ func TestLoadSourcesLayerOrderAndFileOrder(t *testing.T) {
 		{LayerBuiltin, "base.lisp"},
 		{LayerBuiltin, "dependencies.lisp"},
 		{LayerBuiltin, "readiness.lisp"},
+		{LayerBuiltin, "relations.lisp"},
 		{LayerPersonal, "a-personal.lisp"},
 		{LayerPersonal, "b-personal.lisp"},
 		{LayerProject, "only-project.lisp"},

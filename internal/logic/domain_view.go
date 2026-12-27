@@ -15,6 +15,7 @@ func DomainView(entities map[domain.ID]*domain.Entity) map[string]HostEntity {
 			Kind:        string(entity.Kind),
 			ParentID:    string(entity.ParentID),
 			DependsOn:   domainIDStrings(entity.DependsOn),
+			RelatedTo:   domainIDStrings(entity.RelatedTo),
 			Deleted:     entity.DeletedAt != nil,
 			Completed:   entity.CompletedAt != nil,
 			CompletedAt: formatHostTime(entity.CompletedAt),

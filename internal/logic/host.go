@@ -17,6 +17,7 @@ type HostEntity struct {
 	Kind      string
 	ParentID  string
 	DependsOn []string
+	RelatedTo []string
 	Children  []string
 	Deleted   bool
 	Completed bool
@@ -36,6 +37,7 @@ type hostSnapshot struct {
 	blocked  map[string]int
 	active   map[string]int
 	blocks   map[string][]string
+	related  map[string][]string
 }
 
 // EntityView is the registered entity snapshot together with the engine it
@@ -64,6 +66,10 @@ type EntityView struct {
 //	entityBlocks(id)             -> list of strings (sorted reverse references)
 //	entityDependsPath(from, to)  -> bool (dependency reachability, cycle-safe)
 //	kindCanHaveDependencies(kind) -> bool (mirrors domain.Kind.CanHaveDependencies)
+//	entityRelatedTo(id)          -> list of strings (stored relation targets)
+//	entityRelated(id)            -> list of strings (direct+reverse, sorted)
+//	entityRelationPresent(id, relatedID) -> bool (relation stored either way)
+//	kindCanHaveRelations(kind)   -> bool (mirrors domain.Kind.CanHaveRelations)
 //
 // Primitive names are camelCase: hyphens tokenize as the minus operator in
 // the lisp dialect.
@@ -176,6 +182,41 @@ func RegisterEntityPrimitives(engine *Engine, entities map[string]HostEntity) *E
 		}
 		return Bool(domain.Kind(kind).CanHaveDependencies()), nil
 	})
+	engine.Register("entityRelatedTo", func(args []Value) (Value, error) {
+		id, err := hostStringArg("entityRelatedTo", args)
+		if err != nil {
+			return Value{}, err
+		}
+		return Strings(snapshot.entities[id].RelatedTo...), nil
+	})
+	engine.Register("entityRelated", func(args []Value) (Value, error) {
+		id, err := hostStringArg("entityRelated", args)
+		if err != nil {
+			return Value{}, err
+		}
+		return Strings(snapshot.related[id]...), nil
+	})
+	engine.Register("entityRelationPresent", func(args []Value) (Value, error) {
+		if len(args) != 2 {
+			return Value{}, fmt.Errorf("entityRelationPresent: expected 2 arguments, got %d", len(args))
+		}
+		id, ok := args[0].String()
+		if !ok {
+			return Value{}, fmt.Errorf("entityRelationPresent: argument must be a string")
+		}
+		relatedID, ok := args[1].String()
+		if !ok {
+			return Value{}, fmt.Errorf("entityRelationPresent: argument must be a string")
+		}
+		return Bool(relationPresent(snapshot.entities, id, relatedID)), nil
+	})
+	engine.Register("kindCanHaveRelations", func(args []Value) (Value, error) {
+		kind, err := hostStringArg("kindCanHaveRelations", args)
+		if err != nil {
+			return Value{}, err
+		}
+		return Bool(domain.Kind(kind).CanHaveRelations()), nil
+	})
 	return view
 }
 
@@ -278,6 +319,59 @@ func (v *EntityView) goDependencyClass(id, dependencyID string) string {
 	return "ok"
 }
 
+// RelationClass evaluates the relation policy for a candidate related
+// entity: the lisp hook relationClassRule(id, relatedID) when a layer
+// defines it, otherwise the same classification in Go over the snapshot.
+// The result is one of "missing" (unknown endpoint), "self" (relation to
+// itself), "invalid_type" (epic or story on either side), "deleted" (a
+// deleted endpoint; the domain checks the deletion marker, not the hidden
+// state), "already_linked", "ok".
+func (v *EntityView) RelationClass(id, relatedID string) (string, error) {
+	if v.engine != nil && v.engine.HasFunction("relationClassRule") {
+		value, err := v.engine.Call("relationClassRule", Str(id), Str(relatedID))
+		if err != nil {
+			return "", err
+		}
+		class, ok := value.String()
+		if !ok {
+			return "", fmt.Errorf("relationClassRule %q %q: expected a string class, got %s", id, relatedID, value.StringForm())
+		}
+		switch class {
+		case "missing", "self", "invalid_type", "deleted", "already_linked", "ok":
+			return class, nil
+		}
+		return "", fmt.Errorf("relationClassRule %q %q: unknown class %q", id, relatedID, class)
+	}
+	return v.goRelationClass(id, relatedID), nil
+}
+
+// goRelationClass is the built-in classification, mirroring the validation
+// order of domain.LinkRelated (existence, self, kinds, deletion markers,
+// existing link).
+func (v *EntityView) goRelationClass(id, relatedID string) string {
+	entity, exists := v.snapshot.entities[id]
+	if !exists {
+		return "missing"
+	}
+	related, exists := v.snapshot.entities[relatedID]
+	if !exists {
+		return "missing"
+	}
+	if id == relatedID {
+		return "self"
+	}
+	if !domain.Kind(entity.Kind).CanHaveRelations() || !domain.Kind(related.Kind).CanHaveRelations() {
+		return "invalid_type"
+	}
+	if entity.Deleted || related.Deleted {
+		return "deleted"
+	}
+	if relationPresent(v.snapshot.entities, id, relatedID) {
+		return "already_linked"
+	}
+	return "ok"
+}
+
 // newHostSnapshot copies the caller's view and computes the derived graph
 // values once, mirroring the domain algorithms: hidden (deleted or under a
 // deleted ancestor, cycle-safe), done (computed completion with memoization
@@ -291,6 +385,7 @@ func newHostSnapshot(entities map[string]HostEntity) *hostSnapshot {
 			Kind:        entity.Kind,
 			ParentID:    entity.ParentID,
 			DependsOn:   append([]string(nil), entity.DependsOn...),
+			RelatedTo:   append([]string(nil), entity.RelatedTo...),
 			Children:    append([]string(nil), entity.Children...),
 			Deleted:     entity.Deleted,
 			Completed:   entity.Completed,
@@ -305,6 +400,7 @@ func newHostSnapshot(entities map[string]HostEntity) *hostSnapshot {
 		blocked:  make(map[string]int, len(copied)),
 		active:   make(map[string]int, len(copied)),
 		blocks:   computeBlocks(copied),
+		related:  computeRelated(copied),
 	}
 	for id := range copied {
 		snapshot.hidden[id] = computeHidden(copied, id)
@@ -463,6 +559,61 @@ func dependsPath(entities map[string]HostEntity, from, target string, visited ma
 	}
 	for _, dependencyID := range entity.DependsOn {
 		if dependsPath(entities, dependencyID, target, visited) {
+			return true
+		}
+	}
+	return false
+}
+
+// computeRelated mirrors domain.Related: for every entity, its stored
+// RelatedTo targets plus the reverse references from relation-capable
+// holders, deduplicated and sorted.
+func computeRelated(entities map[string]HostEntity) map[string][]string {
+	reverse := make(map[string][]string, len(entities))
+	for id, entity := range entities {
+		if !domain.Kind(entity.Kind).CanHaveRelations() {
+			continue
+		}
+		for _, relatedID := range entity.RelatedTo {
+			reverse[relatedID] = append(reverse[relatedID], id)
+		}
+	}
+	related := make(map[string][]string, len(entities))
+	for id, entity := range entities {
+		set := make(map[string]bool, len(entity.RelatedTo)+len(reverse[id]))
+		for _, relatedID := range entity.RelatedTo {
+			set[relatedID] = true
+		}
+		for _, holderID := range reverse[id] {
+			set[holderID] = true
+		}
+		combined := make([]string, 0, len(set))
+		for relatedID := range set {
+			combined = append(combined, relatedID)
+		}
+		sort.Strings(combined)
+		related[id] = combined
+	}
+	return related
+}
+
+// relationPresent mirrors the idempotency check of domain.LinkRelated: the
+// relation is stored on either endpoint.
+func relationPresent(entities map[string]HostEntity, id, relatedID string) bool {
+	entity, exists := entities[id]
+	if !exists {
+		return false
+	}
+	related, exists := entities[relatedID]
+	if !exists {
+		return false
+	}
+	return slicesContains(entity.RelatedTo, relatedID) || slicesContains(related.RelatedTo, id)
+}
+
+func slicesContains(items []string, value string) bool {
+	for _, item := range items {
+		if item == value {
 			return true
 		}
 	}

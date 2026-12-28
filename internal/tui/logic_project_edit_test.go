@@ -75,6 +75,47 @@ func TestLogicEditorSaveReloadsLogic(t *testing.T) {
 	}
 }
 
+func TestLogicEditorCtrlSAppliesPersonalRules(t *testing.T) {
+	app, _ := newTestApp(t)
+	sources := app.ShowLogicSources()
+	form := sources.ShowCreateForm()
+	form.name.SetText("personal_rules")
+	if err := form.create(); err != nil {
+		t.Fatalf("create personal source: %v", err)
+	}
+	editor := app.activeLogicEditor
+	if editor == nil {
+		t.Fatal("created personal source did not open the editor")
+	}
+	if editor.buffer.layer != logic.LayerPersonal {
+		t.Fatalf("created source opened layer %q, want personal", editor.buffer.layer)
+	}
+	newDrawnSimulation(t, app, 120, 40)
+	editor.Area.Replace(0, editor.Area.GetTextLength(), "(defn readinessRule [id] \"personal-after\")\n")
+	applied := make(chan struct{}, 1)
+	app.queueUpdate = func(update func()) {
+		update()
+		select {
+		case applied <- struct{}{}:
+		default:
+		}
+	}
+	pressKey(t, editor.layout, tcell.KeyCtrlS, 0)
+	select {
+	case <-applied:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Ctrl+S did not reload the personal logic layers")
+	}
+
+	value, err := app.Service.CallLogicHook("readinessRule", logic.Str("TSK-1"))
+	if state, ok := value.String(); err != nil || !ok || state != "personal-after" {
+		t.Fatalf("hook after personal Ctrl+S = %s, %v; want personal-after", value.StringForm(), err)
+	}
+	if status := app.Status.GetText(false); !strings.Contains(status, "logic reloaded") {
+		t.Fatalf("status after personal Ctrl+S = %q, want reload summary", status)
+	}
+}
+
 func TestLogicEditorHighlightsLispWithTheme(t *testing.T) {
 	app, _ := newTestApp(t)
 	projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)

@@ -52,6 +52,8 @@ Type "n"
 Sleep 1s
 Type "N"
 Sleep 1s
+Type "C"
+Sleep 2s
 Escape
 Sleep 1s
 Escape

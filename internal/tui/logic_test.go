@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/alexript/tasking/internal/logic"
-	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
@@ -396,7 +395,7 @@ func TestLogicCopyToPersonalFromViewer(t *testing.T) {
 	if viewer == nil {
 		t.Fatal("OpenAt returned nil")
 	}
-	screen.copyToPersonal(service.LogicSourceFile{Layer: logic.LayerBuiltin, Name: builtin.Name, Content: builtin.Content})
+	pressKey(t, screen.viewer.flex, tcell.KeyRune, 'c')
 	data, err := os.ReadFile(filepath.Join(app.Service.Root(), "xdg-user", "tasking", "logic", builtin.Name))
 	if err != nil {
 		t.Fatalf("copy not written: %v", err)
@@ -407,12 +406,14 @@ func TestLogicCopyToPersonalFromViewer(t *testing.T) {
 	if app.activeLogicEditor == nil {
 		t.Fatal("copy did not open the editor")
 	}
-	if got := app.activeLogicEditor.Area.GetText(); got != builtin.Content {
+	editor := app.activeLogicEditor
+	if got := editor.Area.GetText(); got != builtin.Content {
 		t.Fatalf("editor text = %q", got)
 	}
 	// A second copy of the same source reports the conflict instead of overwriting.
-	screen.copyToPersonal(service.LogicSourceFile{Layer: logic.LayerBuiltin, Name: builtin.Name, Content: builtin.Content})
-	if app.activeLogicEditor.Area.GetText() != builtin.Content {
+	screen.OpenAt(1)
+	pressKey(t, screen.viewer.flex, tcell.KeyRune, 'c')
+	if editor.Area.GetText() != builtin.Content {
 		t.Fatal("second copy changed the editor buffer")
 	}
 }

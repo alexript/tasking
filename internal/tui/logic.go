@@ -15,18 +15,19 @@ import (
 )
 
 const (
-	ActionLogic        ActionID = "logic.sources"
-	ActionLogicClose   ActionID = "logic.close"
-	ActionLogicSave    ActionID = "logic.save"
-	ActionLogicSaveAll ActionID = "logic.save_all"
-	ActionLogicCopy    ActionID = "logic.copy"
-	ActionLogicReload  ActionID = "logic.reload"
-	ActionLogicOutline ActionID = "logic.outline"
-	ActionLogicNew     ActionID = "logic.new"
-	ActionLogicSearch  ActionID = "logic.search"
-	ActionLogicDiff    ActionID = "logic.diff"
-	ActionLogicBack    ActionID = "logic.back"
-	ActionLogicForward ActionID = "logic.forward"
+	ActionLogic               ActionID = "logic.sources"
+	ActionLogicClose          ActionID = "logic.close"
+	ActionLogicSave           ActionID = "logic.save"
+	ActionLogicSaveAll        ActionID = "logic.save_all"
+	ActionLogicCopy           ActionID = "logic.copy"
+	ActionLogicCopyDefinition ActionID = "logic.copy_definition"
+	ActionLogicReload         ActionID = "logic.reload"
+	ActionLogicOutline        ActionID = "logic.outline"
+	ActionLogicNew            ActionID = "logic.new"
+	ActionLogicSearch         ActionID = "logic.search"
+	ActionLogicDiff           ActionID = "logic.diff"
+	ActionLogicBack           ActionID = "logic.back"
+	ActionLogicForward        ActionID = "logic.forward"
 )
 
 // logicSourceEntry is one row of the sources list: either a layer header
@@ -117,7 +118,14 @@ func (a *App) registerLogicAction() {
 		Label: l10n.Tr("action.logic_copy"),
 		Keys:  []KeyBinding{runeBinding('c')},
 		Available: func() bool {
-			return a.mode == "logic-file"
+			return a.mode == "logic-file" || a.mode == "logic-diff"
+		},
+	}, {
+		ID:    ActionLogicCopyDefinition,
+		Label: l10n.Tr("action.logic_copy_definition"),
+		Keys:  []KeyBinding{runeBinding('C')},
+		Available: func() bool {
+			return a.mode == "logic-file" || a.mode == "logic-diff"
 		},
 	}, {
 		ID:    ActionLogicReload,
@@ -605,9 +613,10 @@ func (s *LogicSourcesScreen) buildViewer() {
 				s.Reload()
 				return nil
 			case 'c':
-				if s.active != nil {
-					s.copyToPersonal(service.LogicSourceFile{Layer: s.active.layer, Name: s.active.name, Content: s.active.content})
-				}
+				s.copyViewerSource()
+				return nil
+			case 'C':
+				s.copyViewerDefinition()
 				return nil
 			case 'p':
 				s.app.ShowLogicReference()
@@ -709,30 +718,6 @@ func hookDelta(before, after []string) (added, removed int) {
 		}
 	}
 	return added, removed
-}
-
-// copyToPersonal copies the viewed built-in or project source into the
-// personal layer and opens the copy in the editor as a starting point.
-// An existing personal file with the same name reports a version conflict
-// instead of being overwritten.
-func (s *LogicSourcesScreen) copyToPersonal(file service.LogicSourceFile) {
-	if _, err := s.app.Service.CopyLogicSourceToPersonal(file.Layer, file.Name); err != nil {
-		s.app.setError(err)
-		return
-	}
-	s.app.Status.SetText(l10n.Tr("tui.logic_copied", file.Name))
-	s.Refresh()
-	s.openPersonal(file.Name, file.Content)
-}
-
-// openPersonal opens a personal-layer file in the editor by name.
-func (s *LogicSourcesScreen) openPersonal(name, content string) {
-	for index, entry := range s.entries {
-		if !entry.header && entry.file.Layer == logic.LayerPersonal && entry.file.Name == name {
-			s.OpenEditorAt(index)
-			return
-		}
-	}
 }
 
 // newTabBar creates the buffer tab bar. Clicking a tab switches to that

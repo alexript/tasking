@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/alexript/tasking/internal/l10n"
@@ -96,6 +97,12 @@ func (s *logicDiffScreen) handleInput(event *tcell.EventKey) *tcell.EventKey {
 		case 'N':
 			s.moveChange(-1)
 			return nil
+		case 'c':
+			s.copySource()
+			return nil
+		case 'C':
+			s.copyDefinition()
+			return nil
 		}
 	}
 	return event
@@ -164,6 +171,33 @@ func (s *logicDiffScreen) moveChange(step int) {
 	}
 	s.current = next
 	s.view.ScrollTo(s.changes[s.current], 0)
+}
+
+func (s *logicDiffScreen) copySource() {
+	pair := logicDiffPairs[s.pair]
+	if _, err := s.app.Service.CopyLogicSource(pair[0], pair[1], s.buffer.name); err != nil {
+		s.app.setError(err)
+		return
+	}
+	s.app.Status.SetText(l10n.Tr("tui.logic_copied", s.buffer.name, logicLayerName(pair[1])))
+	s.sources.Refresh()
+	s.render()
+}
+
+func (s *logicDiffScreen) copyDefinition() {
+	if s.definition < 0 {
+		s.app.setError(errors.New(l10n.Tr("tui.logic_copy_definition_required")))
+		return
+	}
+	pair := logicDiffPairs[s.pair]
+	name := s.definitions[s.definition].Name
+	if _, err := s.app.Service.CopyLogicDefinition(pair[0], pair[1], name); err != nil {
+		s.app.setError(err)
+		return
+	}
+	s.app.Status.SetText(l10n.Tr("tui.logic_definition_copied", name, logicLayerName(pair[1])))
+	s.sources.Refresh()
+	s.render()
 }
 
 func (s *logicDiffScreen) close() {

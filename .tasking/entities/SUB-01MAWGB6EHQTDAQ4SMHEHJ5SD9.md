@@ -7,9 +7,10 @@ priority: 40
 parent: TSK-01MAVE67ZTFPP6HK6GZYV6P18V
 depends_on:
     - SUB-01MAWGB6EHQTDAQ4SMHC78YNB4
+result: Подзадача разбита на независимые ограничения числа открытых буферов и размера Lisp-файла с отдельной диагностикой и проверками.
 created_at: 2026-12-27T19:41:21.745575769Z
-updated_at: 2026-12-27T19:41:21.745575769Z
-completed_at: null
+updated_at: 2026-12-28T05:40:38.515540637Z
+completed_at: 2026-12-28T05:40:38.515540637Z
 reopened_at: null
 deleted_at: null
 ---

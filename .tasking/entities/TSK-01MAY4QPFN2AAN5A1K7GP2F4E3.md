@@ -5,8 +5,10 @@ kind: task
 title: Docs, tape-записи, UX baselines
 priority: 4000
 parent: STO-01MAY4PN3GEYZCN7Q87DQ7M2VZ
+depends_on:
+    - TSK-01MAY4QP33WDTA25PTFN6EQZ01
 created_at: 2026-12-28T10:56:57.33375373Z
-updated_at: 2026-12-28T10:56:57.33375373Z
+updated_at: 2026-12-28T10:57:17.002791822Z
 completed_at: null
 reopened_at: null
 deleted_at: null

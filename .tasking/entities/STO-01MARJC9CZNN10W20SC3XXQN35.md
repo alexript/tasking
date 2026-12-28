@@ -6,8 +6,8 @@ title: Редактирование проектного слоя логики
 priority: 2190
 parent: EPI-01MAPSEN2VFCSPNHXGYFFZCSZR
 created_at: 2026-12-26T06:59:56.959697318Z
-updated_at: 2026-12-26T07:00:07.676876669Z
-completed_at: null
+updated_at: 2026-12-28T05:39:53.82503757Z
+completed_at: 2026-12-28T05:39:53.82503757Z
 reopened_at: null
 deleted_at: null
 ---

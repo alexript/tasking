@@ -7,9 +7,10 @@ priority: 30
 parent: TSK-01MAVE76CXPRDN7Y7J43SDWNN7
 depends_on:
     - SUB-01MAXHNQ9TPR674AY8DF30YK38
+result: 'Добавлен TestLogicDiffScreenComparesProjectWithBuiltin: клавишей p выбирается builtin→project, проверяются обе существующие стороны, removed built-in policy и added project readinessRule, definitions-only readinessRule, n/N и неизменность project-файла после read-only операций; рендер выполняется на SimulationScreen 120×40. Существующие тесты покрывают personal/project и no differences. go test ./..., go test -race ./..., go vet ./..., go build . прошли; покрытие 84,6%. Коммит 74cc83d.'
 created_at: 2026-12-28T05:23:49.690201152Z
-updated_at: 2026-12-28T05:23:49.690201152Z
-completed_at: null
+updated_at: 2026-12-28T05:39:53.824979369Z
+completed_at: 2026-12-28T05:39:53.824979369Z
 reopened_at: null
 deleted_at: null
 ---

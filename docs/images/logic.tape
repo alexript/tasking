@@ -70,6 +70,8 @@ Type "f"
 Sleep 2s
 Type "r"
 Sleep 4s
+Enter
+Sleep 2s
 Escape
 Sleep 2s
 

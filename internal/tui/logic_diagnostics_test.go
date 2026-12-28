@@ -87,6 +87,29 @@ func TestLogicDiagnosticsFiltersAndReloads(t *testing.T) {
 	}
 }
 
+func TestLogicDiagnosticsOpenSelectedSource(t *testing.T) {
+	app, _ := newTestApp(t)
+	personalDir := filepath.Join(app.Service.Root(), "xdg-user", "tasking", "logic")
+	projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)
+	writeTUILogicFile(t, personalDir, "personal-broken.lisp", "(defn personalBroken [])\n")
+	writeTUILogicFile(t, projectDir, "project-broken.lisp", "(defn projectBroken [])\n")
+
+	sources := app.ShowLogicSources()
+	screen := app.ShowLogicDiagnostics()
+	screen.Table.Select(1, 0)
+	pressKey(t, screen.Layout, tcell.KeyEnter, 0)
+	if app.mode != "logic-editor" || sources.active == nil || sources.active.name != "personal-broken.lisp" {
+		t.Fatalf("personal diagnostic opened mode %q, buffer %+v; want personal editor", app.mode, sources.active)
+	}
+
+	screen = app.ShowLogicDiagnostics()
+	screen.Table.Select(2, 0)
+	pressKey(t, screen.Layout, tcell.KeyEnter, 0)
+	if app.mode != "logic-file" || sources.active == nil || sources.active.name != "project-broken.lisp" {
+		t.Fatalf("project diagnostic opened mode %q, buffer %+v; want project viewer", app.mode, sources.active)
+	}
+}
+
 func TestLogicDiagnosticsRendersWarning(t *testing.T) {
 	app, _ := newTestApp(t)
 	app.ShowLogicSources()

@@ -101,11 +101,20 @@ func (s *LogicSearchScreen) jump(match service.LogicMatch) {
 }
 
 func (s *LogicSourcesScreen) openLogicLocation(layer logic.Layer, name string, line int) error {
+	return s.openLogicLocationMode(layer, name, line, true)
+}
+
+func (s *LogicSourcesScreen) openLogicLocationMode(layer logic.Layer, name string, line int, editable bool) error {
 	for _, entry := range s.entries {
 		if entry.header || entry.file.Layer != layer || entry.file.Name != name {
 			continue
 		}
-		s.showBuffer(s.buffers.open(entry.file))
+		buffer := s.buffers.open(entry.file)
+		if editable {
+			s.showBuffer(buffer)
+		} else {
+			s.showInViewer(buffer)
+		}
 		if s.active == nil {
 			return nil
 		}

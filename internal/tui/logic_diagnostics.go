@@ -1,6 +1,10 @@
 package tui
 
 import (
+	"fmt"
+	"strconv"
+	"strings"
+
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/logic"
 	"github.com/alexript/tasking/internal/service"
@@ -16,6 +20,7 @@ type LogicDiagnosticsScreen struct {
 	Table       *tview.Table
 	Footer      *tview.TextView
 	diagnostics []service.LogicDiagnostic
+	rows        []service.LogicDiagnostic
 	layer       logic.Layer
 }
 
@@ -38,6 +43,10 @@ func (a *App) ShowLogicDiagnostics() *LogicDiagnosticsScreen {
 func (s *LogicDiagnosticsScreen) handleInput(event *tcell.EventKey) *tcell.EventKey {
 	if event.Key() == tcell.KeyEscape {
 		s.Close()
+		return nil
+	}
+	if event.Key() == tcell.KeyEnter {
+		s.openSelected()
 		return nil
 	}
 	if event.Key() == tcell.KeyRune {
@@ -78,6 +87,7 @@ func (s *LogicDiagnosticsScreen) nextFilter() {
 
 func (s *LogicDiagnosticsScreen) render() {
 	s.Table.Clear()
+	s.rows = s.rows[:0]
 	layerName := l10n.Tr("tui.all_layers")
 	if s.layer >= 0 {
 		layerName = logicLayerName(s.layer)
@@ -108,10 +118,50 @@ func (s *LogicDiagnosticsScreen) render() {
 		s.Table.SetCellSimple(row, 3, subject)
 		s.Table.SetCellSimple(row, 4, diagnostic.Position)
 		s.Table.SetCellSimple(row, 5, diagnostic.Message)
+		s.rows = append(s.rows, diagnostic)
 		row++
 	}
 	if row == 1 {
 		s.Table.SetCell(1, 0, tview.NewTableCell(l10n.Tr("tui.logic_diagnostics_empty")).SetTextColor(s.app.ColorTheme.Muted).SetSelectable(false))
+	}
+}
+
+func (s *LogicDiagnosticsScreen) openSelected() {
+	row, _ := s.Table.GetSelection()
+	if row < 1 || row > len(s.rows) {
+		return
+	}
+	diagnostic := s.rows[row-1]
+	if diagnostic.File == "" {
+		return
+	}
+	var layer logic.Layer
+	switch diagnostic.Layer {
+	case "builtin":
+		layer = logic.LayerBuiltin
+	case "personal":
+		layer = logic.LayerPersonal
+	case "project":
+		layer = logic.LayerProject
+	default:
+		s.app.setError(fmt.Errorf("logic: unknown diagnostic layer %q", diagnostic.Layer))
+		return
+	}
+	line := 1
+	position := diagnostic.Position
+	if separator := strings.LastIndex(position, ":"); separator >= 0 {
+		position = position[separator+1:]
+	}
+	if parsed, err := strconv.Atoi(position); err == nil && parsed > 0 {
+		line = parsed
+	}
+	s.Close()
+	sources := s.app.activeLogicSources
+	if sources == nil {
+		sources = s.app.ShowLogicSources()
+	}
+	if err := sources.openLogicLocationMode(layer, diagnostic.File, line, layer == logic.LayerPersonal); err != nil {
+		s.app.setError(err)
 	}
 }
 

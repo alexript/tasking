@@ -6,8 +6,8 @@ title: Навигация по определениям логики в TUI
 priority: 2160
 parent: EPI-01MAPSEN2VFCSPNHXGYFFZCSZR
 created_at: 2026-12-26T06:59:55.590533552Z
-updated_at: 2026-12-26T06:59:55.590533552Z
-completed_at: null
+updated_at: 2026-12-28T05:23:21.319981506Z
+completed_at: 2026-12-28T05:23:21.319981506Z
 reopened_at: null
 deleted_at: null
 ---

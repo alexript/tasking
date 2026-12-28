@@ -7,9 +7,10 @@ priority: 20
 parent: TSK-01MAVE674J8TDCNMZXD9EYKA33
 depends_on:
     - SUB-01MAXE27142JQWYV65WP6KQX4Q
+result: 'Документированы Alt+Left/Alt+Right и лимит 32 мест в docs/business-logic.md и keyboard-controls.md, включая сохранение cursor/scroll, query reference и diagnostics filter. Подписи action.logic_back/forward добавлены во все 9 локалей через localetl, validate: 830 ключей. logic.tape демонстрирует Back/Forward поддерживаемым VHS Ctrl+Alt+Left/Right и использует ./tasking; fixture переведён на //, поэтому diagnostics содержит только намеренный broken.lisp. logic.gif (45,08 с) записан и покадрово проверен, включая viewer→reference→viewer→reference и остальные экраны. go test/race/vet/build прошли, покрытие 84,6%. Коммит 7559569.'
 created_at: 2026-12-28T04:20:44.708595391Z
-updated_at: 2026-12-28T04:20:44.708595391Z
-completed_at: null
+updated_at: 2026-12-28T05:23:21.319889304Z
+completed_at: 2026-12-28T05:23:21.319889304Z
 reopened_at: null
 deleted_at: null
 ---

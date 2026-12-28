@@ -6,8 +6,8 @@ title: TUI-редактор пользовательских исходнико�
 priority: 2050
 parent: EPI-01MAPSEN2VFCSPNHXGYFFZCSZR
 created_at: 2026-12-25T14:31:48.755186386Z
-updated_at: 2026-12-25T14:32:26.602427343Z
-completed_at: null
+updated_at: 2026-12-28T02:54:13.664293449Z
+completed_at: 2026-12-28T02:54:13.664293449Z
 reopened_at: null
 deleted_at: null
 ---

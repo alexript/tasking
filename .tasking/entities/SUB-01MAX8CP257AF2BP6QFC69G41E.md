@@ -7,9 +7,10 @@ priority: 30
 parent: TSK-01MAVE0WKSXD3BPKJMXM3ETMS4
 depends_on:
     - SUB-01MAX8CP257AF2BP6QFATCXK1P
+result: 'TestLogicEditorSaveRejectsParseErrorAndRecovers на SimulationScreen проверяет реальный Ctrl+S: broken personal source не перезаписывает original на диске, dirty buffer сохраняется, статус содержит personal/mine.lisp/__main:0/parser needs more input. После исправления повторный Ctrl+S записывает точный текст, очищает dirty, reload проходит UI queue и Service.CallLogicHook возвращает recovered. go test ./..., go test -race ./..., go vet ./..., go build . прошли; покрытие 84,5% при минимуме 60%. Коммит e214638.'
 created_at: 2026-12-28T02:41:36.325971293Z
-updated_at: 2026-12-28T02:41:36.325971293Z
-completed_at: null
+updated_at: 2026-12-28T02:54:13.664231148Z
+completed_at: 2026-12-28T02:54:13.664231148Z
 reopened_at: null
 deleted_at: null
 ---

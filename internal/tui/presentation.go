@@ -45,6 +45,7 @@ var transientModePages = map[string]bool{
 	"agent-permission":              true,
 	"confirm-delete":                true,
 	"group-delete":                  true,
+	"logic-rename-confirm":          true,
 	"persona-save-confirm":          true,
 	"regression-plan-delete":        true,
 	"regression-plan-form-confirm":  true,

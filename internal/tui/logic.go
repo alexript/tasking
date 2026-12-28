@@ -24,6 +24,7 @@ const (
 	ActionLogicReload         ActionID = "logic.reload"
 	ActionLogicOutline        ActionID = "logic.outline"
 	ActionLogicNew            ActionID = "logic.new"
+	ActionLogicRename         ActionID = "logic.rename"
 	ActionLogicSearch         ActionID = "logic.search"
 	ActionLogicDiff           ActionID = "logic.diff"
 	ActionLogicBack           ActionID = "logic.back"
@@ -149,6 +150,13 @@ func (a *App) registerLogicAction() {
 			return a.mode == "logic"
 		},
 	}, {
+		ID:    ActionLogicRename,
+		Label: l10n.Tr("action.logic_rename"),
+		Keys:  []KeyBinding{runeBinding('R')},
+		Available: func() bool {
+			return a.mode == "logic"
+		},
+	}, {
 		ID:    ActionLogicSearch,
 		Label: l10n.Tr("action.logic_search"),
 		Keys:  []KeyBinding{runeBinding('/')},
@@ -221,6 +229,10 @@ func (a *App) ShowLogicSources() *LogicSourcesScreen {
 		}
 		if event.Key() == tcell.KeyRune && event.Rune() == 'n' {
 			screen.ShowCreateForm()
+			return nil
+		}
+		if event.Key() == tcell.KeyRune && event.Rune() == 'R' {
+			screen.ShowRenameForm()
 			return nil
 		}
 		if event.Key() == tcell.KeyRune && event.Rune() == '/' {

@@ -139,6 +139,17 @@ func (s *logicBufferSet) list() []*logicBuffer {
 	return s.order
 }
 
+func (s *logicBufferSet) rename(layer logic.Layer, name, newName string) {
+	key := logicBufferKey(layer, name)
+	buffer, ok := s.byKey[key]
+	if !ok {
+		return
+	}
+	delete(s.byKey, key)
+	buffer.name = newName
+	s.byKey[logicBufferKey(layer, newName)] = buffer
+}
+
 // drop removes a buffer from the set: discarding unsaved edits resets the
 // buffer, so the next open reads the file from disk again.
 func (s *logicBufferSet) drop(buffer *logicBuffer) {

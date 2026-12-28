@@ -5,8 +5,10 @@ kind: task
 title: 'Анализ контраста тем оформления: яркость фона близка к яркости текста'
 priority: 40
 parent: STO-01MA01WBBSR8NP2KKPSRG7X5X3
+related_to:
+    - TSK-01MAXYQKF9SZD19RGG8MFC4V7S
 created_at: 2026-12-28T08:34:00.418395793Z
-updated_at: 2026-12-28T08:40:01.79888472Z
+updated_at: 2026-12-28T09:12:11.052606371Z
 completed_at: null
 reopened_at: null
 deleted_at: null

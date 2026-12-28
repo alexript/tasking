@@ -276,6 +276,90 @@ func TestCopyLogicSourceRejectsInvalidDirections(t *testing.T) {
 	}
 }
 
+func TestRenameLogicSource(t *testing.T) {
+	service, xdg := newLogicTestService(t)
+	for _, layer := range []logic.Layer{logic.LayerPersonal, logic.LayerProject} {
+		t.Run(layer.String(), func(t *testing.T) {
+			directory := filepath.Join(xdg, "tasking", "logic")
+			if layer == logic.LayerProject {
+				directory = filepath.Join(service.Root(), storage.ProjectDirName, storage.LogicDirName)
+			}
+			oldName := layer.String() + "-old.lisp"
+			newName := layer.String() + "-new.lisp"
+			content := "(defn " + layer.String() + "Rule [] 1)\n"
+			writeLogicLayerFile(t, directory, oldName, content)
+
+			version, err := service.RenameLogicSource(layer, oldName, newName)
+			if err != nil {
+				t.Fatalf("RenameLogicSource: %v", err)
+			}
+			if !version.Exists {
+				t.Fatal("renamed version does not exist")
+			}
+			if _, err := os.Stat(filepath.Join(directory, oldName)); !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("old source still exists: %v", err)
+			}
+			if data, err := os.ReadFile(filepath.Join(directory, newName)); err != nil || string(data) != content {
+				t.Fatalf("renamed content = %q, err = %v", data, err)
+			}
+			if _, err := service.ReadLogicSource(layer, oldName); err == nil {
+				t.Fatal("old name remains readable through the service")
+			}
+			if file, err := service.ReadLogicSource(layer, newName); err != nil || file.Content != content {
+				t.Fatalf("new source = %+v, err = %v", file, err)
+			}
+		})
+	}
+}
+
+func TestRenameLogicSourceRejectsInvalidOperations(t *testing.T) {
+	service, xdg := newLogicTestService(t)
+	directory := filepath.Join(xdg, "tasking", "logic")
+	writeLogicLayerFile(t, directory, "old.lisp", "old\n")
+	writeLogicLayerFile(t, directory, "target.lisp", "target\n")
+
+	if _, err := service.RenameLogicSource(logic.LayerPersonal, "old.lisp", "target.lisp"); !errors.Is(err, storage.ErrVersionConflict) {
+		t.Fatalf("existing target error = %v, want version conflict", err)
+	}
+	for name, want := range map[string]string{"old.lisp": "old\n", "target.lisp": "target\n"} {
+		if data, err := os.ReadFile(filepath.Join(directory, name)); err != nil || string(data) != want {
+			t.Fatalf("source after conflict %s = %q, err = %v", name, data, err)
+		}
+	}
+	for _, name := range []string{"", "../escape.lisp", "nested/mine.lisp", "mine.txt"} {
+		if _, err := service.RenameLogicSource(logic.LayerPersonal, name, "new.lisp"); err == nil {
+			t.Fatalf("invalid old name %q: expected an error", name)
+		}
+		if _, err := service.RenameLogicSource(logic.LayerPersonal, "old.lisp", name); err == nil {
+			t.Fatalf("invalid new name %q: expected an error", name)
+		}
+	}
+	if _, err := service.RenameLogicSource(logic.LayerPersonal, "old.lisp", "old.lisp"); err == nil {
+		t.Fatal("same-name rename: expected an error")
+	}
+	if _, err := service.RenameLogicSource(logic.LayerPersonal, "missing.lisp", "new.lisp"); err == nil || !strings.Contains(err.Error(), "no personal source") {
+		t.Fatalf("missing source error = %v", err)
+	}
+	if _, err := service.RenameLogicSource(logic.LayerBuiltin, "base.lisp", "new.lisp"); err == nil {
+		t.Fatal("built-in rename: expected an error")
+	}
+}
+
+func TestRenameLogicSourceRefreshesDiagnostics(t *testing.T) {
+	service, xdg := newLogicTestService(t)
+	directory := filepath.Join(xdg, "tasking", "logic")
+	writeLogicLayerFile(t, directory, "broken-old.lisp", "(defn broken [])\n")
+	if diagnostics := service.LogicDiagnostics(); len(diagnostics) != 1 || diagnostics[0].File != "broken-old.lisp" {
+		t.Fatalf("initial diagnostics = %+v", diagnostics)
+	}
+	if _, err := service.RenameLogicSource(logic.LayerPersonal, "broken-old.lisp", "broken-new.lisp"); err != nil {
+		t.Fatalf("RenameLogicSource: %v", err)
+	}
+	if diagnostics := service.LogicDiagnostics(); len(diagnostics) != 1 || diagnostics[0].File != "broken-new.lisp" {
+		t.Fatalf("diagnostics after rename = %+v", diagnostics)
+	}
+}
+
 func TestCopyLogicDefinitionBetweenLayers(t *testing.T) {
 	service, xdg := newLogicTestService(t)
 	personalDir := filepath.Join(xdg, "tasking", "logic")

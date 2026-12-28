@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -101,6 +102,82 @@ func TestRenameWithRetry(t *testing.T) {
 			t.Fatalf("attempts = %d, error = %v", attempts, err)
 		}
 	})
+}
+
+func TestRenameFileAtomic(t *testing.T) {
+	directory := t.TempDir()
+	source := filepath.Join(directory, "old.lisp")
+	target := filepath.Join(directory, "new.lisp")
+	if err := os.WriteFile(source, []byte("source"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := RenameFileAtomic(source, target); err != nil {
+		t.Fatalf("RenameFileAtomic: %v", err)
+	}
+	if _, err := os.Stat(source); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("source still exists: %v", err)
+	}
+	if data, err := os.ReadFile(target); err != nil || string(data) != "source" {
+		t.Fatalf("target content = %q, err = %v", data, err)
+	}
+
+	second := filepath.Join(directory, "second.lisp")
+	if err := os.WriteFile(second, []byte("second"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := RenameFileAtomic(second, target); !errors.Is(err, ErrVersionConflict) {
+		t.Fatalf("existing target error = %v, want version conflict", err)
+	}
+	for path, want := range map[string]string{second: "second", target: "source"} {
+		if data, err := os.ReadFile(path); err != nil || string(data) != want {
+			t.Fatalf("content after conflict at %s = %q, err = %v", path, data, err)
+		}
+	}
+	if err := RenameFileAtomic(source, target); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("missing source error = %v, want not exist", err)
+	}
+	if err := RenameFileAtomic(target, target); err == nil {
+		t.Fatal("same-path rename: expected an error")
+	}
+	if err := RenameFileAtomic(second, filepath.Join(t.TempDir(), "other.lisp")); err == nil {
+		t.Fatal("cross-directory rename: expected an error")
+	}
+}
+
+func TestRenameFileAtomicConcurrentTarget(t *testing.T) {
+	directory := t.TempDir()
+	target := filepath.Join(directory, "target.lisp")
+	const writers = 8
+	errorsByWriter := make([]error, writers)
+	var wait sync.WaitGroup
+	for index := range writers {
+		source := filepath.Join(directory, fmt.Sprintf("source-%d.lisp", index))
+		if err := os.WriteFile(source, []byte(fmt.Sprintf("source-%d", index)), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		wait.Add(1)
+		go func() {
+			defer wait.Done()
+			errorsByWriter[index] = RenameFileAtomic(source, target)
+		}()
+	}
+	wait.Wait()
+	succeeded := 0
+	for index, err := range errorsByWriter {
+		if err == nil {
+			succeeded++
+			continue
+		}
+		if !errors.Is(err, ErrVersionConflict) {
+			t.Fatalf("writer %d error = %v, want version conflict", index, err)
+		}
+		if _, statErr := os.Stat(filepath.Join(directory, fmt.Sprintf("source-%d.lisp", index))); statErr != nil {
+			t.Fatalf("losing source %d was removed: %v", index, statErr)
+		}
+	}
+	if succeeded != 1 {
+		t.Fatalf("successful renames = %d, want exactly one", succeeded)
+	}
 }
 
 func TestWriteFileAtomicDetectsConflict(t *testing.T) {

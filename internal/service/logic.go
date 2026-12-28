@@ -301,6 +301,39 @@ func (s *Service) copyLogicSource(source, target logic.Layer, name string) (stor
 	return storage.FileVersion(path)
 }
 
+// RenameLogicSource atomically renames a file within a writable layer. The
+// target is create-only, so an existing name is never replaced.
+func (s *Service) RenameLogicSource(layer logic.Layer, name, newName string) (storage.Version, error) {
+	if err := validateLogicSourceName(name); err != nil {
+		return storage.Version{}, err
+	}
+	if err := validateLogicSourceName(newName); err != nil {
+		return storage.Version{}, err
+	}
+	if name == newName {
+		return storage.Version{}, fmt.Errorf("logic: source and target names must differ")
+	}
+	var directory string
+	switch layer {
+	case logic.LayerPersonal:
+		directory = logic.DefaultPersonalDir()
+	case logic.LayerProject:
+		directory = filepath.Join(s.root, storage.ProjectDirName, storage.LogicDirName)
+	default:
+		return storage.Version{}, fmt.Errorf("logic: layer %s is not writable", layer)
+	}
+	source := filepath.Join(directory, name)
+	target := filepath.Join(directory, newName)
+	if err := storage.RenameFileAtomic(source, target); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return storage.Version{}, fmt.Errorf("logic: no %s source named %q", layer, name)
+		}
+		return storage.Version{}, err
+	}
+	s.refreshLogicDiagnostics()
+	return storage.FileVersion(target)
+}
+
 // ReadLogicSource returns one logic source file of any layer together with
 // its content, or an error when the layer or the file does not exist. It
 // serves the read interfaces (MCP, CLI): they never read the layer

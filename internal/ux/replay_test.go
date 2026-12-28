@@ -159,3 +159,50 @@ func TestReplayReportRejectsIncompatibleVersions(t *testing.T) {
 		t.Fatalf("incompatible replays started a session: %d actions", driver.actions.Load())
 	}
 }
+
+type replaySnapshotDriver struct {
+	fakeSessionDriver
+	snapshot UXSnapshot
+	received []Action
+}
+
+func (d *replaySnapshotDriver) Perform(ctx context.Context, action Action) error {
+	d.received = append(d.received, action)
+	return d.fakeSessionDriver.Perform(ctx, action)
+}
+
+func (d *replaySnapshotDriver) Snapshot(context.Context) (UXSnapshot, error) {
+	return d.snapshot, nil
+}
+
+func TestReplayReportRebindsLegacyTreeClickByRowText(t *testing.T) {
+	root := replayProject(t)
+	previous := UXSnapshot{Page: "main", Width: 120, Height: 40, Controls: []ControlSnapshot{{
+		ControlID: "main.entities", Role: "tree", Bounds: Rectangle{X: 0, Y: 1, Width: 120, Height: 12}, Enabled: true, Visible: true,
+		Text: "tasking\n[#808080]Ungrouped[-]\n[#ffffff]Root epic[-]\n[#ffffff]Parent story[-]\n[#ffffff]Parent task[-]\n[#ffffff]Ready bug[-]\n[#ffffff]Ready subtask[-]\n[#ffffff]Standalone task[-]",
+	}}}
+	current := UXSnapshot{Page: "main", Width: 120, Height: 40, Controls: []ControlSnapshot{{
+		ControlID: "main.entities", Role: "tree", Bounds: Rectangle{X: 0, Y: 1, Width: 120, Height: 12}, Enabled: true, Visible: true,
+		Text: "tasking\n[#800080]Research renamed renamed[-]\n[#800080]Research[-]\n[#696969]Ungrouped[-]\n[#000000]Root epic[-]\n[#000000]Parent story[-]\n[#000000]Parent task[-]\n[#000000]Ready bug[-]\n[#000000]Ready subtask[-]\n[#000000]Standalone task[-]",
+	}}}
+	source := replaySourceReport("RPT-SRC")
+	source.Steps = []Step{{
+		Number: 1, Expectation: "select Standalone task", Action: Action{Click: &ClickAction{X: 15, Y: 8}}, Before: &previous, After: &current,
+	}}
+	if _, err := NewStore(root).Save(source); err != nil {
+		t.Fatal(err)
+	}
+	driver := &replaySnapshotDriver{snapshot: current}
+	manager := NewSessionManager(func(context.Context, Scenario, Persona, SessionOptions) (SessionDriver, error) { return driver, nil })
+	outcome, err := ReplayReport(t.Context(), manager, root, source.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(driver.received) != 1 || driver.received[0].Click == nil || driver.received[0].Click.Y != 10 {
+		t.Fatalf("replayed click = %#v, want y=10 for Standalone task", driver.received)
+	}
+	click := outcome.Current.Steps[0].Action.Click
+	if click == nil || click.ControlID != "main.entities" || click.Y != 10 {
+		t.Fatalf("saved replay click = %#v, want rebound main.entities at y=10", click)
+	}
+}

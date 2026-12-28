@@ -3,6 +3,7 @@ package ux
 import (
 	"context"
 	"fmt"
+	"strings"
 )
 
 // CriterionComparison compares a baseline criterion with the replayed result.
@@ -72,7 +73,13 @@ func ReplayReportWithProgress(ctx context.Context, manager *SessionManager, proj
 		return ReplayOutcome{}, err
 	}
 	for index, recorded := range baseline.Steps {
-		if _, err := manager.Action(ctx, session.ID, recorded.Expectation, recorded.Action); err != nil {
+		active, _ := manager.Active()
+		current := active.Initial
+		if len(active.Steps) > 0 {
+			current = *active.Steps[len(active.Steps)-1].After
+		}
+		action := rebindRecordedAction(recorded, current)
+		if _, err := manager.Action(ctx, session.ID, recorded.Expectation, action); err != nil {
 			_ = manager.Shutdown(context.Background())
 			return ReplayOutcome{}, fmt.Errorf("replay step %d: %w", recorded.Number, err)
 		}
@@ -105,6 +112,63 @@ func ReplayReportWithProgress(ctx context.Context, manager *SessionManager, proj
 		return ReplayOutcome{}, err
 	}
 	return ReplayOutcome{Baseline: baseline, Current: current, Criteria: CompareReplayCriteria(baseline.Criteria, current.Criteria), Paths: paths}, nil
+}
+
+func rebindRecordedAction(recorded Step, current UXSnapshot) Action {
+	action := recorded.Action.Canonical()
+	if action.Click == nil || action.Click.ControlID != "" || recorded.Before == nil {
+		return action
+	}
+	previous, ok := ControlAtPoint(*recorded.Before, action.Click.X, action.Click.Y)
+	if !ok {
+		return action
+	}
+	var target ControlSnapshot
+	for _, control := range current.Controls {
+		if control.ControlID == previous.ControlID {
+			target = control
+			break
+		}
+	}
+	if target.ControlID == "" {
+		return action
+	}
+	click := *action.Click
+	click.X = target.Bounds.X + click.X - previous.Bounds.X
+	click.Y = target.Bounds.Y + click.Y - previous.Bounds.Y
+	if previous.Role == "tree" {
+		row := action.Click.Y - previous.Bounds.Y
+		rows := strings.Split(previous.Text, "\n")
+		if row >= 0 && row < len(rows) {
+			targetRow := comparableControlText(rows[row])
+			for index, text := range strings.Split(target.Text, "\n") {
+				if targetRow != "" && comparableControlText(text) == targetRow {
+					click.Y = target.Bounds.Y + index
+					break
+				}
+			}
+		}
+	}
+	action.Click = &click
+	return action
+}
+
+func comparableControlText(text string) string {
+	var result strings.Builder
+	for {
+		start := strings.IndexByte(text, '[')
+		if start < 0 {
+			result.WriteString(text)
+			return strings.TrimSpace(result.String())
+		}
+		result.WriteString(text[:start])
+		end := strings.IndexByte(text[start+1:], ']')
+		if end < 0 {
+			result.WriteString(text[start:])
+			return strings.TrimSpace(result.String())
+		}
+		text = text[start+end+2:]
+	}
 }
 
 // CompareReplayCriteria matches the replayed criteria against the baseline by

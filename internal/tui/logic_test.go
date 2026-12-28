@@ -461,7 +461,7 @@ func reloadAndWait(t *testing.T, app *App, screen *LogicSourcesScreen) {
 		default:
 		}
 	}
-	screen.Reload()
+	pressKey(t, frontPage(t, app), tcell.KeyRune, 'r')
 	select {
 	case <-applied:
 	case <-time.After(10 * time.Second):
@@ -491,9 +491,14 @@ func TestLogicViewerScreenReloadsLayers(t *testing.T) {
 func TestLogicReloadAppliesThroughTheUpdateQueue(t *testing.T) {
 	app, _ := newTestApp(t)
 	projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)
-	writeTUILogicFile(t, projectDir, "rules.lisp", "(defn rules [id] 1)\n")
+	writeTUILogicFile(t, projectDir, "rules.lisp", "(defn readinessRule [id] \"before\")\n")
 
 	screen := app.ShowLogicSources()
+	value, err := app.Service.CallLogicHook("readinessRule", logic.Str("TSK-1"))
+	if state, ok := value.String(); err != nil || !ok || state != "before" {
+		t.Fatalf("hook before external edit = %s, %v; want before", value.StringForm(), err)
+	}
+	writeTUILogicFile(t, projectDir, "rules.lisp", "(defn readinessRule [id] \"after\")\n")
 	// The reload runs off the UI loop; the report reaches the interface
 	// only through the update queue, stubbed here to record the crossing.
 	// The send on applied synchronizes the memory, so a plain flag is
@@ -519,5 +524,9 @@ func TestLogicReloadAppliesThroughTheUpdateQueue(t *testing.T) {
 	}
 	if status := app.Status.GetText(false); !strings.Contains(status, "logic reloaded") {
 		t.Fatalf("status = %q, want the reload summary", status)
+	}
+	value, err = app.Service.CallLogicHook("readinessRule", logic.Str("TSK-1"))
+	if state, ok := value.String(); err != nil || !ok || state != "after" {
+		t.Fatalf("hook after keyboard reload = %s, %v; want after", value.StringForm(), err)
 	}
 }

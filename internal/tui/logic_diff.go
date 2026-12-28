@@ -41,7 +41,10 @@ func (s *LogicSourcesScreen) ShowLogicDiff() *logicDiffScreen {
 		if !ok {
 			return nil
 		}
-		buffer = s.buffers.open(file)
+		buffer = s.openBuffer(file)
+		if buffer == nil {
+			return nil
+		}
 	}
 	pair := 0
 	if buffer.layer == logic.LayerProject {

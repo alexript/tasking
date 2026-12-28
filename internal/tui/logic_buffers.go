@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/logic"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
@@ -76,6 +77,37 @@ func (h *logicEditHistory) redo() (logicEditState, bool) {
 	}
 	h.index++
 	return h.states[h.index], true
+}
+
+const maxLogicBuffers = 16
+
+func (s *LogicSourcesScreen) openBuffer(file service.LogicSourceFile) *logicBuffer {
+	if buffer, ok := s.buffers.byKey[logicBufferKey(file.Layer, file.Name)]; ok {
+		return buffer
+	}
+	if len(s.buffers.order) < maxLogicBuffers {
+		return s.buffers.open(file)
+	}
+	var clean *logicBuffer
+	for _, candidate := range s.buffers.order {
+		if candidate.dirty {
+			continue
+		}
+		if candidate != s.active {
+			clean = candidate
+			break
+		}
+		if clean == nil {
+			clean = candidate
+		}
+	}
+	if clean == nil {
+		s.app.setError(fmt.Errorf("%s", l10n.Tr("tui.logic_buffer_limit", file.Name, maxLogicBuffers)))
+		return nil
+	}
+	s.buffers.drop(clean)
+	s.app.Status.SetText(l10n.Tr("tui.logic_buffer_evicted", maxLogicBuffers, clean.name))
+	return s.buffers.open(file)
 }
 
 // logicBufferSet is the set of open buffers in the order they were opened.

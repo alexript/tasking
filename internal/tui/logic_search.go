@@ -109,7 +109,10 @@ func (s *LogicSourcesScreen) openLogicLocationMode(layer logic.Layer, name strin
 		if entry.header || entry.file.Layer != layer || entry.file.Name != name {
 			continue
 		}
-		buffer := s.buffers.open(entry.file)
+		buffer := s.openBuffer(entry.file)
+		if buffer == nil {
+			return nil
+		}
 		if editable {
 			s.showBuffer(buffer)
 		} else {

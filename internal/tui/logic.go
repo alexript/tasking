@@ -336,7 +336,11 @@ func (s *LogicSourcesScreen) OpenAt(index int) *detailsPanel {
 	if !ok {
 		return nil
 	}
-	s.showInViewer(s.buffers.open(file))
+	buffer := s.openBuffer(file)
+	if buffer == nil {
+		return nil
+	}
+	s.showInViewer(buffer)
 	return s.viewer.view
 }
 
@@ -350,7 +354,11 @@ func (s *LogicSourcesScreen) OpenEditorAt(index int) *LogicEditorScreen {
 	if file.Layer == logic.LayerBuiltin {
 		return nil
 	}
-	s.showInEditor(s.buffers.open(file))
+	buffer := s.openBuffer(file)
+	if buffer == nil {
+		return nil
+	}
+	s.showInEditor(buffer)
 	return s.editor
 }
 

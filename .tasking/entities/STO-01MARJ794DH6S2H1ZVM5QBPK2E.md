@@ -6,8 +6,8 @@ title: CLI-команды для исходников логики
 priority: 2140
 parent: EPI-01MAPSEN2VFCSPNHXGYFFZCSZR
 created_at: 2026-12-26T06:57:12.845979192Z
-updated_at: 2026-12-26T06:57:12.845979192Z
-completed_at: null
+updated_at: 2026-12-28T04:20:10.787466639Z
+completed_at: 2026-12-28T04:20:10.787466639Z
 reopened_at: null
 deleted_at: null
 ---

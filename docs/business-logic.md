@@ -148,6 +148,7 @@ From the main screen, `l` opens the logic sources browser:
 | `c` | File viewer | Copy the file into the personal layer and open the copy in the editor |
 | `r` | Sources list, viewer, editor | Reload the layers and report the outcome |
 | `Ctrl-S` | Editor | Save the file (atomic write, expected-version lock) |
+| `Ctrl-Shift-S` | Sources list, viewer, editor | Save every dirty buffer with its expected version; clean buffers are skipped and layers reload once. An external conflict opens reload/overwrite/cancel for that file and preserves the other unsaved edits |
 | `Ctrl-G` | Editor | Go to a line; accepts only an existing line number, Esc cancels |
 | `g` | File viewer, editor | Go to the active definition of the symbol at the cursor (or first call on the visible line), including its layer and file |
 | `Alt+Left` / `Alt+Right` | Viewer, editor, reference, diagnostics | Go back / forward through the last 32 logic locations, preserving the file, cursor or scroll position, reference query, and diagnostics layer filter |

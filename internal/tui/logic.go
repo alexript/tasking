@@ -18,6 +18,7 @@ const (
 	ActionLogic        ActionID = "logic.sources"
 	ActionLogicClose   ActionID = "logic.close"
 	ActionLogicSave    ActionID = "logic.save"
+	ActionLogicSaveAll ActionID = "logic.save_all"
 	ActionLogicCopy    ActionID = "logic.copy"
 	ActionLogicReload  ActionID = "logic.reload"
 	ActionLogicOutline ActionID = "logic.outline"
@@ -103,6 +104,13 @@ func (a *App) registerLogicAction() {
 		Keys:  []KeyBinding{{Key: tcell.KeyCtrlS}},
 		Available: func() bool {
 			return a.mode == "logic-editor"
+		},
+	}, {
+		ID:    ActionLogicSaveAll,
+		Label: l10n.Tr("action.logic_save_all"),
+		Keys:  []KeyBinding{{Key: tcell.KeyCtrlS, Mod: tcell.ModShift}},
+		Available: func() bool {
+			return a.mode == "logic" || a.mode == "logic-file" || a.mode == "logic-editor"
 		},
 	}, {
 		ID:    ActionLogicCopy,
@@ -191,6 +199,10 @@ func (a *App) ShowLogicSources() *LogicSourcesScreen {
 	screen.Layout.AddItem(&logicList{List: screen.List, screen: screen}, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
 	screen.List.SetSelectedFunc(func(index int, _, _ string, _ rune) { screen.OpenEntry(index) })
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyCtrlS && event.Modifiers()&tcell.ModShift != 0 {
+			screen.SaveAll()
+			return nil
+		}
 		if event.Key() == tcell.KeyEscape {
 			screen.Close()
 			return nil
@@ -552,6 +564,10 @@ func (s *LogicSourcesScreen) buildViewer() {
 		AddItem(viewer.tabs, 1, 0, false).
 		AddItem(viewer.row, 0, 1, true)
 	viewer.flex.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyCtrlS && event.Modifiers()&tcell.ModShift != 0 {
+			s.SaveAll()
+			return nil
+		}
 		if event.Key() == tcell.KeyLeft && event.Modifiers()&tcell.ModAlt != 0 {
 			s.navigateBack()
 			return nil

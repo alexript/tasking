@@ -88,6 +88,10 @@ Ctrl+Y
 Sleep 1.5s
 Ctrl+S
 Sleep 4s
+Type " // save all"
+Sleep 1.5s
+Ctrl+Shift+S
+Sleep 4s
 Ctrl+P
 Sleep 1.5s
 Type "rules"

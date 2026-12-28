@@ -81,6 +81,10 @@ func (s *LogicSourcesScreen) buildEditor() {
 		AddItem(editor.tabs, 1, 0, false).
 		AddItem(editor.row, 0, 1, true)
 	editor.layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyCtrlS && event.Modifiers()&tcell.ModShift != 0 {
+			s.SaveAll()
+			return nil
+		}
 		if event.Key() == tcell.KeyLeft && event.Modifiers()&tcell.ModAlt != 0 {
 			s.navigateBack()
 			return nil
@@ -204,6 +208,48 @@ func (s *LogicEditorScreen) Save() {
 		return
 	}
 	s.finishSave(version)
+}
+
+func (s *LogicSourcesScreen) SaveAll() {
+	s.stashActive()
+	saved := 0
+	for _, buffer := range s.buffers.order {
+		if !buffer.dirty {
+			continue
+		}
+		var expected *storage.Version
+		if buffer.version.Exists {
+			version := buffer.version
+			expected = &version
+		}
+		version, err := s.app.Service.SaveLogicSource(buffer.layer, buffer.name, buffer.content, expected)
+		if err != nil {
+			var conflict *storage.ResourceConflict
+			if errors.As(err, &conflict) {
+				s.showInEditor(buffer)
+				s.editor.version = buffer.version
+				s.editor.confirmExternal(conflict)
+				return
+			}
+			s.app.setError(err)
+			return
+		}
+		buffer.version = version
+		buffer.savedContent = buffer.content
+		buffer.dirty = false
+		buffer.externalReload = false
+		if s.editor != nil && s.editor.buffer == buffer {
+			s.editor.version = version
+		}
+		saved++
+	}
+	if saved == 0 {
+		s.app.Status.SetText(l10n.Tr("tui.logic_no_dirty"))
+		return
+	}
+	s.renderTabs()
+	s.app.Status.SetText(l10n.Tr("tui.logic_saved_all", saved))
+	s.Reload()
 }
 
 func (s *LogicEditorScreen) persist(expected *storage.Version) (storage.Version, error) {

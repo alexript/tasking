@@ -147,6 +147,9 @@ func (s *Service) SaveLogicSource(layer logic.Layer, name, content string, expec
 	if err := validateLogicSourceName(name); err != nil {
 		return storage.Version{}, err
 	}
+	if err := logic.ValidateSourceSize(content); err != nil {
+		return storage.Version{}, err
+	}
 	var directory string
 	switch layer {
 	case logic.LayerPersonal:
@@ -246,6 +249,9 @@ func (s *Service) CopyLogicDefinition(source, target logic.Layer, name string) (
 		updated += "\n"
 	}
 	updated += content
+	if err := logic.ValidateSourceSize(updated); err != nil {
+		return storage.Version{}, err
+	}
 	if _, err := storage.WriteFileAtomic(path, []byte(updated), &expected); err != nil {
 		return storage.Version{}, err
 	}
@@ -272,6 +278,9 @@ func (s *Service) CopyLogicSourceToPersonal(layer logic.Layer, name string) (sto
 func (s *Service) copyLogicSource(source, target logic.Layer, name string) (storage.Version, error) {
 	content, err := s.readLogicSourceContent(source, name)
 	if err != nil {
+		return storage.Version{}, err
+	}
+	if err := logic.ValidateSourceSize(content); err != nil {
 		return storage.Version{}, err
 	}
 	var directory string

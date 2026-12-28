@@ -92,11 +92,8 @@ func loadSources(options SourcesOptions) ([]LayeredSource, []LoadIssue) {
 		{LayerPersonal, options.PersonalDir},
 		{LayerProject, options.ProjectDir},
 	} {
-		layerSources, err := readLayerDirectory(layerDir.layer, layerDir.path)
-		if err != nil {
-			issues = append(issues, LoadIssue{Layer: layerDir.layer, Message: err.Error()})
-			continue
-		}
+		layerSources, layerIssues := readLayerDirectory(layerDir.layer, layerDir.path)
+		issues = append(issues, layerIssues...)
 		sources = append(sources, layerSources...)
 	}
 	return sources, issues
@@ -113,7 +110,7 @@ func ListSources(options SourcesOptions) ([]LayeredSource, []LoadIssue) {
 
 // readLayerDirectory lists the .lisp files of one layer. os.ReadDir returns
 // entries sorted by name, which keeps the load order deterministic.
-func readLayerDirectory(layer Layer, directory string) ([]LayeredSource, error) {
+func readLayerDirectory(layer Layer, directory string) ([]LayeredSource, []LoadIssue) {
 	if directory == "" {
 		return nil, nil
 	}
@@ -122,20 +119,22 @@ func readLayerDirectory(layer Layer, directory string) ([]LayeredSource, error) 
 		return nil, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("read %s logic directory: %w", layer, err)
+		return nil, []LoadIssue{{Layer: layer, Message: fmt.Sprintf("read %s logic directory: %v", layer, err)}}
 	}
 	var sources []LayeredSource
+	var issues []LoadIssue
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".lisp") {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(directory, entry.Name()))
+		data, err := readSourceFile(filepath.Join(directory, entry.Name()))
 		if err != nil {
-			return nil, fmt.Errorf("read %s logic source %q: %w", layer, entry.Name(), err)
+			issues = append(issues, LoadIssue{Layer: layer, File: entry.Name(), Message: fmt.Sprintf("read %s logic source %q: %v", layer, entry.Name(), err)})
+			continue
 		}
 		sources = append(sources, LayeredSource{Layer: layer, Name: entry.Name(), Content: string(data)})
 	}
-	return sources, nil
+	return sources, issues
 }
 
 // LoadEngine builds an Engine and loads every source from all layers in

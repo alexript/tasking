@@ -20,6 +20,7 @@ const (
 	ActionLogicSaveAll        ActionID = "logic.save_all"
 	ActionLogicCopy           ActionID = "logic.copy"
 	ActionLogicCopyDefinition ActionID = "logic.copy_definition"
+	ActionLogicSwitchBuffer   ActionID = "logic.switch_buffer"
 	ActionLogicReload         ActionID = "logic.reload"
 	ActionLogicOutline        ActionID = "logic.outline"
 	ActionLogicNew            ActionID = "logic.new"
@@ -127,6 +128,14 @@ func (a *App) registerLogicAction() {
 		Keys:  []KeyBinding{runeBinding('C')},
 		Available: func() bool {
 			return a.mode == "logic-file" || a.mode == "logic-diff"
+		},
+	}, {
+		ID:    ActionLogicSwitchBuffer,
+		Label: l10n.Tr("action.logic_switch_buffer"),
+		Keys:  []KeyBinding{{Key: tcell.KeyTab}, {Key: tcell.KeyBacktab}},
+		Pages: []string{"logic-file", "logic-editor"},
+		Available: func() bool {
+			return a.mode == "logic-file" || a.mode == "logic-editor"
 		},
 	}, {
 		ID:    ActionLogicReload,

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/logic"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/alexript/tasking/internal/theme"
@@ -333,6 +334,34 @@ func assertTabStyle(t *testing.T, screen tcell.SimulationScreen, x, y int, foreg
 	gotForeground, gotBackground, _ := style.Decompose()
 	if gotForeground != foreground || gotBackground != background {
 		t.Fatalf("tab style at %d/%d = %v/%v, want %v/%v", x, y, gotForeground, gotBackground, foreground, background)
+	}
+}
+
+func TestLogicBufferSwitchingAppearsInHintsHelpAndEditorFooter(t *testing.T) {
+	for _, mode := range []string{"viewer", "editor"} {
+		app, _ := newTestApp(t)
+		projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)
+		writeTUILogicFile(t, projectDir, "rules.lisp", "(defn rules [] 1)\n")
+		sources := app.ShowLogicSources()
+		if mode == "viewer" {
+			sources.OpenAt(projectIndexOf(t, sources, "rules.lisp"))
+		} else {
+			sources.OpenEditorAt(projectIndexOf(t, sources, "rules.lisp"))
+		}
+		hints := app.Actions.HintsFor(app.frontPage())
+		if !strings.Contains(hints, "Tab/Backtab") || !strings.Contains(hints, l10n.Tr("action.logic_switch_buffer")) {
+			t.Fatalf("%s hints = %q", mode, hints)
+		}
+		if strings.Contains(app.Actions.HintsFor("main"), l10n.Tr("action.logic_switch_buffer")) {
+			t.Fatal("buffer switching leaked into main-page hints")
+		}
+		help := app.ShowHelp().GetText(true)
+		if !strings.Contains(help, l10n.Tr("action.logic_switch_buffer")) {
+			t.Fatalf("help does not contain buffer switching: %q", help)
+		}
+		if mode == "editor" && !strings.Contains(sources.editor.Footer.GetText(true), "Tab/Backtab") {
+			t.Fatalf("editor footer = %q", sources.editor.Footer.GetText(true))
+		}
 	}
 }
 

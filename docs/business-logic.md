@@ -144,6 +144,7 @@ From the main screen, `l` opens the logic sources browser:
 | `p` | Sources list, viewer, editor | Open the domain primitive and hook-point reference; type to filter by name, signature, description, or example. Hook details show the call and error contract, permitted results, replace mode, and active definition layer/file/line. Enter opens the active hook definition or the first source usage of a primitive; Esc returns to the screen that opened the reference |
 | `Enter` | Sources list | Open the file: personal and project files in the editor, built-in files read-only |
 | `o` | File viewer, editor | Toggle the definitions outline; `Enter` on an entry jumps to its line |
+| `Tab` / `Backtab` | File viewer, editor | Cycle through open file tabs; the active tab is highlighted, unsaved files carry `*`, and overflow ends with `…` |
 | `x` | Sources list, viewer, editor | Open a layer diff; `p` cycles layer pairs, `d` cycles whole file/definitions, `n`/`N` navigates changes |
 | `c` | File viewer, diff | Copy the whole file to the upper layer and, from the viewer, open the copy in the editor; in a diff, copy from the left layer to the right |
 | `C` | File viewer, diff | Copy one definition to the same target, preserving other definitions in an existing target file; the viewer uses the outline selection or the definition at the visible position, while the diff uses the definition selected with `d` |

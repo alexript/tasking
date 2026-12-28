@@ -25,9 +25,16 @@ type LogicDiagnosticsScreen struct {
 }
 
 func (a *App) ShowLogicDiagnostics() *LogicDiagnosticsScreen {
+	return a.showLogicDiagnostics(logic.Layer(-1))
+}
+
+func (a *App) showLogicDiagnostics(layer logic.Layer) *LogicDiagnosticsScreen {
+	if a.activeLogicSources != nil {
+		a.activeLogicSources.recordCurrentNavigation()
+	}
 	screen := &LogicDiagnosticsScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		Table: tview.NewTable(), Footer: tview.NewTextView(), layer: logic.Layer(-1),
+		Table: tview.NewTable(), Footer: tview.NewTextView(), layer: layer,
 	}
 	screen.Table.SetFixed(1, 0).SetSelectable(true, false)
 	screen.Footer.SetText(l10n.Tr("tui.logic_diagnostics_footer"))
@@ -37,10 +44,23 @@ func (a *App) ShowLogicDiagnostics() *LogicDiagnosticsScreen {
 	screen.Refresh()
 	a.Pages.AddAndSwitchToPage("logic-diagnostics", screen.Layout, true)
 	a.Application.SetFocus(screen.Table)
+	if a.activeLogicSources != nil {
+		a.activeLogicSources.recordCurrentNavigation()
+	}
 	return screen
 }
 
 func (s *LogicDiagnosticsScreen) handleInput(event *tcell.EventKey) *tcell.EventKey {
+	if s.app.activeLogicSources != nil {
+		if event.Key() == tcell.KeyLeft && event.Modifiers()&tcell.ModAlt != 0 {
+			s.app.activeLogicSources.navigateBack()
+			return nil
+		}
+		if event.Key() == tcell.KeyRight && event.Modifiers()&tcell.ModAlt != 0 {
+			s.app.activeLogicSources.navigateForward()
+			return nil
+		}
+	}
 	if event.Key() == tcell.KeyEscape {
 		s.Close()
 		return nil
@@ -154,6 +174,9 @@ func (s *LogicDiagnosticsScreen) openSelected() {
 	}
 	if parsed, err := strconv.Atoi(position); err == nil && parsed > 0 {
 		line = parsed
+	}
+	if s.app.activeLogicSources != nil {
+		s.app.activeLogicSources.recordCurrentNavigation()
 	}
 	s.Close()
 	sources := s.app.activeLogicSources

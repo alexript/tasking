@@ -81,6 +81,14 @@ func (s *LogicSourcesScreen) buildEditor() {
 		AddItem(editor.tabs, 1, 0, false).
 		AddItem(editor.row, 0, 1, true)
 	editor.layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyLeft && event.Modifiers()&tcell.ModAlt != 0 {
+			s.navigateBack()
+			return nil
+		}
+		if event.Key() == tcell.KeyRight && event.Modifiers()&tcell.ModAlt != 0 {
+			s.navigateForward()
+			return nil
+		}
 		if event.Key() == tcell.KeyEscape {
 			if editor.outlineOpen {
 				editor.ToggleOutline()

@@ -24,6 +24,8 @@ const (
 	ActionLogicNew     ActionID = "logic.new"
 	ActionLogicSearch  ActionID = "logic.search"
 	ActionLogicDiff    ActionID = "logic.diff"
+	ActionLogicBack    ActionID = "logic.back"
+	ActionLogicForward ActionID = "logic.forward"
 )
 
 // logicSourceEntry is one row of the sources list: either a layer header
@@ -150,6 +152,20 @@ func (a *App) registerLogicAction() {
 		Keys:  []KeyBinding{runeBinding('p')},
 		Available: func() bool {
 			return a.mode == "logic" || a.mode == "logic-file" || a.mode == "logic-editor"
+		},
+	}, {
+		ID:    ActionLogicBack,
+		Label: l10n.Tr("action.logic_back"),
+		Keys:  []KeyBinding{{Key: tcell.KeyLeft, Mod: tcell.ModAlt}},
+		Available: func() bool {
+			return a.mode == "logic-file" || a.mode == "logic-editor" || a.mode == "logic-reference" || a.mode == "logic-diagnostics"
+		},
+	}, {
+		ID:    ActionLogicForward,
+		Label: l10n.Tr("action.logic_forward"),
+		Keys:  []KeyBinding{{Key: tcell.KeyRight, Mod: tcell.ModAlt}},
+		Available: func() bool {
+			return a.mode == "logic-file" || a.mode == "logic-editor" || a.mode == "logic-reference" || a.mode == "logic-diagnostics"
 		},
 	}, {
 		ID:    ActionLogicDiff,
@@ -413,6 +429,7 @@ func (s *LogicSourcesScreen) showInViewer(buffer *logicBuffer) {
 	s.app.Application.SetFocus(viewer.view)
 	s.app.activeLogicFile = viewer.view
 	s.app.activeLogicEditor = nil
+	s.recordCurrentNavigation()
 }
 
 // showInEditor shows one buffer in the shared editor page.
@@ -428,6 +445,7 @@ func (s *LogicSourcesScreen) showInEditor(buffer *logicBuffer) {
 	s.app.Application.SetFocus(s.editor.Area)
 	s.app.activeLogicEditor = s.editor
 	s.app.activeLogicFile = nil
+	s.recordCurrentNavigation()
 }
 
 // defAnnotation is the origin annotation of one definition of the shown
@@ -526,6 +544,14 @@ func (s *LogicSourcesScreen) buildViewer() {
 		AddItem(viewer.tabs, 1, 0, false).
 		AddItem(viewer.row, 0, 1, true)
 	viewer.flex.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyLeft && event.Modifiers()&tcell.ModAlt != 0 {
+			s.navigateBack()
+			return nil
+		}
+		if event.Key() == tcell.KeyRight && event.Modifiers()&tcell.ModAlt != 0 {
+			s.navigateForward()
+			return nil
+		}
 		if event.Key() == tcell.KeyEscape {
 			if viewer.outlineOpen {
 				s.toggleViewerOutline()

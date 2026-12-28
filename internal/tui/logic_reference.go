@@ -38,6 +38,13 @@ type LogicReferenceScreen struct {
 }
 
 func (a *App) ShowLogicReference() *LogicReferenceScreen {
+	return a.showLogicReference("")
+}
+
+func (a *App) showLogicReference(query string) *LogicReferenceScreen {
+	if a.activeLogicSources != nil {
+		a.activeLogicSources.recordCurrentNavigation()
+	}
 	reference := a.Service.LogicReference()
 	screen := &LogicReferenceScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
@@ -57,9 +64,13 @@ func (a *App) ShowLogicReference() *LogicReferenceScreen {
 	screen.List.SetChangedFunc(func(index int, _, _ string, _ rune) { screen.showEntry(index) })
 	screen.List.SetSelectedFunc(func(index int, _, _ string, _ rune) { screen.openEntry(index) })
 	a.activeLogicReference = screen
-	screen.filter("")
+	screen.Input.SetText(query)
+	screen.filter(query)
 	a.Pages.AddAndSwitchToPage("logic-reference", screen.Layout, true)
 	a.Application.SetFocus(screen.Input)
+	if a.activeLogicSources != nil {
+		a.activeLogicSources.recordCurrentNavigation()
+	}
 	return screen
 }
 
@@ -90,6 +101,16 @@ func logicReferenceEntries(reference logic.Reference, origins []service.LogicDef
 }
 
 func (s *LogicReferenceScreen) handleInput(event *tcell.EventKey) *tcell.EventKey {
+	if s.app.activeLogicSources != nil {
+		if event.Key() == tcell.KeyLeft && event.Modifiers()&tcell.ModAlt != 0 {
+			s.app.activeLogicSources.navigateBack()
+			return nil
+		}
+		if event.Key() == tcell.KeyRight && event.Modifiers()&tcell.ModAlt != 0 {
+			s.app.activeLogicSources.navigateForward()
+			return nil
+		}
+	}
 	if event.Key() == tcell.KeyEscape {
 		s.Close()
 		return nil
@@ -153,6 +174,9 @@ func (s *LogicReferenceScreen) openEntry(index int) {
 		return
 	}
 	entry := s.filtered[index]
+	if s.app.activeLogicSources != nil {
+		s.app.activeLogicSources.recordCurrentNavigation()
+	}
 	if entry.hook != nil {
 		origin, ok := s.app.Service.LogicDefinitionByName(entry.name)
 		if !ok {

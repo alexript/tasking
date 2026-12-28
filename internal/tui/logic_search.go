@@ -120,6 +120,7 @@ func (s *LogicSourcesScreen) openLogicLocationMode(layer logic.Layer, name strin
 		}
 		s.active.view.scrollRow = line - 1
 		s.active.view.cursorLine = line - 1
+		s.navigation.visit(logicNavigationLocation{page: s.app.mode, layer: layer, file: name, line: line})
 		if s.app.mode == "logic-file" && s.viewer != nil {
 			s.viewer.view.ScrollTo(line-1, 0)
 			return nil

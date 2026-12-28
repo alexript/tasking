@@ -105,6 +105,9 @@ func (a *App) resizeTree(delta int) {
 }
 
 func (a *App) handleKey(event *tcell.EventKey) *tcell.EventKey {
+	if a.activeLogicSources != nil {
+		defer a.activeLogicSources.rememberSession()
+	}
 	if event.Key() == tcell.KeyCtrlC {
 		if a.uxProtected() {
 			return nil

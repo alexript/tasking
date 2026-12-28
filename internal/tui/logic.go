@@ -241,6 +241,7 @@ func (a *App) ShowLogicSources() *LogicSourcesScreen {
 	screen.Refresh()
 	a.Pages.AddAndSwitchToPage("logic", screen.Layout, true)
 	a.Application.SetFocus(screen.List)
+	a.logicRestoreOnce.Do(screen.restoreSession)
 	return screen
 }
 
@@ -450,6 +451,7 @@ func (s *LogicSourcesScreen) showInViewer(buffer *logicBuffer) {
 	s.app.activeLogicFile = viewer.view
 	s.app.activeLogicEditor = nil
 	s.recordCurrentNavigation()
+	s.rememberSession()
 }
 
 // showInEditor shows one buffer in the shared editor page.
@@ -466,6 +468,7 @@ func (s *LogicSourcesScreen) showInEditor(buffer *logicBuffer) {
 	s.app.activeLogicEditor = s.editor
 	s.app.activeLogicFile = nil
 	s.recordCurrentNavigation()
+	s.rememberSession()
 }
 
 // defAnnotation is the origin annotation of one definition of the shown
@@ -812,9 +815,11 @@ func (s *LogicSourcesScreen) closeFile() {
 	}
 	s.app.Pages.SwitchToPage("logic")
 	s.app.Application.SetFocus(s.List)
+	s.rememberSession()
 }
 
 func (s *LogicSourcesScreen) Close() {
+	s.rememberSession()
 	s.app.activeLogicSources = nil
 	s.app.activeLogicFile = nil
 	s.app.activeLogicEditor = nil

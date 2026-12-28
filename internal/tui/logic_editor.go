@@ -47,6 +47,7 @@ func (f *logicEditorField) Draw(screen tcell.Screen) {
 		f.editor.pendingCursor = -1
 		f.TextArea.Select(offset, offset)
 		f.TextArea.Draw(screen)
+		f.editor.sources.rememberSession()
 	}
 	f.highlightLisp(screen)
 }
@@ -159,11 +160,12 @@ func (s *LogicSourcesScreen) buildEditor() {
 // cursor position.
 func (s *LogicEditorScreen) loadBuffer(buffer *logicBuffer) {
 	s.buffer = buffer
-	path := s.sources.logicSourcePath(buffer.layer, buffer.name)
-	if version, err := storage.FileVersion(path); err == nil {
-		s.version = version
-	} else {
-		s.version = storage.Version{}
+	s.version = buffer.version
+	if !s.version.Exists {
+		path := s.sources.logicSourcePath(buffer.layer, buffer.name)
+		if version, err := storage.FileVersion(path); err == nil {
+			s.version = version
+		}
 	}
 	buffer.version = s.version
 	s.loading = true
@@ -212,6 +214,7 @@ func (s *LogicEditorScreen) Save() {
 
 func (s *LogicSourcesScreen) SaveAll() {
 	s.stashActive()
+	defer s.rememberSession()
 	saved := 0
 	for _, buffer := range s.buffers.order {
 		if !buffer.dirty {
@@ -268,6 +271,7 @@ func (s *LogicEditorScreen) finishSave(version storage.Version) {
 	s.buffer.externalReload = false
 	s.sources.renderTabs()
 	s.app.Status.SetText(l10n.Tr("tui.logic_saved", s.buffer.name))
+	s.sources.rememberSession()
 	s.sources.Reload()
 }
 

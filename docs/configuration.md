@@ -184,7 +184,7 @@ Key overrides accept a single character, a tcell key name such as `Delete`, or a
 
 Do not put credentials or tokens in `.tasking/config.yaml`. Literal values under keys whose names suggest secrets are rejected, including keys ending in `_env`; recognizable credential formats are rejected under any key. Use an exact `$NAME` or `${NAME}` environment reference instead, for example `GITHUB_TOKEN: $GITHUB_TOKEN`. Ordinary non-sensitive environment values remain allowed. Command-line and session changes are not written to configuration files.
 
-The selected entity, expanded and collapsed branches, and panel proportions are stored per project under `$XDG_STATE_HOME/tasking/projects`, or `$HOME/.local/state/tasking/projects`, rather than in the repository.
+The selected entity, expanded and collapsed branches, panel proportions, and open logic buffers with cursor positions and dirty local content are stored per project under `$XDG_STATE_HOME/tasking/projects`, or `$HOME/.local/state/tasking/projects`, rather than in the repository.
 
 Epic group definitions are shared between the user's projects and stored as `$XDG_STATE_HOME/tasking/groups/groups/<GRP-ID>.json`. Memberships are project-specific and stored as `$XDG_STATE_HOME/tasking/groups/memberships/<SHA-256-project-root>.json`. Without `XDG_STATE_HOME`, both use `$HOME/.local/state/tasking/groups` as the base. Group names, memberships, tombstones, and expansion state never become project entities or configuration: they do not appear in `.tasking`, alter entity Markdown, or create project Git commits. New epics start in **Ungrouped**; assigning, moving, deleting, or restoring a group preserves every entity ID and its stored parent.
 

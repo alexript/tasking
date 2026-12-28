@@ -96,6 +96,7 @@ type App struct {
 	spinnerOps               int
 	spinnerDone              chan struct{}
 	sessionMu                sync.Mutex
+	logicRestoreOnce         sync.Once
 	sessionTimer             *time.Timer
 	sessionDirty             bool
 	saveSessionState         func(string, state.Session) error

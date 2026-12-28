@@ -34,6 +34,18 @@ Enter
 Sleep 2s
 Escape
 Sleep 1s
+Type "x"
+Sleep 2s
+Type "p"
+Sleep 1s
+Type "d"
+Sleep 1s
+Type "n"
+Sleep 1s
+Type "N"
+Sleep 1s
+Escape
+Sleep 1s
 Escape
 Sleep 2s
 

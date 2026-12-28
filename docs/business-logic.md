@@ -126,6 +126,7 @@ From the main screen, `l` opens the logic sources browser:
 | `p` | Sources list | Open the domain primitive and hook-point reference; type to filter by name, signature, description, or example. Hook details show the call and error contract, permitted results, replace mode, and active definition layer/file/line. Enter opens the active hook definition or the first source usage of a primitive |
 | `Enter` | Sources list | Open the file: personal and project files in the editor, built-in files read-only |
 | `o` | File viewer, editor | Toggle the definitions outline; `Enter` on an entry jumps to its line |
+| `x` | Sources list, viewer, editor | Open a read-only layer diff; `p` cycles layer pairs, `d` cycles whole file/definitions, `n`/`N` navigates changes |
 | `c` | File viewer | Copy the file into the personal layer and open the copy in the editor |
 | `r` | Sources list, viewer, editor | Reload the layers and report the outcome |
 | `Ctrl-S` | Editor | Save the file (atomic write, expected-version lock) |

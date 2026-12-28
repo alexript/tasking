@@ -121,6 +121,9 @@ func (s *LogicSourcesScreen) buildEditor() {
 			case 'o':
 				editor.ToggleOutline()
 				return nil
+			case 'x':
+				s.ShowLogicDiff()
+				return nil
 			}
 		}
 		return event

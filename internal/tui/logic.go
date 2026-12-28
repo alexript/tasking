@@ -23,6 +23,7 @@ const (
 	ActionLogicOutline ActionID = "logic.outline"
 	ActionLogicNew     ActionID = "logic.new"
 	ActionLogicSearch  ActionID = "logic.search"
+	ActionLogicDiff    ActionID = "logic.diff"
 )
 
 // logicSourceEntry is one row of the sources list: either a layer header
@@ -149,6 +150,13 @@ func (a *App) registerLogicAction() {
 		Available: func() bool {
 			return a.mode == "logic"
 		},
+	}, {
+		ID:    ActionLogicDiff,
+		Label: l10n.Tr("action.logic_diff"),
+		Keys:  []KeyBinding{runeBinding('x')},
+		Available: func() bool {
+			return a.mode == "logic" || a.mode == "logic-file" || a.mode == "logic-editor"
+		},
 	}}); err != nil {
 		panic(err)
 	}
@@ -188,6 +196,10 @@ func (a *App) ShowLogicSources() *LogicSourcesScreen {
 		}
 		if event.Key() == tcell.KeyRune && event.Rune() == 'p' {
 			a.ShowLogicReference()
+			return nil
+		}
+		if event.Key() == tcell.KeyRune && event.Rune() == 'x' {
+			screen.ShowLogicDiff()
 			return nil
 		}
 		return event
@@ -537,6 +549,9 @@ func (s *LogicSourcesScreen) buildViewer() {
 				return nil
 			case 'o':
 				s.toggleViewerOutline()
+				return nil
+			case 'x':
+				s.ShowLogicDiff()
 				return nil
 			}
 		}

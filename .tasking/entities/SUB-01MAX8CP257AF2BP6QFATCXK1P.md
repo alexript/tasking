@@ -5,9 +5,10 @@ kind: subtask
 title: Проверить сохранение и применение личных правил без пересборки
 priority: 40
 parent: TSK-01MAVE0WKSXD3BPKJMXM3ETMS4
+result: 'Добавлен TestLogicEditorCtrlSAppliesPersonalRules: форма создаёт personal-файл и открывает редактор; на SimulationScreen вводится новый readinessRule, реальный Ctrl+S сохраняет его, reload применяется через UI queue, а Service.CallLogicHook сразу возвращает personal-after и статус содержит logic reloaded. Существующий тест создания проверяет содержимое hook template и обновление списка. go test ./..., go test -race ./..., go vet ./..., go build . прошли; покрытие 84,5% при минимуме 60%. Коммит 7476e54.'
 created_at: 2026-12-28T02:41:36.325971293Z
-updated_at: 2026-12-28T02:41:36.325971293Z
-completed_at: null
+updated_at: 2026-12-28T02:47:57.848315707Z
+completed_at: 2026-12-28T02:47:57.848315707Z
 reopened_at: null
 deleted_at: null
 ---

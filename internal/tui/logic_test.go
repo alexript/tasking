@@ -40,6 +40,58 @@ func TestLogicSourcesScreenListsAllLayers(t *testing.T) {
 	}
 }
 
+func TestLogicSourcesKeyboardNavigationAndReadOnlyViewer(t *testing.T) {
+	app, _ := newTestApp(t)
+	writeTUILogicFile(t, filepath.Join(app.Service.Root(), "xdg-user", "tasking", "logic"), "mine.lisp", "(defn mine [] 1)\n")
+	writeTUILogicFile(t, filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName), "rules.lisp", "(defn rules [] 2)\n")
+	screen := app.ShowLogicSources()
+	simulation := newDrawnSimulation(t, app, 120, 40)
+	draw := func() {
+		app.Layout().Draw(simulation)
+		simulation.Show()
+	}
+	builtinCount := len(logic.BuiltinSources())
+	personalIndex := builtinCount + 2
+	projectIndex := personalIndex + 2
+
+	for steps := 0; screen.List.GetCurrentItem() != personalIndex && steps <= personalIndex; steps++ {
+		pressKey(t, screen.List, tcell.KeyDown, 0)
+		draw()
+	}
+	if got := screen.List.GetCurrentItem(); got != personalIndex {
+		t.Fatalf("selection after Down through personal header = %d, want %d", got, personalIndex)
+	}
+	pressKey(t, screen.List, tcell.KeyDown, 0)
+	draw()
+	if got := screen.List.GetCurrentItem(); got != projectIndex {
+		t.Fatalf("selection after Down through project header = %d, want %d", got, projectIndex)
+	}
+
+	pressKey(t, screen.List, tcell.KeyHome, 0)
+	draw()
+	if got := screen.List.GetCurrentItem(); got != 1 {
+		t.Fatalf("selection after Home = %d, want first built-in file at 1", got)
+	}
+	pressKey(t, screen.List, tcell.KeyEnter, 0)
+	draw()
+	if app.mode != "logic-file" || app.activeLogicFile == nil {
+		t.Fatalf("Enter opened mode %q with viewer %v, want read-only logic-file", app.mode, app.activeLogicFile)
+	}
+	if app.activeLogicEditor != nil {
+		t.Fatal("Enter on a built-in source opened the editor")
+	}
+	content := simulationText(simulation, 120, 40)
+	if wanted := "builtin/" + logic.BuiltinSources()[0].Name; !strings.Contains(content, wanted) {
+		t.Fatalf("read-only viewer does not contain %q:\n%s", wanted, content)
+	}
+
+	pressKey(t, frontPage(t, app), tcell.KeyEscape, 0)
+	draw()
+	if app.mode != "logic" || app.activeLogicFile != nil {
+		t.Fatalf("Escape returned to mode %q with viewer %v, want sources list", app.mode, app.activeLogicFile)
+	}
+}
+
 func TestLogicSourcesScreenSkipsLayerHeaders(t *testing.T) {
 	app, _ := newTestApp(t)
 	screen := app.ShowLogicSources()

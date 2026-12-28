@@ -41,7 +41,7 @@ var engineInitMu sync.Mutex
 
 func NewWithLimits(limits Limits) *Engine {
 	engineInitMu.Lock()
-	env := zygo.NewZlisp()
+	env := zygo.NewZlispSandbox()
 	engineInitMu.Unlock()
 	engine := &Engine{env: env, limits: limits}
 	engine.env.AddPreHook(func(_ *zygo.Zlisp, _ string, _ []zygo.Sexp) {
@@ -61,7 +61,7 @@ func NewWithLimits(limits Limits) *Engine {
 // environment. Syntax errors carry the line number in the error message.
 func (e *Engine) Load(source string) error {
 	_, err := withGuard(e, func() (struct{}, error) {
-		if err := e.env.LoadString(source); err != nil {
+		if err := e.loadString(source); err != nil {
 			return struct{}{}, wrapError(e.env, err)
 		}
 		_, err := e.env.Run()
@@ -73,7 +73,10 @@ func (e *Engine) Load(source string) error {
 // Eval evaluates a single expression and returns its string form.
 func (e *Engine) Eval(expression string) (string, error) {
 	return withGuard(e, func() (string, error) {
-		value, err := e.env.EvalString(expression)
+		if err := e.loadString(expression); err != nil {
+			return "", wrapError(e.env, err)
+		}
+		value, err := e.env.Run()
 		if err != nil {
 			return "", wrapError(e.env, err)
 		}

@@ -190,7 +190,16 @@ func assertLimitError(t *testing.T, err error, kind LimitKind) {
 	if limitErr.Kind != kind {
 		t.Fatalf("LimitError.Kind = %q, want %q", limitErr.Kind, kind)
 	}
-	if limitErr.Message == "" {
-		t.Fatal("LimitError carries no message")
+	wantMessage := map[LimitKind]string{
+		LimitKindSteps:   "step limit exceeded",
+		LimitKindDepth:   "call depth limit exceeded",
+		LimitKindMemory:  "memory limit exceeded",
+		LimitKindTimeout: "call timed out after",
+	}[kind]
+	if !strings.Contains(limitErr.Message, wantMessage) {
+		t.Fatalf("LimitError.Message = %q, want it to contain %q", limitErr.Message, wantMessage)
+	}
+	if limitErr.Error() != limitErr.Message {
+		t.Fatalf("LimitError.Error() = %q, want Message %q", limitErr.Error(), limitErr.Message)
 	}
 }

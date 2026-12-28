@@ -6,8 +6,8 @@ title: Правила расширения и переопределения б�
 priority: 2060
 parent: EPI-01MAPSEN2VFCSPNHXGYFFZCSZR
 created_at: 2026-12-25T14:31:49.021304789Z
-updated_at: 2026-12-25T14:32:26.864629176Z
-completed_at: null
+updated_at: 2026-12-28T00:13:50.573354116Z
+completed_at: 2026-12-28T00:13:50.573354116Z
 reopened_at: null
 deleted_at: null
 ---

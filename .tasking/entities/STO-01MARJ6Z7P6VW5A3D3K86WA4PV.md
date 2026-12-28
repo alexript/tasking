@@ -6,8 +6,8 @@ title: Происхождение и сравнение слоёв в TUI
 priority: 2100
 parent: EPI-01MAPSEN2VFCSPNHXGYFFZCSZR
 created_at: 2026-12-26T06:57:02.710097595Z
-updated_at: 2026-12-26T06:57:02.710097595Z
-completed_at: null
+updated_at: 2026-12-28T01:18:18.967804131Z
+completed_at: 2026-12-28T01:18:18.967804131Z
 reopened_at: null
 deleted_at: null
 ---

@@ -5,9 +5,9 @@ kind: epic
 title: 'Демонстрационные записи: минимальный demo и тематические GIF по главам'
 priority: 60
 created_at: 2026-12-25T07:56:16.13054731Z
-updated_at: 2026-12-26T18:41:13.043875853Z
-completed_at: 2026-12-26T18:41:13.043875853Z
-reopened_at: null
+updated_at: 2026-12-28T09:11:52.643755769Z
+completed_at: null
+reopened_at: 2026-12-28T09:11:52.643755769Z
 deleted_at: null
 ---
 

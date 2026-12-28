@@ -50,9 +50,10 @@ type LogicSourcesScreen struct {
 
 	// tabStarts remembers the rune offset of every tab label for mouse
 	// hit-testing; it is rebuilt by renderTabs.
-	tabStarts []int
-	reloadMu  sync.Mutex
-	reloadWG  sync.WaitGroup
+	tabStarts  []int
+	navigation logicNavigationHistory
+	reloadMu   sync.Mutex
+	reloadWG   sync.WaitGroup
 }
 
 // logicFileViewer is the shared read-only viewer page: the text view, the
@@ -166,7 +167,7 @@ func (a *App) ShowLogicSources() *LogicSourcesScreen {
 	screen := &LogicSourcesScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
 		List: tview.NewList(), Footer: tview.NewTextView(),
-		buffers: newLogicBufferSet(),
+		buffers: newLogicBufferSet(), navigation: newLogicNavigationHistory(defaultLogicNavigationLimit),
 	}
 	screen.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionLogic), l10n.Tr("tui.logic_sources")))
 	screen.List.ShowSecondaryText(false)

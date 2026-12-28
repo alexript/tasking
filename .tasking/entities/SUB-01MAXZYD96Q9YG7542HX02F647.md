@@ -5,9 +5,10 @@ kind: subtask
 title: Начало текста и scrollbar в описании сущности
 priority: 20
 parent: TSK-01MAPR05HCX0CKBRJKKQJGDSSQ
+result: 'Добавлен reusable `scrollableTextArea` на tview.TextArea: сохраняет FormItem API, вычисляет viewport с учётом label/field size, использует tview.WordWrap для полной высоты, GetOffset для позиции, рисует `┃` только при переполнении и при `scrollbars=true`. Wrap и word wrap оставлены включёнными — это зафиксированная горизонтальная политика, отдельный horizontal scrollbar не нужен. EntityForm.description использует обёртку; ShowEdit вызывает SetText(..., false), поэтому курсор и скролл открываются в начале. focusedForm band styling и formItemUXControl поддерживают новый тип, control_id/value сохранены. SimulationScreen тесты на 120×40/80×24 проверяют начальный FIRST LINE, отсутствие LAST LINE, нулевые cursor/offset, видимый thumb, движение после 10 реальных PgDn, scrollbars=false, отсутствие scrollbar для короткого текста; отдельный UX test проверяет ID и значение. Коммит 3121989 (`fix(tui): open entity descriptions at the top with scrollbars`). Полные go test ./..., go test -race ./..., go vet ./..., go build . прошли; покрытие 84.7%. Новых строк локализации нет.'
 created_at: 2026-12-28T09:33:14.406518912Z
-updated_at: 2026-12-28T09:33:14.406518912Z
-completed_at: null
+updated_at: 2026-12-28T09:56:55.412086014Z
+completed_at: 2026-12-28T09:56:55.412086014Z
 reopened_at: null
 deleted_at: null
 ---

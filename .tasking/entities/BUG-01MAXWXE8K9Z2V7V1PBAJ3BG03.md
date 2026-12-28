@@ -5,9 +5,10 @@ kind: bug
 title: Редактор описания в форме сущности открывается проскроленным и без скроллбаров
 priority: 30
 parent: TSK-01MAPR05HCX0CKBRJKKQJGDSSQ
+result: Декомпозировано на общий scrollable TextArea для entity description, применение к остальным формам и обновление docs/UX-артефактов.
 created_at: 2026-12-28T08:40:16.915914871Z
-updated_at: 2026-12-28T08:40:16.915914871Z
-completed_at: null
+updated_at: 2026-12-28T09:33:14.427477281Z
+completed_at: 2026-12-28T09:33:14.427477281Z
 reopened_at: null
 deleted_at: null
 ---

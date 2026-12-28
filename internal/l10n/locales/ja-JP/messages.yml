@@ -845,3 +845,4 @@ tui.logic_rename_confirm: '%s を %s に %s レイヤーで変更しますか？
 tui.logic_renamed: '%s を %s に変更しました'
 tui.logic_builtin_read_only: '組み込みソースは読み取り専用です'
 mode.logic-rename: 'ロジックファイル名の変更'
+tui.completed_at: '完了日時:'

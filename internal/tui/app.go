@@ -436,11 +436,20 @@ func (a *App) Select(id domain.ID) {
 		semanticText(l10n.Tr("tui.kind"), a.ColorTheme.Muted), semanticText(kindLabel(entity.Kind), a.ColorTheme.KindColor(string(entity.Kind))),
 		semanticText(l10n.Tr("tui.priority"), a.ColorTheme.Muted), entity.Priority,
 		semanticText(l10n.Tr("tui.state"), a.ColorTheme.Muted), semanticText(stateLabel(state), a.ColorTheme.StateColor(string(state))))
+	if entity.CompletedAt != nil {
+		fmt.Fprintf(&details, "\n%s %s", semanticText(l10n.Tr("tui.completed_at"), a.ColorTheme.Muted), entity.CompletedAt.UTC().Format(time.RFC3339))
+	}
 	if entity.ReopenedAt != nil {
 		fmt.Fprintf(&details, "\n%s %s", semanticText(l10n.Tr("tui.reopened_at"), a.ColorTheme.Muted), entity.ReopenedAt.UTC().Format(time.RFC3339))
 	}
 	details.WriteString("\n\n")
 	details.WriteString(renderMarkdown(entity.Description, textViewWidth(a.Details), a.ColorTheme))
+	if entity.Result != "" {
+		details.WriteString("\n\n")
+		details.WriteString(semanticText(strings.TrimSpace(l10n.Tr("tui.result")), a.ColorTheme.Muted))
+		details.WriteByte('\n')
+		details.WriteString(renderMarkdown(entity.Result, textViewWidth(a.Details), a.ColorTheme))
+	}
 	a.Details.SetText(details.String())
 	var dependencies strings.Builder
 	dependencies.WriteString("[::b]" + semanticText(l10n.Tr("tui.depends_on"), a.ColorTheme.Highlight) + "[::-]\n")

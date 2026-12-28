@@ -33,6 +33,45 @@ func TestSessionRoundTrip(t *testing.T) {
 	}
 }
 
+func TestSessionLogicBuffersRoundTripOutsideProject(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))
+	project := filepath.Join(root, "project")
+	session := DefaultSession()
+	session.LogicBuffers = []LogicBufferState{
+		{Layer: "personal", Name: "mine.lisp", Content: "(defn mine [] 2)\n", SavedContent: "(defn mine [] 1)\n", Dirty: true, CursorLine: 1},
+		{Layer: "builtin", Name: "base.lisp", Content: "base", SavedContent: "base", ScrollRow: 4},
+	}
+	session.ActiveLogicBuffer = "personal/mine.lisp"
+	if err := Save(project, session); err != nil {
+		t.Fatal(err)
+	}
+	first, err := os.ReadFile(Path(project))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Save(project, session); err != nil {
+		t.Fatal(err)
+	}
+	second, err := os.ReadFile(Path(project))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(first) != string(second) {
+		t.Fatal("identical logic state produced different YAML")
+	}
+	loaded, err := Load(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(loaded.LogicBuffers, session.LogicBuffers) || loaded.ActiveLogicBuffer != session.ActiveLogicBuffer {
+		t.Fatalf("loaded logic state = %#v, want %#v", loaded, session)
+	}
+	if _, err := os.Stat(project); !os.IsNotExist(err) {
+		t.Fatalf("session save touched the project directory: %v", err)
+	}
+}
+
 func TestUXRunsDirectoryUsesProjectState(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))

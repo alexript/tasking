@@ -11,12 +11,24 @@ import (
 )
 
 type Session struct {
-	Selected             string   `yaml:"selected"`
-	Expanded             []string `yaml:"expanded,omitempty"`
-	Collapsed            []string `yaml:"collapsed,omitempty"`
-	TreeProportion       int      `yaml:"tree_proportion"`
-	DetailProportion     int      `yaml:"detail_proportion"`
-	DependencyProportion int      `yaml:"dependency_proportion"`
+	Selected             string             `yaml:"selected"`
+	Expanded             []string           `yaml:"expanded,omitempty"`
+	Collapsed            []string           `yaml:"collapsed,omitempty"`
+	TreeProportion       int                `yaml:"tree_proportion"`
+	DetailProportion     int                `yaml:"detail_proportion"`
+	DependencyProportion int                `yaml:"dependency_proportion"`
+	LogicBuffers         []LogicBufferState `yaml:"logic_buffers,omitempty"`
+	ActiveLogicBuffer    string             `yaml:"active_logic_buffer,omitempty"`
+}
+
+type LogicBufferState struct {
+	Layer        string `yaml:"layer"`
+	Name         string `yaml:"name"`
+	Content      string `yaml:"content"`
+	SavedContent string `yaml:"saved_content"`
+	Dirty        bool   `yaml:"dirty,omitempty"`
+	ScrollRow    int    `yaml:"scroll_row,omitempty"`
+	CursorLine   int    `yaml:"cursor_line,omitempty"`
 }
 
 func DefaultSession() Session {

@@ -1,0 +1,19 @@
+---
+schema: 1
+id: SUB-01MAXE27142JQWYV65WRXMA00R
+kind: subtask
+title: Локализовать и документировать историю навигации
+priority: 20
+parent: TSK-01MAVE674J8TDCNMZXD9EYKA33
+depends_on:
+    - SUB-01MAXE27142JQWYV65WP6KQX4Q
+created_at: 2026-12-28T04:20:44.708595391Z
+updated_at: 2026-12-28T04:20:44.708595391Z
+completed_at: null
+reopened_at: null
+deleted_at: null
+---
+
+Добавить подписи действий через localetl во все локали, обновить docs/business-logic.md и затронутый logic.tape/GIF, проверить кадры и выполнить стандартные проверки и покрытие.
+
+<!-- tasking-decompose:fingerprint=33a29ae8ff3ef184d348e7ac3df283a9f3714e42c1ae8ed8b537aea53a5fb8a5:index=2 -->

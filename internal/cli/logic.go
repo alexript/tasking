@@ -85,6 +85,34 @@ func runLogicShow(entityService *service.Service, target string, stdout io.Write
 	return fmt.Errorf("logic: no source file or active definition named %q", target)
 }
 
+func runLogicReload(entityService *service.Service, stdout io.Writer) error {
+	report := entityService.ReloadLogic()
+	files, definitions := 0, 0
+	for _, layer := range report.Layers {
+		files += len(layer.Files)
+		definitions += len(layer.Definitions)
+	}
+	if _, err := fmt.Fprintf(stdout, "logic reloaded: %d files, %d definitions, %d errors\n", files, definitions, len(report.Diagnostics)); err != nil {
+		return err
+	}
+	for _, diagnostic := range report.Diagnostics {
+		location := diagnostic.Layer
+		if diagnostic.File != "" {
+			location += " " + diagnostic.File
+		}
+		if diagnostic.Position != "" {
+			location += ":" + diagnostic.Position
+		}
+		if _, err := fmt.Fprintf(stdout, "%s %s %s: %s\n", diagnostic.Severity, diagnostic.Category, location, diagnostic.Message); err != nil {
+			return err
+		}
+	}
+	if len(report.Diagnostics) != 0 {
+		return fmt.Errorf("logic: reload reported %d errors", len(report.Diagnostics))
+	}
+	return nil
+}
+
 func runLogicValidate(entityService *service.Service, stdout io.Writer) error {
 	diagnostics := entityService.ValidateLogic()
 	if len(diagnostics) == 0 {

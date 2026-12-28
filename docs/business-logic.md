@@ -98,7 +98,7 @@ For a project-only override, create `.tasking/logic/readiness.lisp` (in the TUI,
 
 Because the last occurrence in load order wins, this project definition replaces both the personal and built-in definitions with the same name; all other definitions continue to work. Use `tasking logic validate` to check the syntax and every active hook contract before relying on the override. A personal file with the same name at `$XDG_CONFIG_HOME/tasking/logic/readiness.lisp` overrides only the built-in rule when no project definition exists.
 
-Changes take effect after a reload (`r` in the TUI) and automatically after a successful editor save; no rebuild is required. External edits are picked up only by the explicit reload action—there is no filesystem watcher or debounce for logic layers.
+Changes take effect after a reload (`r` in the TUI) and automatically after a successful editor save; no rebuild is required. External edits are picked up only by the explicit reload action—there is no filesystem watcher or debounce for logic layers. `tasking logic reload` invokes the same application service, prints loaded file and definition counts with any diagnostics, and exits non-zero when the reload reports errors.
 
 ## Execution limits
 

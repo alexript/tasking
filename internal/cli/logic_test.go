@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alexript/tasking/internal/config"
+	"github.com/alexript/tasking/internal/logic"
 	"github.com/alexript/tasking/internal/storage"
 )
 
@@ -185,6 +187,82 @@ func TestLogicShowPrintsFilesAndWinningDefinitions(t *testing.T) {
 	}
 	if !strings.Contains(projectDefinition.String(), "layer: project\nfile: rules.lisp\ndefinition: defn rules (line 1)\n") {
 		t.Fatalf("logic show project definition output:\n%s", projectDefinition.String())
+	}
+}
+
+func TestLogicReloadCommand(t *testing.T) {
+	isolateCLIConfig(t)
+	root := initLogicProject(t)
+	var output, stderr bytes.Buffer
+	if code := execute([]string{"--root", root, "logic", "reload"}, &output, &stderr); code != 0 {
+		t.Fatalf("logic reload code = %d, stderr = %s", code, &stderr)
+	}
+	if !strings.Contains(output.String(), "logic reloaded:") || !strings.Contains(output.String(), "0 errors") {
+		t.Fatalf("logic reload output = %q", output.String())
+	}
+}
+
+func TestRunLogicReloadAppliesExternalChanges(t *testing.T) {
+	isolateCLIConfig(t)
+	root := initLogicProject(t)
+	project := filepath.Join(root, storage.ProjectDirName, storage.LogicDirName)
+	if err := os.MkdirAll(project, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(project, "rules.lisp")
+	if err := os.WriteFile(path, []byte("(defn readinessRule [id] \"before\")\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	entityService, err := openService(root, config.Default())
+	if err != nil {
+		t.Fatal(err)
+	}
+	value, err := entityService.CallLogicHook("readinessRule", logic.Str("TSK-1"))
+	if state, ok := value.String(); err != nil || !ok || state != "before" {
+		t.Fatalf("initial hook = %s, %v; want before", value.StringForm(), err)
+	}
+	if err := os.WriteFile(path, []byte("(defn readinessRule [id] \"after\")\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	value, err = entityService.CallLogicHook("readinessRule", logic.Str("TSK-1"))
+	if state, ok := value.String(); err != nil || !ok || state != "before" {
+		t.Fatalf("hook before CLI reload = %s, %v; want before", value.StringForm(), err)
+	}
+
+	var output bytes.Buffer
+	if err := runLogicReload(entityService, &output); err != nil {
+		t.Fatalf("runLogicReload: %v", err)
+	}
+	value, err = entityService.CallLogicHook("readinessRule", logic.Str("TSK-1"))
+	if state, ok := value.String(); err != nil || !ok || state != "after" {
+		t.Fatalf("hook after CLI reload = %s, %v; want after", value.StringForm(), err)
+	}
+	if !strings.Contains(output.String(), "0 errors") {
+		t.Fatalf("reload output = %q, want clean report", output.String())
+	}
+}
+
+func TestLogicReloadCommandReportsDiagnostics(t *testing.T) {
+	isolateCLIConfig(t)
+	root := initLogicProject(t)
+	project := filepath.Join(root, storage.ProjectDirName, storage.LogicDirName)
+	if err := os.MkdirAll(project, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(project, "broken.lisp"), []byte("(defn broken [x]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var output, stderr bytes.Buffer
+	if code := execute([]string{"logic", "reload", "--root", root}, &output, &stderr); code != 1 {
+		t.Fatalf("broken logic reload code = %d, want 1; stderr = %s", code, &stderr)
+	}
+	for _, wanted := range []string{"1 errors", "project broken.lisp", "parser needs more input"} {
+		if !strings.Contains(output.String(), wanted) {
+			t.Fatalf("reload output %q does not contain %q", output.String(), wanted)
+		}
+	}
+	if !strings.Contains(stderr.String(), "reload reported 1 errors") {
+		t.Fatalf("reload stderr = %q", stderr.String())
 	}
 }
 

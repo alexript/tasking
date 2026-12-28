@@ -1,0 +1,19 @@
+---
+schema: 1
+id: SUB-01MAX8CP257AF2BP6QFC69G41E
+kind: subtask
+title: Проверить диагностику ошибок парсинга редактора
+priority: 30
+parent: TSK-01MAVE0WKSXD3BPKJMXM3ETMS4
+depends_on:
+    - SUB-01MAX8CP257AF2BP6QFATCXK1P
+created_at: 2026-12-28T02:41:36.325971293Z
+updated_at: 2026-12-28T02:41:36.325971293Z
+completed_at: null
+reopened_at: null
+deleted_at: null
+---
+
+Укрепить SimulationScreen-тест: ошибочный personal-исходник при Ctrl+S не перезаписывает файл, сохраняет dirty buffer и показывает слой, файл, позицию и причину; после исправления сохранение и reload успешны. Выполнить стандартные проверки и покрытие.
+
+<!-- tasking-decompose:fingerprint=baad1389d9da1e684911e34dbfbcfcd52309ac2335274061bffd2d2e6694b278:index=1 -->

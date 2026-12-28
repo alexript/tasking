@@ -124,6 +124,10 @@ func (s *LogicSourcesScreen) buildEditor() {
 			case 'x':
 				s.ShowLogicDiff()
 				return nil
+			case 'g':
+				row, _, _, column := editor.Area.GetCursor()
+				s.goToDefinition(row, column)
+				return nil
 			}
 		}
 		return event

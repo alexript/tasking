@@ -553,6 +553,10 @@ func (s *LogicSourcesScreen) buildViewer() {
 			case 'x':
 				s.ShowLogicDiff()
 				return nil
+			case 'g':
+				row, column := viewer.view.GetScrollOffset()
+				s.goToDefinition(row, column)
+				return nil
 			}
 		}
 		return event

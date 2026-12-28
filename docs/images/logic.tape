@@ -61,6 +61,9 @@ Sleep 1s
 Enter
 Sleep 1.5s
 End
+Type "g"
+Sleep 2s
+End
 Type " // demo"
 Sleep 2s
 Ctrl+Z

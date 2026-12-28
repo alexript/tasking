@@ -2,6 +2,7 @@ package service
 
 import (
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -36,6 +37,13 @@ func TestDiffLogicSourceReportsChangedAndMissingLines(t *testing.T) {
 		if report.Lines[index] != want[index] {
 			t.Fatalf("line %d = %+v, want %+v", index, report.Lines[index], want[index])
 		}
+	}
+	again, err := service.DiffLogicSource(logic.LayerPersonal, logic.LayerProject, "rules.lisp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(report, again) {
+		t.Fatalf("repeated diff differs:\nfirst: %+v\nsecond: %+v", report, again)
 	}
 
 	writeLogicLayerFile(t, project, "rules.lisp", "same\nold\n")

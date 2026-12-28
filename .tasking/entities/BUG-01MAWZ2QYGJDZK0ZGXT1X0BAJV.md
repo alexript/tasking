@@ -5,9 +5,10 @@ kind: bug
 title: Race Session при flushSession и навигации дерева
 priority: 10
 parent: TSK-01MAVE2TVVPBQJWSTJTSSA1QQ1
+result: 'Все продуктовые записи Session синхронизированы через sessionMu: setBranchExpandedID, expandAncestors, rememberSelection, resizeTree, clearSelection и restartUXSession. Добавлен rememberSelectionLocked для вызовов под уже захваченным мьютексом без рекурсивной блокировки. TestSessionFlushConcurrentWithTreeUpdates выполняет 100 конкурентных flush/навигационных обновлений; вместе с TestRegressionRunHistoryViewerAndScreens прошёл 10 повторов под race. Коммит f84a26b (`fix(tui): synchronize session state updates`). Полные go test ./..., go test -race ./..., go vet ./..., go build . прошли; покрытие 84.6%.'
 created_at: 2026-12-27T23:58:53.392256605Z
-updated_at: 2026-12-27T23:58:53.392256605Z
-completed_at: null
+updated_at: 2026-12-28T00:08:27.809255764Z
+completed_at: 2026-12-28T00:08:27.809255764Z
 reopened_at: null
 deleted_at: null
 ---

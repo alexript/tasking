@@ -2,11 +2,11 @@
 schema: 1
 id: TSK-01MAY4Q4JSJXM3SSNG1ZBC4BRQ
 kind: task
-title: Импортировать неизменённый снапшот с нотисом
+title: Импортировать неизменённый снапшот gomacs с нотисом
 priority: 4000
 parent: STO-01MAY4PJH61V0NQMJSP74GYACY
 created_at: 2026-12-28T10:56:39.001598419Z
-updated_at: 2026-12-28T10:56:39.001598419Z
+updated_at: 2026-12-28T11:41:46.927780684Z
 completed_at: null
 reopened_at: null
 deleted_at: null

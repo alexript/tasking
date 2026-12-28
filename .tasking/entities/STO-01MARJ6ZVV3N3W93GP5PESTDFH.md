@@ -6,8 +6,8 @@ title: Поиск по исходникам логики в TUI
 priority: 2120
 parent: EPI-01MAPSEN2VFCSPNHXGYFFZCSZR
 created_at: 2026-12-26T06:57:03.355713622Z
-updated_at: 2026-12-26T06:57:03.355713622Z
-completed_at: null
+updated_at: 2026-12-28T00:36:13.939735738Z
+completed_at: 2026-12-28T00:36:13.939735738Z
 reopened_at: null
 deleted_at: null
 ---

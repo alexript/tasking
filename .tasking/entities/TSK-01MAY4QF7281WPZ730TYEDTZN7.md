@@ -5,8 +5,11 @@ kind: task
 title: Адаптер буферов и курсора
 priority: 4000
 parent: STO-01MAY4PMKNEXDJ3DJG82014NH7
+depends_on:
+    - TSK-01MAY4Q5FCYJTQPNVKPEMAHZKN
+    - TSK-01MAY4QEMYVXRBGZRRQVN83AYN
 created_at: 2026-12-28T10:56:49.890000719Z
-updated_at: 2026-12-28T10:56:49.890000719Z
+updated_at: 2026-12-28T10:57:08.268060981Z
 completed_at: null
 reopened_at: null
 deleted_at: null

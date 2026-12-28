@@ -6,8 +6,9 @@ title: Связанные Markdown-документы сущностей
 priority: 36
 parent: EPI-01MA25QS6FDCG5H45R1AAG43QH
 created_at: 2026-12-17T14:59:12.923666304Z
-updated_at: 2026-12-18T07:25:55.613935127Z
-completed_at: 2026-12-18T07:25:55.613935127Z
+updated_at: 2026-12-28T15:28:03.969637542Z
+completed_at: null
+reopened_at: 2026-12-28T15:28:03.969637542Z
 deleted_at: null
 ---
 

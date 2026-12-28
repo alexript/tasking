@@ -327,16 +327,17 @@ func TestLogicEditorExternalChangeChoices(t *testing.T) {
 	}
 }
 
-func TestLogicEditorSaveRejectsParseError(t *testing.T) {
+func TestLogicEditorSaveRejectsParseErrorAndRecovers(t *testing.T) {
 	app, _ := newTestApp(t)
 	personalDir := filepath.Join(app.Service.Root(), "xdg-user", "tasking", "logic")
-	original := "(defn mine [] 1)\n"
+	original := "(defn readinessRule [id] \"original\")\n"
 	writeTUILogicFile(t, personalDir, "mine.lisp", original)
 
 	screen := app.ShowLogicSources()
 	editor := screen.OpenEditorAt(personalLogicEntryIndex(t, screen, "mine.lisp"))
-	editor.Area.SetText("(defn broken [x]\n", false)
-	editor.Save()
+	newDrawnSimulation(t, app, 120, 40)
+	editor.Area.Replace(0, editor.Area.GetTextLength(), "(defn broken [x]\n")
+	pressKey(t, editor.layout, tcell.KeyCtrlS, 0)
 
 	data, err := os.ReadFile(filepath.Join(personalDir, "mine.lisp"))
 	if err != nil {
@@ -353,6 +354,37 @@ func TestLogicEditorSaveRejectsParseError(t *testing.T) {
 		if !strings.Contains(status, wanted) {
 			t.Fatalf("validation status %q does not contain %q", status, wanted)
 		}
+	}
+
+	fixed := "(defn readinessRule [id] \"recovered\")\n"
+	editor.Area.Replace(0, editor.Area.GetTextLength(), fixed)
+	applied := make(chan struct{}, 1)
+	app.queueUpdate = func(update func()) {
+		update()
+		select {
+		case applied <- struct{}{}:
+		default:
+		}
+	}
+	pressKey(t, editor.layout, tcell.KeyCtrlS, 0)
+	select {
+	case <-applied:
+	case <-time.After(5 * time.Second):
+		t.Fatal("fixed source did not reload after Ctrl+S")
+	}
+	data, err = os.ReadFile(filepath.Join(personalDir, "mine.lisp"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != fixed || screen.active.dirty {
+		t.Fatalf("fixed save wrote %q with dirty=%v, want %q and clean buffer", data, screen.active.dirty, fixed)
+	}
+	value, err := app.Service.CallLogicHook("readinessRule", logic.Str("TSK-1"))
+	if state, ok := value.String(); err != nil || !ok || state != "recovered" {
+		t.Fatalf("hook after recovery = %s, %v; want recovered", value.StringForm(), err)
+	}
+	if status := app.Status.GetText(false); !strings.Contains(status, "logic reloaded") {
+		t.Fatalf("status after recovery = %q, want reload summary", status)
 	}
 }
 

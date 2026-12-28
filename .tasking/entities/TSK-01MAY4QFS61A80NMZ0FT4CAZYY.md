@@ -5,8 +5,10 @@ kind: task
 title: Сохранение, session, outline, goto-definition
 priority: 4000
 parent: STO-01MAY4PMKNEXDJ3DJG82014NH7
+depends_on:
+    - TSK-01MAY4QF7281WPZ730TYEDTZN7
 created_at: 2026-12-28T10:56:50.470245996Z
-updated_at: 2026-12-28T10:56:50.470245996Z
+updated_at: 2026-12-28T10:57:15.402051314Z
 completed_at: null
 reopened_at: null
 deleted_at: null

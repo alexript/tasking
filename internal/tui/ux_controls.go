@@ -237,6 +237,8 @@ func formItemUXControl(id, role string, item tview.FormItem) uxControlAdapter {
 	return uxControlAdapter{
 		id: id, role: role, primitive: item, label: item.GetLabel, value: func() string {
 			switch field := item.(type) {
+			case *scrollableTextArea:
+				return field.GetText()
 			case *tview.InputField:
 				return field.GetText()
 			case *tview.DropDown:

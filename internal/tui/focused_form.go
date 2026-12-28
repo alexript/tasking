@@ -85,6 +85,8 @@ func (f *focusedForm) Draw(screen tcell.Screen) {
 
 func setItemBandBackground(item tview.FormItem, color tcell.Color) {
 	switch widget := item.(type) {
+	case *scrollableTextArea:
+		widget.SetBackgroundColor(color)
 	case *tview.InputField:
 		widget.SetBackgroundColor(color)
 	case *tview.TextArea:

@@ -2,6 +2,7 @@ package tui
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -258,6 +259,84 @@ func TestEntityFormDescriptionResizesWithAvailableHeight(t *testing.T) {
 		if descriptionY+descriptionHeight > priorityY || priorityY >= saveY {
 			t.Fatal("Description overlaps Priority or buttons")
 		}
+	}
+}
+
+func TestEntityDescriptionOpensAtStartWithResponsiveScrollbar(t *testing.T) {
+	for _, size := range []struct {
+		width, height int
+	}{{120, 40}, {80, 24}} {
+		t.Run(fmt.Sprintf("%dx%d", size.width, size.height), func(t *testing.T) {
+			app, task := newTestApp(t)
+			lines := []string{"FIRST LINE"}
+			for index := 0; index < 100; index++ {
+				lines = append(lines, strings.Repeat("wrapped words ", 8)+"line")
+			}
+			lines = append(lines, "LAST LINE")
+			description := strings.Join(lines, "\n")
+			if err := app.Service.Update(t.Context(), task.ID, service.UpdateInput{Description: &description}); err != nil {
+				t.Fatal(err)
+			}
+			form := app.ShowEdit(task.ID)
+			app.Application.SetFocus(form.description)
+			simulation := newDrawnSimulation(t, app, size.width, size.height)
+			fromRow, fromColumn, toRow, toColumn := form.description.GetCursor()
+			if fromRow != 0 || fromColumn != 0 || toRow != 0 || toColumn != 0 {
+				t.Fatalf("initial cursor = %d/%d/%d/%d, want start", fromRow, fromColumn, toRow, toColumn)
+			}
+			if offset, _ := form.description.GetOffset(); offset != 0 {
+				t.Fatalf("initial row offset = %d, want 0", offset)
+			}
+			content := simulationText(simulation, size.width, size.height)
+			if !strings.Contains(content, "FIRST LINE") || strings.Contains(content, "LAST LINE") {
+				t.Fatalf("initial description does not show exactly the beginning:\n%s", content)
+			}
+			thumbOffset, thumbHeight, visible := form.description.verticalScrollbar()
+			if !visible || thumbOffset != 0 || thumbHeight <= 0 {
+				t.Fatalf("initial scrollbar = %d/%d/%v", thumbOffset, thumbHeight, visible)
+			}
+			x, y, width, _ := form.description.textViewport()
+			if char, _, _, _ := simulation.GetContent(x+width-1, y); char != '┃' {
+				t.Fatalf("initial scrollbar rune = %q, want ┃", char)
+			}
+
+			for range 10 {
+				pressKey(t, form.description, tcell.KeyPgDn, 0)
+			}
+			simulation = newDrawnSimulation(t, app, size.width, size.height)
+			rowOffset, _ := form.description.GetOffset()
+			scrolledThumb, _, visible := form.description.verticalScrollbar()
+			if rowOffset == 0 || !visible || scrolledThumb == 0 {
+				t.Fatalf("scrollbar after cursor at end: row=%d thumb=%d visible=%v", rowOffset, scrolledThumb, visible)
+			}
+			if char, _, _, _ := simulation.GetContent(x+width-1, y+scrolledThumb); char != '┃' {
+				t.Fatalf("scrolled scrollbar rune = %q, want ┃", char)
+			}
+
+			app.Config.Values["scrollbars"] = false
+			newDrawnSimulation(t, app, size.width, size.height)
+			if _, _, visible := form.description.verticalScrollbar(); visible {
+				t.Fatal("scrollbar is visible with scrollbars=false")
+			}
+
+			app.Config.Values["scrollbars"] = true
+			form.description.SetText("short", false)
+			newDrawnSimulation(t, app, size.width, size.height)
+			if _, _, visible := form.description.verticalScrollbar(); visible {
+				t.Fatal("short description has a scrollbar")
+			}
+		})
+	}
+}
+
+func TestScrollableTextAreaUXControlValue(t *testing.T) {
+	app, task := newTestApp(t)
+	form := app.ShowEdit(task.ID)
+	defer form.close()
+	form.description.SetText("description value", false)
+	control := formItemUXControl("entity.description", "input", form.description)
+	if control.id != "entity.description" || control.value() != "description value" {
+		t.Fatalf("UX control = %q/%q", control.id, control.value())
 	}
 }
 

@@ -31,7 +31,7 @@ const (
 
 type entityFormView struct {
 	*focusedForm
-	description *tview.TextArea
+	description *scrollableTextArea
 }
 
 func (f *entityFormView) Draw(screen tcell.Screen) {
@@ -75,7 +75,7 @@ type EntityForm struct {
 	Form         *entityFormView
 	kind         *tview.DropDown
 	title        *tview.InputField
-	description  *tview.TextArea
+	description  *scrollableTextArea
 	priority     *tview.InputField
 	result       *tview.InputField
 	parent       *tview.DropDown
@@ -146,7 +146,7 @@ func (a *App) ShowEdit(id domain.ID) *EntityForm {
 	form.version, _ = a.Service.Version(id)
 	form.kind.SetCurrentOption(kindIndex(entity.Kind))
 	form.title.SetText(entity.Title)
-	form.description.SetText(entity.Description, true)
+	form.description.SetText(entity.Description, false)
 	form.priority.SetText(strconv.FormatInt(entity.Priority, 10))
 	if entity.Kind == domain.KindSubtask || entity.Kind == domain.KindBug {
 		form.result.SetLabel(l10n.Tr("tui.result")).SetText(entity.Result)
@@ -178,7 +178,7 @@ func newEntityForm(app *App, mode formMode) *EntityForm {
 	view := &entityFormView{focusedForm: newFocusedForm(app)}
 	entityForm := &EntityForm{
 		app: app, Form: view, kind: tview.NewDropDown(),
-		title: tview.NewInputField(), description: tview.NewTextArea(),
+		title: tview.NewInputField(), description: newScrollableTextArea(app),
 		priority: tview.NewInputField(), result: tview.NewInputField(), parent: tview.NewDropDown(), mode: mode,
 	}
 	view.description = entityForm.description

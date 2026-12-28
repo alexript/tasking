@@ -11,7 +11,8 @@ import (
 // uses the highlight color for its label, marking where input lands.
 type focusedForm struct {
 	*tview.Form
-	app *App
+	app        *App
+	autoFields map[tview.FormItem]bool
 }
 
 // newFocusedForm creates the form, applies the shared dialog styling, and
@@ -26,6 +27,7 @@ func newFocusedForm(app *App) *focusedForm {
 // background becomes the field background color and the label is redrawn in
 // the highlight color for the focused item, in the muted color otherwise.
 func (f *focusedForm) Draw(screen tcell.Screen) {
+	f.reserveFocusMarkers()
 	f.Form.Draw(screen)
 	colors := f.app.ColorTheme
 	itemCount := f.Form.GetFormItemCount()
@@ -80,6 +82,69 @@ func (f *focusedForm) Draw(screen tcell.Screen) {
 		// band on the columns the field does not cover.
 		setItemBandBackground(item, colors.Styles.ContrastBackgroundColor)
 		item.Draw(screen)
+		if i == focusedIndex {
+			f.drawFocusMarkers(screen, item, labelWidth)
+		}
+	}
+}
+
+func (f *focusedForm) reserveFocusMarkers() {
+	if f.autoFields == nil {
+		f.autoFields = make(map[tview.FormItem]bool)
+	}
+	_, _, width, _ := f.GetInnerRect()
+	labelWidth := 0
+	for index := 0; index < f.GetFormItemCount(); index++ {
+		labelWidth = max(labelWidth, tview.TaggedStringWidth(f.GetFormItem(index).GetLabel()))
+	}
+	labelWidth++
+	for index := 0; index < f.GetFormItemCount(); index++ {
+		item := f.GetFormItem(index)
+		if _, known := f.autoFields[item]; !known && item.GetFieldWidth() == 0 {
+			f.autoFields[item] = true
+		}
+		if !f.autoFields[item] {
+			continue
+		}
+		fieldWidth := max(1, width-labelWidth-1)
+		setFormItemFieldWidth(item, fieldWidth)
+	}
+}
+
+func setFormItemFieldWidth(item tview.FormItem, width int) {
+	switch field := item.(type) {
+	case *scrollableTextArea:
+		field.SetSize(field.GetFieldHeight(), width)
+	case *tview.InputField:
+		field.SetFieldWidth(width)
+	case *tview.TextArea:
+		field.SetSize(field.GetFieldHeight(), width)
+	case *tview.DropDown:
+		field.SetFieldWidth(width)
+	case *dropDownView:
+		field.DropDown.SetFieldWidth(width)
+	}
+}
+
+func (f *focusedForm) drawFocusMarkers(screen tcell.Screen, item tview.FormItem, labelWidth int) {
+	x, y, itemWidth, height := item.GetRect()
+	_, innerY, _, innerHeight := f.GetInnerRect()
+	fieldX := x + labelWidth
+	if itemWidth-labelWidth <= 1 {
+		return
+	}
+	left := fieldX - 1
+	right := x + itemWidth - 1
+	if !f.autoFields[item] && item.GetFieldWidth() > 0 {
+		right = fieldX + item.GetFieldWidth()
+	}
+	if left < x || right <= left || right >= x+itemWidth {
+		return
+	}
+	style := tcell.StyleDefault.Foreground(f.app.ColorTheme.Highlight).Background(f.app.ColorTheme.Styles.ContrastBackgroundColor)
+	for row := max(y, innerY); row < min(y+height, innerY+innerHeight); row++ {
+		screen.SetContent(left, row, '┃', nil, style)
+		screen.SetContent(right, row, '┃', nil, style)
 	}
 }
 

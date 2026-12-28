@@ -96,6 +96,7 @@ func TestBuiltinControlContrast(t *testing.T) {
 				{"field/display", styles.PrimaryTextColor, styles.ContrastBackgroundColor},
 				{"field/focus", styles.PrimaryTextColor, styles.MoreContrastBackgroundColor},
 				{"field/editing", styles.PrimaryTextColor, styles.MoreContrastBackgroundColor},
+				{"focus/marker", palette.Highlight, styles.ContrastBackgroundColor},
 				{"selector", styles.SecondaryTextColor, styles.ContrastBackgroundColor},
 				{"selector/options", styles.ContrastSecondaryTextColor, styles.ContrastBackgroundColor},
 				{"checkbox", styles.PrimaryTextColor, styles.ContrastBackgroundColor},

@@ -7,9 +7,10 @@ priority: 30
 parent: TSK-01MAVE66B772DE6GE95QTDYWGK
 depends_on:
     - SUB-01MAWNRDQSZW363W4KJZZXBMAG
+result: 'Добавлено go-to-definition по g в viewer/editor: символ под курсором или первый вызов на видимой строке разрешается через LogicDefinitionByName в активный winning origin с открытием layer/file/line. Viewer использует scroll offset, editor — точный курсор; defn/def/defmac пропускаются как declaration keywords. Добавлены helper/viewer/editor тесты, docs и logic.tape. Коммит f6cdab3 (`feat(tui): go to active logic definitions`). Полные go test ./..., go test -race ./..., go vet ./..., go build . прошли; покрытие 84.5%.'
 created_at: 2026-12-27T21:15:58.073348856Z
-updated_at: 2026-12-27T21:15:58.073348856Z
-completed_at: null
+updated_at: 2026-12-28T01:31:37.133152711Z
+completed_at: 2026-12-28T01:31:37.133152711Z
 reopened_at: null
 deleted_at: null
 ---

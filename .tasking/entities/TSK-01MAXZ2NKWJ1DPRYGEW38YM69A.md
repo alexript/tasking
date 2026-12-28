@@ -6,8 +6,8 @@ title: Показывать резолюцию закрытия сущности
 priority: 30
 parent: STO-01MA01WBBSR8NP2KKPSRG7X5X3
 created_at: 2026-12-28T09:18:05.436468567Z
-updated_at: 2026-12-28T09:18:05.436468567Z
-completed_at: null
+updated_at: 2026-12-28T13:34:16.899402669Z
+completed_at: 2026-12-28T13:34:16.899402669Z
 reopened_at: null
 deleted_at: null
 ---

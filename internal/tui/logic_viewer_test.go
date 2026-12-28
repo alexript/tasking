@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/alexript/tasking/internal/storage"
+	"github.com/alexript/tasking/internal/theme"
+	"github.com/gdamore/tcell/v2"
 )
 
 func TestLogicViewerHighlightsLispWithTheme(t *testing.T) {
@@ -24,6 +26,59 @@ func TestLogicViewerHighlightsLispWithTheme(t *testing.T) {
 	}
 	if app.activeLogicEditor != nil {
 		t.Fatal("read-only viewer opened the editor")
+	}
+}
+
+func TestLogicViewerHighlightsCellsWithThemeAtSupportedSizes(t *testing.T) {
+	for _, size := range []struct {
+		name          string
+		width, height int
+	}{{"wide", 120, 40}, {"narrow", 80, 24}} {
+		t.Run(size.name, func(t *testing.T) {
+			app, _ := newTestApp(t)
+			projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)
+			writeTUILogicFile(t, projectDir, "rules.lisp", "(and t \"ok\" 42) ; note\n")
+			colors := theme.Default()
+			colors.Accent = tcell.GetColor("#110203")
+			colors.Muted = tcell.GetColor("#040506")
+			colors.Highlight = tcell.GetColor("#070809")
+			colors.Styles.SecondaryTextColor = tcell.GetColor("#0a0b0c")
+			colors.Styles.GraphicsColor = tcell.GetColor("#0d0e0f")
+			app.ColorTheme = colors
+
+			sources := app.ShowLogicSources()
+			viewer := sources.OpenAt(projectIndex(t, sources))
+			if viewer == nil {
+				t.Fatal("read-only viewer did not open")
+			}
+			simulation := newDrawnSimulation(t, app, size.width, size.height)
+			x, y, width, height := viewer.GetInnerRect()
+			if width < 17 || height < 1 {
+				t.Fatalf("viewer inner rectangle at %dx%d is %dx%d, want the source line to fit", size.width, size.height, width, height)
+			}
+			for name, check := range map[string]struct {
+				offset int
+				color  tcell.Color
+			}{
+				"punctuation": {0, colors.Styles.GraphicsColor},
+				"keyword":     {1, colors.Accent},
+				"string":      {7, colors.Highlight},
+				"number":      {12, colors.Styles.SecondaryTextColor},
+				"comment":     {16, colors.Muted},
+			} {
+				_, _, style, _ := simulation.GetContent(x+check.offset, y)
+				foreground, _, _ := style.Decompose()
+				if foreground != check.color {
+					t.Errorf("%s foreground at %dx%d = %v, want %v", name, size.width, size.height, foreground, check.color)
+				}
+			}
+			content := simulationText(simulation, size.width, size.height)
+			for _, wanted := range []string{"project/rules.lisp", `(and t "ok" 42) ; note`} {
+				if !strings.Contains(content, wanted) {
+					t.Errorf("viewer at %dx%d does not contain %q:\n%s", size.width, size.height, wanted, content)
+				}
+			}
+		})
 	}
 }
 

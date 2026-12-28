@@ -82,7 +82,7 @@ func (t *TreeView) drawColumns(screen tcell.Screen) {
 	t.Box.DrawForSubclass(screen, t)
 	innerX, innerY, innerWidth, innerHeight := t.GetInnerRect()
 	t.TreeView.SetBorder(false)
-	t.SetRect(innerX+t.layout.prefix, innerY, innerWidth-t.layout.prefix, innerHeight)
+	t.SetRect(innerX, innerY, innerWidth-t.layout.prefix, innerHeight)
 	if t.horizontalOffset == 0 {
 		t.TreeView.Draw(screen)
 	} else {
@@ -95,7 +95,17 @@ func (t *TreeView) drawColumns(screen tcell.Screen) {
 
 func (t *TreeView) drawFixedColumns(screen tcell.Screen) {
 	nodes := t.visibleNodes()
-	x, y, _, height := t.GetInnerRect()
+	x, y, width, height := t.GetInnerRect()
+	right := x + width
+	if _, _, visible := t.verticalScrollbar(); visible {
+		outerX, _, outerWidth, _ := t.GetRect()
+		right = min(right, outerX+outerWidth-1)
+	}
+	markersX := right - t.layout.attributes
+	priorityX := markersX
+	if t.layout.priority > 0 {
+		priorityX = markersX - t.layout.priority - 1
+	}
 	offset := t.GetScrollOffset()
 	for index := offset; index < len(nodes) && index-offset < height; index++ {
 		node := nodes[index]
@@ -104,26 +114,22 @@ func (t *TreeView) drawFixedColumns(screen tcell.Screen) {
 			continue
 		}
 		attributes := columns.attributes
-		if t.layout.mode == 1 {
+		if t.layout.mode != 0 {
 			attributes = columns.compact
-		} else if t.layout.mode == 2 {
-			attributes = columns.minimal
-		}
-		rowY := y + index - offset
-		selected := node == t.GetCurrentNode()
-		if selected {
-			style := node.GetSelectedTextStyle()
-			for column := 0; column < t.layout.prefix; column++ {
-				screen.SetContent(x+column, rowY, ' ', nil, style)
+			if t.layout.mode == 2 {
+				attributes = columns.minimal
 			}
 		}
-		tview.Print(screen, attributes, x, rowY, t.layout.attributes, tview.AlignLeft, tcell.ColorDefault)
+		rowY := y + index - offset
 		if t.layout.priority > 0 {
-			tview.Print(screen, columns.priority, x+t.layout.attributes+1, rowY, t.layout.priority, tview.AlignLeft, tcell.ColorDefault)
+			tview.Print(screen, columns.priority, priorityX, rowY, t.layout.priority, tview.AlignLeft, tcell.ColorDefault)
 		}
-		if selected {
+		if t.layout.attributes > 0 {
+			tview.Print(screen, attributes, markersX, rowY, t.layout.attributes, tview.AlignRight, tcell.ColorDefault)
+		}
+		if node == t.GetCurrentNode() {
 			_, background, _ := node.GetSelectedTextStyle().Decompose()
-			for column := 0; column < t.layout.prefix; column++ {
+			for column := 0; column < right-x; column++ {
 				primary, combining, style, _ := screen.GetContent(x+column, rowY)
 				screen.SetContent(x+column, rowY, primary, combining, style.Background(background))
 			}
@@ -133,42 +139,40 @@ func (t *TreeView) drawFixedColumns(screen tcell.Screen) {
 
 func (t *TreeView) columnLayout() treeColumnLayout {
 	_, _, width, _ := t.GetInnerRect()
-	nodes := t.visibleNodes()
 	priorityWidth := 0
-	fullWidth, compactWidth, minimalWidth := 0, 0, 0
-	for _, node := range nodes {
-		columns, exists := t.columns[node]
-		if !exists {
-			continue
-		}
+	fullWidth := 0
+	for _, columns := range t.columns {
 		fullWidth = max(fullWidth, tview.TaggedStringWidth(columns.attributes))
-		compactWidth = max(compactWidth, tview.TaggedStringWidth(columns.compact))
-		minimalWidth = max(minimalWidth, tview.TaggedStringWidth(columns.minimal))
 		priorityWidth = max(priorityWidth, tview.TaggedStringWidth(columns.priority))
 	}
 	if fullWidth == 0 || width <= 1 {
 		return treeColumnLayout{}
 	}
-	indentWidth := t.maxIndentWidth()
+	if width < fullWidth+priorityWidth+18 {
+		priorityWidth = min(priorityWidth, 8)
+	}
 	full := newTreeColumnLayout(fullWidth, priorityWidth, 0)
-	if width-full.prefix >= indentWidth+12 {
+	if width-full.prefix >= 24 {
 		return full
 	}
+	compactWidth := 0
+	for _, columns := range t.columns {
+		compactWidth = max(compactWidth, tview.TaggedStringWidth(columns.compact))
+	}
+	compactWidth = min(fullWidth, compactWidth)
 	compact := newTreeColumnLayout(compactWidth, priorityWidth, 1)
-	if width-compact.prefix >= indentWidth+8 {
+	if width-compact.prefix >= 16 {
 		return compact
 	}
-	minimal := newTreeColumnLayout(minimalWidth, priorityWidth, 2)
-	if width-minimal.prefix >= indentWidth+4 {
+	minimalWidth := 0
+	for _, columns := range t.columns {
+		minimalWidth = max(minimalWidth, tview.TaggedStringWidth(columns.minimal))
+	}
+	minimalWidth = min(fullWidth, minimalWidth)
+	if minimal := newTreeColumnLayout(minimalWidth, 0, 2); width-minimal.prefix >= 8 {
 		return minimal
 	}
-	minimal = newTreeColumnLayout(minimalWidth, 0, 2)
-	minimal.attributes = min(minimal.attributes, width-1)
-	minimal.prefix = minimal.attributes
-	if minimal.prefix > 0 && minimal.prefix < width {
-		minimal.prefix++
-	}
-	return minimal
+	return treeColumnLayout{mode: 2}
 }
 
 func newTreeColumnLayout(attributes, priority, mode int) treeColumnLayout {
@@ -180,28 +184,6 @@ func newTreeColumnLayout(attributes, priority, mode int) treeColumnLayout {
 		prefix++
 	}
 	return treeColumnLayout{attributes: attributes, priority: priority, prefix: prefix, mode: mode}
-}
-
-func (t *TreeView) maxIndentWidth() int {
-	root := t.GetRoot()
-	if root == nil {
-		return 0
-	}
-	maximum := 0
-	var visit func(*tview.TreeNode, int)
-	visit = func(node *tview.TreeNode, depth int) {
-		if depth >= t.topLevel {
-			maximum = max(maximum, (depth-t.topLevel)*3)
-		}
-		if !node.IsExpanded() {
-			return
-		}
-		for _, child := range node.GetChildren() {
-			visit(child, depth+1)
-		}
-	}
-	visit(root, 0)
-	return maximum
 }
 
 func (t *TreeView) visibleNodes() []*tview.TreeNode {
@@ -318,7 +300,6 @@ func (t *TreeView) maxHorizontalOffset() int {
 func (t *TreeView) drawHorizontalScrollbar(screen tcell.Screen) {
 	maxOffset := t.maxHorizontalOffset()
 	x, y, width, height := t.GetRect()
-	x += t.layout.prefix
 	width -= t.layout.prefix
 	if maxOffset == 0 || width < 4 || height < 2 {
 		return

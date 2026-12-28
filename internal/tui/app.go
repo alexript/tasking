@@ -481,23 +481,52 @@ func (a *App) treeSelectedStyle() tcell.Style {
 	return tcell.StyleDefault.Foreground(a.ColorTheme.Styles.PrimaryTextColor).Background(a.ColorTheme.Styles.MoreContrastBackgroundColor)
 }
 
-func (a *App) treeNode(node *service.Node) *tview.TreeNode {
-	stateText := stateLabel(node.State)
-	if symbol := a.stateSymbol(node.State); symbol != "" {
-		stateText = symbol + " " + stateText
+func treeKindMarker(kind domain.Kind) string {
+	switch kind {
+	case domain.KindEpic:
+		return "EPI"
+	case domain.KindStory:
+		return "STO"
+	case domain.KindTask:
+		return "TSK"
+	case domain.KindSubtask:
+		return "SUB"
+	case domain.KindBug:
+		return "BUG"
+	default:
+		return "UNK"
 	}
-	kindSymbol := semanticText(a.symbol(node.Entity.Kind), a.ColorTheme.KindColor(string(node.Entity.Kind)))
-	kindText := semanticText(kindLabel(node.Entity.Kind), a.ColorTheme.KindColor(string(node.Entity.Kind)))
-	state := semanticText(stateText, a.ColorTheme.StateColor(string(node.State)))
+}
+
+func treeStateMarker(state domain.State) string {
+	switch state {
+	case domain.StateOpen:
+		return "OPN"
+	case domain.StateReady:
+		return "RDY"
+	case domain.StateBlocked:
+		return "BLK"
+	case domain.StateDone:
+		return "DON"
+	case domain.StateDeleted:
+		return "DEL"
+	default:
+		return "UNK"
+	}
+}
+
+func (a *App) treeNode(node *service.Node) *tview.TreeNode {
+	kind := semanticText(treeKindMarker(node.Entity.Kind), a.ColorTheme.KindColor(string(node.Entity.Kind)))
+	state := semanticText(treeStateMarker(node.State), a.ColorTheme.StateColor(string(node.State)))
 	priority := semanticText(fmt.Sprintf("p%d", node.Entity.Priority), a.ColorTheme.Muted)
 	label := semanticText(node.Entity.Title, a.ColorTheme.Styles.PrimaryTextColor)
 	treeNode := tview.NewTreeNode(label).SetReference(node.Entity.ID).SetExpanded(a.isExpanded(node.Entity.ID))
 	treeNode.SetTextStyle(a.treeTextStyle()).
 		SetSelectedTextStyle(a.treeSelectedStyle())
 	a.Tree.SetColumns(treeNode,
-		fmt.Sprintf("%s %s · %s", kindSymbol, kindText, state),
-		fmt.Sprintf("%s %s", kindSymbol, state),
-		kindSymbol,
+		fmt.Sprintf("%s %s", kind, state),
+		kind,
+		kind,
 		priority,
 	)
 	a.nodes[node.Entity.ID] = treeNode

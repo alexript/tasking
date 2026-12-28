@@ -327,7 +327,7 @@ func TestSemanticColorsOnSimulationScreens(t *testing.T) {
 	app.Layout().Draw(screen)
 	screen.Show()
 	requireScreenColor(t, screen, "tasking", app.ColorTheme.Accent)
-	requireScreenColor(t, screen, "T task", app.ColorTheme.KindColor("task"))
+	requireScreenColor(t, screen, "TSK", app.ColorTheme.KindColor("task"))
 	if !strings.Contains(app.Details.GetText(false), semanticText("ready", app.ColorTheme.StateColor("ready"))) {
 		t.Fatal("details do not contain the semantic state color")
 	}

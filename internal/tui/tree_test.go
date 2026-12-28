@@ -327,7 +327,7 @@ func TestTreeEntityColumnsAreAlignedAndSelected(t *testing.T) {
 	for _, row := range []struct {
 		title     string
 		attribute string
-	}{{"Epic title", "E epic"}, {"Story title", "S story"}, {"Task title", "T task"}} {
+	}{{"Epic title", "EPI OPN"}, {"Story title", "STO OPN"}, {"Task title", "TSK RDY"}} {
 		line := ""
 		for _, candidate := range lines {
 			if strings.Contains(candidate, row.title) {
@@ -338,18 +338,18 @@ func TestTreeEntityColumnsAreAlignedAndSelected(t *testing.T) {
 		if line == "" {
 			t.Fatalf("tree does not contain %q:\n%s", row.title, content)
 		}
-		if got := strings.Index(line, row.attribute); attributeX == -1 {
+		if got := treeColumnOf(line, row.attribute); attributeX == -1 {
 			attributeX = got
 		} else if got != attributeX {
 			t.Fatalf("attribute column for %q = %d, want %d:\n%s", row.title, got, attributeX, content)
 		}
-		if got := strings.Index(line, priorityText); priorityX == -1 {
+		if got := treeColumnOf(line, priorityText); priorityX == -1 {
 			priorityX = got
 		} else if got != priorityX {
 			t.Fatalf("priority column for %q = %d, want %d:\n%s", row.title, got, priorityX, content)
 		}
 	}
-	for _, wanted := range []string{"E epic", "S story", "T task", "open", "ready"} {
+	for _, wanted := range []string{"EPI OPN", "STO OPN", "TSK RDY", "OPN", "RDY"} {
 		if !strings.Contains(content, wanted) {
 			t.Fatalf("tree does not contain complete attribute %q:\n%s", wanted, content)
 		}
@@ -361,12 +361,12 @@ func TestTreeEntityColumnsAreAlignedAndSelected(t *testing.T) {
 			break
 		}
 	}
-	titleX := strings.Index(lines[selectedY], "Task title")
+	titleX := treeColumnOf(lines[selectedY], "Task title")
 	for _, x := range []int{attributeX, priorityX, titleX} {
 		_, _, style, _ := screen.GetContent(x, selectedY)
 		_, background, _ := style.Decompose()
 		if background != app.ColorTheme.Styles.MoreContrastBackgroundColor {
-			t.Fatalf("selected background at x=%d = %v, want %v", x, background, app.ColorTheme.Styles.MoreContrastBackgroundColor)
+			t.Fatalf("selected background at x=%d = %v, want %v (attributes=%d priority=%d title=%d y=%d):\n%s", x, background, app.ColorTheme.Styles.MoreContrastBackgroundColor, attributeX, priorityX, titleX, selectedY, content)
 		}
 	}
 }
@@ -389,17 +389,17 @@ func TestTreeEntityColumnsAtSupportedSizes(t *testing.T) {
 			screen.Show()
 			content := simulationText(screen, size.width, size.height)
 			attributeX, priorityX := -1, -1
-			for _, row := range []struct{ title, attribute string }{{"Epic title", "E epic"}, {"Story title", "S story"}, {"Task title", "T task"}} {
+			for _, row := range []struct{ title, attribute string }{{"Epic title", "EPI OPN"}, {"Story title", "STO OPN"}, {"Task title", "TSK RDY"}} {
 				for _, line := range strings.Split(content, "\n") {
 					if !strings.Contains(line, row.title) {
 						continue
 					}
-					if got := strings.Index(line, row.attribute); got < 0 || (attributeX >= 0 && got != attributeX) {
+					if got := treeColumnOf(line, row.attribute); got < 0 || (attributeX >= 0 && got != attributeX) {
 						t.Fatalf("attribute alignment for %q = %d, want %d:\n%s", row.title, got, attributeX, content)
 					} else {
 						attributeX = got
 					}
-					if got := strings.Index(line, priorityText); got < 0 || (priorityX >= 0 && got != priorityX) {
+					if got := treeColumnOf(line, priorityText); got < 0 || (priorityX >= 0 && got != priorityX) {
 						t.Fatalf("priority alignment for %q = %d, want %d:\n%s", row.title, got, priorityX, content)
 					} else {
 						priorityX = got
@@ -438,12 +438,12 @@ func TestTreeEntityColumnsPreserveTitlesOnNarrowScreens(t *testing.T) {
 	app.Tree.Draw(screen)
 	screen.Show()
 	content := simulationText(screen, 44, 8)
-	for _, wanted := range []string{"E " + priorityText, "S " + priorityText, "T " + priorityText, "Epic", "Story", "Task"} {
+	for _, wanted := range []string{"EPI", "STO", "TSK", priorityText[:4], "Epic", "Story", "Task"} {
 		if !strings.Contains(content, wanted) {
 			t.Fatalf("narrow tree does not contain %q:\n%s", wanted, content)
 		}
 	}
-	for _, unwanted := range []string{"E epic", "S story", "T task", "open", "ready"} {
+	for _, unwanted := range []string{"EPI OPN", "STO OPN", "TSK RDY", "open", "ready"} {
 		if strings.Contains(content, unwanted) {
 			t.Fatalf("narrow tree retains full attribute %q:\n%s", unwanted, content)
 		}
@@ -477,7 +477,7 @@ func TestTreeHorizontalScrollKeepsEntityColumnsFixed(t *testing.T) {
 	app.Tree.SetRect(0, 0, 80, 8)
 	app.Tree.Draw(screen)
 	before := simulationText(screen, 80, 8)
-	attributeX := treeColumnOf(before, "E epic")
+	attributeX := treeColumnOf(before, "EPI OPN")
 	priorityX := treeColumnOf(before, priorityText)
 	if attributeX < 0 || priorityX < 0 || strings.Contains(before, "END-MARKER") {
 		t.Fatalf("unexpected initial tree:\n%s", before)
@@ -491,7 +491,7 @@ func TestTreeHorizontalScrollKeepsEntityColumnsFixed(t *testing.T) {
 	if !strings.Contains(after, "END-MARKER") {
 		t.Fatalf("title suffix is not reachable:\n%s", after)
 	}
-	if got := treeColumnOf(after, "E epic"); got != attributeX {
+	if got := treeColumnOf(after, "EPI OPN"); got != attributeX {
 		t.Fatalf("attribute moved from %d to %d:\n%s", attributeX, got, after)
 	}
 	if got := treeColumnOf(after, priorityText); got != priorityX {
@@ -570,6 +570,65 @@ func TestTreeCtrlArrowBindingsPersistAndRemainMainScoped(t *testing.T) {
 		t.Fatal("Ctrl+Left escaped the main-page action scope")
 	}
 	settings.Close()
+}
+
+func TestTreeMarkersStayFixedAcrossLocalesAndExpansion(t *testing.T) {
+	previous := l10n.Locale()
+	t.Cleanup(func() { _ = l10n.SetLocale(previous) })
+	markerX := -1
+	for _, locale := range []string{"en-US", "ru-RU"} {
+		app, task := newTestApp(t)
+		if err := l10n.SetLocale(locale); err != nil {
+			t.Fatal(err)
+		}
+		app.Config.Values["nerdfont"] = "never"
+		app.ApplyPreferences()
+		screen := tcell.NewSimulationScreen("UTF-8")
+		if err := screen.Init(); err != nil {
+			t.Fatal(err)
+		}
+		screen.SetSize(80, 8)
+		app.Tree.SetRect(0, 0, 80, 8)
+		draw := func() string {
+			app.Tree.Draw(screen)
+			screen.Show()
+			return simulationText(screen, 80, 8)
+		}
+		before := treeColumnOf(draw(), "EPI OPN")
+		if before < 0 {
+			t.Fatal("fixed marker is missing")
+		}
+		if markerX >= 0 && before != markerX {
+			t.Fatalf("marker moved between locales: %d -> %d", markerX, before)
+		}
+		markerX = before
+		app.setBranchExpanded(task.ParentID, false)
+		afterCollapse := treeColumnOf(draw(), "EPI OPN")
+		if afterCollapse != before {
+			t.Fatalf("marker moved after collapse: %d -> %d", before, afterCollapse)
+		}
+		app.setBranchExpanded(task.ParentID, true)
+		for range 10 {
+			app.Tree.InputHandler()(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone), func(tview.Primitive) {})
+		}
+		if afterScroll := treeColumnOf(draw(), "EPI OPN"); afterScroll != before {
+			t.Fatalf("marker moved after horizontal scroll: %d -> %d", before, afterScroll)
+		}
+		screen.Fini()
+	}
+}
+
+func TestTreeColumnLayoutDegeneratesDeterministically(t *testing.T) {
+	app, _ := newTestApp(t)
+	for _, test := range []struct {
+		width, mode, attributes, priority int
+	}{{100, 0, 7, 3}, {30, 1, 3, 3}, {20, 2, 3, 0}, {10, 2, 0, 0}} {
+		app.Tree.SetRect(0, 0, test.width, 8)
+		layout := app.Tree.columnLayout()
+		if layout.mode != test.mode || layout.attributes != test.attributes || layout.priority != test.priority {
+			t.Fatalf("layout at %d = %+v, want mode/attributes/priority %d/%d/%d", test.width, layout, test.mode, test.attributes, test.priority)
+		}
+	}
 }
 
 func containsString(values []string, wanted string) bool {

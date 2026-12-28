@@ -79,7 +79,7 @@ func TestTreeGroupNodesKeepEntityNesting(t *testing.T) {
 	if got := storyNode.GetChildren(); len(got) != 1 || got[0] != app.nodes[task.ID] {
 		t.Fatalf("story children = %v, want the task node", got)
 	}
-	if columns, ok := app.Tree.columns[app.nodes[task.ID]]; !ok || !strings.Contains(columns.attributes, "task") {
+	if columns, ok := app.Tree.columns[app.nodes[task.ID]]; !ok || !strings.Contains(columns.attributes, "TSK") {
 		t.Fatalf("task columns = %#v", columns)
 	}
 }

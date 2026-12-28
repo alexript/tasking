@@ -35,9 +35,14 @@ func TestNerdFontAndPortableRendering(t *testing.T) {
 			saveLabel := form.saveButton.GetLabel()
 			form.cancel()
 			if mode == "always" {
-				for _, wanted := range []string{kindIcons[domain.KindEpic], kindIcons[domain.KindTask], stateIcons[domain.StateReady], "╭", "╮", "╰", "╯"} {
+				for _, wanted := range []string{"╭", "╮", "╰", "╯"} {
 					if !strings.Contains(content, wanted) {
 						t.Errorf("Nerd Font screen does not contain %q:\n%s", wanted, content)
+					}
+				}
+				for _, unwanted := range []string{kindIcons[domain.KindEpic], kindIcons[domain.KindTask], stateIcons[domain.StateReady]} {
+					if strings.Contains(content, unwanted) {
+						t.Errorf("fixed tree markers contain Nerd Font symbol %q", unwanted)
 					}
 				}
 				if !strings.Contains(app.Actions.Hints(), iconForAction(ActionSettings)) || !strings.Contains(saveLabel, iconSave) {
@@ -49,7 +54,7 @@ func TestNerdFontAndPortableRendering(t *testing.T) {
 						t.Errorf("portable screen contains %q:\n%s", unwanted, content)
 					}
 				}
-				for _, wanted := range []string{"┌", "┐", "└", "┘", "E epic", "T task"} {
+				for _, wanted := range []string{"┌", "┐", "└", "┘", "EPI", "TSK"} {
 					if !strings.Contains(content, wanted) {
 						t.Errorf("portable screen does not contain %q", wanted)
 					}

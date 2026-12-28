@@ -5,9 +5,10 @@ kind: subtask
 title: Резолюция и дата закрытия в Details
 priority: 20
 parent: TSK-01MAXZ2NKWJ1DPRYGEW38YM69A
+result: 'В App.Select добавлены `Completed at` перед `Reopened at` и отдельный блок `Result:` после Description. Result показывается по непустому значению независимо от kind/state и рендерится тем же renderMarkdown; label использует Muted. Добавлен `tui.completed_at` через localetl во всех 9 локалях, validate OK. SimulationScreen тесты 120×40/80×24 последовательно проверяют open без полей, done без result (только дата), done+Markdown result (дата, Result и rendered текст без `**`), reopen (Reopened at и сохранённый result, без Completed at). Дерево, поиск, ready-work и groups не изменялись. Коммит 86e3693 (`feat(tui): show completion details and resolution`). Полные go test ./..., go test -race ./..., go vet ./..., go build . прошли; покрытие 84.7%.'
 created_at: 2026-12-28T10:43:10.648593996Z
-updated_at: 2026-12-28T10:43:10.648593996Z
-completed_at: null
+updated_at: 2026-12-28T10:57:03.796609234Z
+completed_at: 2026-12-28T10:57:03.796609234Z
 reopened_at: null
 deleted_at: null
 ---

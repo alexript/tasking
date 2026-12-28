@@ -79,6 +79,19 @@ To change a rule for one project, add a `.lisp` file to `.tasking/logic` (or to 
 
 The built-in rule composes host primitives, so an override adjusts the policy without reimplementing the graph: swap two clauses, add another primitive-based test, or fall back to `"ready"` earlier. The permitted result values are fixed — anything outside `open`/`ready`/`blocked`/`done`/`deleted` is an error that rejects the evaluation.
 
+For a project-only override, create `.tasking/logic/readiness.lisp` (in the TUI, use `n` and select the project layer). This working example keeps dependency blocking but treats every active child as ready instead of returning `open`:
+
+```lisp
+// .tasking/logic/readiness.lisp
+(defn readinessRule [id]
+  (cond (entityHidden id) "deleted"
+        (entityDone id) "done"
+        (> (entityBlockedCount id) 0) "blocked"
+        "ready"))
+```
+
+Because the last occurrence in load order wins, this project definition replaces both the personal and built-in definitions with the same name; all other definitions continue to work. Use `tasking logic validate` to check the syntax and every active hook contract before relying on the override. A personal file with the same name at `$XDG_CONFIG_HOME/tasking/logic/readiness.lisp` overrides only the built-in rule when no project definition exists.
+
 Changes take effect after a reload (`r` in the TUI) and automatically after a successful editor save; no rebuild is required. External edits are picked up only by the explicit reload action—there is no filesystem watcher or debounce for logic layers.
 
 ## Execution limits

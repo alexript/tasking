@@ -26,7 +26,7 @@ type ResourceEditorScreen struct {
 	saved    string
 
 	Layout *tview.Flex
-	Editor *tview.TextArea
+	Editor *scrollableTextArea
 	Footer *tview.TextView
 	Issues *tview.List
 
@@ -97,9 +97,9 @@ func (a *App) openResourceEditor(snapshot service.UXResourceSnapshot, creating b
 	kind, _ := ux.ResourceKindForPath(snapshot.Path)
 	screen := &ResourceEditorScreen{
 		app: a, path: snapshot.Path, kind: kind, creating: creating, version: snapshot.Version,
-		Editor: tview.NewTextArea(), Footer: tview.NewTextView(),
+		Editor: newScrollableTextArea(a), Footer: tview.NewTextView(),
 	}
-	screen.Editor.SetText(string(snapshot.Content), true)
+	screen.Editor.SetText(string(snapshot.Content), false)
 	screen.saved = string(snapshot.Content)
 	if creating {
 		screen.saved = ""
@@ -395,7 +395,7 @@ func (s *ResourceEditorScreen) reloadExternal() {
 		s.app.setError(err)
 		return
 	}
-	s.Editor.SetText(string(snapshot.Content), true)
+	s.Editor.SetText(string(snapshot.Content), false)
 	s.saved = string(snapshot.Content)
 	s.version = snapshot.Version
 	s.dirty = false
@@ -492,7 +492,7 @@ func (s *ResourceEditorScreen) hideSaveConfirm() {
 }
 
 func (s *ResourceEditorScreen) revertChanges() {
-	s.Editor.SetText(s.saved, true)
+	s.Editor.SetText(s.saved, false)
 	s.dirty = false
 	s.hideIssues()
 	s.updateTitle()

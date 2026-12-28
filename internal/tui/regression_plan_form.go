@@ -26,7 +26,7 @@ type RegressionPlanForm struct {
 	resourceFormBase
 	Cases            *tview.List
 	title            *tview.InputField
-	description      *tview.TextArea
+	description      *scrollableTextArea
 	caseHint         *tview.TextView
 	previewFromCases bool
 
@@ -45,7 +45,7 @@ type RegressionPlanForm struct {
 func (a *App) newRegressionPlanForm(creating bool) *RegressionPlanForm {
 	form := &RegressionPlanForm{
 		resourceFormBase: newResourceFormBase(a),
-		Cases:            tview.NewList(), title: tview.NewInputField(), description: tview.NewTextArea(),
+		Cases:            tview.NewList(), title: tview.NewInputField(), description: newScrollableTextArea(a),
 		caseHint: tview.NewTextView(), creating: creating, fromPage: "regressions",
 		cases: []domain.RegressionCase{}, originalCases: []domain.RegressionCase{},
 	}
@@ -100,7 +100,7 @@ func (a *App) ShowRegressionPlanEdit(planID domain.RegressionPlanID) (*Regressio
 	form.cases = cloneRegressionCases(plan.Cases)
 	form.originalCases = cloneRegressionCases(plan.Cases)
 	form.title.SetText(plan.Title)
-	form.description.SetText(plan.Description, true)
+	form.description.SetText(plan.Description, false)
 	form.refreshCases(0)
 	form.fromPage = "regression-plan"
 	form.show(l10n.Tr("tui.regression_plan_edit", tview.Escape(plan.Title)))
@@ -238,7 +238,7 @@ func (f *RegressionPlanForm) reloadStoredPlan() error {
 	f.cases = cloneRegressionCases(plan.Cases)
 	f.originalCases = cloneRegressionCases(plan.Cases)
 	f.title.SetText(plan.Title)
-	f.description.SetText(plan.Description, true)
+	f.description.SetText(plan.Description, false)
 	f.refreshCases(0)
 	f.clearFieldErrors()
 	f.app.Status.SetText(l10n.Tr("tui.regression_plan_reloaded"))
@@ -419,7 +419,7 @@ func (f *RegressionPlanForm) caseKeysApply(focus tview.Primitive) bool {
 		}
 		if item >= 0 {
 			switch f.Form.GetFormItem(item).(type) {
-			case *tview.InputField, *tview.TextArea:
+			case *tview.InputField, *scrollableTextArea:
 				return false
 			}
 		}

@@ -36,7 +36,7 @@ type FixtureForm struct {
 	parent      *tview.DropDown
 	priority    *tview.InputField
 	state       *tview.DropDown
-	description *tview.TextArea
+	description *scrollableTextArea
 	dependsOn   *tview.InputField
 
 	hint  *tview.TextView
@@ -57,7 +57,7 @@ func (a *App) newFixtureForm(scenario *ScenarioForm) *FixtureForm {
 		scenario:         scenario,
 		kind:             tview.NewDropDown(), id: tview.NewInputField(), title: tview.NewInputField(),
 		parent: tview.NewDropDown(), priority: tview.NewInputField(), state: tview.NewDropDown(),
-		description: tview.NewTextArea(), dependsOn: tview.NewInputField(),
+		description: newScrollableTextArea(a), dependsOn: tview.NewInputField(),
 		hint: tview.NewTextView(), usage: tview.NewTextView(),
 		kindValues:  append([]domain.Kind(nil), fixtureKinds...),
 		stateValues: append([]string(nil), fixtureStates...),
@@ -288,7 +288,7 @@ func (f *FixtureForm) loadEntity(index int) {
 		f.priority.SetText(strconv.Itoa(entity.Priority))
 	}
 	f.state.SetCurrentOption(max(0, indexOfValue(f.stateValues, entity.State)))
-	f.description.SetText(entity.Description, true)
+	f.description.SetText(entity.Description, false)
 	f.dependsOn.SetText(strings.Join(entity.DependsOn, ", "))
 }
 
@@ -303,7 +303,7 @@ func (f *FixtureForm) prepareNew() {
 	f.refreshParentOptions("")
 	f.priority.SetText("")
 	f.state.SetCurrentOption(0)
-	f.description.SetText("", true)
+	f.description.SetText("", false)
 	f.dependsOn.SetText("")
 	f.app.Application.SetFocus(f.Form)
 }

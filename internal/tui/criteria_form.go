@@ -34,7 +34,7 @@ type CriteriaForm struct {
 	scenario *ScenarioForm
 
 	id          *tview.InputField
-	description *tview.TextArea
+	description *scrollableTextArea
 	controlID   *tview.InputField
 	expected    *tview.InputField
 	page        *tview.InputField
@@ -59,7 +59,7 @@ func (a *App) newCriteriaForm(scenario *ScenarioForm) *CriteriaForm {
 		resourceFormBase: newResourceFormBase(a),
 		List:             tview.NewList(),
 		scenario:         scenario,
-		id:               tview.NewInputField(), description: tview.NewTextArea(),
+		id:               tview.NewInputField(), description: newScrollableTextArea(a),
 		controlID: tview.NewInputField(), expected: tview.NewInputField(),
 		page: tview.NewInputField(), focus: tview.NewInputField(),
 		cursor: tview.NewDropDown(), stateDirty: tview.NewDropDown(), stateBusy: tview.NewDropDown(),
@@ -199,7 +199,7 @@ func (f *CriteriaForm) loadCriterion(index int) {
 	criterion := criteria[index]
 	f.List.SetCurrentItem(index)
 	f.id.SetText(criterion.ID)
-	f.description.SetText(criterion.Description, true)
+	f.description.SetText(criterion.Description, false)
 	f.controlID.SetText(criterion.ControlID)
 	f.expected.SetText(criterion.Expected)
 	f.page.SetText(criterion.Page)
@@ -250,7 +250,7 @@ func (f *CriteriaForm) selectedTriState(dropdown *tview.DropDown) string {
 // id.
 func (f *CriteriaForm) prepareNew() {
 	f.id.SetText(f.suggestID())
-	f.description.SetText("", true)
+	f.description.SetText("", false)
 	f.controlID.SetText("")
 	f.expected.SetText("")
 	f.page.SetText("")

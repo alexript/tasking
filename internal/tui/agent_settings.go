@@ -23,9 +23,9 @@ type AgentEditorScreen struct {
 	Form          *focusedForm
 	name          *tview.InputField
 	command       *tview.InputField
-	args          *tview.TextArea
+	args          *scrollableTextArea
 	cwd           *tview.InputField
-	env           *tview.TextArea
+	env           *scrollableTextArea
 	allowRead     *tview.Checkbox
 	allowWrite    *tview.Checkbox
 	allowTerminal *tview.Checkbox
@@ -82,12 +82,12 @@ func (s *SettingsScreen) showAgentEditor(name string, agent acpclient.AgentConfi
 	}
 	editor := &AgentEditorScreen{
 		app: s.app, settings: s, Layout: tview.NewFlex().SetDirection(tview.FlexRow), Form: newFocusedForm(s.app),
-		name: tview.NewInputField(), command: tview.NewInputField(), args: tview.NewTextArea(), cwd: tview.NewInputField(), env: tview.NewTextArea(),
+		name: tview.NewInputField(), command: tview.NewInputField(), args: newScrollableTextArea(s.app), cwd: tview.NewInputField(), env: newScrollableTextArea(s.app),
 		allowRead: tview.NewCheckbox(), allowWrite: tview.NewCheckbox(), allowTerminal: tview.NewCheckbox(), original: name,
 	}
 	editor.name.SetLabel(l10n.Tr("tui.agent_name")).SetText(agent.Name)
 	editor.command.SetLabel(l10n.Tr("tui.agent_command")).SetText(agent.Command)
-	editor.args.SetLabel(l10n.Tr("tui.agent_args")).SetText(strings.Join(agent.Args, "\n"), true)
+	editor.args.SetLabel(l10n.Tr("tui.agent_args")).SetText(strings.Join(agent.Args, "\n"), false)
 	editor.cwd.SetLabel(l10n.Tr("tui.agent_cwd")).SetText(agent.WorkingDir)
 	editor.env.SetLabel(l10n.Tr("tui.agent_env"))
 	environment := make([]string, 0, len(agent.Env))
@@ -95,7 +95,7 @@ func (s *SettingsScreen) showAgentEditor(name string, agent acpclient.AgentConfi
 		environment = append(environment, key+"="+value)
 	}
 	sort.Strings(environment)
-	editor.env.SetText(strings.Join(environment, "\n"), true)
+	editor.env.SetText(strings.Join(environment, "\n"), false)
 	editor.allowRead.SetLabel(l10n.Tr("tui.agent_allow_read")).SetChecked(agent.AllowRead)
 	editor.allowWrite.SetLabel(l10n.Tr("tui.agent_allow_write")).SetChecked(agent.AllowWrite)
 	editor.allowTerminal.SetLabel(l10n.Tr("tui.agent_allow_terminal")).SetChecked(agent.AllowTerminal)
@@ -194,7 +194,7 @@ func (s *AgentEditorScreen) apply(duplicate bool) {
 		s.fail(s.name, err)
 		return
 	}
-	s.settings.Agents.SetText(string(data), true)
+	s.settings.Agents.SetText(string(data), false)
 	s.settings.refreshAgents()
 	s.Close()
 }
@@ -215,7 +215,7 @@ func (s *AgentEditorScreen) remove() {
 		raw[key] = agentConfigValues(value)
 	}
 	data, _ := yaml.Marshal(raw)
-	s.settings.Agents.SetText(string(data), true)
+	s.settings.Agents.SetText(string(data), false)
 	s.settings.refreshAgents()
 	s.Close()
 }

@@ -23,9 +23,9 @@ type RegressionCaseForm struct {
 	index  int
 
 	title         *tview.InputField
-	preconditions *tview.TextArea
-	steps         *tview.TextArea
-	expected      *tview.TextArea
+	preconditions *scrollableTextArea
+	steps         *scrollableTextArea
+	expected      *scrollableTextArea
 	priority      *tview.InputField
 	enabled       *tview.Checkbox
 }
@@ -34,8 +34,8 @@ func (a *App) newRegressionCaseForm(plan *RegressionPlanForm, index int) *Regres
 	form := &RegressionCaseForm{
 		app: a, plan: plan, Form: newFocusedForm(a), Layout: tview.NewFlex().SetDirection(tview.FlexRow),
 		hint: tview.NewTextView(), index: index,
-		title: tview.NewInputField(), preconditions: tview.NewTextArea(), steps: tview.NewTextArea(),
-		expected: tview.NewTextArea(), priority: tview.NewInputField(), enabled: tview.NewCheckbox(),
+		title: tview.NewInputField(), preconditions: newScrollableTextArea(a), steps: newScrollableTextArea(a),
+		expected: newScrollableTextArea(a), priority: tview.NewInputField(), enabled: tview.NewCheckbox(),
 	}
 	form.title.SetLabel(l10n.Tr("tui.title")).SetFieldWidth(40)
 	form.preconditions.SetLabel(l10n.Tr("tui.regression_preconditions"))
@@ -70,11 +70,11 @@ func (a *App) newRegressionCaseForm(plan *RegressionPlanForm, index int) *Regres
 func (f *RegressionCaseForm) show() {
 	item := f.plan.cases[f.index]
 	f.title.SetText(item.Title)
-	f.preconditions.SetText(item.Preconditions, true)
+	f.preconditions.SetText(item.Preconditions, false)
 	// The steps field keeps its top visible: with the cursor at the end tview
 	// scrolls the last line to the top, hiding earlier numbered steps.
 	f.steps.SetText(strings.Join(item.Steps, "\n"), false)
-	f.expected.SetText(item.Expected, true)
+	f.expected.SetText(item.Expected, false)
 	if item.Priority == 0 {
 		f.priority.SetText("")
 	} else {
@@ -158,7 +158,7 @@ func colorizeLabel(item tview.FormItem, color tcell.Color) {
 	switch field := item.(type) {
 	case *tview.InputField:
 		field.SetLabelColor(color)
-	case *tview.TextArea:
+	case *scrollableTextArea:
 		field.SetLabelStyle(tcell.StyleDefault.Foreground(color))
 	case *tview.Checkbox:
 		field.SetLabelColor(color)

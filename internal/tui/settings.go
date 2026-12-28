@@ -115,7 +115,7 @@ type SettingsScreen struct {
 	GitAuthorEmail       *tview.InputField
 	GitCommitterName     *tview.InputField
 	GitCommitterEmail    *tview.InputField
-	GitTemplates         *tview.TextArea
+	GitTemplates         *scrollableTextArea
 	GitTemplateOperation *tview.DropDown
 	GitTemplatePreview   *tview.TextView
 	SearchSort           *tview.InputField
@@ -123,12 +123,12 @@ type SettingsScreen struct {
 	SearchLimit          *tview.InputField
 	WorkSelectionMode    *tview.DropDown
 	DefaultPriorities    map[domain.Kind]*tview.InputField
-	Agents               *tview.TextArea
+	Agents               *scrollableTextArea
 	AgentsList           *tview.DropDown
 	agentNames           []string
 	refreshingAgents     bool
 	agentEditor          *AgentEditorScreen
-	Keys                 *tview.TextArea
+	Keys                 *scrollableTextArea
 	ResetKey             *tview.DropDown
 	Sources              *tview.TextView
 	Footer               *tview.TextView
@@ -192,11 +192,11 @@ func (a *App) newSettingsScreen() *SettingsScreen {
 		Scope: tview.NewDropDown(), Locale: tview.NewDropDown(), Theme: tview.NewDropDown(), NerdFont: tview.NewDropDown(),
 		Scrollbars: tview.NewCheckbox(), GitAutoCommit: tview.NewCheckbox(),
 		GitAuthorName: tview.NewInputField(), GitAuthorEmail: tview.NewInputField(),
-		GitCommitterName: tview.NewInputField(), GitCommitterEmail: tview.NewInputField(), GitTemplates: tview.NewTextArea(),
+		GitCommitterName: tview.NewInputField(), GitCommitterEmail: tview.NewInputField(), GitTemplates: newScrollableTextArea(a),
 		GitTemplateOperation: tview.NewDropDown(), GitTemplatePreview: tview.NewTextView(),
 		SearchSort: tview.NewInputField(), SearchGroup: tview.NewInputField(), SearchLimit: tview.NewInputField(),
 		WorkSelectionMode: tview.NewDropDown(),
-		Agents:            tview.NewTextArea(), AgentsList: tview.NewDropDown(), Keys: tview.NewTextArea(), ResetKey: tview.NewDropDown(), Sources: tview.NewTextView(),
+		Agents:            newScrollableTextArea(a), AgentsList: tview.NewDropDown(), Keys: newScrollableTextArea(a), ResetKey: tview.NewDropDown(), Sources: tview.NewTextView(),
 		DefaultPriorities: priorityFields,
 		themes:            availableThemes,
 	}
@@ -230,7 +230,7 @@ func (s *SettingsScreen) configureGit() {
 	s.GitCommitterName.SetLabel(l10n.Tr("tui.git_committer_name")).SetText(gitSettings.Committer.Name)
 	s.GitCommitterEmail.SetLabel(l10n.Tr("tui.git_committer_email")).SetText(gitSettings.Committer.Email)
 	templateData, _ := yaml.Marshal(gitSettings.Templates)
-	s.GitTemplates.SetLabel(l10n.Tr("tui.git_templates")).SetText(string(templateData), true)
+	s.GitTemplates.SetLabel(l10n.Tr("tui.git_templates")).SetText(string(templateData), false)
 	s.GitTemplateOperation.SetLabel(l10n.Tr("tui.git_templates")).SetOptions(gitTemplateOperations, nil).SetCurrentOption(0)
 	s.GitTemplatePreview.SetBorder(true).SetTitle(l10n.Tr("tui.preview"))
 }
@@ -259,11 +259,11 @@ func (s *SettingsScreen) configurePriorities() {
 func (s *SettingsScreen) configureAgentsAndKeys() {
 	agents, _ := s.app.Config.Value("agents")
 	agentData, _ := yaml.Marshal(agents)
-	s.Agents.SetText(string(agentData), true)
+	s.Agents.SetText(string(agentData), false)
 	s.AgentsList.SetLabel(l10n.Tr("tui.agents"))
 	keys, _ := s.app.Config.Value("keys")
 	keyData, _ := yaml.Marshal(keys)
-	s.Keys.SetLabel(l10n.Tr("tui.key_bindings")).SetText(string(keyData), true)
+	s.Keys.SetLabel(l10n.Tr("tui.key_bindings")).SetText(string(keyData), false)
 	s.ResetKey.SetLabel(l10n.Tr("tui.project_reset_key")).SetOptions(settingsResetKeys, nil)
 }
 
@@ -615,10 +615,10 @@ func (s *SettingsScreen) reloadWithMessage(messageKey string) error {
 	s.GitCommitterName.SetText(gitSettings.Committer.Name)
 	s.GitCommitterEmail.SetText(gitSettings.Committer.Email)
 	templateData, _ := yaml.Marshal(gitSettings.Templates)
-	s.GitTemplates.SetText(string(templateData), true)
+	s.GitTemplates.SetText(string(templateData), false)
 	agents, _ := s.app.Config.Value("agents")
 	agentData, _ := yaml.Marshal(agents)
-	s.Agents.SetText(string(agentData), true)
+	s.Agents.SetText(string(agentData), false)
 	s.refreshAgents()
 	s.app.applyLocalizedText()
 	s.selectLocale(s.app.Config.String("locale"))

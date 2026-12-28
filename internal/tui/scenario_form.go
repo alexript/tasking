@@ -30,7 +30,7 @@ type ScenarioForm struct {
 	id       *tview.InputField
 	version  *tview.InputField
 	title    *tview.InputField
-	goal     *tview.TextArea
+	goal     *scrollableTextArea
 	maxSteps *tview.InputField
 
 	creatingNow      bool
@@ -70,7 +70,7 @@ func (a *App) ShowScenarioForm(name string) (*ScenarioForm, error) {
 	form.id.SetText(scenario.ID)
 	form.version.SetText(strconv.Itoa(scenario.Version))
 	form.title.SetText(scenario.Title)
-	form.goal.SetText(scenario.Goal, true)
+	form.goal.SetText(scenario.Goal, false)
 	form.maxSteps.SetText(strconv.Itoa(scenario.MaxSteps))
 	form.show(l10n.Tr("tui.scenario", form.path))
 	return form, nil
@@ -97,7 +97,7 @@ func (a *App) ShowScenarioCreate() (*ScenarioForm, error) {
 	form.id.SetText(id)
 	form.version.SetText(strconv.Itoa(ux.CurrentScenarioVersion))
 	form.title.SetText(template.Title)
-	form.goal.SetText(template.Goal, true)
+	form.goal.SetText(template.Goal, false)
 	form.maxSteps.SetText(strconv.Itoa(template.MaxSteps))
 	form.show(l10n.Tr("tui.scenario_create"))
 	return form, nil
@@ -111,7 +111,7 @@ func (a *App) newScenarioForm(creating bool) *ScenarioForm {
 	form := &ScenarioForm{
 		app: a, Form: newFocusedForm(a),
 		id: tview.NewInputField(), version: tview.NewInputField(), title: tview.NewInputField(),
-		goal: tview.NewTextArea(), maxSteps: tview.NewInputField(),
+		goal: newScrollableTextArea(a), maxSteps: tview.NewInputField(),
 	}
 	form.id.SetLabel(l10n.Tr("tui.scenario_id")).SetFieldWidth(40)
 	form.version.SetLabel(l10n.Tr("tui.scenario_version")).SetFieldWidth(8)
@@ -321,7 +321,7 @@ func (f *ScenarioForm) duplicate() {
 	form.id.SetText(id)
 	form.version.SetText(f.version.GetText())
 	form.title.SetText(f.title.GetText())
-	form.goal.SetText(f.goal.GetText(), true)
+	form.goal.SetText(f.goal.GetText(), false)
 	form.maxSteps.SetText(f.maxSteps.GetText())
 	f.close()
 	form.show(l10n.Tr("tui.scenario_create"))

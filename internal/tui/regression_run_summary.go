@@ -17,7 +17,7 @@ import (
 type RegressionRunSummaryScreen struct {
 	run       *RegressionRunScreen
 	Layout    *tview.Flex
-	Editor    *tview.TextArea
+	Editor    *scrollableTextArea
 	Footer    *tview.TextView
 	generated string
 }
@@ -28,7 +28,7 @@ func (s *RegressionRunScreen) showSummary() {
 		return
 	}
 	if s.summaryScreen == nil {
-		editor := tview.NewTextArea()
+		editor := newScrollableTextArea(s.app)
 		editor.SetTextStyle(tcell.StyleDefault.Foreground(s.app.ColorTheme.Styles.PrimaryTextColor).Background(s.app.ColorTheme.Styles.ContrastBackgroundColor))
 		editor.SetBackgroundColor(s.app.ColorTheme.Styles.ContrastBackgroundColor)
 		editor.SetBorder(true).SetTitle(s.app.symbolTitle(iconForAction(ActionRegressions), l10n.Tr("tui.regression_run_summary")))

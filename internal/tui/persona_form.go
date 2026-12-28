@@ -27,11 +27,11 @@ type PersonaForm struct {
 	id          *tview.InputField
 	version     *tview.InputField
 	name        *tview.InputField
-	description *tview.TextArea
-	experience  *tview.TextArea
+	description *scrollableTextArea
+	experience  *scrollableTextArea
 
 	goalsList *tview.List
-	goalInput *tview.TextArea
+	goalInput *scrollableTextArea
 	goalsHint *tview.TextView
 
 	creatingNow bool
@@ -78,8 +78,8 @@ func (a *App) ShowPersonaForm(name string) (*PersonaForm, error) {
 	form.id.SetText(persona.ID)
 	form.version.SetText(strconv.Itoa(persona.Version))
 	form.name.SetText(persona.Name)
-	form.description.SetText(persona.Description, true)
-	form.experience.SetText(persona.Experience, true)
+	form.description.SetText(persona.Description, false)
+	form.experience.SetText(persona.Experience, false)
 	form.refreshGoals()
 	form.show(l10n.Tr("tui.persona", form.path))
 	return form, nil
@@ -101,8 +101,8 @@ func (a *App) newPersonaForm(creating bool) *PersonaForm {
 	form := &PersonaForm{
 		resourceFormBase: newResourceFormBase(a),
 		id:               tview.NewInputField(), version: tview.NewInputField(), name: tview.NewInputField(),
-		description: tview.NewTextArea(), experience: tview.NewTextArea(),
-		goalsList: tview.NewList(), goalInput: tview.NewTextArea(), goalsHint: tview.NewTextView(),
+		description: newScrollableTextArea(a), experience: newScrollableTextArea(a),
+		goalsList: tview.NewList(), goalInput: newScrollableTextArea(a), goalsHint: tview.NewTextView(),
 	}
 	form.id.SetLabel(l10n.Tr("tui.persona_id")).SetFieldWidth(40)
 	form.version.SetLabel(l10n.Tr("tui.persona_version")).SetFieldWidth(8)
@@ -223,7 +223,7 @@ func (f *PersonaForm) inputCapture(event *tcell.EventKey) *tcell.EventKey {
 			f.deleteGoal(f.selectedGoalIndex())
 			return nil
 		case event.Key() == tcell.KeyRune && event.Rune() == 'n':
-			f.goalInput.SetText("", true)
+			f.goalInput.SetText("", false)
 			f.app.Application.SetFocus(f.goalInput)
 			return nil
 		}
@@ -267,7 +267,7 @@ func (f *PersonaForm) loadGoalAt(index int) {
 	if index < 0 || index >= len(f.goals) {
 		return
 	}
-	f.goalInput.SetText(f.goals[index], true)
+	f.goalInput.SetText(f.goals[index], false)
 	f.refreshGoalsHint()
 }
 
@@ -494,8 +494,8 @@ func (f *PersonaForm) duplicate() {
 	form.id.SetText(id)
 	form.version.SetText(strconv.Itoa(ux.CurrentPersonaVersion))
 	form.name.SetText(f.name.GetText())
-	form.description.SetText(f.description.GetText(), true)
-	form.experience.SetText(f.experience.GetText(), true)
+	form.description.SetText(f.description.GetText(), false)
+	form.experience.SetText(f.experience.GetText(), false)
 	form.goals = append([]string(nil), f.goals...)
 	f.close()
 	form.refreshGoals()

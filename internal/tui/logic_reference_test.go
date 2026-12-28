@@ -132,6 +132,42 @@ func TestLogicReferencePrimitiveEnterJumpsToUsage(t *testing.T) {
 	}
 }
 
+func TestLogicReferenceRoundTripFromViewerAndEditor(t *testing.T) {
+	app, _ := newTestApp(t)
+	personalDir := filepath.Join(app.Service.Root(), "xdg-user", "tasking", "logic")
+	writeTUILogicFile(t, personalDir, "mine.lisp", "(defn mine [] 1)\n")
+	projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)
+	writeTUILogicFile(t, projectDir, "rules.lisp", "(defn rules [] 2)\n")
+	sources := app.ShowLogicSources()
+
+	viewer := sources.OpenAt(projectIndex(t, sources))
+	newDrawnSimulation(t, app, 120, 40)
+	help := app.ShowHelp()
+	if !strings.Contains(help.GetText(false), "p Domain primitives") {
+		t.Fatalf("viewer help does not register p for logic.reference:\n%s", help.GetText(false))
+	}
+	pressKey(t, help, tcell.KeyEscape, 0)
+	pressKey(t, frontPage(t, app), tcell.KeyRune, 'p')
+	if app.mode != "logic-reference" || app.activeLogicReference == nil {
+		t.Fatalf("p from viewer opened mode %q with reference %v", app.mode, app.activeLogicReference)
+	}
+	pressKey(t, app.activeLogicReference.Layout, tcell.KeyEscape, 0)
+	if app.mode != "logic-file" || app.activeLogicFile != viewer {
+		t.Fatalf("Escape returned to mode %q with viewer %v, want original viewer", app.mode, app.activeLogicFile)
+	}
+
+	editor := sources.OpenEditorAt(personalLogicEntryIndex(t, sources, "mine.lisp"))
+	newDrawnSimulation(t, app, 120, 40)
+	pressKey(t, frontPage(t, app), tcell.KeyRune, 'p')
+	if app.mode != "logic-reference" || app.activeLogicReference == nil {
+		t.Fatalf("p from editor opened mode %q with reference %v", app.mode, app.activeLogicReference)
+	}
+	pressKey(t, app.activeLogicReference.Layout, tcell.KeyEscape, 0)
+	if app.mode != "logic-editor" || app.activeLogicEditor != editor {
+		t.Fatalf("Escape returned to mode %q with editor %v, want original editor", app.mode, app.activeLogicEditor)
+	}
+}
+
 func assertPrimitiveMatchesRegistry(t *testing.T, actual, expected logic.Primitive) {
 	t.Helper()
 	if actual.Name != expected.Name || !reflect.DeepEqual(actual.Args, expected.Args) ||

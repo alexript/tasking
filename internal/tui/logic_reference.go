@@ -34,6 +34,7 @@ type LogicReferenceScreen struct {
 	hooks      []logic.HookPoint
 	entries    []logicReferenceEntry
 	filtered   []logicReferenceEntry
+	returnMode string
 }
 
 func (a *App) ShowLogicReference() *LogicReferenceScreen {
@@ -41,7 +42,7 @@ func (a *App) ShowLogicReference() *LogicReferenceScreen {
 	screen := &LogicReferenceScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
 		Input: tview.NewInputField(), List: tview.NewList(), Details: tview.NewTextView(),
-		primitives: reference.Primitives, hooks: reference.Hooks,
+		primitives: reference.Primitives, hooks: reference.Hooks, returnMode: a.mode,
 	}
 	screen.entries = logicReferenceEntries(reference, a.Service.LogicDefinitions())
 	screen.Input.SetLabel(l10n.Tr("tui.logic_reference_search"))
@@ -187,6 +188,20 @@ func (s *LogicReferenceScreen) Close() {
 	s.app.activeLogicReference = nil
 	s.app.Pages.RemovePage("logic-reference")
 	if s.app.activeLogicSources != nil {
+		switch s.returnMode {
+		case "logic-file":
+			if s.app.activeLogicFile != nil {
+				s.app.Pages.SwitchToPage("logic-file")
+				s.app.Application.SetFocus(s.app.activeLogicFile)
+				return
+			}
+		case "logic-editor":
+			if s.app.activeLogicEditor != nil {
+				s.app.Pages.SwitchToPage("logic-editor")
+				s.app.Application.SetFocus(s.app.activeLogicEditor.Area)
+				return
+			}
+		}
 		s.app.Pages.SwitchToPage("logic")
 		s.app.Application.SetFocus(s.app.activeLogicSources.List)
 		return

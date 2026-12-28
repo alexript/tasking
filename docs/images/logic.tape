@@ -21,13 +21,17 @@ Type "printf '286465666e2072656164696e65737352756c65205b69645d20226f70656e22290a
 Type "clear" Enter
 Show
 
-Type "tasking --root /tmp/tasking-logic --locale en-US" Enter
+Type "./tasking --root /tmp/tasking-logic --locale en-US" Enter
 Sleep 12s
 
 Type "l"
 Sleep 2s
 Enter
 Sleep 3s
+Type "p"
+Sleep 2s
+Escape
+Sleep 1s
 Type "o"
 Sleep 2s
 Enter

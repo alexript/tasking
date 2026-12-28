@@ -122,6 +122,9 @@ func (s *LogicSourcesScreen) buildEditor() {
 			case 'r':
 				s.Reload()
 				return nil
+			case 'p':
+				s.app.ShowLogicReference()
+				return nil
 			case 'o':
 				editor.ToggleOutline()
 				return nil

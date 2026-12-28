@@ -148,7 +148,7 @@ func (a *App) registerLogicAction() {
 		Label: l10n.Tr("action.logic_reference"),
 		Keys:  []KeyBinding{runeBinding('p')},
 		Available: func() bool {
-			return a.mode == "logic"
+			return a.mode == "logic" || a.mode == "logic-file" || a.mode == "logic-editor"
 		},
 	}, {
 		ID:    ActionLogicDiff,
@@ -554,6 +554,9 @@ func (s *LogicSourcesScreen) buildViewer() {
 				if s.active != nil {
 					s.copyToPersonal(service.LogicSourceFile{Layer: s.active.layer, Name: s.active.name, Content: s.active.content})
 				}
+				return nil
+			case 'p':
+				s.app.ShowLogicReference()
 				return nil
 			case 'o':
 				s.toggleViewerOutline()

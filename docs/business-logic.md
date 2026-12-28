@@ -141,7 +141,7 @@ From the main screen, `l` opens the logic sources browser:
 | `/` | Sources list | Search occurrences across every layer; Ctrl+D restricts results to definition and hook-point names; Enter jumps to the match in the viewer or editor |
 | `Ctrl-P` | Sources list, viewer, editor | Quick-open a file by fuzzy name across every layer; Enter opens the selected file |
 | `d` | Sources list | Open logic diagnostics; `f` cycles the layer filter, `r` reloads the layers and refreshes the entries, Enter opens the source location (personal in the editor, other layers in the viewer) |
-| `p` | Sources list | Open the domain primitive and hook-point reference; type to filter by name, signature, description, or example. Hook details show the call and error contract, permitted results, replace mode, and active definition layer/file/line. Enter opens the active hook definition or the first source usage of a primitive |
+| `p` | Sources list, viewer, editor | Open the domain primitive and hook-point reference; type to filter by name, signature, description, or example. Hook details show the call and error contract, permitted results, replace mode, and active definition layer/file/line. Enter opens the active hook definition or the first source usage of a primitive; Esc returns to the screen that opened the reference |
 | `Enter` | Sources list | Open the file: personal and project files in the editor, built-in files read-only |
 | `o` | File viewer, editor | Toggle the definitions outline; `Enter` on an entry jumps to its line |
 | `x` | Sources list, viewer, editor | Open a read-only layer diff; `p` cycles layer pairs, `d` cycles whole file/definitions, `n`/`N` navigates changes |

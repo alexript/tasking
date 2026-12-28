@@ -39,6 +39,12 @@ The dialect is zygomys with a few differences from familiar lisps:
 - Both `;` and `//` start comments.
 - Host primitive and function names use camelCase: a hyphen inside a symbol tokenizes as the minus operator.
 
+## Capabilities and isolation
+
+Logic runs in the zygomys sandbox. The available built-ins are its safe core functions (arithmetic, comparisons, lists, arrays, hashes), string functions, and in-memory encoders. Tasking adds only the domain primitives from the host registry. There are no network primitives, process execution, environment-variable access, reflection, `exit`, wall-clock functions, or random-number generators. File functions such as `source`, `slurpf`, `writef`, `save`, `bload`, and `bsave` are unavailable; the special form `include` is also rejected before evaluation with `logic: include is disabled: filesystem access is not available`. Calls to unavailable names produce ordinary undefined-symbol errors. Only the host reads logic sources, in the documented layer order.
+
+`gensym` is available for macro expansion and generates symbols from interpreter-local state; rule results must depend on hook arguments and host snapshots rather than generated symbol names. Host timestamps are supplied in entity snapshots; lisp code cannot obtain the current time itself.
+
 ## Host primitives and hook points
 
 The host exposes domain primitives to lisp (entity snapshots, dependency graph walks, kind tables) and recognizes rule hooks named `<domain>Rule`. When no loaded layer defines a hook, the built-in Go rule applies unchanged, so behavior never depends on the presence of an override. The authoritative description of every primitive and hook — signature, argument and result types, permitted values, example call — is generated from the host registry in `internal/logic` and is covered by comparison tests, so it cannot drift away from the code. The TUI reference screen renders the same registry.
@@ -105,7 +111,18 @@ One evaluation is bounded by `logic.Limits`:
 | Call nesting depth | 500 | `logic.limits.max_depth` |
 | Heap growth per evaluation | 64 MiB | `logic.limits.max_memory_bytes` |
 
-Configuration follows the standard precedence (built-in defaults, system, user, project `.tasking/config.yaml`, CLI flags, session); a zero value disables that limit. Because an embedded interpreter cannot be interrupted from outside, a timed-out evaluation keeps running in the background: the engine is then marked tainted and every further operation fails fast until the layers are reloaded into a fresh engine. A limit breach therefore surfaces as a reload-forcing error, never as a hung interface.
+Configuration follows the standard precedence (built-in defaults, system, user, project `.tasking/config.yaml`, CLI flags, session); a zero value disables that limit.
+
+A breach returns `*logic.LimitError`, whose `Error()` is the human-readable `Message` and whose `Kind` identifies the failed bound:
+
+| `Kind` | Message |
+|---|---|
+| `steps` | `logic: step limit exceeded (<max_steps> steps)` |
+| `depth` | `logic: call depth limit exceeded (<max_depth>)` |
+| `memory` | `logic: memory limit exceeded (<max_memory_bytes> bytes)` |
+| `timeout` | `logic: call timed out after <configured duration>` |
+
+Because an embedded interpreter cannot be interrupted from outside, a timed-out evaluation keeps running in the background: the engine is then marked tainted and every further operation fails fast until the layers are reloaded into a fresh engine. This tainting applies after every limit kind. Subsequent operations return `logic: engine is exhausted after an execution limit breach; reload the logic layers`. In the TUI, use `r`; the CLI validates a fresh engine on the next invocation.
 
 ## Diagnostics
 

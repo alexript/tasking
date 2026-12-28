@@ -4,7 +4,7 @@ id: DOC-01MAC8TJ9VF5KXW9BJE899823Z
 title: План продукта и реализации (PLAN)
 entity_id: EPI-01MAC8TJ3DM3SRTC08BMSQBVAG
 created_at: 2026-12-21T12:22:05.883519754Z
-updated_at: 2026-12-28T00:12:45.885296257Z
+updated_at: 2026-12-28T02:25:26.134195606Z
 deleted_at: null
 ---
 
@@ -832,6 +832,14 @@ go build .
 - Итерация 4 (завершение и переоткрытие): примитивы `entityResultEmpty(id)` (отчёт о завершении пуст, зеркало проверки `ValidateCompletionResult`) и `entityReopenChain(id)` (затронутые предки в порядке цепочки, зеркало обхода `domain.Reopen`); hook `completionClassRule(id)` классифицирует ручное завершение как `missing`/`hidden`/`container`/`blocked`/`result_required`/`already_done`/`ok` в порядке проверок `domain.Complete`; hook `reopenRule(id)` возвращает список сущностей для переоткрытия либо пустой список при no-op (условие `domain.Reopen`: маркер завершения или вычисленное done на видимой сущности — скрытые читаются как deleted, а не done). Мутации timestamps остаются в Go: хост применяет решения lisp.
 - Итерация 5 (валидация иерархии и проекта): примитивы `parentKindFor(kind)` (таблица допустимых родителей, зеркало `validParent`), `titleBlank(title)`, `entityDependencyCycleCount(id)` и `entityDuplicateRelationCount(id)` (графовые обходы, зеркала `storage.dependencyCycles`/`duplicateRelations`); hook'и `parentClassRule(childID, parentID)` (зеркало `domain.ValidateParent`), `parentAvailabilityRule(parentID)` (зеркало `ValidateParentAvailability`), `parentForCreationRule(parentID, childKind)` (зеркало `ValidateParentForCreation`), `moveClassRule(id, parentID)` (зеркало `Entity.Move`), `renameRule(title)` (зеркало `Entity.Rename`) и `entityIssueCodesRule(id)` — полный список кодов `storage.ValidateEntities` для сущности в порядке валидатора: structural коды через рекурсию по спискам + `duplicate_relation`/`dependency_cycle` через счётчики графовых примитивов; в `base.lisp` добавлен generic-помощник `logicAppend`.
 - Порядок переноса: инвентаризация правил, затем итерации от наименее критичных к критичным — готовность → граф зависимостей и циклы → related_to → завершение и переоткрытие → иерархия. PickWork-компаратор остаётся в Go (горячий путь и детерминированность); критерий приёмки каждой итерации — существующие тесты домена проходят без изменений и parity-тесты Go-результат против lisp-результата.
+
+### Границы возможностей и изоляция (зафиксировано 2026-12-28, TSK-01MAVE2S3Z1NGZYBM762908MWM)
+
+- `Engine` создаётся через `zygo.NewZlispSandbox`: доступны безопасные арифметические, строковые, коллекционные и кодирующие встроенные функции zygomys плюс только зарегистрированные доменные примитивы хоста. Сетевые примитивы отсутствуют; `system`, чтение/запись файлов, переменные окружения, `exit`, reflection, `now` и `random` не экспонируются. Вызов недоступного имени даёт обычную ошибку undefined symbol.
+- Специальная форма `include` отклоняется после разбора AST до исполнения и компиляции в `Load` и `Eval` с ошибкой `logic: include is disabled: filesystem access is not available`. Только хост читает исходники слоёв в установленном порядке. Отклонённый источник не устанавливает определения и не делает движок tainted.
+- `gensym` доступен для макросов и использует состояние конкретного интерпретатора; результаты правил должны зависеть от аргументов hook и снимков хоста. Текущее время доступно только в виде timestamps снимков сущностей, а не примитива часов.
+- Контракт ошибок лимитов: `*logic.LimitError.Error()` возвращает `Message`, а `Kind` принимает `steps` (`logic: step limit exceeded (<max_steps> steps)`), `depth` (`logic: call depth limit exceeded (<max_depth>)`), `memory` (`logic: memory limit exceeded (<max_memory_bytes> bytes)`) или `timeout` (`logic: call timed out after <configured duration>`). После любого превышения последующие операции возвращают `logic: engine is exhausted after an execution limit breach; reload the logic layers` до пересоздания движка перезагрузкой.
+- Негативные тесты проверяют отсутствие внешних и недетерминированных примитивов, отказ `include` в загрузке, вложенном определении и `Eval`, изоляцию реально загруженных слоёв и стабильные `Kind`/message для каждого лимита.
 
 ### Лимиты исполнения (зафиксированы 2026-12-27, TSK-01MAVE2R2G08NWEGKNXNFAADNE)
 

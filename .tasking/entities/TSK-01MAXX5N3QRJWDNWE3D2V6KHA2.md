@@ -6,8 +6,8 @@ title: 'Полоса открытых файлов логики: сделать 
 priority: 30
 parent: STO-01MARJC8Q65HGVTEPPNSEB1RRP
 created_at: 2026-12-28T08:44:46.071136036Z
-updated_at: 2026-12-28T08:44:46.071136036Z
-completed_at: null
+updated_at: 2026-12-28T12:37:40.729501071Z
+completed_at: 2026-12-28T12:37:40.729501071Z
 reopened_at: null
 deleted_at: null
 ---

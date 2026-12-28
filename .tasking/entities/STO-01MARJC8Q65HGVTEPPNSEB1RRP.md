@@ -6,8 +6,8 @@ title: Работа с несколькими файлами логики в TUI
 priority: 2170
 parent: EPI-01MAPSEN2VFCSPNHXGYFFZCSZR
 created_at: 2026-12-26T06:59:56.262545562Z
-updated_at: 2026-12-28T08:44:33.35301464Z
-completed_at: null
+updated_at: 2026-12-28T12:37:40.729501071Z
+completed_at: 2026-12-28T12:37:40.729501071Z
 reopened_at: 2026-12-28T08:44:33.35301464Z
 deleted_at: null
 ---

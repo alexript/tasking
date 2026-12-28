@@ -7,9 +7,10 @@ priority: 30
 parent: TSK-01MAVE68DM3QEHT4K0WABFGM1D
 depends_on:
     - SUB-01MAXM5WZMY7AAWQ76HE5GZ80J
+result: 'Добавлен TestLogicSaveAllExternalConflictPreservesRemainingEdits: первый dirty сохраняется, внешне изменённый второй открывает logic-external и становится активным, третий остаётся dirty с исходным local content. Cancel не перезаписывает external second и не вызывает reload. Существующие TestLogicEditorExternalChangeChoices покрывают reload external, явный overwrite и cancel; TestLogicEditorCloseConfirmsUnsavedChanges проверяет Esc confirmation и сохранение dirty при отмене. go test ./..., go test -race ./..., go vet ./..., go build . прошли; покрытие 84,6%. Коммит dd3c7f8.'
 created_at: 2026-12-28T06:07:36.948829265Z
-updated_at: 2026-12-28T06:07:36.948829265Z
-completed_at: null
+updated_at: 2026-12-28T06:42:11.261984062Z
+completed_at: 2026-12-28T06:42:11.261984062Z
 reopened_at: null
 deleted_at: null
 ---

@@ -6,8 +6,8 @@ title: Справочник примитивов и hook-точек в TUI
 priority: 2110
 parent: EPI-01MAPSEN2VFCSPNHXGYFFZCSZR
 created_at: 2026-12-26T06:57:03.071239187Z
-updated_at: 2026-12-26T06:57:03.071239187Z
-completed_at: null
+updated_at: 2026-12-28T04:01:06.432412Z
+completed_at: 2026-12-28T04:01:06.432412Z
 reopened_at: null
 deleted_at: null
 ---

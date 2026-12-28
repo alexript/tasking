@@ -6,8 +6,8 @@ title: MCP-инструменты для исходников логики
 priority: 2130
 parent: EPI-01MAPSEN2VFCSPNHXGYFFZCSZR
 created_at: 2026-12-26T06:57:12.537154526Z
-updated_at: 2026-12-26T06:57:12.537154526Z
-completed_at: null
+updated_at: 2026-12-28T00:45:16.012295191Z
+completed_at: 2026-12-28T00:45:16.012295191Z
 reopened_at: null
 deleted_at: null
 ---

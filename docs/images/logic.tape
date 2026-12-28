@@ -15,7 +15,7 @@ Type "export XDG_STATE_HOME=/tmp/tasking-logic-state XDG_CONFIG_HOME=/tmp/taskin
 Type "rm -rf /tmp/tasking-logic /tmp/tasking-logic-state /tmp/tasking-logic-config /tmp/tasking-logic-config-system && mkdir -p /tmp/tasking-logic && tasking init --root /tmp/tasking-logic" Enter
 Type "printf 'schema_version: 1\ntheme: catppuccin-macchiato\n' > /tmp/tasking-logic/.tasking/config.yaml" Enter
 Type "mkdir -p /tmp/tasking-logic/.tasking/logic /tmp/tasking-logic-config/tasking/logic" Enter
-Type "printf '286465666e2072656164696e65737352756c65205b69645d202272656164792229203b206163746976652070726f6a65637420686f6f6b0a' | xxd -r -p > /tmp/tasking-logic/.tasking/logic/rules.lisp" Enter
+Type "printf '286465666e2072656164696e65737352756c65205b69645d202272656164792229202f2f206163746976652070726f6a65637420686f6f6b0a' | xxd -r -p > /tmp/tasking-logic/.tasking/logic/rules.lisp" Enter
 Type "printf '286465666e2062726f6b656e205b69645d0a' | xxd -r -p > /tmp/tasking-logic/.tasking/logic/broken.lisp" Enter
 Type "printf '286465666e2072656164696e65737352756c65205b69645d20226f70656e22290a' | xxd -r -p > /tmp/tasking-logic-config/tasking/logic/mine.lisp" Enter
 Type "clear" Enter
@@ -30,6 +30,10 @@ Enter
 Sleep 3s
 Type "p"
 Sleep 2s
+Ctrl+Alt+Left
+Sleep 1.5s
+Ctrl+Alt+Right
+Sleep 1.5s
 Escape
 Sleep 1s
 Type "o"

@@ -206,3 +206,34 @@ func TestReplayReportRebindsLegacyTreeClickByRowText(t *testing.T) {
 		t.Fatalf("saved replay click = %#v, want rebound main.entities at y=10", click)
 	}
 }
+
+func TestReplayReportLoadsVersionedBaselineWithoutRun(t *testing.T) {
+	root := replayProject(t)
+	source := replaySourceReport("RPT-SRC")
+	paths, err := NewStore(root).Save(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewBaselineStore(root).Save("portable", source.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(paths.Archive); err != nil {
+		t.Fatal(err)
+	}
+	for _, reference := range []string{"portable", source.ID} {
+		t.Run(reference, func(t *testing.T) {
+			driver := &fakeSessionDriver{}
+			manager := NewSessionManager(func(context.Context, Scenario, Persona, SessionOptions) (SessionDriver, error) { return driver, nil })
+			outcome, err := ReplayReport(t.Context(), manager, root, reference)
+			if err != nil {
+				t.Fatalf("replay from versioned baseline: %v", err)
+			}
+			if outcome.Baseline.ID != source.ID || outcome.Current.ReplayOfReportID != source.ID || outcome.Current.EndReason != "finished" {
+				t.Fatalf("replay outcome = %#v", outcome)
+			}
+			if driver.actions.Load() != 2 {
+				t.Fatalf("replayed actions = %d, want 2", driver.actions.Load())
+			}
+		})
+	}
+}

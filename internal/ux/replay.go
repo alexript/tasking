@@ -2,7 +2,9 @@ package ux
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"os"
 	"strings"
 )
 
@@ -25,8 +27,8 @@ type ReplayOutcome struct {
 	Paths    ReportPaths
 }
 
-// ReplayReport loads a stored report, verifies the scenario, fixture, and
-// rules versions against the current project definitions, and repeats the
+// ReplayReport loads a stored report or versioned baseline, verifies the
+// scenario, fixture, and rules versions against the current project definitions, and repeats the
 // recorded actions in a new isolated session. The finished replay is saved as
 // a new report with replay_of_report_id pointing at the source; the source
 // report and its evidence stay untouched.
@@ -40,6 +42,16 @@ func ReplayReport(ctx context.Context, manager *SessionManager, projectRoot, rep
 func ReplayReportWithProgress(ctx context.Context, manager *SessionManager, projectRoot, reportID string, progress func(completed, total int)) (ReplayOutcome, error) {
 	store := NewStore(projectRoot)
 	baseline, err := store.Load(reportID)
+	if err != nil && (errors.Is(err, ErrReportNotFound) || errors.Is(err, os.ErrNotExist)) {
+		report, found, baselineErr := NewBaselineStore(projectRoot).LoadReport(reportID)
+		if baselineErr != nil {
+			return ReplayOutcome{}, baselineErr
+		}
+		if found {
+			baseline = report
+			err = nil
+		}
+	}
 	if err != nil {
 		return ReplayOutcome{}, err
 	}

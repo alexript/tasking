@@ -3,10 +3,12 @@ package ux
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path"
 	"path/filepath"
+	"strings"
 
 	"github.com/alexript/tasking/internal/storage"
 )
@@ -190,6 +192,50 @@ func (s *BaselineStore) Load(name string) (Baseline, error) {
 		return Baseline{}, fmt.Errorf("baseline %s metadata is inconsistent", name)
 	}
 	return baseline, nil
+}
+
+// LoadReport resolves a baseline by its stable name or source report ID. The
+// boolean result reports whether a matching versioned baseline was found.
+func (s *BaselineStore) LoadReport(reference string) (Report, bool, error) {
+	if _, err := s.Paths(reference); err != nil {
+		return Report{}, false, err
+	}
+	baseline, err := s.Load(reference)
+	if err == nil {
+		if err := baseline.Report.Validate(); err != nil {
+			return Report{}, false, fmt.Errorf("validate baseline %s report: %w", reference, err)
+		}
+		return baseline.Report, true, nil
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		return Report{}, false, err
+	}
+	directory := filepath.Join(s.projectRoot, filepath.FromSlash(BaselineDirectory))
+	entries, err := os.ReadDir(directory)
+	if errors.Is(err, os.ErrNotExist) {
+		return Report{}, false, nil
+	}
+	if err != nil {
+		return Report{}, false, err
+	}
+	for _, entry := range entries {
+		if entry.IsDir() || filepath.Ext(entry.Name()) != ".json" {
+			continue
+		}
+		name := strings.TrimSuffix(entry.Name(), ".json")
+		baseline, err := s.Load(name)
+		if err != nil {
+			return Report{}, false, err
+		}
+		if baseline.SourceReportID != reference {
+			continue
+		}
+		if err := baseline.Report.Validate(); err != nil {
+			return Report{}, false, fmt.Errorf("validate baseline %s report: %w", name, err)
+		}
+		return baseline.Report, true, nil
+	}
+	return Report{}, false, nil
 }
 
 // Exists reports whether a baseline with the stable name has saved files.

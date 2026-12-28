@@ -72,6 +72,14 @@ Ctrl+Y
 Sleep 1.5s
 Ctrl+S
 Sleep 4s
+Ctrl+P
+Sleep 1.5s
+Type "rules"
+Sleep 1.5s
+Enter
+Sleep 1s
+Enter
+Sleep 2s
 Escape
 Sleep 2s
 

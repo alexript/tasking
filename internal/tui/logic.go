@@ -202,6 +202,10 @@ func (a *App) ShowLogicSources() *LogicSourcesScreen {
 			screen.ShowLogicDiff()
 			return nil
 		}
+		if event.Key() == tcell.KeyCtrlP {
+			screen.ShowLogicQuickOpen()
+			return nil
+		}
 		return event
 	})
 	a.activeLogicSources = screen
@@ -535,6 +539,10 @@ func (s *LogicSourcesScreen) buildViewer() {
 		}
 		if event.Key() == tcell.KeyBacktab {
 			s.switchBuffer(-1)
+			return nil
+		}
+		if event.Key() == tcell.KeyCtrlP {
+			s.ShowLogicQuickOpen()
 			return nil
 		}
 		if event.Key() == tcell.KeyRune {

@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/alexript/tasking/internal/logic"
 	"github.com/alexript/tasking/internal/storage"
+	"github.com/sahilm/fuzzy"
 )
 
 // LogicSourceFile is one logic source file of one layer, with the content
@@ -309,6 +311,47 @@ func (s *Service) ReadLogicSource(layer logic.Layer, name string) (LogicSourceFi
 		}
 	}
 	return LogicSourceFile{}, fmt.Errorf("logic: no %s source named %q", layer, name)
+}
+
+type LogicFileMatch struct {
+	File  LogicSourceFile
+	Score int
+}
+
+// SearchLogicFiles fuzzy-matches file names across every layer. An empty
+// pattern returns all files in load order; otherwise higher scores come first,
+// with layer and file name as deterministic tie-breakers.
+func (s *Service) SearchLogicFiles(pattern string) []LogicFileMatch {
+	var files []LogicSourceFile
+	names := []string{}
+	for _, group := range s.LogicSources().Groups {
+		for _, file := range group.Files {
+			files = append(files, file)
+			names = append(names, file.Name)
+		}
+	}
+	if pattern == "" {
+		matches := make([]LogicFileMatch, len(files))
+		for index, file := range files {
+			matches[index] = LogicFileMatch{File: file}
+		}
+		return matches
+	}
+	ranked := fuzzy.Find(pattern, names)
+	matches := make([]LogicFileMatch, len(ranked))
+	for index, match := range ranked {
+		matches[index] = LogicFileMatch{File: files[match.Index], Score: match.Score}
+	}
+	sort.SliceStable(matches, func(i, j int) bool {
+		if matches[i].Score != matches[j].Score {
+			return matches[i].Score > matches[j].Score
+		}
+		if matches[i].File.Layer != matches[j].File.Layer {
+			return matches[i].File.Layer < matches[j].File.Layer
+		}
+		return matches[i].File.Name < matches[j].File.Name
+	})
+	return matches
 }
 
 // LogicMatch is one occurrence of a search query in a logic source: the

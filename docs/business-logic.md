@@ -122,6 +122,7 @@ From the main screen, `l` opens the logic sources browser:
 | `l` | Main screen | Open the logic sources browser |
 | `n` | Sources list | Create a new source file: choose the layer, name, and an empty or hook-stub template |
 | `/` | Sources list | Search occurrences across every layer; Ctrl+D restricts results to definition and hook-point names; Enter jumps to the match in the viewer or editor |
+| `Ctrl-P` | Sources list, viewer, editor | Quick-open a file by fuzzy name across every layer; Enter opens the selected file |
 | `d` | Sources list | Open logic diagnostics; `f` cycles the layer filter, `r` reloads the layers and refreshes the entries, Enter opens the source location (personal in the editor, other layers in the viewer) |
 | `p` | Sources list | Open the domain primitive and hook-point reference; type to filter by name, signature, description, or example. Hook details show the call and error contract, permitted results, replace mode, and active definition layer/file/line. Enter opens the active hook definition or the first source usage of a primitive |
 | `Enter` | Sources list | Open the file: personal and project files in the editor, built-in files read-only |

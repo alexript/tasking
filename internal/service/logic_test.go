@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -506,6 +507,29 @@ func TestSaveLogicSourceWritesProjectLayer(t *testing.T) {
 	}
 	if _, err := service.SaveLogicSource(logic.LayerBuiltin, "base.lisp", "x\n", nil); err == nil {
 		t.Fatal("save into the built-in layer: expected an error")
+	}
+}
+
+func TestSearchLogicFilesFuzzyRanksNamesDeterministically(t *testing.T) {
+	service, xdg := newLogicTestService(t)
+	writeLogicLayerFile(t, filepath.Join(xdg, "tasking", "logic"), "mine.lisp", "(defn mine [] 1)\n")
+	project := filepath.Join(service.Root(), storage.ProjectDirName, storage.LogicDirName)
+	writeLogicLayerFile(t, project, "rules.lisp", "(defn rules [] 2)\n")
+
+	all := service.SearchLogicFiles("")
+	if len(all) == 0 || all[0].File.Layer != logic.LayerBuiltin {
+		t.Fatalf("empty file search = %+v, want built-in first", all)
+	}
+	matches := service.SearchLogicFiles("rules")
+	if len(matches) == 0 {
+		t.Fatal("fuzzy file search returned no rules.lisp")
+	}
+	if matches[0].File.Name != "rules.lisp" || matches[0].File.Layer != logic.LayerProject {
+		t.Fatalf("top fuzzy match = %+v, want project/rules.lisp", matches[0])
+	}
+	again := service.SearchLogicFiles("rules")
+	if !reflect.DeepEqual(matches, again) {
+		t.Fatalf("fuzzy search changed between calls: %+v / %+v", matches, again)
 	}
 }
 

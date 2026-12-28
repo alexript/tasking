@@ -7,9 +7,10 @@ priority: 30
 parent: STO-01MARJ6FX78J0433WQNB3PEFAW
 depends_on:
     - TSK-01MAVE2T6FWB72XRP9WB8BHPRQ
+result: 'Enter в диагностике открывает выбранную запись: строки сопоставлены с diagnostics после фильтра, layer разрешается, __main:N преобразуется в номер строки. Personal открывается в редакторе, builtin/project в read-only viewer через openLogicLocationMode; записи без файла игнорируются. Добавлены TUI-тесты двух слоёв, обновлены footer во всех 9 локалях, docs и logic.tape. Коммит 78cf912 (`feat(tui): open sources from logic diagnostics`). Полные go test ./..., go test -race ./..., go vet ./..., go build . прошли; покрытие 84.6%.'
 created_at: 2026-12-27T09:42:35.843391406Z
-updated_at: 2026-12-27T09:45:36.700177515Z
-completed_at: null
+updated_at: 2026-12-28T00:27:16.595524504Z
+completed_at: 2026-12-28T00:27:16.595524504Z
 reopened_at: null
 deleted_at: null
 ---

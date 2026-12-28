@@ -6,8 +6,8 @@ title: Диагностика ошибок логики в TUI
 priority: 2080
 parent: EPI-01MAPSEN2VFCSPNHXGYFFZCSZR
 created_at: 2026-12-26T06:56:47.015697652Z
-updated_at: 2026-12-26T06:56:47.015697652Z
-completed_at: null
+updated_at: 2026-12-28T00:27:16.595583005Z
+completed_at: 2026-12-28T00:27:16.595583005Z
 reopened_at: null
 deleted_at: null
 ---

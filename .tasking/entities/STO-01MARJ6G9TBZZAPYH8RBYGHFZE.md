@@ -6,8 +6,8 @@ title: Перезагрузка логики в TUI без перезапуск�
 priority: 2090
 parent: EPI-01MAPSEN2VFCSPNHXGYFFZCSZR
 created_at: 2026-12-26T06:56:47.418119373Z
-updated_at: 2026-12-26T06:56:47.418119373Z
-completed_at: null
+updated_at: 2026-12-28T03:12:34.587771414Z
+completed_at: 2026-12-28T03:12:34.587771414Z
 reopened_at: null
 deleted_at: null
 ---

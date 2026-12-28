@@ -5,8 +5,10 @@ kind: task
 title: Визуально отделять поля ввода в диалогах TUI
 priority: 10
 parent: STO-01MA01WBBSR8NP2KKPSRG7X5X3
+related_to:
+    - TSK-01MAY10R78ZFBDFHZZJAK0TZSN
 created_at: 2026-12-25T13:59:42.380017319Z
-updated_at: 2026-12-28T08:40:16.926823262Z
+updated_at: 2026-12-28T09:52:04.107531592Z
 completed_at: null
 reopened_at: 2026-12-28T08:40:16.926823262Z
 deleted_at: null

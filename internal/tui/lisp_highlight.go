@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/alecthomas/chroma/v2"
-	"github.com/alecthomas/chroma/v2/lexers"
 	"github.com/alexript/tasking/internal/theme"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
@@ -24,7 +23,7 @@ func highlightLisp(content string, colors theme.Theme) string {
 }
 
 func tokeniseLisp(content string) ([]chroma.Token, error) {
-	return chroma.Tokenise(chroma.Coalesce(lexers.CommonLisp), nil, content)
+	return chroma.Tokenise(chroma.Coalesce(zygomysLexer), nil, content)
 }
 
 func (f *logicEditorField) highlightLisp(screen tcell.Screen) {

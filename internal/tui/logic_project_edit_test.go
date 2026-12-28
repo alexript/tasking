@@ -119,7 +119,7 @@ func TestLogicEditorCtrlSAppliesPersonalRules(t *testing.T) {
 func TestLogicEditorHighlightsLispWithTheme(t *testing.T) {
 	app, _ := newTestApp(t)
 	projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)
-	writeTUILogicFile(t, projectDir, "rules.lisp", "(and t \"ok\" 42) ; note\n")
+	writeTUILogicFile(t, projectDir, "rules.lisp", "(and t \"ok\" 42) // note\n")
 	colors := theme.Default()
 	colors.Accent = tcell.GetColor("#110203")
 	colors.Muted = tcell.GetColor("#040506")

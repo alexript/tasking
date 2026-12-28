@@ -14,7 +14,7 @@ import (
 func TestLogicViewerHighlightsLispWithTheme(t *testing.T) {
 	app, _ := newTestApp(t)
 	projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)
-	content := "(and t \"ok\" 42) ; note\n"
+	content := "(and t \"ok\" 42) // note\n"
 	writeTUILogicFile(t, projectDir, "rules.lisp", content)
 
 	screen := app.ShowLogicSources()
@@ -38,7 +38,7 @@ func TestLogicViewerHighlightsCellsWithThemeAtSupportedSizes(t *testing.T) {
 		t.Run(size.name, func(t *testing.T) {
 			app, _ := newTestApp(t)
 			projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)
-			writeTUILogicFile(t, projectDir, "rules.lisp", "(and t \"ok\" 42) ; note\n")
+			writeTUILogicFile(t, projectDir, "rules.lisp", "(and t \"ok\" 42) // note\n")
 			colors := theme.Default()
 			colors.Accent = tcell.GetColor("#110203")
 			colors.Muted = tcell.GetColor("#040506")
@@ -74,7 +74,7 @@ func TestLogicViewerHighlightsCellsWithThemeAtSupportedSizes(t *testing.T) {
 				}
 			}
 			content := simulationText(simulation, size.width, size.height)
-			for _, wanted := range []string{"project/rules.lisp", `(and t "ok" 42) ; note`} {
+			for _, wanted := range []string{"project/rules.lisp", `(and t "ok" 42) // note`} {
 				if !strings.Contains(content, wanted) {
 					t.Errorf("viewer at %dx%d does not contain %q:\n%s", size.width, size.height, wanted, content)
 				}

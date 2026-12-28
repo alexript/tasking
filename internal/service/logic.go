@@ -334,6 +334,31 @@ func (s *Service) RenameLogicSource(layer logic.Layer, name, newName string) (st
 	return storage.FileVersion(target)
 }
 
+// DeleteLogicSource removes a file from a writable layer and refreshes the
+// diagnostics so entries no longer refer to the deleted name.
+func (s *Service) DeleteLogicSource(layer logic.Layer, name string) error {
+	if err := validateLogicSourceName(name); err != nil {
+		return err
+	}
+	var directory string
+	switch layer {
+	case logic.LayerPersonal:
+		directory = logic.DefaultPersonalDir()
+	case logic.LayerProject:
+		directory = filepath.Join(s.root, storage.ProjectDirName, storage.LogicDirName)
+	default:
+		return fmt.Errorf("logic: layer %s is not writable", layer)
+	}
+	if err := storage.RemoveFileAtomic(filepath.Join(directory, name)); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("logic: no %s source named %q", layer, name)
+		}
+		return err
+	}
+	s.refreshLogicDiagnostics()
+	return nil
+}
+
 // ReadLogicSource returns one logic source file of any layer together with
 // its content, or an error when the layer or the file does not exist. It
 // serves the read interfaces (MCP, CLI): they never read the layer

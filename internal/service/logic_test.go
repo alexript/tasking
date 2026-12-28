@@ -360,6 +360,63 @@ func TestRenameLogicSourceRefreshesDiagnostics(t *testing.T) {
 	}
 }
 
+func TestDeleteLogicSource(t *testing.T) {
+	service, xdg := newLogicTestService(t)
+	for _, layer := range []logic.Layer{logic.LayerPersonal, logic.LayerProject} {
+		t.Run(layer.String(), func(t *testing.T) {
+			directory := filepath.Join(xdg, "tasking", "logic")
+			if layer == logic.LayerProject {
+				directory = filepath.Join(service.Root(), storage.ProjectDirName, storage.LogicDirName)
+			}
+			name := layer.String() + "-delete.lisp"
+			writeLogicLayerFile(t, directory, name, "(defn deletedRule [] 1)\n")
+
+			if err := service.DeleteLogicSource(layer, name); err != nil {
+				t.Fatalf("DeleteLogicSource: %v", err)
+			}
+			if _, err := os.Stat(filepath.Join(directory, name)); !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("deleted source still exists: %v", err)
+			}
+			if _, err := service.ReadLogicSource(layer, name); err == nil {
+				t.Fatal("deleted source remains readable through the service")
+			}
+		})
+	}
+}
+
+func TestDeleteLogicSourceRejectsInvalidOperations(t *testing.T) {
+	service, _ := newLogicTestService(t)
+	for _, name := range []string{"", "../escape.lisp", "nested/mine.lisp", "mine.txt"} {
+		if err := service.DeleteLogicSource(logic.LayerPersonal, name); err == nil {
+			t.Fatalf("invalid name %q: expected an error", name)
+		}
+	}
+	if err := service.DeleteLogicSource(logic.LayerPersonal, "missing.lisp"); err == nil || !strings.Contains(err.Error(), "no personal source") {
+		t.Fatalf("missing source error = %v", err)
+	}
+	if err := service.DeleteLogicSource(logic.LayerBuiltin, "base.lisp"); err == nil {
+		t.Fatal("built-in delete: expected an error")
+	}
+	if _, err := service.ReadLogicSource(logic.LayerBuiltin, "base.lisp"); err != nil {
+		t.Fatalf("built-in source changed after rejected delete: %v", err)
+	}
+}
+
+func TestDeleteLogicSourceRefreshesDiagnostics(t *testing.T) {
+	service, xdg := newLogicTestService(t)
+	directory := filepath.Join(xdg, "tasking", "logic")
+	writeLogicLayerFile(t, directory, "broken.lisp", "(defn broken [])\n")
+	if diagnostics := service.LogicDiagnostics(); len(diagnostics) != 1 || diagnostics[0].File != "broken.lisp" {
+		t.Fatalf("initial diagnostics = %+v", diagnostics)
+	}
+	if err := service.DeleteLogicSource(logic.LayerPersonal, "broken.lisp"); err != nil {
+		t.Fatalf("DeleteLogicSource: %v", err)
+	}
+	if diagnostics := service.LogicDiagnostics(); len(diagnostics) != 0 {
+		t.Fatalf("diagnostics after delete = %+v, want empty", diagnostics)
+	}
+}
+
 func TestCopyLogicDefinitionBetweenLayers(t *testing.T) {
 	service, xdg := newLogicTestService(t)
 	personalDir := filepath.Join(xdg, "tasking", "logic")

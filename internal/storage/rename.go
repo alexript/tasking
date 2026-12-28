@@ -24,17 +24,5 @@ func RenameFileAtomic(source, target string) error {
 		}
 		return fmt.Errorf("rename %s to %s: %w", source, target, err)
 	}
-	if runtime.GOOS != "windows" {
-		if directory, err := os.Open(filepath.Dir(target)); err == nil {
-			err = directory.Sync()
-			closeErr := directory.Close()
-			if err != nil {
-				return fmt.Errorf("sync parent directory: %w", err)
-			}
-			if closeErr != nil {
-				return closeErr
-			}
-		}
-	}
-	return nil
+	return syncParentDirectory(target)
 }

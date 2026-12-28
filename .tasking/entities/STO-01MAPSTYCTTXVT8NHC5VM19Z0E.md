@@ -6,9 +6,9 @@ title: TUI-просмотр исходников логики с подсвет�
 priority: 2040
 parent: EPI-01MAPSEN2VFCSPNHXGYFFZCSZR
 created_at: 2026-12-25T14:31:48.378576687Z
-updated_at: 2026-12-28T02:41:16.015837169Z
-completed_at: 2026-12-28T02:41:16.015837169Z
-reopened_at: null
+updated_at: 2026-12-28T08:16:49.908528817Z
+completed_at: null
+reopened_at: 2026-12-28T08:16:49.908528817Z
 deleted_at: null
 ---
 

@@ -5,9 +5,10 @@ kind: subtask
 title: Проверить CLI на реальном проекте
 priority: 40
 parent: TSK-01MAVE6453GTZ8Y6XN86XFXKPA
+result: 'Добавлен TestLogicCLIRealProjectWorkflow: один собранный tasking выполняется на временном реальном проекте через init, logic list/show/validate/reload, doctor и version; проверяются layer/definition, применение внешней правки, JSON doctor, версия и статус 1 broken reload с rules.lisp/parser/reload reported в общем выводе. Тест использует реальный CLI dispatcher и процессы ОС, не внутренние вызовы runLogic*. go test ./..., go test -race ./..., go vet ./..., go build . прошли; покрытие 84,6% при минимуме 60%. Коммит 774d77f.'
 created_at: 2026-12-28T04:01:28.28529885Z
-updated_at: 2026-12-28T04:01:28.28529885Z
-completed_at: null
+updated_at: 2026-12-28T04:14:01.764807658Z
+completed_at: 2026-12-28T04:14:01.764807658Z
 reopened_at: null
 deleted_at: null
 ---

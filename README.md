@@ -37,7 +37,7 @@ Detailed documentation is split into chapters in the `docs` directory:
 | Chapter | Contents |
 |---|---|
 | [Features](docs/features.md) | What Tasking provides. |
-| [Quick start](docs/quick-start.md) | Initializing a project and running the TUI. |
+| [Quick start](docs/quick-start.md) | Initializing a project, CLI commands, and running the TUI. |
 | [Data model and storage format](docs/data-model.md) | Hierarchy rules, Markdown storage, and linked documents. |
 | [Keyboard controls](docs/keyboard-controls.md) | Key bindings for every screen. |
 | [Configuration](docs/configuration.md) | Configuration layers, Git auto-commit, themes, and languages. |

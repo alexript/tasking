@@ -36,7 +36,7 @@ The dialect is zygomys with a few differences from familiar lisps:
 - Conditions use flat `cond` clauses: `(cond test then ... default)`. There is no `if` special form.
 - There is no `'` shorthand; quote explicitly: `(quote x)`.
 - Macros are defined with `defmac` (syntax-quote `^`, unquote `~`).
-- Both `;` and `//` start comments.
+- `//` and `/* */` start comments; `;` is not a comment delimiter.
 - Host primitive and function names use camelCase: a hyphen inside a symbol tokenizes as the minus operator.
 
 ## Capabilities and isolation

@@ -21,6 +21,17 @@ tasking doctor --root /absolute/path/to/project
 
 Running `tasking` without a command opens the TUI. The header shows the project path and active screen. Other commands are `init`, `doctor`, `logic list`, `logic show`, `logic validate`, `logic reload`, `mcp`, and `version`. Run `tasking --help` for the complete command and option summary; help exits with status 0. `logic validate` checks every layer and active hook contract through the shared application service, printing diagnostics to stderr and returning a non-zero status when validation fails. `logic reload` reloads external source changes through the same service and prints the reload summary and diagnostics.
 
+Inspect and reload business-logic layers with the same `--root` placement as other commands:
+
+```bash
+tasking logic list --root /absolute/path/to/project
+tasking logic show --root /absolute/path/to/project readinessRule
+tasking logic validate --root /absolute/path/to/project
+tasking logic reload --root /absolute/path/to/project
+```
+
+`logic list` shows all three layers and override origins, while `logic show` prints a named `.lisp` file or the source of the active definition. Layer syntax, hooks, and diagnostics are covered in [Business-logic sources](business-logic.md).
+
 Configuration flags may appear before or after the command and override project and user settings only for the current invocation:
 
 ```bash

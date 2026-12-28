@@ -48,7 +48,7 @@ func (a *App) applyLocalizedText() {
 	for id, key := range actionLabelKeys {
 		a.Actions.SetLabel(id, l10n.Tr(key))
 	}
-	a.Status.SetHints(a.Actions.Hints())
+	a.Status.SetHints(a.hints())
 	a.Tree.SetTitle(a.symbolTitle(kindIcons[domain.KindEpic], l10n.Tr("tui.entities")))
 	a.Details.SetTitle(a.symbolTitle(kindIcons[domain.KindStory], l10n.Tr("tui.details")))
 	a.Dependencies.SetTitle(a.symbolTitle(iconForAction(ActionDependencies), l10n.Tr("tui.dependencies")))

@@ -119,6 +119,29 @@ func TestApplyBindingsConflictLeavesRegistryUnchanged(t *testing.T) {
 	}
 }
 
+func TestHintsForScopesActionsAndOverlayBindings(t *testing.T) {
+	registry := NewActionRegistry()
+	if err := registry.Register(Action{ID: "main", Label: "main action", Keys: []KeyBinding{runeBinding('m')}, Run: func() {}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := registry.RegisterScreenBindings([]ScreenBinding{
+		{ID: "form", Label: "form action", Keys: []KeyBinding{runeBinding('f')}, Pages: []string{"entity-form"}, Available: func() bool { return true }},
+		{ID: "legacy", Label: "legacy action", Keys: []KeyBinding{runeBinding('l')}, Available: func() bool { return true }},
+		{ID: "overlay", Label: "overlay action", Keys: []KeyBinding{runeBinding('o')}, Pages: []string{"confirm-delete"}, Available: func() bool { return true }},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if hints := registry.HintsFor("main"); !strings.Contains(hints, "main action") || strings.Contains(hints, "form action") {
+		t.Fatalf("main hints = %q", hints)
+	}
+	if hints := registry.HintsFor("entity-form"); !strings.Contains(hints, "form action") || !strings.Contains(hints, "legacy action") || strings.Contains(hints, "main action") {
+		t.Fatalf("form hints = %q", hints)
+	}
+	if hints := registry.HintsFor("confirm-delete"); hints != "o overlay action" {
+		t.Fatalf("overlay hints = %q, want only the explicit overlay binding", hints)
+	}
+}
+
 func TestActionRegistryRejectsConflicts(t *testing.T) {
 	registry := NewActionRegistry()
 	if err := registry.Register(Action{ID: "first", Label: "First", Keys: []KeyBinding{runeBinding('x')}, Run: func() {}}); err != nil {

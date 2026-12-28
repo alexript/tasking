@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alexript/tasking/internal/domain"
 	"github.com/gdamore/tcell/v2"
 )
 
@@ -23,6 +24,20 @@ func TestStatusMessagesRestoreHintsOnNextKey(t *testing.T) {
 		if !app.Status.hints || !strings.Contains(app.Status.text, "q quit") {
 			t.Fatalf("restored status = %#v", app.Status)
 		}
+	}
+}
+
+func TestStatusHintsProviderFollowsFrontPage(t *testing.T) {
+	app, _ := newTestApp(t)
+	form := app.ShowCreate(domain.KindEpic, "")
+	newDrawnSimulation(t, app, 120, 40)
+	if hints := app.Status.GetText(true); strings.Contains(hints, "parent") || strings.Contains(hints, "quit") {
+		t.Fatalf("form shows main-page hints: %q", hints)
+	}
+	form.close()
+	newDrawnSimulation(t, app, 120, 40)
+	if hints := app.Status.GetText(true); !strings.Contains(hints, "quit") {
+		t.Fatalf("main page lost its hints: %q", hints)
 	}
 }
 

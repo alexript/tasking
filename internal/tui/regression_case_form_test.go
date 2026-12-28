@@ -54,8 +54,8 @@ func TestRegressionCaseFormEditAndSave(t *testing.T) {
 	if page, _ := app.Pages.GetFrontPage(); page != "regression-plan-form" {
 		t.Fatalf("front page = %s", page)
 	}
-	if !strings.Contains(app.Actions.Hints(), "Enter "+l10n.Tr("action.regression_case_edit")) {
-		t.Fatalf("hints miss the case edit binding: %q", app.Actions.Hints())
+	if !strings.Contains(app.Actions.HintsFor(app.mode), "Enter "+l10n.Tr("action.regression_case_edit")) {
+		t.Fatalf("hints miss the case edit binding: %q", app.Actions.HintsFor(app.mode))
 	}
 
 	editor := openRegressionCaseEditor(t, form, 0)
@@ -65,7 +65,7 @@ func TestRegressionCaseFormEditAndSave(t *testing.T) {
 	if page, _ := app.Pages.GetFrontPage(); page != "regression-case-form" {
 		t.Fatalf("front page = %s", page)
 	}
-	if strings.Contains(app.Actions.Hints(), "Enter "+l10n.Tr("action.regression_case_edit")) {
+	if strings.Contains(app.Actions.HintsFor(app.mode), "Enter "+l10n.Tr("action.regression_case_edit")) {
 		t.Fatal("case edit binding stayed visible behind the editor")
 	}
 	if editor.title.GetText() != "Pay order" || editor.preconditions.GetText() != "Cart is full" ||

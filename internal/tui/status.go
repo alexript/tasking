@@ -8,8 +8,9 @@ import (
 
 type StatusView struct {
 	*tview.TextView
-	text  string
-	hints bool
+	text          string
+	hints         bool
+	hintsProvider func() string
 }
 
 func NewStatusView() *StatusView {
@@ -29,8 +30,16 @@ func (s *StatusView) SetHints(hints string) {
 	s.TextView.SetText(s.text)
 }
 
+func (s *StatusView) SetHintsProvider(provider func() string) {
+	s.hintsProvider = provider
+	s.SetHints(provider())
+}
+
 func (s *StatusView) Draw(screen tcell.Screen) {
 	if s.hints {
+		if s.hintsProvider != nil {
+			s.text = " " + s.hintsProvider() + " "
+		}
 		_, _, width, _ := s.GetInnerRect()
 		s.TextView.SetText(fitHints(s.text, width))
 	}

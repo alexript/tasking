@@ -116,7 +116,7 @@ func (a *App) handleKey(event *tcell.EventKey) *tcell.EventKey {
 		return nil
 	}
 	if !a.Status.hints {
-		a.Status.SetHints(a.Actions.Hints())
+		a.Status.SetHints(a.hints())
 		a.Status.SetTextColor(a.ColorTheme.Highlight)
 	}
 	// Registered actions are scoped to the main page: other pages own their

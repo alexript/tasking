@@ -39,13 +39,14 @@ type Action struct {
 	Available func() bool
 }
 
-// ScreenBinding describes key bindings owned by an overlay screen: the screen
-// consumes the keys through its own input capture, while the registry only
-// surfaces them in Hints and help while Available reports the screen front.
+// ScreenBinding describes keys owned by a screen. Pages optionally restricts
+// the binding by front page; Available can additionally inspect screen state
+// and focus. The owning screen handles the keys through its input capture.
 type ScreenBinding struct {
 	ID        ActionID
 	Label     string
 	Keys      []KeyBinding
+	Pages     []string
 	Available func() bool
 }
 
@@ -172,7 +173,15 @@ func (r *ActionRegistry) Sorted() []Action {
 	return result
 }
 
+// Hints returns bindings available on the main page.
 func (r *ActionRegistry) Hints() string {
+	return r.HintsFor("main")
+}
+
+// HintsFor returns only actions and screen bindings relevant to the given
+// front page. Legacy bindings without explicit Pages are hidden on transient
+// overlays so they cannot leak from the underlying screen.
+func (r *ActionRegistry) HintsFor(page string) string {
 	r.mu.RLock()
 	ids := make([]string, 0, len(r.actions))
 	snapshot := make(map[ActionID]Action, len(r.actions))
@@ -187,6 +196,9 @@ func (r *ActionRegistry) Hints() string {
 	sort.Strings(ids)
 	parts := make([]string, 0, len(ids)+len(screens))
 	for _, id := range ids {
+		if page != "main" {
+			break
+		}
 		action := snapshot[ActionID(id)]
 		if action.Available != nil && !action.Available() {
 			continue
@@ -194,12 +206,27 @@ func (r *ActionRegistry) Hints() string {
 		parts = append(parts, bindingHint(action.Keys, action.Label, action.Icon, showIcons))
 	}
 	for _, binding := range screens {
+		if len(binding.Pages) > 0 && !bindingMatchesPage(binding, page) {
+			continue
+		}
+		if transientModePages[page] && len(binding.Pages) == 0 {
+			continue
+		}
 		if !binding.Available() {
 			continue
 		}
 		parts = append(parts, bindingHint(binding.Keys, binding.Label, "", false))
 	}
 	return strings.Join(parts, " · ")
+}
+
+func bindingMatchesPage(binding ScreenBinding, page string) bool {
+	for _, candidate := range binding.Pages {
+		if candidate == page {
+			return true
+		}
+	}
+	return false
 }
 
 func bindingHint(keys []KeyBinding, label, icon string, showIcons bool) string {

@@ -29,18 +29,20 @@ func newAppPages(app *App) *appPages {
 func (p *appPages) AddAndSwitchToPage(name string, item tview.Primitive, visible bool) *tview.Pages {
 	p.Pages.AddAndSwitchToPage(name, item, visible)
 	p.app.setMode(name)
+	p.app.refreshHints()
 	return p.Pages
 }
 
 func (p *appPages) SwitchToPage(name string) *tview.Pages {
 	p.Pages.SwitchToPage(name)
 	p.app.setMode(name)
+	p.app.refreshHints()
 	return p.Pages
 }
 
 // transientModePages are overlay dialogs rendered on top of the current
-// screen. They keep the mode, header, and hints of the underlying screen
-// instead of switching to their own mode.
+// screen. They keep its mode and header; only bindings explicitly assigned to
+// the overlay appear in the footer.
 var transientModePages = map[string]bool{
 	"agent-permission":              true,
 	"confirm-delete":                true,
@@ -65,6 +67,27 @@ func modeKey(page string) string {
 	return "mode." + page
 }
 
+func (a *App) frontPage() string {
+	if a.Pages == nil {
+		return "main"
+	}
+	page, _ := a.Pages.GetFrontPage()
+	if page == "" {
+		return "main"
+	}
+	return page
+}
+
+func (a *App) hints() string {
+	return a.Actions.HintsFor(a.frontPage())
+}
+
+func (a *App) refreshHints() {
+	if a.Status.hints {
+		a.Status.SetHints(a.hints())
+	}
+}
+
 func (a *App) setMode(mode string) {
 	if transientModePages[mode] {
 		return
@@ -81,7 +104,7 @@ func (a *App) setMode(mode string) {
 	// A pending status message or error survives the page switch; hints are
 	// recomputed for the new mode on the next keypress.
 	if a.Status.hints {
-		a.Status.SetHints(a.Actions.Hints())
+		a.Status.SetHints(a.hints())
 	}
 }
 
@@ -142,7 +165,7 @@ func (a *App) endOperation() {
 func (a *App) ApplyPreferences() {
 	applyBorderStyle(a.nerdFontEnabled())
 	a.Actions.SetShowIcons(a.nerdFontEnabled())
-	a.Status.SetHints(a.Actions.Hints())
+	a.Status.SetHints(a.hints())
 	selected, ok := a.Themes.Get(a.Config.String("theme"))
 	if !ok {
 		selected = theme.Default()
@@ -244,7 +267,11 @@ func (a *App) ShowHelp() *tview.TextView {
 	text.WriteString(l10n.Tr("tui.help_controls") + "\n\n")
 	text.WriteString(l10n.Tr("tui.help_navigation") + "\n\n")
 	text.WriteString(l10n.Tr("tui.help_actions") + "\n")
-	for _, action := range a.Actions.Sorted() {
+	actions := a.Actions.Sorted()
+	if page != "main" {
+		actions = nil
+	}
+	for _, action := range actions {
 		if action.Available != nil && !action.Available() {
 			continue
 		}
@@ -255,7 +282,7 @@ func (a *App) ShowHelp() *tview.TextView {
 		fmt.Fprintf(&text, "%-28s %-12s %s\n", action.ID, strings.Join(names, "/"), action.Label)
 	}
 	text.WriteString("\n" + l10n.Tr("tui.help_bindings") + "\n")
-	text.WriteString(a.Actions.Hints())
+	text.WriteString(a.Actions.HintsFor(page))
 	help.SetText(text.String())
 	help.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape || event.Rune() == '?' {

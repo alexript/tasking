@@ -88,7 +88,7 @@ func TestRegressionBrowserHelpListsBindings(t *testing.T) {
 	close := l10n.Tr("action.close")
 	edit := l10n.Tr("action.edit")
 
-	hints := app.Actions.Hints()
+	hints := app.Actions.HintsFor(app.mode)
 	assertHintsContain(t, hints, "Insert "+newPlan, "Enter "+open, "v "+includeDeleted, "u "+restore, "Esc "+close)
 	assertHintsOmit(t, hints, "e "+edit)
 	if status := app.Status.GetText(false); !strings.Contains(status, newPlan) {
@@ -102,7 +102,7 @@ func TestRegressionBrowserHelpListsBindings(t *testing.T) {
 	}
 
 	screen.Close()
-	assertHintsOmit(t, app.Actions.Hints(), newPlan)
+	assertHintsOmit(t, app.Actions.HintsFor(app.mode), newPlan)
 	if status := app.Status.GetText(false); strings.Contains(status, newPlan) {
 		t.Fatalf("status hints keep regression bindings on the main page: %q", status)
 	}
@@ -134,14 +134,14 @@ func TestRegressionViewerHelpBindingsFollowDeletedState(t *testing.T) {
 		t.Fatal(err)
 	}
 	app.refreshRegressionViewer(plan.ID)
-	hints := app.Actions.Hints()
+	hints := app.Actions.HintsFor(app.mode)
 	assertHintsContain(t, hints, "u "+restore)
 	assertHintsOmit(t, hints, "e "+edit, "r "+run)
 
 	if viewerCapture(tcell.NewEventKey(tcell.KeyRune, 'u', tcell.ModNone)) != nil {
 		t.Fatal("u was not consumed by the viewer")
 	}
-	hints = app.Actions.Hints()
+	hints = app.Actions.HintsFor(app.mode)
 	assertHintsContain(t, hints, "e "+edit, "r "+run)
 	assertHintsOmit(t, hints, "u "+restore)
 }
@@ -177,7 +177,7 @@ func TestRegressionRunHelpBindingsAndSummary(t *testing.T) {
 	if page, _ := app.Pages.GetFrontPage(); page != "regression-run-summary" {
 		t.Fatalf("n did not reach the run summary: %s", page)
 	}
-	assertHintsContain(t, app.Actions.Hints(), "Ctrl-S "+record)
+	assertHintsContain(t, app.Actions.HintsFor(app.mode), "Ctrl-S "+record)
 
 	run.summaryScreen.Editor.InputHandler()(tcell.NewEventKey(tcell.KeyRune, '?', tcell.ModNone), nil)
 	if !strings.Contains(run.summaryScreen.Editor.GetText(), "?") {

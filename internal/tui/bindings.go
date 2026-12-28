@@ -81,7 +81,7 @@ func (a *App) applyConfiguredKeys() error {
 	if err := a.Actions.ApplyBindings(bindings); err != nil {
 		return err
 	}
-	a.Status.SetHints(a.Actions.Hints())
+	a.Status.SetHints(a.hints())
 	return nil
 }
 

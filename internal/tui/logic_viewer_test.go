@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alexript/tasking/internal/logic"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/alexript/tasking/internal/theme"
 	"github.com/gdamore/tcell/v2"
@@ -103,11 +104,11 @@ func TestLogicReloadKeepsDirtyEditorContent(t *testing.T) {
 func TestLogicViewerReloadAppliesExternalChangesThroughQueue(t *testing.T) {
 	app, _ := newTestApp(t)
 	projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)
-	writeTUILogicFile(t, projectDir, "rules.lisp", "(defn rules [] 1)\n")
+	writeTUILogicFile(t, projectDir, "rules.lisp", "(defn readinessRule [id] \"before\")\n")
 
 	screen := app.ShowLogicSources()
 	viewer := screen.OpenAt(projectIndex(t, screen))
-	updated := "(defn rules [] 2) ; external update\n"
+	updated := "(defn readinessRule [id] \"after\") // external update\n"
 	writeTUILogicFile(t, projectDir, "rules.lisp", updated)
 	reloadAndWait(t, app, screen)
 
@@ -117,8 +118,12 @@ func TestLogicViewerReloadAppliesExternalChangesThroughQueue(t *testing.T) {
 	if got, want := viewer.GetText(false), highlightLisp(updated, app.ColorTheme); got != want {
 		t.Fatalf("viewer after reload = %q, want highlighted external content %q", got, want)
 	}
-	if strings.Contains(viewer.GetText(true), "(defn rules [] 1)") {
+	if strings.Contains(viewer.GetText(true), `"before"`) {
 		t.Fatal("viewer kept the stale source after reload")
+	}
+	value, err := app.Service.CallLogicHook("readinessRule", logic.Str("TSK-1"))
+	if state, ok := value.String(); err != nil || !ok || state != "after" {
+		t.Fatalf("hook after viewer reload = %s, %v; want after", value.StringForm(), err)
 	}
 	if !screen.active.externalReload || !strings.Contains(viewer.GetTitle(), "external update") {
 		t.Fatalf("viewer title after external reload = %q, want the external-update marker", viewer.GetTitle())

@@ -6,8 +6,8 @@ title: Документация и UX-приёмка экранов логики
 priority: 2150
 parent: EPI-01MAPSEN2VFCSPNHXGYFFZCSZR
 created_at: 2026-12-26T06:57:13.214179209Z
-updated_at: 2026-12-26T06:57:13.214179209Z
-completed_at: null
+updated_at: 2026-12-28T02:10:27.86747336Z
+completed_at: 2026-12-28T02:10:27.86747336Z
 reopened_at: null
 deleted_at: null
 ---

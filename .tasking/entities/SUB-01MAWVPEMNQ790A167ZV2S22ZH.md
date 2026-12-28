@@ -7,9 +7,10 @@ priority: 30
 parent: TSK-01MAVE657HGKK88NQBQNN8AGR9
 depends_on:
     - SUB-01MAWVPEMNQ790A167ZQXJ1WQE
+result: Обновлён сценарий docs/images/logic.tape и записан docs/images/logic.gif длительностью 42,72 с. Проверены кадры списка слоёв, read-only просмотра, диагностики, определений и ссылки из документации; git diff --check прошёл. Коммит 20851ce.
 created_at: 2026-12-27T22:59:44.91754606Z
-updated_at: 2026-12-27T22:59:44.91754606Z
-completed_at: null
+updated_at: 2026-12-28T02:10:27.867410559Z
+completed_at: 2026-12-28T02:10:27.867410559Z
 reopened_at: null
 deleted_at: null
 ---

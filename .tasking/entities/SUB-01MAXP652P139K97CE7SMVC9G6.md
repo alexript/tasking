@@ -5,9 +5,10 @@ kind: subtask
 title: Сохранять набор буферов логики в XDG state
 priority: 40
 parent: TSK-01MAVE690V4NGEG4H6XFSAV7A9
+result: 'Session расширена LogicBufferState и ActiveLogicBuffer: layer/name, local Content, SavedContent, Dirty, ScrollRow, CursorLine и порядок открытия. YAML сохраняет структуру детерминированно, поля omitempty обратно совместимы со старыми сессиями. Round-trip тест проверяет Unicode/контент, dirty/cursor/scroll, активный ключ и байт-идентичность повторного Save; файл создаётся только в XDG_STATE_HOME и project directory не создаётся. go test/race/vet/build прошли, покрытие 84,6%. Коммит e9cd96b.'
 created_at: 2026-12-28T06:42:42.390005215Z
-updated_at: 2026-12-28T06:42:42.390005215Z
-completed_at: null
+updated_at: 2026-12-28T06:53:04.579832281Z
+completed_at: 2026-12-28T06:53:04.579832281Z
 reopened_at: null
 deleted_at: null
 ---

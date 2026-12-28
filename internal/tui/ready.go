@@ -15,7 +15,7 @@ const ActionReady ActionID = "work.ready"
 type ReadyScreen struct {
 	app         *App
 	Layout      *tview.Flex
-	Table       *MouseTable
+	Table       *readyTable
 	Details     *detailsPanel
 	Footer      *tview.TextView
 	entities    []*domain.Entity
@@ -31,7 +31,7 @@ func (a *App) registerReadyAction() {
 func (a *App) ShowReady() *ReadyScreen {
 	screen := &ReadyScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		Table: NewMouseTable(), Details: &detailsPanel{TextView: tview.NewTextView()}, Footer: tview.NewTextView(),
+		Table: &readyTable{MouseTable: NewMouseTable(), app: a}, Details: &detailsPanel{TextView: tview.NewTextView()}, Footer: tview.NewTextView(),
 	}
 	screen.Table.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionReady), l10n.Tr("tui.ready_work")))
 	screen.Table.SetSelectable(true, false).SetFixed(1, 0)
@@ -44,12 +44,21 @@ func (a *App) ShowReady() *ReadyScreen {
 	screen.Table.SetMouseActivateFunc(func(row, _ int) { screen.OpenRow(row) })
 	screen.Details.SetBorder(true).SetTitle(a.symbolTitle(kindIcons[domain.KindStory], l10n.Tr("tui.details")))
 	screen.Details.SetWrap(true).SetDynamicColors(true)
+	screen.Details.scrollbars = func() bool { return a.Config.Bool("scrollbars") }
 	screen.Footer.SetText(l10n.Tr("tui.enter_open_esc_close"))
 	body := tview.NewFlex().AddItem(screen.Table, 0, 2, true).AddItem(screen.Details, 0, 1, false)
 	screen.Layout.AddItem(body, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			screen.Close()
+			return nil
+		}
+		if event.Key() == tcell.KeyTab || event.Key() == tcell.KeyBacktab {
+			if screen.app.Application.GetFocus() == screen.Table {
+				screen.app.Application.SetFocus(screen.Details)
+			} else {
+				screen.app.Application.SetFocus(screen.Table)
+			}
 			return nil
 		}
 		return event

@@ -110,8 +110,9 @@ type App struct {
 
 type detailsPanel struct {
 	*tview.TextView
-	lastWidth int
-	onResize  func()
+	lastWidth  int
+	onResize   func()
+	scrollbars func() bool
 }
 
 func (p *detailsPanel) Draw(screen tcell.Screen) {
@@ -125,6 +126,12 @@ func (p *detailsPanel) Draw(screen tcell.Screen) {
 		p.ScrollTo(row, column)
 	}
 	p.TextView.Draw(screen)
+	if p.scrollbars != nil {
+		offset, _ := p.GetScrollOffset()
+		_, _, width, _ := p.GetInnerRect()
+		total := len(tview.WordWrap(p.GetText(false), width))
+		drawVerticalPanelScrollbar(screen, p, offset, total, p.scrollbars())
+	}
 }
 
 type appDependencies struct {

@@ -36,20 +36,8 @@ func (a *scrollableTextArea) verticalScrollbar() (int, int, bool) {
 		return 0, 0, false
 	}
 	totalHeight := len(tview.WordWrap(a.GetText(), width))
-	if totalHeight <= height {
-		return 0, 0, false
-	}
-	thumbHeight := height * height / totalHeight
-	if thumbHeight < 1 {
-		thumbHeight = 1
-	}
 	offset, _ := a.GetOffset()
-	maxOffset := totalHeight - height
-	if offset > maxOffset {
-		offset = maxOffset
-	}
-	thumbOffset := (height - thumbHeight) * offset / maxOffset
-	return thumbOffset, thumbHeight, true
+	return verticalScrollbarThumb(offset, totalHeight, height, height, a.app.Config.Bool("scrollbars"))
 }
 
 func (a *scrollableTextArea) textViewport() (int, int, int, int) {

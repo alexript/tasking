@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
 )
 
 func TestReadyScreenRankingNavigationAndExternalRefresh(t *testing.T) {
@@ -223,5 +225,85 @@ func TestReadyScreenAppliesBugsFirstSessionSetting(t *testing.T) {
 	app.handleExternal(storage.WatchEvent{Path: path, Config: true})
 	if len(ready.entities) != 2 || ready.entities[0].ID != task.ID || ready.entities[1].ID != bug.ID {
 		t.Fatalf("external default ready = %#v", ready.entities)
+	}
+}
+
+func TestReadyScreenFocusScrollingAndScrollbars(t *testing.T) {
+	for _, size := range []struct{ width, height int }{{120, 40}, {80, 24}} {
+		t.Run(fmt.Sprintf("%dx%d", size.width, size.height), func(t *testing.T) {
+			app, task := newTestApp(t)
+			description := "FIRST\n" + strings.Repeat("Details line with words that wrap\n", 100) + "LAST"
+			if err := app.Service.Update(t.Context(), task.ID, service.UpdateInput{Description: &description}); err != nil {
+				t.Fatal(err)
+			}
+			for index := 0; index < 60; index++ {
+				if _, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: fmt.Sprintf("Ready %02d", index), ParentID: task.ParentID}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			ready := app.ShowReady()
+			simulation := newDrawnSimulation(t, app, size.width, size.height)
+			assertReadyPanelScrollbar(t, simulation, ready.Table, true)
+			assertReadyPanelScrollbar(t, simulation, ready.Details, true)
+			if app.Application.GetFocus() != ready.Table {
+				t.Fatal("initial focus is not the table")
+			}
+			pressKey(t, ready.Table, tcell.KeyDown, 0)
+			if ready.selectedRow <= 1 {
+				t.Fatalf("Down did not move table selection: %d", ready.selectedRow)
+			}
+			pressKey(t, ready.Table, tcell.KeyUp, 0)
+
+			pressKey(t, ready.Layout, tcell.KeyTab, 0)
+			if app.Application.GetFocus() != ready.Details {
+				t.Fatal("Tab did not focus Details")
+			}
+			pressKey(t, ready.Details, tcell.KeyDown, 0)
+			pressKey(t, ready.Details, tcell.KeyPgDn, 0)
+			newDrawnSimulation(t, app, size.width, size.height)
+			if row, _ := ready.Details.GetScrollOffset(); row <= 0 {
+				t.Fatalf("Details did not scroll: %d", row)
+			}
+			pressKey(t, ready.Details, tcell.KeyHome, 0)
+			newDrawnSimulation(t, app, size.width, size.height)
+			if row, _ := ready.Details.GetScrollOffset(); row != 0 {
+				t.Fatalf("Home did not restore the beginning: %d", row)
+			}
+			pressKey(t, ready.Layout, tcell.KeyBacktab, 0)
+			if app.Application.GetFocus() != ready.Table {
+				t.Fatal("Backtab did not return to the table")
+			}
+
+			x, y, width, height := ready.Details.GetRect()
+			mouse := ready.Details.MouseHandler()
+			mouse(tview.MouseScrollDown, tcell.NewEventMouse(x+width/2, y+height/2, tcell.WheelDown, tcell.ModNone), func(tview.Primitive) {})
+			if row, _ := ready.Details.GetScrollOffset(); row == 0 {
+				t.Fatal("mouse wheel did not scroll Details")
+			}
+
+			app.Config.Values["scrollbars"] = false
+			simulation = newDrawnSimulation(t, app, size.width, size.height)
+			assertReadyPanelScrollbar(t, simulation, ready.Table, false)
+			assertReadyPanelScrollbar(t, simulation, ready.Details, false)
+		})
+	}
+}
+
+func TestReadyScrollbarsHiddenWhenContentFits(t *testing.T) {
+	app, _ := newTestApp(t)
+	ready := app.ShowReady()
+	simulation := newDrawnSimulation(t, app, 120, 40)
+	assertReadyPanelScrollbar(t, simulation, ready.Table, false)
+	assertReadyPanelScrollbar(t, simulation, ready.Details, false)
+}
+
+func assertReadyPanelScrollbar(t *testing.T, screen tcell.SimulationScreen, panel tview.Primitive, wanted bool) {
+	t.Helper()
+	x, y, width, _ := panel.GetRect()
+	char, _, _, _ := screen.GetContent(x+width-1, y+1)
+	if (char == '┃') != wanted {
+		box, _ := panel.(interface{ GetInnerRect() (int, int, int, int) })
+		_, _, _, innerHeight := box.GetInnerRect()
+		t.Fatalf("scrollbar at %d/%d = %q, want visible=%v; rect=%d/%d/%d inner=%d", x+width-1, y+1, char, wanted, x, y, width, innerHeight)
 	}
 }

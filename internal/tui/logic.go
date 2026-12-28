@@ -3,7 +3,6 @@ package tui
 import (
 	"fmt"
 	"path/filepath"
-	"strings"
 	"sync"
 
 	"github.com/alexript/tasking/internal/l10n"
@@ -56,6 +55,7 @@ type LogicSourcesScreen struct {
 	// tabStarts remembers the rune offset of every tab label for mouse
 	// hit-testing; it is rebuilt by renderTabs.
 	tabStarts  []int
+	tabEnds    []int
 	navigation logicNavigationHistory
 	reloadMu   sync.Mutex
 	reloadWG   sync.WaitGroup
@@ -67,7 +67,7 @@ type logicFileViewer struct {
 	view        *detailsPanel
 	outline     *logicOutline
 	outlineOpen bool
-	tabs        *tview.TextView
+	tabs        *logicTabBar
 	row         *tview.Flex
 	flex        *tview.Flex
 }
@@ -735,8 +735,8 @@ func hookDelta(before, after []string) (added, removed int) {
 // newTabBar creates the buffer tab bar. Clicking a tab switches to that
 // buffer; the labels render in buffer open order with the active buffer in
 // brackets and an asterisk on unsaved edits.
-func (s *LogicSourcesScreen) newTabBar() *tview.TextView {
-	bar := tview.NewTextView()
+func (s *LogicSourcesScreen) newTabBar() *logicTabBar {
+	bar := &logicTabBar{TextView: tview.NewTextView().SetDynamicColors(true), sources: s}
 	bar.SetMouseCapture(func(action tview.MouseAction, event *tcell.EventMouse) (tview.MouseAction, *tcell.EventMouse) {
 		if action == tview.MouseLeftClick {
 			x, _ := event.Position()
@@ -750,32 +750,15 @@ func (s *LogicSourcesScreen) newTabBar() *tview.TextView {
 	return bar
 }
 
-// renderTabs redraws the tab bar of every open file page from the buffer
-// set. It remembers the rune offset of every label for mouse hit-testing.
 func (s *LogicSourcesScreen) renderTabs() {
-	buffers := s.buffers.list()
-	if len(buffers) == 0 {
-		return
-	}
-	var text strings.Builder
-	s.tabStarts = s.tabStarts[:0]
-	offset := 0
-	for _, buffer := range buffers {
-		s.tabStarts = append(s.tabStarts, offset)
-		label := " " + buffer.label() + " "
-		if buffer == s.active {
-			label = "[" + strings.TrimSpace(label) + "]"
-		}
-		offset += len([]rune(label))
-		text.WriteString(label)
-	}
 	for _, bar := range s.tabBars() {
-		bar.SetText(text.String())
+		_, _, width, _ := bar.GetInnerRect()
+		bar.SetText(s.logicTabsText(width))
 	}
 }
 
-func (s *LogicSourcesScreen) tabBars() []*tview.TextView {
-	var bars []*tview.TextView
+func (s *LogicSourcesScreen) tabBars() []*logicTabBar {
+	var bars []*logicTabBar
 	if s.viewer != nil {
 		bars = append(bars, s.viewer.tabs)
 	}
@@ -792,10 +775,10 @@ func (s *LogicSourcesScreen) tabIndexAt(x int) int {
 	}
 	buffers := s.buffers.list()
 	for index, start := range s.tabStarts {
-		end := 1 << 30
-		if index+1 < len(s.tabStarts) {
-			end = s.tabStarts[index+1]
+		if index >= len(s.tabEnds) {
+			continue
 		}
+		end := s.tabEnds[index]
 		if x >= start && x < end && index < len(buffers) {
 			return index
 		}

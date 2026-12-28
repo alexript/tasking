@@ -8,6 +8,7 @@ import (
 
 	"github.com/alexript/tasking/internal/logic"
 	"github.com/alexript/tasking/internal/storage"
+	"github.com/alexript/tasking/internal/theme"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
@@ -241,6 +242,7 @@ func TestLogicTabBarMouseClickSwitchesBuffer(t *testing.T) {
 	if screen.active.name != "b.lisp" {
 		t.Fatalf("active = %q, want b.lisp", screen.active.name)
 	}
+	newDrawnSimulation(t, app, 120, 40)
 
 	// Click inside the first tab label.
 	start := screen.tabStarts[0]
@@ -251,6 +253,86 @@ func TestLogicTabBarMouseClickSwitchesBuffer(t *testing.T) {
 	}
 	if screen.active.name != "a.lisp" {
 		t.Fatalf("active after click = %q, want a.lisp", screen.active.name)
+	}
+}
+
+func TestLogicTabBarUsesActiveAndInactiveThemeStyles(t *testing.T) {
+	for _, mode := range []string{"viewer", "editor"} {
+		for _, size := range []struct{ width, height int }{{120, 40}, {80, 24}} {
+			t.Run(mode, func(t *testing.T) {
+				app, _ := newTestApp(t)
+				colors := theme.Default()
+				colors.Highlight = tcell.GetColor("#010203")
+				colors.Muted = tcell.GetColor("#040506")
+				colors.Styles.ContrastBackgroundColor = tcell.GetColor("#070809")
+				colors.Styles.PrimitiveBackgroundColor = tcell.GetColor("#0a0b0c")
+				app.ColorTheme = colors
+				projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)
+				writeTUILogicFile(t, projectDir, "a.lisp", "(defn a [] 1)\n")
+				writeTUILogicFile(t, projectDir, "b.lisp", "(defn b [] 2)\n")
+				sources := app.ShowLogicSources()
+				for _, name := range []string{"a.lisp", "b.lisp"} {
+					if mode == "viewer" {
+						sources.OpenAt(projectIndexOf(t, sources, name))
+					} else {
+						sources.OpenEditorAt(projectIndexOf(t, sources, name))
+					}
+				}
+				simulation := newDrawnSimulation(t, app, size.width, size.height)
+				if len(sources.tabStarts) != 2 {
+					t.Fatalf("visible tabs = %d, want 2", len(sources.tabStarts))
+				}
+				assertTabStyle(t, simulation, sources.tabStarts[0]+1, 1, colors.Muted, colors.Styles.PrimitiveBackgroundColor)
+				assertTabStyle(t, simulation, sources.tabStarts[1]+1, 1, colors.Highlight, colors.Styles.ContrastBackgroundColor)
+			})
+		}
+	}
+}
+
+func TestLogicTabBarOverflowHasNoHitTargetAtEllipsis(t *testing.T) {
+	app, _ := newTestApp(t)
+	projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)
+	names := []string{"first-long-name.lisp", "second-long-name.lisp", "third-long-name.lisp", "fourth-long-name.lisp"}
+	for _, name := range names {
+		writeTUILogicFile(t, projectDir, name, "(defn other [] 1)\n")
+	}
+	sources := app.ShowLogicSources()
+	for _, name := range names {
+		sources.OpenAt(projectIndexOf(t, sources, name))
+	}
+	simulation := newDrawnSimulation(t, app, 80, 24)
+	x, y, _, _ := sources.viewer.tabs.GetRect()
+	_, _, width, _ := sources.viewer.tabs.GetInnerRect()
+	if len(sources.tabStarts) >= len(names) {
+		t.Fatalf("all %d tabs fit into width %d, want overflow", len(sources.tabStarts), width)
+	}
+	ellipsisX := -1
+	for column := 0; column < width; column++ {
+		if char, _, _, _ := simulation.GetContent(x+column, y); char == '…' {
+			ellipsisX = x + column
+			break
+		}
+	}
+	if ellipsisX < 0 {
+		t.Fatal("overflow does not show an ellipsis")
+	}
+	if index := sources.tabIndexAt(ellipsisX); index != -1 {
+		t.Fatalf("ellipsis hit target = %d, want -1", index)
+	}
+	before := sources.active
+	mouse := tcell.NewEventMouse(ellipsisX, y, tcell.Button1, tcell.ModNone)
+	sources.viewer.tabs.GetMouseCapture()(tview.MouseLeftClick, mouse)
+	if sources.active != before {
+		t.Fatal("clicking the overflow ellipsis switched the buffer")
+	}
+}
+
+func assertTabStyle(t *testing.T, screen tcell.SimulationScreen, x, y int, foreground, background tcell.Color) {
+	t.Helper()
+	_, _, style, _ := screen.GetContent(x, y)
+	gotForeground, gotBackground, _ := style.Decompose()
+	if gotForeground != foreground || gotBackground != background {
+		t.Fatalf("tab style at %d/%d = %v/%v, want %v/%v", x, y, gotForeground, gotBackground, foreground, background)
 	}
 }
 

@@ -21,7 +21,7 @@ type LogicEditorScreen struct {
 	Footer  *tview.TextView
 	layout  *tview.Flex
 	row     *tview.Flex
-	tabs    *tview.TextView
+	tabs    *logicTabBar
 	outline *logicOutline
 
 	outlineOpen   bool

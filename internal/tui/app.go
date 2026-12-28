@@ -394,7 +394,9 @@ func (a *App) refresh(rebuildIndex bool) {
 		}
 	}
 	a.selected = ""
+	a.sessionMu.Lock()
 	a.Session.Selected = ""
+	a.sessionMu.Unlock()
 	a.Details.SetText(l10n.Tr("tui.no_entities"))
 	a.Dependencies.SetText("")
 }

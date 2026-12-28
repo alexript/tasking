@@ -109,6 +109,27 @@ func TestSessionSaveIsDebounced(t *testing.T) {
 	}
 }
 
+func TestSessionFlushConcurrentWithTreeUpdates(t *testing.T) {
+	app, task := newTestApp(t)
+	app.saveSessionState = func(string, state.Session) error { return nil }
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for range 100 {
+			app.sessionMu.Lock()
+			app.sessionDirty = true
+			app.sessionMu.Unlock()
+			app.flushSession()
+		}
+	}()
+	for range 100 {
+		app.expandAncestors(task.ID)
+		app.setBranchExpanded(task.ParentID, false)
+		app.resizeTree(1)
+	}
+	<-done
+}
+
 func TestSessionSaveKeepsScheduledUpdateQueue(t *testing.T) {
 	app, _ := newTestApp(t)
 	scheduled := make(chan struct{}, 1)

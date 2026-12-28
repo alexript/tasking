@@ -93,13 +93,15 @@ func (a *App) registerDefaultActions() {
 }
 
 func (a *App) resizeTree(delta int) {
+	a.sessionMu.Lock()
+	defer a.sessionMu.Unlock()
 	proportion := max(1, a.Session.TreeProportion+delta)
 	if proportion == a.Session.TreeProportion {
 		return
 	}
 	a.Session.TreeProportion = proportion
 	a.body.ResizeItem(a.Tree, 0, proportion)
-	a.rememberSelection()
+	a.rememberSelectionLocked()
 }
 
 func (a *App) handleKey(event *tcell.EventKey) *tcell.EventKey {

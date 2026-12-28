@@ -35,6 +35,8 @@ func (a *App) setBranchExpanded(id domain.ID, expanded bool) {
 // setBranchExpandedID persists the expansion state of one tree branch and
 // applies it to the node when the node is known.
 func (a *App) setBranchExpandedID(id string, node *tview.TreeNode, expanded bool) {
+	a.sessionMu.Lock()
+	defer a.sessionMu.Unlock()
 	expandedIDs := stringSet(a.Session.Expanded)
 	collapsedIDs := stringSet(a.Session.Collapsed)
 	if expanded {
@@ -49,10 +51,12 @@ func (a *App) setBranchExpandedID(id string, node *tview.TreeNode, expanded bool
 	if node != nil {
 		node.SetExpanded(expanded)
 	}
-	a.rememberSelection()
+	a.rememberSelectionLocked()
 }
 
 func (a *App) expandAncestors(id domain.ID) {
+	a.sessionMu.Lock()
+	defer a.sessionMu.Unlock()
 	entities := a.Service.Entities()
 	entity := entities[id]
 	visited := map[domain.ID]bool{}
@@ -84,10 +88,14 @@ func (a *App) expandAncestors(id domain.ID) {
 const sessionSaveDelay = 350 * time.Millisecond
 
 func (a *App) rememberSelection() {
-	a.Session.Selected = string(a.selected)
-	queueUpdate := a.queueUpdate
 	a.sessionMu.Lock()
 	defer a.sessionMu.Unlock()
+	a.Session.Selected = string(a.selected)
+	a.rememberSelectionLocked()
+}
+
+func (a *App) rememberSelectionLocked() {
+	queueUpdate := a.queueUpdate
 	a.sessionDirty = true
 	if a.sessionTimer != nil {
 		a.sessionTimer.Stop()

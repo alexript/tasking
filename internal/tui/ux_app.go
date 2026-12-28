@@ -219,8 +219,10 @@ func (a *App) UXEntityID(fixtureID string) (domain.ID, bool) {
 }
 
 func (a *App) restartUXSession() error {
+	a.sessionMu.Lock()
 	current := a.Session
 	current.Selected = string(a.selected)
+	a.sessionMu.Unlock()
 	if err := state.Save(a.Service.Root(), current); err != nil {
 		return fmt.Errorf("save UX session before restart: %w", err)
 	}
@@ -228,7 +230,9 @@ func (a *App) restartUXSession() error {
 	if err != nil {
 		return fmt.Errorf("load UX session during restart: %w", err)
 	}
+	a.sessionMu.Lock()
 	a.Session = restored
+	a.sessionMu.Unlock()
 	a.selected = domain.ID(restored.Selected)
 	if restored.TreeProportion > 0 {
 		a.body.ResizeItem(a.Tree, 0, restored.TreeProportion)

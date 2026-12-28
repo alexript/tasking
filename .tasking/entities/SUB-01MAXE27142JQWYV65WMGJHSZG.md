@@ -5,9 +5,10 @@ kind: subtask
 title: Реализовать ограниченную историю переходов логики
 priority: 40
 parent: TSK-01MAVE674J8TDCNMZXD9EYKA33
+result: 'Добавлены logicNavigationLocation и logicNavigationHistory в LogicSourcesScreen: до 32 мест с page/layer/file/line/detail, current index, record/back/forward. Повтор текущего места — no-op и сохраняет forward; новый переход после Back обрезает forward; при переполнении старейшие места отбрасываются. Unit-тесты покрывают пустую историю, дубликаты, back/forward, ветвление, лимит 2 и default limit 32. go test ./..., go test -race ./..., go vet ./..., go build . прошли; покрытие 84,6%. Коммит a3d9695.'
 created_at: 2026-12-28T04:20:44.708595391Z
-updated_at: 2026-12-28T04:20:44.708595391Z
-completed_at: null
+updated_at: 2026-12-28T04:29:09.561537863Z
+completed_at: 2026-12-28T04:29:09.561537863Z
 reopened_at: null
 deleted_at: null
 ---

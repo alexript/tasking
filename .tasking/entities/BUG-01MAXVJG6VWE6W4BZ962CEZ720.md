@@ -5,9 +5,10 @@ kind: bug
 title: 'Подсветка lisp-исходников: комментарии красятся как код, строки ломают состояние'
 priority: 30
 parent: TSK-01MAVE0TP8F5M7J5M370F9E9QF
+result: Декомпозировано на реализацию zygomys-лексера, TUI-регрессионные тесты и обновление плана/документации/GIF.
 created_at: 2026-12-28T08:16:49.883246823Z
-updated_at: 2026-12-28T08:18:57.928100985Z
-completed_at: null
+updated_at: 2026-12-28T08:34:52.952587732Z
+completed_at: 2026-12-28T08:34:52.952587732Z
 reopened_at: null
 deleted_at: null
 ---

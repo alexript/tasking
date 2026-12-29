@@ -5,8 +5,12 @@ kind: subtask
 title: Финальные замеры, эквивалентность и документация
 priority: 40
 parent: TSK-01MAZZMPXN3XWVZF9K950MYBQT
+depends_on:
+    - SUB-01MB08SB2B6Q9TVHQQXPTDKWG7
+    - SUB-01MB08SB2B6Q9TVHQQXQ2HW5AQ
+    - SUB-01MB08SB2B6Q9TVHQQXTWB5T9T
 created_at: 2026-12-29T06:46:14.347439301Z
-updated_at: 2026-12-29T06:46:14.347439301Z
+updated_at: 2026-12-29T06:46:20.202490595Z
 completed_at: null
 reopened_at: null
 deleted_at: null

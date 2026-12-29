@@ -20,8 +20,8 @@ result: |-
 
     5) Стандартные проверки: gofmt, go test ./..., go vet ./..., go build . — зелёные; покрытие internal/ux 81.3%, scripts/check-coverage.sh порог 60% соблюдён. Трудности зафиксированы багами: BUG-01MB0NDA8SMEGTHBATDHYQMDCN (исправлен здесь же), BUG-01MB0PMQE2WF4PSAKMB7081VSG (открыт).
 created_at: 2026-12-28T11:48:47.498412295Z
-updated_at: 2026-12-29T11:29:37.859991646Z
-completed_at: null
+updated_at: 2026-12-29T11:29:49.04981113Z
+completed_at: 2026-12-29T11:29:49.04981113Z
 reopened_at: null
 deleted_at: null
 ---

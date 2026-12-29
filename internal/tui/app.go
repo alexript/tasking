@@ -90,6 +90,7 @@ type App struct {
 	rootLayout               *tview.Flex
 	nodes                    map[domain.ID]*tview.TreeNode
 	epicGroups               *treeGroups
+	treeCache                *treeCache
 	selected                 domain.ID
 	mode                     string
 	spinnerOps               int
@@ -384,51 +385,6 @@ func (a *App) Layout() *tview.Flex {
 
 func (a *App) Refresh() {
 	a.refresh()
-}
-
-func (a *App) refresh() {
-	a.nodes = map[domain.ID]*tview.TreeNode{}
-	a.epicGroups = a.loadTreeGroups()
-	a.Tree.ClearColumns()
-	root := tview.NewTreeNode("tasking").SetExpanded(true)
-	a.Tree.SetRoot(root).SetCurrentNode(root)
-	byGroup := map[state.GroupID][]*service.Node{}
-	var ungrouped []*service.Node
-	for _, node := range a.Service.Tree("") {
-		if groupID, ok := a.epicGroups.groupOf(node.Entity.ID); ok {
-			byGroup[groupID] = append(byGroup[groupID], node)
-			a.epicGroups.epics[groupID] = append(a.epicGroups.epics[groupID], node.Entity.ID)
-			continue
-		}
-		ungrouped = append(ungrouped, node)
-		a.epicGroups.ungrouped = append(a.epicGroups.ungrouped, node.Entity.ID)
-	}
-	for _, groupID := range a.epicGroups.order {
-		root.AddChild(a.groupNode(groupID, byGroup[groupID]))
-	}
-	section := a.ungroupedNode(ungrouped)
-	a.epicGroups.section = section
-	root.AddChild(section)
-	if a.selected != "" {
-		if node := a.nodes[a.selected]; node != nil {
-			a.Tree.SetCurrentNode(node)
-			a.Select(a.selected)
-			return
-		}
-	}
-	if first := firstEntityNode(root); first != nil {
-		a.Tree.SetCurrentNode(first)
-		if id, ok := first.GetReference().(domain.ID); ok {
-			a.Select(id)
-			return
-		}
-	}
-	a.selected = ""
-	a.sessionMu.Lock()
-	a.Session.Selected = ""
-	a.sessionMu.Unlock()
-	a.Details.SetText(l10n.Tr("tui.no_entities"))
-	a.Dependencies.SetText("")
 }
 
 // firstEntityNode finds the first entity node in tree order so the initial

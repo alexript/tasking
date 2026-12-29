@@ -15,7 +15,9 @@ import (
 
 // The hot-path benchmarks measure the cost of one tree-selection step and its
 // components on a project-sized fixture, so the navigation optimization work
-// has a stable baseline to compare against.
+// has a stable baseline to compare against. Refresh and renderMarkdown have a
+// cached and an uncached variant: the cached ones measure the steady-state
+// path, the uncached ones the full rebuild.
 
 const (
 	benchmarkEpics          = 10
@@ -178,6 +180,18 @@ func BenchmarkAppRefresh(b *testing.B) {
 	}
 }
 
+// BenchmarkAppRefreshRebuild forces the full tree rebuild on every iteration
+// by dropping the tree cache first.
+func BenchmarkAppRefreshRebuild(b *testing.B) {
+	fixture := newBenchmarkApp(b, 4)
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		fixture.app.treeCache = nil
+		fixture.app.Refresh()
+	}
+}
+
 func BenchmarkServiceEntities(b *testing.B) {
 	fixture := newBenchmarkApp(b, 4)
 	b.ReportAllocs()
@@ -187,12 +201,25 @@ func BenchmarkServiceEntities(b *testing.B) {
 	}
 }
 
+// BenchmarkRenderMarkdown measures the steady-state path: the same content is
+// rendered repeatedly, which hits the Markdown cache.
 func BenchmarkRenderMarkdown(b *testing.B) {
 	fixture := newBenchmarkApp(b, 4)
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		_ = renderMarkdown(benchmarkDescription, 60, fixture.app.ColorTheme)
+	}
+}
+
+// BenchmarkRenderMarkdownUncached measures the cache-miss path, which still
+// reuses the pooled glamour renderer.
+func BenchmarkRenderMarkdownUncached(b *testing.B) {
+	fixture := newBenchmarkApp(b, 4)
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		_ = renderMarkdownUncached(benchmarkDescription, 60, fixture.app.ColorTheme)
 	}
 }
 

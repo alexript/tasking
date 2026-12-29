@@ -68,15 +68,13 @@ func (a *App) setGroupBranch(groupID state.GroupID, expanded bool) {
 	a.setBranchExpandedID(string(groupID), a.epicGroups.nodes[groupID], expanded)
 }
 
-// loadTreeGroups reads group definitions and memberships from user state.
+// loadTreeGroups shapes group definitions and memberships into the tree's
+// group data. The listing and the service tree are passed in by the caller so
+// a single read per refresh serves both the fingerprint and the build.
 // Damaged user state surfaces through the status bar while the tree still
 // renders the records that loaded successfully.
-func (a *App) loadTreeGroups() *treeGroups {
+func (a *App) loadTreeGroups(listing service.GroupListing, treeNodes []*service.Node) *treeGroups {
 	groups := newTreeGroups()
-	listing, err := a.Service.UserGroups()
-	if err != nil {
-		a.setError(err)
-	}
 	active := map[state.GroupID]bool{}
 	for _, group := range listing.Groups {
 		if group.DeletedAt != nil {
@@ -86,7 +84,7 @@ func (a *App) loadTreeGroups() *treeGroups {
 		active[group.ID] = true
 	}
 	activeEpics := map[domain.ID]bool{}
-	for _, node := range a.Service.Tree("") {
+	for _, node := range treeNodes {
 		activeEpics[node.Entity.ID] = true
 	}
 	for _, membership := range listing.Memberships {

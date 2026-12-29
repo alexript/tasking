@@ -51,15 +51,34 @@ type ScreenBinding struct {
 }
 
 type ActionRegistry struct {
-	mu        sync.RWMutex
-	actions   map[ActionID]Action
-	byKey     map[KeyBinding]ActionID
-	screens   []ScreenBinding
-	showIcons bool
+	mu         sync.RWMutex
+	actions    map[ActionID]Action
+	byKey      map[KeyBinding]ActionID
+	screens    []ScreenBinding
+	showIcons  bool
+	generation uint64
+	hints      map[string]cachedHints
+}
+
+// cachedHints memoizes the composed hint string of one front page together
+// with the availability outcomes it was built from: the string is reused only
+// while the registry content, the icon mode and every Available() verdict are
+// unchanged.
+type cachedHints struct {
+	generation uint64
+	showIcons  bool
+	available  []bool
+	text       string
 }
 
 func NewActionRegistry() *ActionRegistry {
-	return &ActionRegistry{actions: map[ActionID]Action{}, byKey: map[KeyBinding]ActionID{}}
+	return &ActionRegistry{actions: map[ActionID]Action{}, byKey: map[KeyBinding]ActionID{}, hints: map[string]cachedHints{}}
+}
+
+// invalidateHints drops the per-page hint cache after any registry mutation.
+func (r *ActionRegistry) invalidateHints() {
+	r.generation++
+	r.hints = map[string]cachedHints{}
 }
 
 func (r *ActionRegistry) Register(action Action) error {
@@ -83,6 +102,7 @@ func (r *ActionRegistry) Register(action Action) error {
 	for _, key := range action.Keys {
 		r.byKey[key] = action.ID
 	}
+	r.invalidateHints()
 	return nil
 }
 
@@ -109,6 +129,7 @@ func (r *ActionRegistry) RegisterScreenBindings(bindings []ScreenBinding) error 
 		known[binding.ID] = true
 		r.screens = append(r.screens, binding)
 	}
+	r.invalidateHints()
 	return nil
 }
 
@@ -138,7 +159,11 @@ func (r *ActionRegistry) Available(id ActionID) bool {
 func (r *ActionRegistry) SetShowIcons(enabled bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.showIcons == enabled {
+		return
+	}
 	r.showIcons = enabled
+	r.invalidateHints()
 }
 
 func (r *ActionRegistry) Label(id ActionID) string {
@@ -156,6 +181,7 @@ func (r *ActionRegistry) SetLabel(id ActionID, label string) {
 	}
 	action.Label = label
 	r.actions[id] = action
+	r.invalidateHints()
 }
 
 func (r *ActionRegistry) Sorted() []Action {
@@ -180,9 +206,13 @@ func (r *ActionRegistry) Hints() string {
 
 // HintsFor returns only actions and screen bindings relevant to the given
 // front page. Legacy bindings without explicit Pages are hidden on transient
-// overlays so they cannot leak from the underlying screen.
+// overlays so they cannot leak from the underlying screen. The composed string
+// is cached per page and reused while the registry, the icon mode and the
+// availability verdicts stay unchanged.
 func (r *ActionRegistry) HintsFor(page string) string {
 	r.mu.RLock()
+	generation := r.generation
+	showIcons := r.showIcons
 	ids := make([]string, 0, len(r.actions))
 	snapshot := make(map[ActionID]Action, len(r.actions))
 	for id, action := range r.actions {
@@ -191,16 +221,41 @@ func (r *ActionRegistry) HintsFor(page string) string {
 	}
 	screens := make([]ScreenBinding, len(r.screens))
 	copy(screens, r.screens)
-	showIcons := r.showIcons
+	cached, hasCached := r.hints[page]
 	r.mu.RUnlock()
 	sort.Strings(ids)
-	parts := make([]string, 0, len(ids)+len(screens))
+
+	available := make([]bool, 0, len(ids)+len(screens))
 	for _, id := range ids {
 		if page != "main" {
 			break
 		}
 		action := snapshot[ActionID(id)]
-		if action.Available != nil && !action.Available() {
+		available = append(available, action.Available == nil || action.Available())
+	}
+	for _, binding := range screens {
+		if len(binding.Pages) > 0 && !bindingMatchesPage(binding, page) {
+			continue
+		}
+		if transientModePages[page] && len(binding.Pages) == 0 {
+			continue
+		}
+		available = append(available, binding.Available())
+	}
+	if hasCached && cached.generation == generation && cached.showIcons == showIcons && equalAvailability(cached.available, available) {
+		return cached.text
+	}
+
+	parts := make([]string, 0, len(ids)+len(screens))
+	mark := 0
+	for _, id := range ids {
+		if page != "main" {
+			break
+		}
+		action := snapshot[ActionID(id)]
+		usable := available[mark]
+		mark++
+		if !usable {
 			continue
 		}
 		parts = append(parts, bindingHint(action.Keys, action.Label, action.Icon, showIcons))
@@ -212,12 +267,32 @@ func (r *ActionRegistry) HintsFor(page string) string {
 		if transientModePages[page] && len(binding.Pages) == 0 {
 			continue
 		}
-		if !binding.Available() {
+		usable := available[mark]
+		mark++
+		if !usable {
 			continue
 		}
 		parts = append(parts, bindingHint(binding.Keys, binding.Label, "", false))
 	}
-	return strings.Join(parts, " · ")
+	text := strings.Join(parts, " · ")
+	r.mu.Lock()
+	if r.generation == generation {
+		r.hints[page] = cachedHints{generation: generation, showIcons: showIcons, available: available, text: text}
+	}
+	r.mu.Unlock()
+	return text
+}
+
+func equalAvailability(left, right []bool) bool {
+	if len(left) != len(right) {
+		return false
+	}
+	for index := range left {
+		if left[index] != right[index] {
+			return false
+		}
+	}
+	return true
 }
 
 func bindingMatchesPage(binding ScreenBinding, page string) bool {

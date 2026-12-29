@@ -5,56 +5,9 @@ import (
 	"strings"
 
 	"github.com/alexript/tasking/internal/theme"
-	"github.com/charmbracelet/glamour"
-	"github.com/charmbracelet/glamour/ansi"
 	"github.com/gdamore/tcell/v2"
-	"github.com/muesli/termenv"
 	"github.com/rivo/tview"
 )
-
-func renderMarkdown(content string, width int, colors theme.Theme) string {
-	if content == "" {
-		return ""
-	}
-	if width <= 0 {
-		width = 80
-	}
-	chromaTheme := "monokai"
-	if backgroundIsLight(colors.Styles.PrimitiveBackgroundColor) {
-		chromaTheme = "pygments"
-	}
-	bold, italic, underline := true, true, true
-	styles := ansi.StyleConfig{
-		Document:       ansi.StyleBlock{StylePrimitive: ansi.StylePrimitive{Color: markdownColor(colors.Styles.PrimaryTextColor)}},
-		Heading:        ansi.StyleBlock{StylePrimitive: ansi.StylePrimitive{Color: markdownColor(colors.Accent), Bold: &bold}},
-		Text:           ansi.StylePrimitive{Color: markdownColor(colors.Styles.PrimaryTextColor)},
-		Emph:           ansi.StylePrimitive{Color: markdownColor(colors.Styles.SecondaryTextColor), Italic: &italic},
-		Strong:         ansi.StylePrimitive{Color: markdownColor(colors.Highlight), Bold: &bold},
-		Strikethrough:  ansi.StylePrimitive{Color: markdownColor(colors.Muted)},
-		HorizontalRule: ansi.StylePrimitive{Color: markdownColor(colors.Muted)},
-		BlockQuote:     ansi.StyleBlock{StylePrimitive: ansi.StylePrimitive{Color: markdownColor(colors.Muted), Italic: &italic}},
-		Link:           ansi.StylePrimitive{Color: markdownColor(colors.Accent), Underline: &underline},
-		LinkText:       ansi.StylePrimitive{Color: markdownColor(colors.Highlight), Bold: &bold},
-		Code: ansi.StyleBlock{StylePrimitive: ansi.StylePrimitive{
-			Color: markdownColor(colors.Highlight), BackgroundColor: markdownColor(colors.Styles.ContrastBackgroundColor),
-		}},
-		CodeBlock: ansi.StyleCodeBlock{StyleBlock: ansi.StyleBlock{StylePrimitive: ansi.StylePrimitive{
-			Color: markdownColor(colors.Styles.PrimaryTextColor), BackgroundColor: markdownColor(colors.Styles.ContrastBackgroundColor),
-		}}, Theme: chromaTheme},
-	}
-	renderer, err := glamour.NewTermRenderer(
-		glamour.WithStyles(styles), glamour.WithWordWrap(width), glamour.WithColorProfile(termenv.TrueColor),
-		glamour.WithTableWrap(true),
-	)
-	if err != nil {
-		return tview.Escape(content)
-	}
-	rendered, err := renderer.Render(content)
-	if err != nil {
-		return tview.Escape(content)
-	}
-	return tview.TranslateANSI(normalizeANSIAttributes(rendered))
-}
 
 var sgrSequence = regexp.MustCompile(`\x1b\[([0-9;]*)m`)
 

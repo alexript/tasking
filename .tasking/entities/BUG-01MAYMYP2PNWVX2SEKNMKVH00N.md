@@ -5,8 +5,38 @@ kind: bug
 title: Фон невыбранной кнопки совпадает с фоном редактируемого поля
 priority: 30
 parent: TSK-01MACYVTKP9RH7RJ201234P55F
+result: |-
+    ## Реализация
+
+    Фон невыбранной кнопки выведен из ContrastBackgroundColor (фона полей) через новые семантические поля theme.Theme: ButtonBackground (yaml button-background), ButtonText (button-text), ButtonDisabledText (button-disabled-text). Кастомные темы наследуют значения темы default; ключи добавлены в fileTheme/load.go.
+
+    Значения встроенных тем:
+    - default: фон Black (PrimitiveBackgroundColor), текст Yellow (Highlight), disabled Gray (Muted);
+    - dark: фон #606060 (MoreContrastBackgroundColor), текст Yellow, disabled White (PrimaryTextColor);
+    - light: фон #f0f0f0, текст Black (PrimaryTextColor), disabled DimGray (Muted);
+    - catppuccin (все 4): фон Base (PrimitiveBackgroundColor), текст Highlight, disabled Muted.
+
+    Отказ от прямого использования существующих ролей обоснован замерами: Primitive==Contrast у dark/light (фон кнопки совпал бы с полем); Highlight/Muted-пары не проходят 4.5:1 на существующих поверхностях (dark: Muted на #606060 = 1.59:1; light: Teal на любом видимом не-белом фоне < 4.5:1, DimGray на #c0c0c0 = 3.55:1; frappe/mocha: Highlight на Surface1 = 3.46/3.85:1). Выбранные пары подтверждены guard-тестом: unselected от 5.9:1 (light 13.6:1), disabled от 4.8:1 (минимум — light DimGray на #f0f0f0).
+
+    Единая точка styleForm: SetButtonTextColor/SetButtonBackgroundColor/SetButtonDisabledStyle переведены на новые поля; activated-стиль (Primitive на Highlight) не менялся. Тот же семантический набор применён к модалкам, рисовавшим Highlight на Contrast (= фон поля): lifecycle delete-confirm, logic editor (external changes, unsaved), logic rename, подтверждение сохранения UX baseline. Две формы в обход styleForm переведены на focusedForm: logic goto (Submit/Cancel) и UX baseline save (копия снапшотов, имя, Save/Cancel); для последней добавлен живой рестайл в ApplyPreferences через activeUXBaselineSave.
+
+    ## Тесты
+
+    - theme: TestBuiltinControlContrast расширен парами button/unselected и button/disabled (все 7 тем, порог 4.5:1) плюс проверки «фон невыбранной кнопки ≠ фон поля» и «текст disabled ≠ текст enabled».
+    - tui: новый TestFormButtonsUseSemanticBackground (tcell.SimulationScreen 120×40 и 80×24): в форме сущности и в settings (ButtonBar) невыбранные кнопки лежат на ButtonBackground (≠ ContrastBackgroundColor), сфокусированная кнопка показывает activated Highlight, второй экземпляр остаётся на ButtonBackground, клик мышью по Save consumed, settings-кнопки кликабельны (существующие mouse-тесты не регрессируют).
+    - Стандартные: gofmt, go test ./..., go test -race ./..., go vet ./..., go build . — зелёные; coverage 85.0% ≥ 60%.
+
+    ## Baselines / tape / GIF
+
+    UX-снапшоты (internal/tui/ux_snapshot.go) фиксируют только роль, reverse (фокус), геометрию и текст — цветов не содержат; success criteria сценариев вид кнопок не описывают. Replay/compare от смены цвета не дивергирует, обновление baselines не требуется. По указанию оператора tape/GIF также не обновлялись (изменение незначительно). Наблюдение для будущего: цветовые регрессии тем в replay-конвейер принципиально не попадают — при желании можно завести задачу на опциональный цветовой слой снапшотов.
+
+    ## Learned
+
+    - tview Form: SetButtonBackgroundColor также меняет fg activated-стиля, SetButtonTextColor — bg activated-стиля; в styleForm оба перекрываются явным SetButtonActivatedStyle, порядок вызовов сохранён.
+    - tcell.ColorDimGray = #696969 (не #555): контраст на #d0d0d0 = 3.55:1 — поэтому для light выбран #f0f0f0 (DimGray 4.82:1).
+    - Порядок присвоений в catppuccinTheme важен: Button* должны ставиться ПОСЛЕ latte-переопределений Highlight/Muted, иначе кнопки получают «жёлтый на светлом» (2.31:1).
 created_at: 2026-12-28T15:40:23.510926979Z
-updated_at: 2026-12-28T15:40:23.510926979Z
+updated_at: 2026-12-29T13:58:44.213898061Z
 completed_at: null
 reopened_at: null
 deleted_at: null

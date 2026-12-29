@@ -5,9 +5,17 @@ kind: bug
 title: tasking_complete молча перезаписывает result, установленный ранее (потеря детального итога)
 priority: 30
 parent: TSK-01MA287TPKV6EGYMJTA8WYN69T
+result: |-
+    Исправлено в коммите 534ad91 (`fix: сохранять подробный result при завершении`).
+
+    `Service.CompleteWithResult` теперь применяет переданный при завершении текст только к пустому или пробельному сохранённому `result`. Существующий непустой итог сохраняется при первом и повторном завершении; явная замена выполняется через `tasking_update`.
+
+    Обновлены описания MCP-инструментов `tasking_complete` и `tasking_update`, `docs/mcp-server.md`, `docs/data-model.md` и план продукта. Добавлены сервисные проверки заполнения пустого итога, сохранения существующего и повторного завершения; stdio MCP protocol-тест покрывает цепочку `tasking_update` с подробным текстом → `tasking_complete` с кратким текстом → повторное завершение без потери исходного текста.
+
+    Проверки: `go test ./...`, целевые `go test ./internal/service ./internal/mcpserver`, `go vet ./...`, `go build .`, coverage-тесты и `scripts/check-coverage.sh coverage.out` прошли; суммарное покрытие 84.9% (минимум 60%). `go test -race ./...` не выполнен на текущей платформе: Go сообщает `-race is not supported on windows/arm64`.
 created_at: 2026-12-29T08:41:15.95438066Z
-updated_at: 2026-12-29T08:41:15.95438066Z
-completed_at: null
+updated_at: 2026-12-29T17:51:41.2238163Z
+completed_at: 2026-12-29T17:51:41.2238163Z
 reopened_at: null
 deleted_at: null
 ---

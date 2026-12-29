@@ -5,8 +5,39 @@ kind: bug
 title: Фон поля редактирования заливает подпись и пустое место справа от поля
 priority: 30
 parent: TSK-01MAPR05HCX0CKBRJKKQJGDSSQ
+result: |-
+    Исправлено, коммит 5fe779d (кеш: полный тест 84.9%≥60%, race tui/theme/ux — ok после одного флака, vet/build/gofmt чисто, UX baselines перезаписаны, GIF перезаписаны).
+
+    ## Механизм новой схемы фонов (зафиксированное решение)
+
+    - Обёртка focusedForm.Draw (internal/tui/focused_form.go) больше не заливает строку элемента ContrastBackgroundColor. После Form.Draw каждый видимый элемент перерисовывается с SetFormAttributes(labelWidth, labelColor, PrimitiveBackgroundColor, PrimaryTextColor, ContrastBackgroundColor): третий аргумент — фон БОКСА элемента (подпись + пустое место правее поля) = фон формы; пятый — фон области ввода = ContrastBackgroundColor. tview сам красит поле (textStyle bg), подпись наследует фон бокса (maintainBackground), правое место width-limited полей остаётся на фоне бокса.
+    - setItemBandBackground и полная заливка строки удалены целиком.
+    - Разделение соседних полей (цель TSK-01MAPR05HCX0CKBRJKKQJGDSSQ) — узкий разделитель на месте бывшей ленты: drawFieldSeparator рисует '│' (Muted на фоне формы) в зазоре «подпись|поле» (колонка fieldX-1) на ВСЕХ строках нефокусного элемента, включая многострочные TextArea; у сфокусированного элемента в той же колонке — штатные тяжёлые отметки '┃' Highlight (drawFocusMarkers, без изменений). Граница «поле/не-поле» для width-limited полей очевидна по смене фона; автоширинные поля тянутся до зарезервированной правой колонки, как прежде.
+    - Горизонтальной границы между вертикально смежными областями ввода в плотных формах без затраты строк быть не может (геометрия знакомест); лента её тоже не давала (заливка была однотонной) — здесь ничего не потеряно. Дальнейшее усиление разделения (групповые разделители/чередование) — в открытой TSK-01MAPR05HCX0CKBRJKKQJGDSSQ.
+    - Согласование с TSK-01MAY10R78ZFBDFHZZJAK0TZSN: отметки фокуса ('┃', Highlight на ContrastBackgroundColor, guard-пара focus/marker) не менялись и остаются читаемыми; колонка отметок совпадает с колонкой разделителя (нефокус — тонкая линия, фокус — тяжёлые бары).
+    - Побочный фикс в рамках «фон применяется к области ввода»: сфокусированный ЗАКРЫТЫЙ DropDown рисовал tview-дефолтный инвертированный стиль (bg=PrimaryTextColor); заменён на семантическую пару «Primary на MoreContrastBackgroundColor» (guard-пара field/focus) в dropDownView.Draw — единая точка для всех дропдаунов.
+    - Disabled-поля (TextArea/InputField) теперь рендерятся на фоне формы (tview использует t.backgroundColor для disabled) — читаемое текст-на-форме вместо «псевдополя»; изменение осознанное.
+
+    ## Тесты
+
+    - focused_form_test.go переписан: requireFormFieldZones проверяет по клеткам каждой видимой строки: зона подписи/правое место = PrimitiveBackgroundColor, область ввода (с учётом фактической ширины дропдауна = longest option + 2 от префикса) = ContrastBackgroundColor (сфокусированный дропдаун — MoreContrastBackgroundColor), маркеры/разделитель на месте; Tab/Backtab-циклы и согласованность entity/settings/search на 120×40 и 80×24. requireFocusMarkers допускает деградацию в узкой панели (width≤labelWidth+1).
+    - Guard-тест TestBuiltinControlContrast (internal/theme): добавлена пара field/separator (Muted на PrimitiveBackgroundColor) — все 7 встроенных тем зелёные; пары label/focus/marker/field-display без деградации.
+    - Полный go test ./... зелёный; go test -race ./internal/tui ./internal/theme ./internal/ux — ok (первый прогон tui упал один раз флаком без сохранённого лога, два повторных полных прогона чистые); go vet, go build, gofmt — чисто; покрытие 84.9% (порог 60%).
+
+    ## UX-обязательства AGENTS.md
+
+    - Перезаписаны baselines затронутых сценариев из свежих finished-replay-прогонов на пересобранном бинарнике (server_stale=false): change-theme, settings-display, create-first-task, find-and-edit-task, move-entity, search-group-sort, grouping-newcomer, search-fuzzy-unicode (tasking_ux_save_baseline, авто-коммиты e8f5e07..857b3b8).
+    - Сценарии без focusedForm-форм (delete-confirm-cancel — модалка, dependencies-edit, tree-*, ready-work-*, documents, dependency-readiness, complete-reopen) не меняли наблюдаемый вид — не тронуты.
+    - Перезаписаны tape/GIF: demo, settings, entity-lifecycle, navigation, regression-plans, ux-resources, logic (vhs, проверены по кадру/пикселям — Base-фон подписи, Surface0-фон полей).
+    - docs/configuration.md дополнен описанием зонирования фона форм; README/keyboard-controls правки не требовали (описание отметок фокуса осталось точным).
+
+    ## Попутные затруднения — заведены в tasking
+
+    - TSK-01MB0V3HX253NQXB0NM7VRA72F: перезаписать устаревшие baseline search-entity-filters и trash-restore (дивергенции replay воспроизводятся на чистом HEAD, к данному багу не относятся; search-entity-filters до-флаг и trash-restore записаны против старого вида дерева/поиска).
+    - BUG-01MB0V3W5CTEQ8QFYHW3WPY5RZ: replay клика с coarse control_id теряет записанную точку (center-binding + SetFocus в injectClick) — причина дивергенции parent_filter.
+    - BUG-01MB0V42XG43AJ7TNR87AM5CJ3: дропдауны без явного SetCurrentOption показывают пустое значение (noSelection="") до первого выбора — заметно на свежем экране поиска и в baseline-снимках.
 created_at: 2026-12-28T15:20:13.946177608Z
-updated_at: 2026-12-28T15:20:13.946177608Z
+updated_at: 2026-12-29T12:45:46.78949971Z
 completed_at: null
 reopened_at: null
 deleted_at: null

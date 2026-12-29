@@ -66,6 +66,11 @@ func TestDepthLimitTerminatesDeepRecursion(t *testing.T) {
 
 func TestMemoryLimitTerminatesAllocationLoop(t *testing.T) {
 	limits := DefaultLimits()
+	// Only the memory bound stays active: under -race the step budget and
+	// the call timeout can both fire before heap growth is first measured.
+	limits.CallTimeout = 0
+	limits.MaxSteps = 0
+	limits.MaxDepth = 0
 	limits.MaxMemoryBytes = 1 << 20
 	engine := NewWithLimits(limits)
 	source := `(defn grow [] (def acc (list))

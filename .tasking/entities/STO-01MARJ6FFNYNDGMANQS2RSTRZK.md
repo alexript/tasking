@@ -6,8 +6,8 @@ title: Лимиты и безопасность выполнения lisp
 priority: 2070
 parent: EPI-01MAPSEN2VFCSPNHXGYFFZCSZR
 created_at: 2026-12-26T06:56:46.581278565Z
-updated_at: 2026-12-26T06:56:46.581278565Z
-completed_at: null
+updated_at: 2026-12-29T08:03:33.553039935Z
+completed_at: 2026-12-29T08:03:33.553039935Z
 reopened_at: null
 deleted_at: null
 ---

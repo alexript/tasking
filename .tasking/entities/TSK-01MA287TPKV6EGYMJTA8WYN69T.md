@@ -6,8 +6,8 @@ title: Добавить связанные Markdown-документы для в
 priority: 36
 parent: STO-01MA287CCV1AER37QY4AWERXYH
 created_at: 2026-12-17T14:59:27.571573682Z
-updated_at: 2026-12-28T15:28:03.969637542Z
-completed_at: null
+updated_at: 2026-12-29T08:39:47.089899818Z
+completed_at: 2026-12-29T08:39:47.089899818Z
 reopened_at: 2026-12-28T15:28:03.969637542Z
 deleted_at: null
 ---

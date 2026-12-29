@@ -5,27 +5,10 @@ kind: bug
 title: Интерфейс нигде не показывает наличие связанных документов у сущности
 priority: 20
 parent: TSK-01MA287TPKV6EGYMJTA8WYN69T
-result: |-
-    Выполнен и закрыт (коммит e7d5e4a).
-
-    Реализация. Details (App.Select, internal/tui/app.go) после метаданных Completed/Reopened показывает строку «Documents N» (ключ tui.documents_count через localetl во все 9 локалей; ru-RU «Документы»), когда у сущности есть активные документы. Счётчик — новый Service.CountDocuments (internal/service/documents.go): скан карты документов под RLock без клонов, сортировки и аллокаций.
-
-    Зафиксированные решения.
-    1. Строка показывается только при N>0; явное «нет» не выводится (вариант «отсутствие строки по зафиксированному решению» из описания проверки): отсутствие строки = нет документов, без шума в метаданных каждой сущности.
-    2. Стоимость на каждый Select: CountDocuments — O(числа документов проекта) под RLock без аллокаций; на фоне renderMarkdown (~5 мс на вызов по baseline-замерам) ничтожно. Индекс/кэш документов не вводились — документов на проект десятки, кэш усложнил бы инвалидацию ради микросекунд.
-    3. Дополнительные поверхности (индикатор в дереве/поиске/ready work) и кликабельность — осознанно не делались: по-node запросы в дерево противоречат идущей оптимизации горячего пути (TSK-01MAZZMPXN3XWVZF9K950MYBQT), Details закрывает требуемый минимум обнаружимости.
-    4. Watcher: ветка IsDocumentWatchEvent в handleExternal (internal/tui/watch.go) теперь дополнительно вызывает a.Select(a.selected) — создание/удаление/обновление документов извне обновляет открытую Details без перезапуска.
-
-    Тесты (internal/tui/documents_test.go): TestDetailsShowsLinkedDocumentCount — две документы: Details содержит «Documents 2» на SimulationScreen 120×40 и 80×24; сущность без документов — строки нет; TestDetailsDocumentCountUsesLocale — ru-RU «Документы 1»; TestExternalDocumentWatcherUpdatesDetailsCount — external create/delete через второй service-инстанс обновляет Details по watcher-событиям без перезапуска.
-
-    Проверки: gofmt, go test ./..., go test -race ./..., go vet ./..., go build . — чисто; покрытие 84.8% (порог 60%).
-
-    Learned. Первый вариант watcher-теста читал Details.GetText(true) из горутины теста, пока watcher-горутина писала SetText через inline queueUpdate, — go test -race ловил DATA RACE (tview TextView.GetText без блокировки). Переделано на шаблон TestExternalConfigReloadUpdatesAgentActions: все обновления через буферизованный канал, чтение Details только с горутины теста после drain очереди.
-
-    UX baselines: из базлайновых сценариев только documents-markdown-view имеет fixture с документами — его baseline перезаписан из свежего finished-прогона после пересборки бинарника; остальные baseline-фикстуры без документов, Details не меняется, ложных расхождений нет. Tape/GIF не затронуты: ни одна запись не показывает Details сущности с документами. docs/data-model.md дополнен описанием индикации.
+result: Выполнен и закрыт (коммит e7d5e4a). Details показывает «Documents N» при наличии активных документов (tui.documents_count, 9 локалей), счётчик через Service.CountDocuments без клонов и аллокаций; watcher обновляет открытую Details при внешних изменениях документов; решения о стоимости, дополнительных поверхностях и UX baselines зафиксированы в result.
 created_at: 2026-12-28T15:52:29.076170874Z
-updated_at: 2026-12-29T08:39:43.486508594Z
-completed_at: null
+updated_at: 2026-12-29T08:39:47.089841717Z
+completed_at: 2026-12-29T08:39:47.089841717Z
 reopened_at: null
 deleted_at: null
 ---

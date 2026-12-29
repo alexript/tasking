@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -97,6 +98,7 @@ type App struct {
 	spinnerDone              chan struct{}
 	sessionMu                sync.Mutex
 	logicRestoreOnce         sync.Once
+	colorsChecked            sync.Once
 	sessionTimer             *time.Timer
 	sessionDirty             bool
 	saveSessionState         func(string, state.Session) error
@@ -211,6 +213,9 @@ func newAppWithDependencies(service *service.Service, options config.LoadOptions
 	if themeErr != nil {
 		app.setError(themeErr)
 	}
+	if noColorEnvironment() {
+		app.setWarning(l10n.Tr("tui.colors_disabled_no_color", loadedConfig.String("theme")))
+	}
 	return app
 }
 
@@ -223,6 +228,23 @@ func resolveAppTheme(themes *theme.Registry, loadedConfig *config.Config, themeE
 		selectedTheme = theme.Default()
 	}
 	return selectedTheme, themeErr
+}
+
+func noColorEnvironment() bool {
+	return os.Getenv("NO_COLOR") != ""
+}
+
+func (a *App) checkScreenColors(screen tcell.Screen) {
+	a.colorsChecked.Do(func() {
+		if screen == nil || screen.Colors() > 0 {
+			return
+		}
+		reason := "tui.colors_disabled_terminal"
+		if noColorEnvironment() {
+			reason = "tui.colors_disabled_no_color"
+		}
+		a.setWarning(l10n.Tr(reason, a.Config.String("theme")))
+	})
 }
 
 func newAppBase(service *service.Service, options config.LoadOptions, dependencies appDependencies, loadedConfig *config.Config, themeRegistry *theme.Registry, selectedTheme theme.Theme, session state.Session) *App {
@@ -352,6 +374,10 @@ func (a *App) Run() error {
 			a.activeAgent.shutdown()
 		}
 	}()
+	a.Application.SetBeforeDrawFunc(func(screen tcell.Screen) bool {
+		a.checkScreenColors(screen)
+		return false
+	})
 	return a.Application.Run()
 }
 

@@ -400,3 +400,8 @@ func (a *App) setError(err error) {
 	a.Status.SetTextColor(a.ColorTheme.Error)
 	a.Status.SetText(l10n.Tr("tui.error") + " " + err.Error())
 }
+
+func (a *App) setWarning(text string) {
+	a.Status.SetTextColor(a.ColorTheme.Error)
+	a.Status.SetText(l10n.Tr("tui.warning") + " " + text)
+}

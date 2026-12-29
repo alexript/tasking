@@ -5,10 +5,10 @@ import (
 	"github.com/rivo/tview"
 )
 
-// focusedForm wraps tview.Form and paints every item row as a continuous
-// label+field band so adjacent fields stay visually separated in a text
-// terminal without spending blank lines between them. The focused item's band
-// uses the highlight color for its label, marking where input lands.
+// focusedForm wraps tview.Form and keeps the field background color confined
+// to the actual input area of every item, while the label and the space to
+// the right of width-limited fields stay on the form background. The focused
+// item's label uses the highlight color, marking where input lands.
 type focusedForm struct {
 	*tview.Form
 	app        *App
@@ -23,9 +23,11 @@ func newFocusedForm(app *App) *focusedForm {
 	return form
 }
 
-// Draw renders the form and then repaints each item row as a band: the row
-// background becomes the field background color and the label is redrawn in
-// the highlight color for the focused item, in the muted color otherwise.
+// Draw renders the form and then redraws each item so the field background
+// color covers only the input area: the item box (label plus the space right
+// of width-limited fields) is filled with the form background, and the label
+// is drawn in the highlight color for the focused item, in the muted color
+// otherwise.
 func (f *focusedForm) Draw(screen tcell.Screen) {
 	f.reserveFocusMarkers()
 	f.Form.Draw(screen)
@@ -34,7 +36,7 @@ func (f *focusedForm) Draw(screen tcell.Screen) {
 	if itemCount == 0 {
 		return
 	}
-	innerX, innerY, innerW, innerH := f.Form.GetInnerRect()
+	_, innerY, innerW, innerH := f.Form.GetInnerRect()
 	if innerW <= 0 || innerH <= 0 {
 		return
 	}
@@ -46,25 +48,13 @@ func (f *focusedForm) Draw(screen tcell.Screen) {
 	}
 	labelWidth++ // Add one space, mirroring tview.Form layout.
 	focusedIndex, _ := f.Form.GetFocusedItemIndex()
-	band := tcell.StyleDefault.Background(colors.Styles.ContrastBackgroundColor)
-	// Paint and redraw in reverse order: an open drop-down list spills over
-	// the rows of the items below it and must stay on top, so it is redrawn
-	// after their bands have been painted.
+	// Redraw in reverse order: an open drop-down list spills over the rows of
+	// the items below it and must stay on top, so it is redrawn after them.
 	for i := itemCount - 1; i >= 0; i-- {
 		item := f.Form.GetFormItem(i)
 		_, y, _, height := item.GetRect()
 		if y+height <= innerY || y >= innerY+innerH {
 			continue
-		}
-		top := max(y, innerY)
-		bottom := min(y+height, innerY+innerH)
-		// Paint the whole inner row: items with a limited field width report
-		// only their field area from GetRect, but the band must span the
-		// entire label+field row to keep adjacent fields separated.
-		for row := top; row < bottom; row++ {
-			for col := innerX; col < innerX+innerW; col++ {
-				screen.SetContent(col, row, ' ', nil, band)
-			}
 		}
 		labelColor := colors.Muted
 		if i == focusedIndex {
@@ -73,18 +63,33 @@ func (f *focusedForm) Draw(screen tcell.Screen) {
 		item.SetFormAttributes(
 			labelWidth,
 			labelColor,
-			colors.Styles.ContrastBackgroundColor,
+			colors.Styles.PrimitiveBackgroundColor,
 			colors.Styles.PrimaryTextColor,
 			colors.Styles.ContrastBackgroundColor,
 		)
-		// Each item is a Box that fills its whole rect with its own
-		// background before drawing; without this the fill would erase the
-		// band on the columns the field does not cover.
-		setItemBandBackground(item, colors.Styles.ContrastBackgroundColor)
 		item.Draw(screen)
 		if i == focusedIndex {
 			f.drawFocusMarkers(screen, item, labelWidth)
+		} else {
+			f.drawFieldSeparator(screen, item, labelWidth)
 		}
+	}
+}
+
+// drawFieldSeparator paints a narrow vertical rule in the gap between the
+// label and the input area of an unfocused item. It marks where the editable
+// area begins without filling the row with the field background color; the
+// focused item shows heavy highlight markers in the same column instead.
+func (f *focusedForm) drawFieldSeparator(screen tcell.Screen, item tview.FormItem, labelWidth int) {
+	x, y, itemWidth, height := item.GetRect()
+	_, innerY, _, innerHeight := f.GetInnerRect()
+	fieldX := x + labelWidth
+	if itemWidth-labelWidth <= 1 || fieldX-1 < x {
+		return
+	}
+	style := tcell.StyleDefault.Foreground(f.app.ColorTheme.Muted).Background(f.app.ColorTheme.Styles.PrimitiveBackgroundColor)
+	for row := max(y, innerY); row < min(y+height, innerY+innerHeight); row++ {
+		screen.SetContent(fieldX-1, row, '│', nil, style)
 	}
 }
 
@@ -145,20 +150,5 @@ func (f *focusedForm) drawFocusMarkers(screen tcell.Screen, item tview.FormItem,
 	for row := max(y, innerY); row < min(y+height, innerY+innerHeight); row++ {
 		screen.SetContent(left, row, '┃', nil, style)
 		screen.SetContent(right, row, '┃', nil, style)
-	}
-}
-
-func setItemBandBackground(item tview.FormItem, color tcell.Color) {
-	switch widget := item.(type) {
-	case *scrollableTextArea:
-		widget.SetBackgroundColor(color)
-	case *tview.InputField:
-		widget.SetBackgroundColor(color)
-	case *tview.TextArea:
-		widget.SetBackgroundColor(color)
-	case *tview.DropDown:
-		widget.SetBackgroundColor(color)
-	case *tview.Checkbox:
-		widget.SetBackgroundColor(color)
 	}
 }

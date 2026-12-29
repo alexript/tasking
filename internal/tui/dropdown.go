@@ -37,6 +37,9 @@ func (v *dropDownView) Draw(screen tcell.Screen) {
 			Background(v.app.ColorTheme.Styles.MoreContrastBackgroundColor),
 		selectedStyle,
 	)
+	v.DropDown.SetFocusedStyle(tcell.StyleDefault.
+		Foreground(v.app.ColorTheme.Styles.PrimaryTextColor).
+		Background(v.app.ColorTheme.Styles.MoreContrastBackgroundColor))
 	v.DropDown.Draw(screen)
 	v.drawSelectionMarker(screen, selectedStyle)
 	x, y, width, height := v.GetRect()

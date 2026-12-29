@@ -93,6 +93,7 @@ func TestBuiltinControlContrast(t *testing.T) {
 				background tcell.Color
 			}{
 				{"label", palette.Muted, styles.PrimitiveBackgroundColor},
+				{"field/separator", palette.Muted, styles.PrimitiveBackgroundColor},
 				{"field/display", styles.PrimaryTextColor, styles.ContrastBackgroundColor},
 				{"field/focus", styles.PrimaryTextColor, styles.MoreContrastBackgroundColor},
 				{"field/editing", styles.PrimaryTextColor, styles.MoreContrastBackgroundColor},

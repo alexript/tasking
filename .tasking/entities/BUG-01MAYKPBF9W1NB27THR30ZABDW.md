@@ -5,28 +5,10 @@ kind: bug
 title: Удаление ACP-агента не удаляет запись из файла настроек
 priority: 20
 parent: TSK-01MACZ745W9HWBESR3A64DHY1X
-result: |-
-    ## Решение (механизм)
-
-    Выбрана явная семантика удаления ключа (nil-сентинел) в patch-пути конфигурации, без полного снапшота агентов:
-
-    1. internal/tui/settings.go `changedValues`: ключ, присутствовавший в initial, но отсутствующий в current, попадает в patch со значением nil; опустевшая карта (например, textarea «Agents» очищена) тоже даёт nil вместо прежнего пустого map. Неизменённые ключи в patch не попадают — минимальные диффы файлов сохранены.
-    2. internal/config/config.go `merge` (путь SaveResource): nil в patch удаляет ключ из файла (рекурсивно для вложенных карт); карта, созданная патчем и оставшаяся пустой (например, удаление агента чужого слоя при несовпадающем scope), в файл не пишется; опустевшая существующая карта сохраняется как пустая (`agents: {}`), честно отражая «в этом слое агентов нет».
-    3. `mergeWithSource` (загрузка слоёв): явный null в YAML-файле слоя означает «слой не задаёт значение» — нижние слои применяются как раньше (project `theme:` null не убивает user-тему, null-агент не удаляет user-агента).
-    4. `mergeSessionValues`: nil в patch удаляет ключ из session-оверрайдов (removeSessionValues уже так работал), временное применение не оставляет nil-мусора.
-
-    Слои: удаление применяется только к файлу выбранного Scope. Агент из user-слоя при Scope=project не удаляется — остаётся inherited (симметрично Reset). После Save reloadWithMessage перечитывает эффективную конфигурацию, и «удалённый» агент больше не возвращается в textarea/выпадающий список (раньше возвращался из слитого конфига — п.4 бага).
-
-    ## Проверки
-
-    - Юнит: TestChangedValuesDetectsDeletions, TestSessionValuesTreatNilAsDelete (tui); TestMergeDeletionSemantics, TestSaveRemovesDeletedAgent, TestApplySkipsNullLayerValues (config).
-    - tcell.SimulationScreen 120×40: TestAgentSettingsDeleteRemovesFromUserConfigFile — удалить одного из двух агентов → Save → в файле только оставшийся, после reload список без удалённого; удалить последнего → в файле `agents: {}`, после рестарта приложения список пуст. TestAgentSettingsDeleteProjectScopeKeepsUserLayer — Scope=project удаляет агента из .tasking/config.yaml (schema_version сохранён), user-слой не тронут, после reload остался только user-агент.
-    - gofmt, go test ./..., go test -race ./..., go vet ./..., go build ., coverage ≥ 60% — пройдены (race/coverage по итогам прогона, см. коммит).
-    - docs/acp-agents.md дополнен: Delete удаляет агента из файла выбранного scope при Save; агенты других слоёв остаются inherited.
-    - Наблюдаемый вид экранов и раскладка не менялись — UX baselines, tape/GIF не тронуты.
+result: 'Реализована явная семантика удаления ключа (nil-сентинел) в patch-пути конфигурации: `changedValues` (internal/tui/settings.go) помечает ключи, удалённые из textarea, значением nil (включая опустевшую карту «Agents»); `config.merge` (internal/config/config.go) трактует nil как удаление ключа из файла с рекурсией по вложенным картам, не создавая пустые карты для чужих слоёв; `mergeWithSource` при загрузке слоёв пропускает явный null (null в YAML-слое = слой не задаёт значение); `mergeSessionValues` удаляет nil-ключи из session-оверрайдов. Удаление применяется только к файлу выбранного Scope; агенты других слоёв остаются inherited. После Save перечитанный конфиг больше не возвращает удалённого агента в textarea/список. Проверки: юнит-тесты changedValues/merge/SaveResource/session; tcell.SimulationScreen 120×40 для user и project scope (включая удаление последнего агента и рестарт); gofmt, go test ./..., go test -race ./..., go vet ./..., go build ., coverage 84.8% (≥60%); docs/acp-agents.md дополнен.'
 created_at: 2026-12-28T15:18:21.929352441Z
-updated_at: 2026-12-29T07:20:21.511309843Z
-completed_at: null
+updated_at: 2026-12-29T07:25:12.217990516Z
+completed_at: 2026-12-29T07:25:12.217990516Z
 reopened_at: null
 deleted_at: null
 ---

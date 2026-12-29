@@ -32,8 +32,8 @@ result: |-
     - Наблюдаемое поведение интерфейса не изменилось (вывод кэшей байт-в-байт равен прежнему рендеру), поэтому tape/GIF и UX-baselines не трогались (правило AGENTS.md для behavior-preserving изменений).
     - Коммит кода: f825732 «cache markdown rendering, tree build and action hints in the TUI».
 created_at: 2026-12-29T06:46:14.347439301Z
-updated_at: 2026-12-29T09:15:56.207371854Z
-completed_at: null
+updated_at: 2026-12-29T09:16:13.095663259Z
+completed_at: 2026-12-29T09:16:13.095663259Z
 reopened_at: null
 deleted_at: null
 ---

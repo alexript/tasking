@@ -5,8 +5,10 @@ kind: subtask
 title: Инкрементальные доменные индексы состояний и зависимостей в query
 priority: 20
 parent: TSK-01MAZZMPXN3XWVZF9K950MYBQT
+depends_on:
+    - SUB-01MB08SB2B6Q9TVHQQXNND59CN
 created_at: 2026-12-29T06:46:14.347439301Z
-updated_at: 2026-12-29T06:46:14.347439301Z
+updated_at: 2026-12-29T06:46:18.815565122Z
 completed_at: null
 reopened_at: null
 deleted_at: null

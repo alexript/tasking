@@ -6,7 +6,7 @@ title: 'Форма просмотра документов: клавиатурн
 priority: 20
 parent: TSK-01MA287TPKV6EGYMJTA8WYN69T
 result: |-
-    Исправлено. Коммит: клавиатурная навигация документов восстановлена, решения по всем пунктам зафиксированы ниже.
+    Исправлено. Клавиатурная навигация документов восстановлена, решения по всем пунктам зафиксированы ниже.
 
     ## Решения (зафиксированы по требованию задачи)
 
@@ -21,16 +21,22 @@ result: |-
     - internal/tui/documents.go: ScreenBindings (document.focus.preview/list, document.open, document.scroll, document.close), Tab/Backtab-перехват фокуса List↔Preview, удалён локальный Footer.
     - internal/tui/navigation.go: q инертен только на documents/document.
     - internal/tui/documents_test.go: TestDocumentsTabFocusesPreviewAndScrolls (фокус, скролл превью, подсказки на 120×40 и 80×24, Esc закрывает), TestDocumentViewerShowsRealHintsAndKeepsLettersInert (Enter через InputHandler, реальные подсказки, q инертен на document и documents).
+    - internal/l10n/locales/*/messages.yml: три новых ключа во всех 9 локалях.
+    - docs/data-model.md, docs/keyboard-controls.md, .tasking/ux/scenarios/documents-markdown-view.yaml (version 2).
 
-    ## Проверки
+    ## Проверки (финальные)
 
-    - tcell.SimulationScreen 120×40 и 80×24: Tab ходит список↔предпросмотр, фокусные стрелки/страницы скроллят предпросмотр; в полном просмотре стрелки скроллят; q на documents и document не завершает приложение; Esc и Enter работают как раньше — покрыто тестами и UX-сессией.
-    - go test ./... зелёный; go vet ./... и go build . — ок; go test -race ./... и check-coverage.sh — см. финальный прогон в этом result (дополню при завершении).
-    - UX: scenario documents-markdown-view повышен до version 2, свежий finished-прогон RPT-01MB0BPKSFM190A7MGJJRE1348 (goal_achieved=true, 14/14 критериев, 48 шагов), baseline documents-markdown-view сохранён через tasking_ux_save_baseline (server_stale=false после пересборки ~/go/bin/tasking и перезапуска MCP-процесса). Tape/GIF не трогалысь: ни одна *.tape не показывает экран документов (проверено grep по docs/images).
-    - docs/data-model.md и docs/keyboard-controls.md описывают Tab/Backtab, прокрутку и инертность букв на экране документов.
-    - Попутно найдено и зафиксировано: BUG-01MB0C599W5YERD9AZQXWB85X9 — пользовательские epic-группы из XDG state протекают в изолированные UX-проекты (фантомные «Research renamed renamed»/«Research» в дереве; причина — internal/state/groups_store.go читает XDG state, драйвер изолирует только проект). В отчёте UX-сессии также 2 rule-находки help_unavailable_at_narrow_width (на экранах документов нет подсказки ?) — закрывается в рамках TSK-01MAXWCY8CS87B6ZSFNQY50EDR.
+    - go test ./... — зелёный; go test -race ./... — зелёный; go vet ./... и go build . — ок.
+    - Coverage: total 84.8% при минимуме 60% (scripts/check-coverage.sh зелёный; internal/tui 85.4%).
+    - UX: scenario documents-markdown-view повышен до version 2, свежий finished-прогон RPT-01MB0BPKSFM190A7MGJJRE1348 (goal_achieved=true, 14/14 критериев, 48 шагов), baseline documents-markdown-view сохранён через tasking_ux_save_baseline (server_stale=false после пересборки ~/go/bin/tasking и перезапуска MCP-процесса). Tape/GIF не менялись: ни одна *.tape не показывает экран документов (проверено по docs/images).
+    - tcell.SimulationScreen 120×40 и 80×24 покрыты новыми тестами и UX-сессией: Tab ходит список↔предпросмотр, фокусные стрелки/страницы скроллят предпросмотр; в полном просмотре стрелки скроллят; q на documents и document не завершает приложение; Esc и Enter работают как раньше.
+
+    ## Попутные находки (feedback loop)
+
+    - BUG-01MB0C599W5YERD9AZQXWB85X9 — пользовательские epic-группы из XDG state протекают в изолированные UX-проекты (фантомные «Research renamed renamed»/«Research» в дереве свежих сессий; причина — internal/state/groups_store.go читает пользовательский XDG state, драйвер изолирует только корень проекта; подтверждено содержимым ~/.local/state/tasking/groups).
+    - 2 rule-находки help_unavailable_at_narrow_width в отчёте UX-сессии (на экранах документов недоступна подсказка `?`) — закрытие в рамках TSK-01MAXWCY8CS87B6ZSFNQY50EDR.
 created_at: 2026-12-28T15:28:03.959693864Z
-updated_at: 2026-12-29T07:45:45.656221617Z
+updated_at: 2026-12-29T07:53:06.219897642Z
 completed_at: null
 reopened_at: null
 deleted_at: null

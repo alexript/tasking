@@ -334,7 +334,7 @@ func (s *SettingsScreen) buildSettingsLayout() {
 // bar: Tab/Shift-Tab cycle in display order, arrows jump between the last form
 // field and the first button, and Esc closes the screen.
 func (s *SettingsScreen) inputCapture(event *tcell.EventKey) *tcell.EventKey {
-	if event.Key() == tcell.KeyEscape {
+	if event.Key() == tcell.KeyEscape && !anyDropDownOpen(s.Form, s.ButtonBar) {
 		s.Close()
 		return nil
 	}

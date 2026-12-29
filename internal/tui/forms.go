@@ -218,7 +218,7 @@ func newEntityForm(app *App, mode formMode) *EntityForm {
 	entityForm.Form.SetButtonsAlign(tview.AlignCenter)
 	entityForm.Form.SetBorder(true)
 	entityForm.Form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
-		if event.Key() == tcell.KeyEscape {
+		if event.Key() == tcell.KeyEscape && !anyDropDownOpen(entityForm.Form.focusedForm) {
 			entityForm.cancel()
 			return nil
 		}

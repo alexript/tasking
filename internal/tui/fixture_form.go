@@ -499,6 +499,9 @@ func (f *FixtureForm) inputCapture(event *tcell.EventKey) *tcell.EventKey {
 	focus := f.app.Application.GetFocus()
 	switch event.Key() {
 	case tcell.KeyEscape:
+		if anyDropDownOpen(f.Form) {
+			return event
+		}
 		f.close()
 		return nil
 	case tcell.KeyCtrlD:

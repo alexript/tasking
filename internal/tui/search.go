@@ -160,7 +160,7 @@ func (s *SearchScreen) buildLayout() {
 // inputCapture moves the focus between the query, filters, and results, opens
 // the top result on Enter in the query, and closes the screen on Escape.
 func (s *SearchScreen) inputCapture(event *tcell.EventKey) *tcell.EventKey {
-	if event.Key() == tcell.KeyEscape {
+	if event.Key() == tcell.KeyEscape && !anyDropDownOpen(s.Controls) {
 		s.Close()
 		return nil
 	}

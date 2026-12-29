@@ -27,6 +27,38 @@ func (a *App) formItem(item tview.FormItem) tview.FormItem {
 	return item
 }
 
+// SetFinishedFunc wraps the finished handler installed by tview.Form: while
+// the list is open, Escape only closes the list and closeList returns the
+// focus to the field, whereas the default form behavior would treat it as
+// "done" and reset the focus to the first item. All other keys keep the form
+// behavior (Tab and Enter move on, Escape with a closed list falls through).
+func (v *dropDownView) SetFinishedFunc(handler func(key tcell.Key)) tview.FormItem {
+	v.DropDown.SetFinishedFunc(func(key tcell.Key) {
+		if key == tcell.KeyEscape && v.IsOpen() {
+			return
+		}
+		if handler != nil {
+			handler(key)
+		}
+	})
+	return v
+}
+
+// anyDropDownOpen reports whether a wrapped drop-down of one of the forms
+// currently holds an open list. Form and screen input captures pass Escape
+// through while it is true, so the event reaches the drop-down and tview
+// closes the list instead of the enclosing form or screen.
+func anyDropDownOpen(forms ...*focusedForm) bool {
+	for _, form := range forms {
+		for index := 0; index < form.GetFormItemCount(); index++ {
+			if view, ok := form.GetFormItem(index).(*dropDownView); ok && view.IsOpen() {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func (v *dropDownView) Draw(screen tcell.Screen) {
 	selectedStyle := tcell.StyleDefault.
 		Foreground(v.app.ColorTheme.Styles.PrimitiveBackgroundColor).

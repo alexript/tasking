@@ -61,7 +61,7 @@ func (a *App) ShowEpicGroupAssignment(id domain.ID) *EpicGroupForm {
 		AddButton(a.iconText(iconCancel, l10n.Tr("tui.cancel")), form.cancel)
 	form.Form.SetButtonsAlign(tview.AlignCenter).SetBorder(true)
 	form.Form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
-		if event.Key() == tcell.KeyEscape {
+		if event.Key() == tcell.KeyEscape && !anyDropDownOpen(form.Form) {
 			form.cancel()
 			return nil
 		}

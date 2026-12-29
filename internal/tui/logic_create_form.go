@@ -54,7 +54,7 @@ func (s *LogicSourcesScreen) ShowCreateForm() *LogicCreateForm {
 	form.Form.SetBorder(true)
 	form.Form.SetTitle(s.app.symbolTitle(iconForAction(ActionLogicNew), l10n.Tr("tui.logic_create_title")))
 	form.Form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
-		if event.Key() == tcell.KeyEscape {
+		if event.Key() == tcell.KeyEscape && !anyDropDownOpen(form.Form) {
 			form.cancel()
 			return nil
 		}

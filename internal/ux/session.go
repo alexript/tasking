@@ -21,6 +21,8 @@ const (
 	StepLimit       = "step_limit"
 	InvalidAction   = "invalid_action"
 	TUIFailure      = "tui_failure"
+
+	DefaultIdleTimeout = 5 * time.Minute
 )
 
 var (
@@ -35,14 +37,27 @@ var (
 type SessionError struct {
 	Code      string `json:"code"`
 	SessionID string `json:"session_id,omitempty"`
+	EndReason string `json:"end_reason,omitempty"`
+	ReportID  string `json:"report_id,omitempty"`
 	Err       error  `json:"-"`
 }
 
 func (e *SessionError) Error() string {
+	message := fmt.Sprintf("%s: %v", e.Code, e.Err)
 	if e.SessionID != "" {
-		return fmt.Sprintf("%s: %s: %v", e.Code, e.SessionID, e.Err)
+		message = fmt.Sprintf("%s: %s: %v", e.Code, e.SessionID, e.Err)
 	}
-	return fmt.Sprintf("%s: %v", e.Code, e.Err)
+	details := []string{}
+	if e.EndReason != "" {
+		details = append(details, "end_reason="+e.EndReason)
+	}
+	if e.ReportID != "" {
+		details = append(details, "report_id="+e.ReportID)
+	}
+	if len(details) > 0 {
+		message += " (" + strings.Join(details, ", ") + ")"
+	}
+	return message
 }
 
 func (e *SessionError) Unwrap() error { return e.Err }
@@ -82,7 +97,7 @@ type Session struct {
 	driver         SessionDriver
 	cancel         context.CancelFunc
 	timer          *time.Timer
-	idleTimeout    time.Duration
+	IdleTimeout    time.Duration
 	previousLocale string
 }
 
@@ -110,7 +125,7 @@ func (m *SessionManager) Start(ctx context.Context, scenario Scenario, persona P
 		return Session{}, sessionError(InvalidAction, "", fmt.Errorf("%w: max_steps must be positive", ErrInvalidAction))
 	}
 	if options.IdleTimeout == 0 {
-		options.IdleTimeout = 5 * time.Minute
+		options.IdleTimeout = DefaultIdleTimeout
 	}
 	if options.IdleTimeout < 0 {
 		return Session{}, sessionError(InvalidAction, "", fmt.Errorf("%w: idle timeout must be positive", ErrInvalidAction))
@@ -162,7 +177,7 @@ func (m *SessionManager) Start(ctx context.Context, scenario Scenario, persona P
 	scenario.MaxSteps = options.MaxSteps
 	session := &Session{
 		ID: id, PersonaID: persona.ID, Scenario: scenario, Locale: locale, Initial: initial.Canonical(), Steps: []Step{},
-		StartedAt: time.Now().UTC(), driver: driver, cancel: cancel, idleTimeout: options.IdleTimeout,
+		StartedAt: time.Now().UTC(), driver: driver, cancel: cancel, IdleTimeout: options.IdleTimeout,
 		previousLocale: previousLocale,
 	}
 	m.active = session
@@ -306,8 +321,11 @@ func (m *SessionManager) activeSession(id string) (*Session, error) {
 	if m.active != nil && m.active.ID == id {
 		return m.active, nil
 	}
-	if _, ok := m.completed[id]; ok {
-		return nil, sessionError(SessionFinished, id, ErrSessionFinished)
+	if completed, ok := m.completed[id]; ok {
+		return nil, &SessionError{
+			Code: SessionFinished, SessionID: id, EndReason: completed.EndReason,
+			ReportID: ReportIDForSession(id), Err: ErrSessionFinished,
+		}
 	}
 	return nil, sessionError(UnknownSession, id, ErrUnknownSession)
 }
@@ -362,7 +380,7 @@ func (m *SessionManager) resetTimerLocked(timeout time.Duration) {
 		return
 	}
 	if timeout == 0 {
-		timeout = m.active.idleTimeout
+		timeout = m.active.IdleTimeout
 	}
 	if m.active.timer != nil {
 		m.active.timer.Stop()

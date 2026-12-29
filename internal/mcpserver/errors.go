@@ -24,6 +24,8 @@ type ErrorOutput struct {
 	Message               string      `json:"message"`
 	EntityID              string      `json:"entity_id,omitempty"`
 	SessionID             string      `json:"session_id,omitempty"`
+	EndReason             string      `json:"end_reason,omitempty"`
+	ReportID              string      `json:"report_id,omitempty"`
 	Field                 string      `json:"field,omitempty"`
 	StorageSchema         int         `json:"storage_schema"`
 	SupportedSchema       int         `json:"supported_schema"`
@@ -89,10 +91,14 @@ func classifyError(err error, versions ...string) ErrorOutput {
 		}
 	}
 	sessionID := ""
+	endReason := ""
+	reportID := ""
 	var sessionErr *ux.SessionError
 	if errors.As(err, &sessionErr) {
 		code = sessionErr.Code
 		sessionID = sessionErr.SessionID
+		endReason = sessionErr.EndReason
+		reportID = sessionErr.ReportID
 	}
 	entityID := ""
 	var entityError *domain.EntityError
@@ -108,6 +114,9 @@ func classifyError(err error, versions ...string) ErrorOutput {
 	if code == "lock_busy" {
 		action = "Wait for the current holder to release the project lock, then retry the same operation."
 	}
+	if code == ux.SessionFinished && reportID != "" {
+		action = "Call tasking_ux_finish with session_id to save and retrieve " + reportID + "."
+	}
 	var projectError *service.ProjectValidationError
 	if errors.As(err, &projectError) && len(projectError.Issues) > 0 {
 		violations = make([]Violation, 0, len(projectError.Issues))
@@ -122,5 +131,5 @@ func classifyError(err error, versions ...string) ErrorOutput {
 			}
 		}
 	}
-	return ErrorOutput{Code: code, Message: err.Error(), EntityID: entityID, SessionID: sessionID, Field: field, Action: action, Violations: violations}
+	return ErrorOutput{Code: code, Message: err.Error(), EntityID: entityID, SessionID: sessionID, EndReason: endReason, ReportID: reportID, Field: field, Action: action, Violations: violations}
 }

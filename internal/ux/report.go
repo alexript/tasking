@@ -6,12 +6,16 @@ import (
 	"unicode"
 )
 
+func ReportIDForSession(sessionID string) string {
+	return "RPT-" + strings.TrimPrefix(sessionID, "UXS-")
+}
+
 // BuildReport assembles the finished research report from a session: the
 // pinned definitions, evidence, criteria evaluation over the final snapshot
 // and step snapshots, and the rule engine findings.
 func BuildReport(session Session, summary string, goalAchieved bool) Report {
 	report := Report{
-		ID: "RPT-" + strings.TrimPrefix(session.ID, "UXS-"), ReportVersion: CurrentReportVersion,
+		ID: ReportIDForSession(session.ID), ReportVersion: CurrentReportVersion,
 		PersonaID: session.PersonaID, ScenarioID: session.Scenario.ID, ScenarioVersion: session.Scenario.Version,
 		FixtureVersion: session.Scenario.Fixture.Version, RulesVersion: CurrentRulesVersion, Locale: session.Locale,
 		StartedAt: session.StartedAt, FinishedAt: session.FinishedAt, Summary: summary,

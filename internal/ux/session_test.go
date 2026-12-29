@@ -53,7 +53,7 @@ func TestSessionManagerLifecycleAndStepLimit(t *testing.T) {
 	driver := &fakeSessionDriver{}
 	manager := NewSessionManager(func(context.Context, Scenario, Persona, SessionOptions) (SessionDriver, error) { return driver, nil })
 	started, err := manager.Start(t.Context(), sessionScenario(2), Persona{ID: "newcomer"}, SessionOptions{})
-	if err != nil || started.ID == "" || started.Initial.Page != "main" {
+	if err != nil || started.ID == "" || started.Initial.Page != "main" || started.IdleTimeout != DefaultIdleTimeout {
 		t.Fatalf("start = %#v, %v", started, err)
 	}
 	if _, err := manager.Start(t.Context(), sessionScenario(2), Persona{}, SessionOptions{}); err == nil {
@@ -190,8 +190,22 @@ func TestSessionManagerIdleTimeoutAndCancellation(t *testing.T) {
 			if _, active := manager.Active(); active {
 				t.Fatal("finished session remains active")
 			}
+			requireFinishedMetadata := func(err error) {
+				t.Helper()
+				requireSessionCode(t, err, SessionFinished, ErrSessionFinished)
+				var sessionErr *SessionError
+				if !errors.As(err, &sessionErr) || sessionErr.EndReason != test.wantReason || sessionErr.ReportID != ReportIDForSession(started.ID) {
+					t.Fatalf("finished session error = %#v, %v", sessionErr, err)
+				}
+			}
 			_, err = manager.Action(t.Context(), started.ID, "after cleanup", Action{Key: &KeyAction{Key: "Down"}})
-			requireSessionCode(t, err, SessionFinished, ErrSessionFinished)
+			requireFinishedMetadata(err)
+			_, err = manager.Observe(t.Context(), started.ID, Observation{Expected: "Active", Actual: "Finished", Impact: "Late observation is rejected"})
+			requireFinishedMetadata(err)
+			finished, err := manager.Finish(t.Context(), started.ID)
+			if err != nil || finished.EndReason != test.wantReason {
+				t.Fatalf("finish after cleanup = %#v, %v", finished, err)
+			}
 		})
 	}
 }

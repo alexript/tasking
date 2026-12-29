@@ -2,26 +2,29 @@ package mcpserver
 
 import (
 	"context"
+	"time"
 
 	"github.com/alexript/tasking/internal/ux"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type UXStartInput struct {
-	PersonaID  string `json:"persona_id" jsonschema:"persona ID from .tasking/ux/personas"`
-	ScenarioID string `json:"scenario_id" jsonschema:"scenario ID from .tasking/ux/scenarios"`
-	Width      int    `json:"width,omitempty" jsonschema:"initial terminal width"`
-	Height     int    `json:"height,omitempty" jsonschema:"initial terminal height"`
-	MaxSteps   int    `json:"max_steps,omitempty" jsonschema:"maximum actions; zero uses the scenario value"`
-	Locale     string `json:"locale,omitempty" jsonschema:"interface locale for the session; overrides the scenario locale, defaults to en-US"`
+	PersonaID          string `json:"persona_id" jsonschema:"persona ID from .tasking/ux/personas"`
+	ScenarioID         string `json:"scenario_id" jsonschema:"scenario ID from .tasking/ux/scenarios"`
+	Width              int    `json:"width,omitempty" jsonschema:"initial terminal width"`
+	Height             int    `json:"height,omitempty" jsonschema:"initial terminal height"`
+	MaxSteps           int    `json:"max_steps,omitempty" jsonschema:"maximum actions; zero uses the scenario value"`
+	IdleTimeoutSeconds int    `json:"idle_timeout_seconds,omitempty" jsonschema:"inactivity limit in seconds; zero uses the 300-second default"`
+	Locale             string `json:"locale,omitempty" jsonschema:"interface locale for the session; overrides the scenario locale, defaults to en-US"`
 }
 
 type UXStartOutput struct {
-	SessionID       string               `json:"session_id"`
-	Goal            string               `json:"goal"`
-	SuccessCriteria []ux.SuccessCriteria `json:"success_criteria"`
-	MaxSteps        int                  `json:"max_steps"`
-	Snapshot        ux.UXSnapshot        `json:"snapshot"`
+	SessionID          string               `json:"session_id"`
+	Goal               string               `json:"goal"`
+	SuccessCriteria    []ux.SuccessCriteria `json:"success_criteria"`
+	MaxSteps           int                  `json:"max_steps"`
+	IdleTimeoutSeconds int                  `json:"idle_timeout_seconds"`
+	Snapshot           ux.UXSnapshot        `json:"snapshot"`
 }
 
 type UXActionInput struct {
@@ -77,7 +80,7 @@ type UXFinishOutput struct {
 }
 
 func (s *Server) registerUXTools() {
-	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_start", Description: "Start an isolated interactive UX research session"}, s.uxStartTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_start", Description: "Start an isolated interactive UX research session. The response reports idle_timeout_seconds (default 300); every action and observation resets the timer. After an idle timeout, action and observe errors include end_reason and report_id; call tasking_ux_finish to save the report."}, s.uxStartTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_action", Description: "Perform exactly one key, text, click, resize, storage_write, or restart action"}, s.uxActionTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_observe", Description: "Record an evidence-backed UX finding"}, s.uxObserveTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_finish", Description: "Finish the UX session and save its report"}, s.uxFinishTool)
@@ -97,14 +100,15 @@ func (s *Server) uxStartTool(_ context.Context, _ *mcp.CallToolRequest, input UX
 		ctx = context.Background()
 	}
 	session, err := s.UXSessions.Start(ctx, scenario, persona, ux.SessionOptions{
-		Width: input.Width, Height: input.Height, MaxSteps: input.MaxSteps, Locale: input.Locale,
+		Width: input.Width, Height: input.Height, MaxSteps: input.MaxSteps,
+		IdleTimeout: time.Duration(input.IdleTimeoutSeconds) * time.Second, Locale: input.Locale,
 	})
 	if err != nil {
 		return nil, UXStartOutput{}, err
 	}
 	return nil, UXStartOutput{
 		SessionID: session.ID, Goal: scenario.Goal, SuccessCriteria: scenario.SuccessCriteria,
-		MaxSteps: session.Scenario.MaxSteps, Snapshot: session.Initial,
+		MaxSteps: session.Scenario.MaxSteps, IdleTimeoutSeconds: int(session.IdleTimeout / time.Second), Snapshot: session.Initial,
 	}, nil
 }
 

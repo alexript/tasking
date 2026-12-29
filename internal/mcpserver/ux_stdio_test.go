@@ -200,6 +200,51 @@ success_criteria:
 	}
 	closeAndWaitSession(t, session)
 
+	timedOut, err := mcp.NewClient(&mcp.Implementation{Name: "ux-timeout-test", Version: "1"}, nil).Connect(
+		ctx, &mcp.CommandTransport{Command: exec.Command(binary, "--root", root, "mcp")}, nil,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var timeoutStart mcpserver.UXStartOutput
+	callTestTool(t, timedOut, "tasking_ux_start", map[string]any{
+		"persona_id": "newcomer", "scenario_id": "create", "idle_timeout_seconds": 1,
+	}, &timeoutStart)
+	if timeoutStart.IdleTimeoutSeconds != 1 {
+		t.Fatalf("timeout start = %#v", timeoutStart)
+	}
+	time.Sleep(1500 * time.Millisecond)
+	lateObservation := callRawTool(t, timedOut, "tasking_ux_observe", map[string]any{
+		"session_id": timeoutStart.SessionID, "category": "workflow", "severity": "medium",
+		"expected": "The session remains active", "actual": "The idle timeout elapsed", "impact": "The late finding is explicitly rejected",
+	})
+	assertUXError(t, lateObservation, "session_finished", timeoutStart.SessionID)
+	var timeoutError mcpserver.ErrorOutput
+	if err := json.Unmarshal([]byte(lateObservation.Content[0].(*mcp.TextContent).Text), &timeoutError); err != nil {
+		t.Fatal(err)
+	}
+	wantReportID := ux.ReportIDForSession(timeoutStart.SessionID)
+	if timeoutError.EndReason != "idle_timeout" || timeoutError.ReportID != wantReportID || !strings.Contains(timeoutError.Action, "tasking_ux_finish") {
+		t.Fatalf("timeout error = %#v", timeoutError)
+	}
+	var timeoutFinish mcpserver.UXFinishOutput
+	callTestTool(t, timedOut, "tasking_ux_finish", map[string]any{
+		"session_id": timeoutStart.SessionID, "summary": "Finished after idle timeout", "goal_achieved": false,
+	}, &timeoutFinish)
+	if timeoutFinish.ReportID != wantReportID || timeoutFinish.EndReason != "idle_timeout" {
+		t.Fatalf("timeout finish = %#v", timeoutFinish)
+	}
+	timeoutReport, err := ux.NewStore(root).Load(timeoutFinish.ReportID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, finding := range timeoutReport.Findings {
+		if finding.Actual == "The idle timeout elapsed" {
+			t.Fatal("late observation was added to the finished report")
+		}
+	}
+	closeAndWaitSession(t, timedOut)
+
 	cancelledContext, cancelClient := context.WithCancel(context.Background())
 	cancelledSession, err := mcp.NewClient(&mcp.Implementation{Name: "ux-cancel-test", Version: "1"}, nil).Connect(
 		cancelledContext, &mcp.CommandTransport{Command: exec.Command(binary, "--root", root, "mcp")}, nil,

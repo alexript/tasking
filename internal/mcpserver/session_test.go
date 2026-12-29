@@ -32,6 +32,13 @@ func TestSessionErrorsPreserveCodes(t *testing.T) {
 	if structured.Code != ux.StepLimit || structured.SessionID != "UXS-test" || len(structured.Violations) != 1 || structured.Violations[0].Rule != ux.StepLimit {
 		t.Fatalf("session error = %#v", structured)
 	}
+	finished := classifyError(&ux.SessionError{
+		Code: ux.SessionFinished, SessionID: "UXS-test", EndReason: "idle_timeout", ReportID: "RPT-test", Err: ux.ErrSessionFinished,
+	})
+	if finished.Code != ux.SessionFinished || finished.EndReason != "idle_timeout" || finished.ReportID != "RPT-test" ||
+		finished.Action != "Call tasking_ux_finish with session_id to save and retrieve RPT-test." {
+		t.Fatalf("finished session error = %#v", finished)
+	}
 }
 
 func TestBuildUXReportKeepsEveryCriterion(t *testing.T) {

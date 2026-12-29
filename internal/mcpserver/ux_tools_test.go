@@ -84,17 +84,25 @@ success_criteria:
 			}
 		}
 		if tool.Name == "tasking_ux_start" {
-			for _, wanted := range []string{"persona_id", "scenario_id", "width", "height", "max_steps"} {
+			for _, wanted := range []string{"persona_id", "scenario_id", "width", "height", "max_steps", "idle_timeout_seconds"} {
 				if !strings.Contains(string(data), `"`+wanted+`"`) {
 					t.Errorf("start schema misses %s: %s", wanted, data)
 				}
 			}
+			output, _ := json.Marshal(tool.OutputSchema)
+			if !strings.Contains(string(output), `"idle_timeout_seconds"`) {
+				t.Errorf("start output schema misses idle timeout: %s", output)
+			}
 		}
 	}
 
+	invalidTimeout := callRawTool(t, session, "tasking_ux_start", map[string]any{
+		"persona_id": "newcomer", "scenario_id": "explore", "idle_timeout_seconds": -1,
+	})
+	assertUXError(t, invalidTimeout, "invalid_action", "")
 	var started mcpserver.UXStartOutput
 	callTestTool(t, session, "tasking_ux_start", map[string]any{"persona_id": "newcomer", "scenario_id": "explore", "width": 100, "height": 30}, &started)
-	if started.SessionID == "" || started.Goal != "Explore the interface" || started.MaxSteps != 2 || started.Snapshot.State.EntityCount != 1 {
+	if started.SessionID == "" || started.Goal != "Explore the interface" || started.MaxSteps != 2 || started.IdleTimeoutSeconds != 300 || started.Snapshot.State.EntityCount != 1 {
 		t.Fatalf("start = %#v", started)
 	}
 	second := callRawTool(t, session, "tasking_ux_start", map[string]any{"persona_id": "newcomer", "scenario_id": "explore"})

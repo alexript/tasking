@@ -209,6 +209,9 @@ func (a *App) ApplyPreferences() {
 		a.styleForm(form.Form)
 		form.hint.SetTextColor(selected.Muted)
 	}
+	if screen := a.activeUXBaselineSave; screen != nil {
+		a.styleForm(screen.Form)
+	}
 	a.Tree.SetScrollbars(a.Config.Bool("scrollbars"))
 	a.Refresh()
 }
@@ -220,10 +223,10 @@ func (a *App) styleForm(form *focusedForm) {
 	form.SetLabelColor(colors.Muted).
 		SetFieldTextColor(colors.Styles.PrimaryTextColor).
 		SetFieldBackgroundColor(colors.Styles.ContrastBackgroundColor).
-		SetButtonTextColor(colors.Highlight).
-		SetButtonBackgroundColor(colors.Styles.ContrastBackgroundColor).
+		SetButtonTextColor(colors.ButtonText).
+		SetButtonBackgroundColor(colors.ButtonBackground).
 		SetButtonActivatedStyle(tcell.StyleDefault.Foreground(colors.Styles.PrimitiveBackgroundColor).Background(colors.Highlight)).
-		SetButtonDisabledStyle(tcell.StyleDefault.Foreground(colors.Muted).Background(colors.Styles.ContrastBackgroundColor))
+		SetButtonDisabledStyle(tcell.StyleDefault.Foreground(colors.ButtonDisabledText).Background(colors.ButtonBackground))
 }
 
 func semanticText(text string, color tcell.Color) string {

@@ -101,7 +101,8 @@ func TestBuiltinControlContrast(t *testing.T) {
 				{"selector", styles.SecondaryTextColor, styles.ContrastBackgroundColor},
 				{"selector/options", styles.ContrastSecondaryTextColor, styles.ContrastBackgroundColor},
 				{"checkbox", styles.PrimaryTextColor, styles.ContrastBackgroundColor},
-				{"button", palette.Highlight, styles.ContrastBackgroundColor},
+				{"button/unselected", palette.ButtonText, palette.ButtonBackground},
+				{"button/disabled", palette.ButtonDisabledText, palette.ButtonBackground},
 				{"button/activated", styles.PrimitiveBackgroundColor, palette.Highlight},
 				{"tree/selected", styles.PrimaryTextColor, styles.MoreContrastBackgroundColor},
 				{"status", palette.Highlight, styles.PrimitiveBackgroundColor},
@@ -111,6 +112,12 @@ func TestBuiltinControlContrast(t *testing.T) {
 				if ratio := contrastRatio(pair.foreground, pair.background); ratio < 4.5 {
 					t.Errorf("%s contrast = %.2f:1, want >= 4.5:1", pair.name, ratio)
 				}
+			}
+			if palette.ButtonBackground == styles.ContrastBackgroundColor {
+				t.Errorf("unselected button background equals the editable field background")
+			}
+			if palette.ButtonText == palette.ButtonDisabledText {
+				t.Errorf("disabled button text is indistinguishable from the unselected button text")
 			}
 		})
 	}

@@ -32,6 +32,9 @@ type fileTheme struct {
 	Muted                       string `yaml:"muted"`
 	Highlight                   string `yaml:"highlight"`
 	Error                       string `yaml:"error"`
+	ButtonBackground            string `yaml:"button-background"`
+	ButtonText                  string `yaml:"button-text"`
+	ButtonDisabledText          string `yaml:"button-disabled-text"`
 }
 
 func Load() (*Registry, error) {
@@ -97,6 +100,9 @@ func loadFile(path string) (Theme, error) {
 		{definition.Muted, &custom.Muted},
 		{definition.Highlight, &custom.Highlight},
 		{definition.Error, &custom.Error},
+		{definition.ButtonBackground, &custom.ButtonBackground},
+		{definition.ButtonText, &custom.ButtonText},
+		{definition.ButtonDisabledText, &custom.ButtonDisabledText},
 	}
 	for _, override := range overrides {
 		value := strings.TrimSpace(override.value)

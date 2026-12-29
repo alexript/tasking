@@ -67,7 +67,7 @@ func (f *LogicRenameForm) submit() {
 			" " + f.app.iconText(iconCancel, l10n.Tr("tui.cancel")) + " ",
 		})
 	colors := f.app.ColorTheme
-	modal.SetButtonStyle(tcell.StyleDefault.Foreground(colors.Highlight).Background(colors.Styles.ContrastBackgroundColor)).
+	modal.SetButtonStyle(tcell.StyleDefault.Foreground(colors.ButtonText).Background(colors.ButtonBackground)).
 		SetButtonActivatedStyle(tcell.StyleDefault.Foreground(colors.Styles.PrimitiveBackgroundColor).Background(colors.Highlight)).
 		SetFocus(1)
 	modal.SetDoneFunc(func(buttonIndex int, _ string) {

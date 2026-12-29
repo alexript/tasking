@@ -24,7 +24,7 @@ type UXBaselineSaveScreen struct {
 	Filter     *tview.InputField
 	List       *tview.List
 	Preview    *tview.TextView
-	Form       *tview.Form
+	Form       *focusedForm
 	Footer     *tview.TextView
 	updateName string
 	previous   ux.Baseline
@@ -50,7 +50,7 @@ func (a *App) ShowUXBaselineUpdate(name string) *UXBaselineSaveScreen {
 func (a *App) showUXBaselineSave(updateName string) *UXBaselineSaveScreen {
 	screen := &UXBaselineSaveScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		Filter: tview.NewInputField(), List: tview.NewList(), Preview: tview.NewTextView(), Form: tview.NewForm(), Footer: tview.NewTextView(),
+		Filter: tview.NewInputField(), List: tview.NewList(), Preview: tview.NewTextView(), Form: newFocusedForm(a), Footer: tview.NewTextView(),
 		updateName: updateName,
 	}
 	if screen.updating() {
@@ -247,8 +247,11 @@ func (s *UXBaselineSaveScreen) requestSave() {
 		saveLabel = l10n.Tr("tui.ux_baseline_update_save")
 		message = l10n.Tr("tui.ux_baseline_update_confirm", name, listed.Report.ID)
 	}
+	colors := s.app.ColorTheme
 	modal := tview.NewModal().SetText(message).
 		AddButtons([]string{saveLabel, l10n.Tr("tui.cancel")})
+	modal.SetButtonStyle(tcell.StyleDefault.Foreground(colors.ButtonText).Background(colors.ButtonBackground)).
+		SetButtonActivatedStyle(tcell.StyleDefault.Foreground(colors.Styles.PrimitiveBackgroundColor).Background(colors.Highlight))
 	modal.SetDoneFunc(func(buttonIndex int, _ string) {
 		s.app.Pages.RemovePage("ux-baseline-save-confirm")
 		if buttonIndex != 0 {

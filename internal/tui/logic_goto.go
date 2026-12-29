@@ -13,7 +13,7 @@ import (
 type logicGotoForm struct {
 	app     *App
 	editor  *LogicEditorScreen
-	form    *tview.Form
+	form    *focusedForm
 	input   *tview.InputField
 	maxLine int
 }
@@ -32,8 +32,8 @@ func (s *LogicEditorScreen) ShowGoto() *logicGotoForm {
 	}
 	gotoForm := &logicGotoForm{app: s.app, editor: s, maxLine: maxLine}
 	gotoForm.input = tview.NewInputField().SetLabel(l10n.Tr("tui.logic_goto_label", maxLine))
-	gotoForm.form = tview.NewForm().
-		AddFormItem(gotoForm.input).
+	gotoForm.form = newFocusedForm(s.app)
+	gotoForm.form.AddFormItem(gotoForm.input).
 		AddButton(l10n.Tr("tui.logic_goto_submit"), gotoForm.submit).
 		AddButton(l10n.Tr("tui.cancel"), gotoForm.close)
 	gotoForm.form.SetBorder(true).SetTitle(l10n.Tr("tui.logic_goto_title"))

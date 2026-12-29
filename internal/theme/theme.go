@@ -19,14 +19,17 @@ var defaultStyles = func() tview.Theme {
 }()
 
 type Theme struct {
-	Name      string
-	Label     string
-	Source    string
-	Styles    tview.Theme
-	Accent    tcell.Color
-	Muted     tcell.Color
-	Highlight tcell.Color
-	Error     tcell.Color
+	Name               string
+	Label              string
+	Source             string
+	Styles             tview.Theme
+	Accent             tcell.Color
+	Muted              tcell.Color
+	Highlight          tcell.Color
+	Error              tcell.Color
+	ButtonBackground   tcell.Color
+	ButtonText         tcell.Color
+	ButtonDisabledText tcell.Color
 }
 
 func (t Theme) KindColor(kind string) tcell.Color {
@@ -77,10 +80,14 @@ type Registry struct {
 }
 
 func Default() Theme {
-	return Theme{
+	defaultTheme := Theme{
 		Name: DefaultName, Label: "Tasking Default", Styles: defaultStyles,
 		Accent: tcell.ColorAqua, Muted: tcell.ColorGray, Highlight: tcell.ColorYellow, Error: tcell.ColorRed,
 	}
+	defaultTheme.ButtonBackground = defaultTheme.Styles.PrimitiveBackgroundColor
+	defaultTheme.ButtonText = defaultTheme.Highlight
+	defaultTheme.ButtonDisabledText = defaultTheme.Muted
+	return defaultTheme
 }
 
 func Builtins() *Registry {
@@ -97,6 +104,9 @@ func Builtins() *Registry {
 	dark.Styles.PrimaryTextColor = tcell.ColorWhite
 	dark.Styles.SecondaryTextColor = tcell.ColorGray
 	dark.Accent = tcell.ColorYellow
+	dark.ButtonBackground = dark.Styles.MoreContrastBackgroundColor
+	dark.ButtonText = dark.Highlight
+	dark.ButtonDisabledText = dark.Styles.PrimaryTextColor
 	registry.add(dark)
 	light := Default()
 	light.Name = "light"
@@ -115,6 +125,9 @@ func Builtins() *Registry {
 	light.Highlight = tcell.ColorTeal
 	light.Muted = tcell.ColorDimGray
 	light.Error = tcell.ColorDarkRed
+	light.ButtonBackground = tcell.GetColor("#f0f0f0")
+	light.ButtonText = light.Styles.PrimaryTextColor
+	light.ButtonDisabledText = light.Muted
 	registry.add(light)
 	for _, flavor := range []catppuccin.Flavor{catppuccin.Latte, catppuccin.Frappe, catppuccin.Macchiato, catppuccin.Mocha} {
 		registry.add(catppuccinTheme(flavor))
@@ -192,6 +205,9 @@ func catppuccinTheme(flavor catppuccin.Flavor) Theme {
 		result.Styles.SecondaryTextColor = catppuccinColor(flavor.Text())
 		result.Styles.ContrastSecondaryTextColor = catppuccinColor(flavor.Text())
 	}
+	result.ButtonBackground = result.Styles.PrimitiveBackgroundColor
+	result.ButtonText = result.Highlight
+	result.ButtonDisabledText = result.Muted
 	return result
 }
 

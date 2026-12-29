@@ -5,8 +5,31 @@ kind: bug
 title: Индикатор выпадающего списка оторван от поля фиксированной ширины
 priority: 30
 parent: TSK-01MACYZ4H5GPB0MXWVZ45E57T5
+result: |-
+    ## Решение
+
+    Выбран вариант (б): поле дропдауна растягивается на строку единым механизмом focused_form (как остальные авто-поля); решение зафиксировано в соответствии с описанием бага.
+
+    - internal/tui/focused_form.go: новый helper stretchField — классифицирует дропдауны (*dropDownView/*tview.DropDown) как растягиваемые по явному признаку типа, а не по GetFieldWidth()==0 (tview-фолбэк дропдауна никогда не возвращает 0 — ловушка из описания устранена). reserveFocusMarkers растягивает поле до width-labelWidth-1, резервируя крайнюю ячейку строки; drawFocusMarkers для дропдаунов рисует только левый ┃ — правым маркером фокуса служит сам ▼, который dropDownView красит в Highlight при фокусе (конфликт ▼/┃ исключён).
+    - internal/tui/dropdown.go: позиция ▼ не изменилась (крайняя ячейка item-rect = зарезервированная ячейка) — после растяжения она вплотную к полю (зазор 0); добавлен комментарий о контракте.
+    - Поведение открытия (Enter/клик), выбор опции, IsOpen, drawSelectionMarker, drawFieldSeparator не менялись. Зарезервированная ячейка на фоне формы: длинные значения обрезаются полем, ▼ никогда не наезжает на текст.
+    - Деградация на узких формах (настройки при 80 колонках: innerW=20 < labelWidth=31): строка не вмещает подпись+поле, поле не отрисовывается — как и до изменения для всех типов полей; ассерты зазора пропускают такие вырожденные строки.
+
+    ## Тесты
+
+    - Новый TestDropDownIndicatorAdjacentToField (120×40 и 80×24): для каждого дропдауна всех перечисленных в баге экранов (форма сущности kind/parent, настройки, search, назначение группы epic, создание logic-файла layer/template, формы критерия и фикстуры) индикатор лежит в зарезервированной ячейке, ячейка перед ним — фон поля (зазор 0, автоматизированный замер), ячейка ▼ — фон формы; отдельный кейс со значением длиннее поля подтверждает обрезку до ▼ (TAIL-END не виден).
+    - Обновлены test-helpers: drawnFieldExtent (после растяжения дропдаун рисует ровно SetFieldWidth; спец-кейс «+2 ячейки из-за префикса» удалён), focusMarkerCoordinates/requireFocusMarkers/requireNoFocusMarkers (правый маркер дропдауна = ▼/Nerd-иконка в Highlight вместо ┃).
+    - Существующие TestDropDown*, TestFormFieldZones*, TestFocusMarkers* проходят; gofmt, go test ./..., go test -race ./..., go vet, go build — чисто; coverage 85.0% (порог 60%).
+
+    ## Артефакты
+
+    - UX baselines обновлены из fresh finished-прогонов на пересобранном бинарнике (server_stale=false): change-theme, settings-display, create-first-task, find-and-edit-task, move-entity, grouping-newcomer, search-group-sort, search-fuzzy-unicode — критерии и findings без регрессий (данные закоммичены сервером как «tasking: ux.save_baseline …»).
+    - search-entity-filters дивергирует по parent_filter — заранее известная дивергенция coarse-кликов (не связана с этим изменением), отслеживается TSK-01MB0V3HX253NQXB0NM7VRA72F; baseline не тронут.
+    - Обнаружено и заведено TSK-01MB12XTQVZ7E9VKVX0SX0C1JN: baseline find-and-edit-task и move-entity были записаны из падающих прогонов (критерии preview_follows_result и target_task_option не достигались уже в исходных baseline; replay воспроизводит; fail→fail не виден в compare).
+    - docs/keyboard-controls.md и docs/configuration.md: описано растяжение поля дропдауна и роль ▼ (вместо правого ┃).
+    - Переписаны GIF: demo, settings, entity-lifecycle, logic (показывают формы с дропдаунами); regression-plans, navigation, ux-resources дропдаунов не показывают — не перезаписывались.
 created_at: 2026-12-28T15:50:22.622142378Z
-updated_at: 2026-12-28T15:50:22.622142378Z
+updated_at: 2026-12-29T14:26:06.942864344Z
 completed_at: null
 reopened_at: null
 deleted_at: null

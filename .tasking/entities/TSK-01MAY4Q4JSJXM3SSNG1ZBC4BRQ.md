@@ -6,10 +6,10 @@ title: Импортировать неизменённый снапшот gomacs
 priority: 4000
 parent: STO-01MAY4PJH61V0NQMJSP74GYACY
 created_at: 2026-12-28T10:56:39.001598419Z
-updated_at: 2026-12-28T11:41:46.927780684Z
+updated_at: 2026-12-29T13:08:11.596897202Z
 completed_at: null
 reopened_at: null
 deleted_at: null
 ---
 
-Скопировать файлы japanoise/gomacs (снапшот последнего коммита, 2024-04) в internal/gomacs без изменений: без bindata.go и syntax_files; приложить LICENSE-оригинала (MIT © chameleon 2017–2022, ixtenu 2022, nsf 2012) как LICENSE в каталоге пакета; зафиксировать источник и хеш коммита в сообщении коммита.
+Скопировать файлы https://github.com/japanoise/gomacs (снапшот последнего коммита, 2024-04) в internal/gomacs без изменений: без bindata.go и syntax_files; приложить LICENSE-оригинала (MIT © chameleon 2017–2022, ixtenu 2022, nsf 2012) как LICENSE в каталоге пакета; зафиксировать источник и хеш коммита в сообщении коммита.

@@ -37,8 +37,8 @@ result: |-
     - BUG-01MB0V3W5CTEQ8QFYHW3WPY5RZ: replay клика с coarse control_id теряет записанную точку (center-binding + SetFocus в injectClick) — причина дивергенции parent_filter.
     - BUG-01MB0V42XG43AJ7TNR87AM5CJ3: дропдауны без явного SetCurrentOption показывают пустое значение (noSelection="") до первого выбора — заметно на свежем экране поиска и в baseline-снимках.
 created_at: 2026-12-28T15:20:13.946177608Z
-updated_at: 2026-12-29T12:45:46.78949971Z
-completed_at: null
+updated_at: 2026-12-29T12:45:58.498069175Z
+completed_at: 2026-12-29T12:45:58.498069175Z
 reopened_at: null
 deleted_at: null
 ---

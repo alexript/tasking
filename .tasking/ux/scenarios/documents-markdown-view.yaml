@@ -1,5 +1,5 @@
 id: documents-markdown-view
-version: 1
+version: 2
 title: Read a long Markdown document
 goal: Select Reading task, open its linked document with o and Enter, and read the complete long document at 120x40 and 80x24. Verify headings, lists, links, a table, inline code, highlighted fenced Go code, Unicode, and wrapping while scrolling. Rename Reading task to Renamed task and move it from Source story to Target story; reopen the document and confirm the same DOC- ID, entity_id, and content. Verify that the document does not appear as an entity in the tree, search, or Ready Work, and remains readable after a theme change. Return with Esc to the list and tree without losing the selected entity.
 max_steps: 130

@@ -122,10 +122,17 @@ func (a *App) handleKey(event *tcell.EventKey) *tcell.EventKey {
 	// Registered actions are scoped to the main page: other pages own their
 	// keys through their own input captures, and the mouse can move the main
 	// page focus to the details panel, so the focus alone must not decide
-	// whether global hotkeys react.
+	// whether global hotkeys react. The linked-document screens are reading
+	// surfaces: a stray letter must not kill the session there, so q stays
+	// inert while a document page is front and Ctrl+C anywhere (or q on the
+	// main page) remains the quit path.
 	page, _ := a.Pages.GetFrontPage()
 	if page != "main" {
 		if event.Key() == tcell.KeyRune && event.Rune() == 'q' && !acceptsRuneInput(a.Application.GetFocus()) {
+			switch page {
+			case "documents", "document":
+				return event
+			}
 			if a.uxProtected() {
 				return event
 			}

@@ -847,3 +847,6 @@ tui.logic_builtin_read_only: 'Встроенные источники досту
 mode.logic-rename: 'переименование источника'
 tui.completed_at: 'Завершено:'
 action.logic_switch_buffer: 'переключить открытый файл'
+action.focus_preview: 'предпросмотр'
+action.focus_list: 'список'
+action.scroll: 'прокрутка'

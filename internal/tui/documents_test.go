@@ -4,9 +4,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
 )
 
 func TestDocumentsListAndMarkdownViewer(t *testing.T) {
@@ -120,6 +122,111 @@ func TestDocumentsEmptyState(t *testing.T) {
 	}
 	if viewer := screen.OpenSelected(); viewer != nil {
 		t.Fatal("empty list opened a document")
+	}
+	screen.Close()
+}
+
+func TestDocumentsTabFocusesPreviewAndScrolls(t *testing.T) {
+	app, task := newTestApp(t)
+	content := "# Long document\n\n" + strings.Repeat("Paragraph line with enough words to fill and scroll the preview pane.\n", 40)
+	if _, err := app.Service.CreateDocument(t.Context(), service.DocumentCreateInput{EntityID: task.ID, Title: "Long", Content: content}); err != nil {
+		t.Fatal(err)
+	}
+	screen := app.ShowDocuments(task.ID)
+	if focus := app.Application.GetFocus(); focus != screen.List {
+		t.Fatalf("documents opened with focus = %T", focus)
+	}
+	simulation := tcell.NewSimulationScreen("UTF-8")
+	if err := simulation.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer simulation.Fini()
+	draw := func(width, height int) string {
+		t.Helper()
+		simulation.SetSize(width, height)
+		app.Layout().SetRect(0, 0, width, height)
+		app.Layout().Draw(simulation)
+		simulation.Show()
+		return simulationText(simulation, width, height)
+	}
+	draw(120, 40)
+	capture := screen.Layout.GetInputCapture()
+	if capture == nil {
+		t.Fatal("documents layout has no input capture")
+	}
+	if event := capture(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone)); event != nil {
+		t.Fatal("Tab was not consumed by the documents layout")
+	}
+	if focus := app.Application.GetFocus(); focus != screen.Preview.TextView {
+		t.Fatalf("Tab did not focus the preview: %T", focus)
+	}
+	screen.Preview.TextView.InputHandler()(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone), nil)
+	screen.Preview.TextView.InputHandler()(tcell.NewEventKey(tcell.KeyPgDn, 0, tcell.ModNone), nil)
+	if row, _ := screen.Preview.TextView.GetScrollOffset(); row <= 0 {
+		t.Fatalf("focused preview did not scroll: row %d", row)
+	}
+	if event := capture(tcell.NewEventKey(tcell.KeyBacktab, 0, tcell.ModNone)); event != nil {
+		t.Fatal("Backtab was not consumed by the documents layout")
+	}
+	if focus := app.Application.GetFocus(); focus != screen.List {
+		t.Fatalf("Backtab did not return focus to the list: %T", focus)
+	}
+
+	for _, size := range [][2]int{{120, 40}, {80, 24}} {
+		rendered := draw(size[0], size[1])
+		for _, wanted := range []string{
+			"Tab " + l10n.Tr("action.focus_preview"),
+			"Backtab " + l10n.Tr("action.focus_list"),
+			"Enter " + l10n.Tr("action.open"),
+			"Esc " + l10n.Tr("action.close"),
+		} {
+			if !strings.Contains(rendered, wanted) {
+				t.Fatalf("documents screen at %dx%d misses hint %q:\n%s", size[0], size[1], wanted, rendered)
+			}
+		}
+	}
+	if event := capture(tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone)); event != nil {
+		t.Fatal("Esc was not consumed by the documents layout")
+	}
+	if page, _ := app.Pages.GetFrontPage(); page != "main" {
+		t.Fatalf("Esc did not close the documents screen: page = %q", page)
+	}
+}
+
+func TestDocumentViewerShowsRealHintsAndKeepsLettersInert(t *testing.T) {
+	app, task := newTestApp(t)
+	if _, err := app.Service.CreateDocument(t.Context(), service.DocumentCreateInput{EntityID: task.ID, Title: "Guide", Content: "# Guide\n\nBody"}); err != nil {
+		t.Fatal(err)
+	}
+	screen := app.ShowDocuments(task.ID)
+	screen.List.InputHandler()(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone), func(tview.Primitive) {})
+	if page, _ := app.Pages.GetFrontPage(); page != "document" {
+		t.Fatalf("Enter did not open the document: page = %q", page)
+	}
+	hints := app.Actions.HintsFor(app.frontPage())
+	for _, wanted := range []string{
+		"Up/Down/PgUp/PgDn/Home/End " + l10n.Tr("action.scroll"),
+		"Esc " + l10n.Tr("action.close"),
+	} {
+		if !strings.Contains(hints, wanted) {
+			t.Fatalf("document hints miss %q: %q", wanted, hints)
+		}
+	}
+	if event := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'q', tcell.ModNone)); event == nil {
+		t.Fatal("q was consumed on the document page")
+	}
+	if page, _ := app.Pages.GetFrontPage(); page != "document" {
+		t.Fatalf("q disturbed the document page: page = %q", page)
+	}
+	app.closeDocument()
+	if page, _ := app.Pages.GetFrontPage(); page != "documents" {
+		t.Fatalf("closeDocument page = %q", page)
+	}
+	if event := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'q', tcell.ModNone)); event == nil {
+		t.Fatal("q was consumed on the documents page")
+	}
+	if page, _ := app.Pages.GetFrontPage(); page != "documents" {
+		t.Fatalf("q disturbed the documents page: page = %q", page)
 	}
 	screen.Close()
 }

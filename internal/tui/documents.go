@@ -9,13 +9,23 @@ import (
 
 const ActionDocuments ActionID = "document.list"
 
+// Screen binding IDs of the linked-document screens. The screens consume
+// these keys through their own input captures; the registry only surfaces
+// them in the shared hint bar while the owning page is front.
+const (
+	ActionDocumentsFocusPreview ActionID = "document.focus.preview"
+	ActionDocumentsFocusList    ActionID = "document.focus.list"
+	ActionDocumentsOpen         ActionID = "document.open"
+	ActionDocumentsScroll       ActionID = "document.scroll"
+	ActionDocumentsClose        ActionID = "document.close"
+)
+
 type DocumentsScreen struct {
 	app          *App
 	entityID     domain.ID
 	Layout       *tview.Flex
 	List         *tview.List
 	Preview      *detailsPanel
-	Footer       *tview.TextView
 	ids          []domain.DocumentID
 	previewIndex int
 }
@@ -28,26 +38,54 @@ func (a *App) registerDocumentsAction() {
 	}}); err != nil {
 		panic(err)
 	}
+	if err := a.Actions.RegisterScreenBindings(documentsScreenBindings(a)); err != nil {
+		panic(err)
+	}
+}
+
+// documentsScreenBindings describes the keys of the linked-document screens.
+// Availability follows the front page mode; the hint bar is the single source
+// of key hints for these pages, so no per-screen footer duplicates it.
+func documentsScreenBindings(a *App) []ScreenBinding {
+	browser := func() bool { return a.mode == "documents" }
+	viewer := func() bool { return a.mode == "document" }
+	return []ScreenBinding{
+		{ID: ActionDocumentsFocusPreview, Label: l10n.Tr("action.focus_preview"), Keys: []KeyBinding{{Key: tcell.KeyTab}}, Available: browser},
+		{ID: ActionDocumentsFocusList, Label: l10n.Tr("action.focus_list"), Keys: []KeyBinding{{Key: tcell.KeyBacktab}}, Available: browser},
+		{ID: ActionDocumentsOpen, Label: l10n.Tr("action.open"), Keys: []KeyBinding{{Key: tcell.KeyEnter}}, Available: browser},
+		{ID: ActionDocumentsScroll, Label: l10n.Tr("action.scroll"), Keys: []KeyBinding{{Key: tcell.KeyUp}, {Key: tcell.KeyDown}, {Key: tcell.KeyPgUp}, {Key: tcell.KeyPgDn}, {Key: tcell.KeyHome}, {Key: tcell.KeyEnd}}, Available: viewer},
+		{ID: ActionDocumentsClose, Label: l10n.Tr("action.close"), Keys: []KeyBinding{{Key: tcell.KeyEscape}}, Available: func() bool { return browser() || viewer() }},
+	}
 }
 
 func (a *App) ShowDocuments(entityID domain.ID) *DocumentsScreen {
 	screen := &DocumentsScreen{
 		app: a, entityID: entityID, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		List: tview.NewList(), Preview: &detailsPanel{TextView: tview.NewTextView()}, Footer: tview.NewTextView(),
+		List: tview.NewList(), Preview: &detailsPanel{TextView: tview.NewTextView()},
 	}
 	screen.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionDocuments), l10n.Tr("tui.documents")))
 	screen.Preview.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionDocuments), l10n.Tr("tui.preview")))
 	screen.Preview.SetWrap(true)
 	screen.Preview.SetDynamicColors(true)
 	screen.Preview.onResize = func() { screen.previewAt(screen.previewIndex) }
-	screen.Footer.SetText(l10n.Tr("tui.enter_open_esc_close"))
 	body := tview.NewFlex().AddItem(screen.List, 0, 1, true).AddItem(screen.Preview, 0, 2, false)
-	screen.Layout.AddItem(body, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
+	screen.Layout.AddItem(body, 0, 1, true)
 	screen.List.SetChangedFunc(func(index int, _, _ string, _ rune) { screen.previewAt(index) })
 	screen.List.SetSelectedFunc(func(index int, _, _ string, _ rune) { screen.OpenAt(index) })
+	// Tab and Backtab are intercepted before the list, which would otherwise
+	// spend them on item movement, so they toggle the focus between the list
+	// and the preview pane instead.
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
-		if event.Key() == tcell.KeyEscape {
+		switch event.Key() {
+		case tcell.KeyEscape:
 			screen.Close()
+			return nil
+		case tcell.KeyTab, tcell.KeyBacktab:
+			if screen.app.Application.GetFocus() == screen.Preview.TextView {
+				screen.app.Application.SetFocus(screen.List)
+			} else {
+				screen.app.Application.SetFocus(screen.Preview.TextView)
+			}
 			return nil
 		}
 		return event

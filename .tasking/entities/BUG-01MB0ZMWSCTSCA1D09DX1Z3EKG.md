@@ -5,9 +5,17 @@ kind: bug
 title: Нажатие q при открытом списке дропдауна завершает приложение
 priority: 30
 parent: TSK-01MA0K2F35QVQE5PP7W7XPPS6M
+result: |-
+    Исправлено в коммите 7299267 (`fix: обрабатывать q в открытом дропдауне`).
+
+    `dropDownView.Draw` теперь регистрирует у приложения открытый выпадающий список и очищает регистрацию после закрытия. App-level keyboard capture через `App.acceptsRuneInput` учитывает это состояние: при открытом списке `q` передаётся встроенному prefix-поиску и не вызывает `Application.Stop`. Обычные `tview.List` в дереве, корзине и навигации не получили текстового исключения, поэтому их поведение не изменилось. Обновлена `docs/keyboard-controls.md`.
+
+    Регрессионный `tcell.SimulationScreen` тест использует реальный event loop: форма сущности → открытие kind → `q` выделяет пункт `quartz` через prefix-поиск, приложение продолжает работать и список остаётся открытым → Enter выбирает `quartz` и закрывает список. Существующие тесты Escape, фокуса и изоляции открытого дропдауна проходят.
+
+    Проверки: `go test ./internal/tui`, `go test ./...`, `go vet ./...`, `go build .`, coverage-тесты и `scripts/check-coverage.sh coverage.out` прошли; покрытие 84.9% (минимум 60%). `go test -race ./...` неприменим на текущей платформе: `-race is not supported on windows/arm64`.
 created_at: 2026-12-29T13:25:45.900068771Z
-updated_at: 2026-12-29T13:25:45.900068771Z
-completed_at: null
+updated_at: 2026-12-29T19:22:03.9570242Z
+completed_at: 2026-12-29T19:22:03.9570242Z
 reopened_at: null
 deleted_at: null
 ---

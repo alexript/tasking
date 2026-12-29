@@ -297,6 +297,30 @@ func TestReadyScrollbarsHiddenWhenContentFits(t *testing.T) {
 	assertReadyPanelScrollbar(t, simulation, ready.Details, false)
 }
 
+func TestReadyTabAfterMouseClick(t *testing.T) {
+	app, _ := newTestApp(t)
+	ready := app.ShowReady()
+	x, y, width, _ := ready.Table.GetRect()
+	mouse := ready.Table.MouseHandler()
+	mouse(tview.MouseLeftClick, tcell.NewEventMouse(x+width/2, y+1, tcell.ButtonPrimary, tcell.ModNone), func(p tview.Primitive) {
+		app.Application.SetFocus(p)
+	})
+	if app.Application.GetFocus() == ready.Table {
+		t.Fatal("mouse click did not move focus off the readyTable wrapper")
+	}
+	if !ready.Table.HasFocus() {
+		t.Fatal("mouse click did not focus the table box")
+	}
+	pressKey(t, ready.Layout, tcell.KeyTab, 0)
+	if app.Application.GetFocus() != ready.Details {
+		t.Fatal("Tab after a mouse click did not focus Details")
+	}
+	pressKey(t, ready.Layout, tcell.KeyBacktab, 0)
+	if app.Application.GetFocus() != ready.Table {
+		t.Fatal("Backtab did not return to the table")
+	}
+}
+
 func assertReadyPanelScrollbar(t *testing.T, screen tcell.SimulationScreen, panel tview.Primitive, wanted bool) {
 	t.Helper()
 	x, y, width, _ := panel.GetRect()

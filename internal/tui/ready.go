@@ -45,7 +45,7 @@ func (a *App) ShowReady() *ReadyScreen {
 	screen.Details.SetBorder(true).SetTitle(a.symbolTitle(kindIcons[domain.KindStory], l10n.Tr("tui.details")))
 	screen.Details.SetWrap(true).SetDynamicColors(true)
 	screen.Details.scrollbars = func() bool { return a.Config.Bool("scrollbars") }
-	screen.Footer.SetText(l10n.Tr("tui.enter_open_esc_close"))
+	screen.Footer.SetText(l10n.Tr("tui.ready_footer"))
 	body := tview.NewFlex().AddItem(screen.Table, 0, 2, true).AddItem(screen.Details, 0, 1, false)
 	screen.Layout.AddItem(body, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
@@ -54,7 +54,7 @@ func (a *App) ShowReady() *ReadyScreen {
 			return nil
 		}
 		if event.Key() == tcell.KeyTab || event.Key() == tcell.KeyBacktab {
-			if screen.app.Application.GetFocus() == screen.Table {
+			if screen.Table.HasFocus() {
 				screen.app.Application.SetFocus(screen.Details)
 			} else {
 				screen.app.Application.SetFocus(screen.Table)

@@ -40,6 +40,10 @@ Sleep 2.5s
 
 Type "r"
 Sleep 8s
+Tab
+Sleep 4s
+Shift+Tab
+Sleep 3s
 Escape
 Sleep 2s
 

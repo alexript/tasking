@@ -1,11 +1,15 @@
 package tui
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/alexript/tasking/internal/acpclient"
+	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/service"
+	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
@@ -76,6 +80,143 @@ func TestAgentSettingsAddSaveAndRoundTrip(t *testing.T) {
 	if after := reopenedSettings.Agents.GetText(); after != before {
 		t.Fatal("opening the structured editor changed existing YAML")
 	}
+}
+
+func TestAgentSettingsDeleteRemovesFromUserConfigFile(t *testing.T) {
+	app, _ := newTestApp(t)
+	userPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "tasking", storage.ConfigFileName)
+	if _, err := config.Save(config.ScopeUser, "", map[string]any{
+		"agents": map[string]any{
+			"keep": map[string]any{"command": "agent-keep"},
+			"gone": map[string]any{"command": "agent-gone", "args": []string{"--run"}},
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := config.Load(config.LoadOptions{ProjectRoot: app.Service.Root()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.Config = loaded
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	screen.SetSize(120, 40)
+	app.Layout().SetRect(0, 0, 120, 40)
+	app.Layout().Draw(screen)
+	settings := app.ShowSettings()
+	app.Layout().Draw(screen)
+	if len(settings.agentNames) != 2 {
+		t.Fatalf("agent names = %#v", settings.agentNames)
+	}
+	editor := settings.showAgentEditor("gone", acpclient.AgentConfig{})
+	if editor.command.GetText() != "agent-gone" {
+		t.Fatalf("editor did not load the agent: %q", editor.command.GetText())
+	}
+	app.Layout().Draw(screen)
+	editor.remove()
+	if len(settings.agentNames) != 1 || settings.agentNames[0] != "keep" {
+		t.Fatalf("agent names after delete = %#v", settings.agentNames)
+	}
+	if err := settings.Save(); err != nil {
+		t.Fatal(err)
+	}
+	values := readProjectSettings(t, userPath)
+	agents, _ := values["agents"].(map[string]any)
+	if _, exists := agents["gone"]; exists {
+		t.Fatalf("deleted agent survived the save: %#v", values)
+	}
+	if agents["keep"] == nil {
+		t.Fatalf("unrelated keys were rewritten: %#v", values)
+	}
+	if len(settings.agentNames) != 1 || settings.agentNames[0] != "keep" {
+		t.Fatalf("agent names after reload = %#v", settings.agentNames)
+	}
+
+	editor = settings.showAgentEditor("keep", acpclient.AgentConfig{})
+	editor.remove()
+	if err := settings.Save(); err != nil {
+		t.Fatal(err)
+	}
+	values = readProjectSettings(t, userPath)
+	if agents, _ := values["agents"].(map[string]any); len(agents) != 0 {
+		t.Fatalf("last deleted agent survived the save: %#v", values)
+	}
+	if len(settings.agentNames) != 0 {
+		t.Fatalf("agent names after removing the last agent = %#v", settings.agentNames)
+	}
+	settings.Close()
+
+	reopenedService, err := service.Open(app.Service.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened := New(reopenedService)
+	cleanupTestApp(t, reopened)
+	reopenedSettings := reopened.ShowSettings()
+	defer reopenedSettings.Close()
+	if len(reopenedSettings.agentNames) != 0 {
+		t.Fatalf("deleted agents survived restart: %#v", reopenedSettings.agentNames)
+	}
+}
+
+func TestAgentSettingsDeleteProjectScopeKeepsUserLayer(t *testing.T) {
+	app, _ := newTestApp(t)
+	if _, err := config.Save(config.ScopeUser, "", map[string]any{
+		"agents": map[string]any{"user-agent": map[string]any{"command": "agent-user"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := config.Save(config.ScopeProject, app.Service.Root(), map[string]any{
+		"agents": map[string]any{"project-agent": map[string]any{"command": "agent-project"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := config.Load(config.LoadOptions{ProjectRoot: app.Service.Root()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.Config = loaded
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer screen.Fini()
+	screen.SetSize(120, 40)
+	app.Layout().SetRect(0, 0, 120, 40)
+	app.Layout().Draw(screen)
+	settings := app.ShowSettings()
+	app.Layout().Draw(screen)
+	if len(settings.agentNames) != 2 {
+		t.Fatalf("agent names = %#v", settings.agentNames)
+	}
+	settings.Scope.SetCurrentOption(1)
+	editor := settings.showAgentEditor("project-agent", acpclient.AgentConfig{})
+	editor.remove()
+	if err := settings.Save(); err != nil {
+		t.Fatal(err)
+	}
+	projectPath := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.ConfigFileName)
+	projectValues := readProjectSettings(t, projectPath)
+	if projectValues["schema_version"] != 1 {
+		t.Fatalf("project schema version was lost: %#v", projectValues)
+	}
+	projectAgents, _ := projectValues["agents"].(map[string]any)
+	if _, exists := projectAgents["project-agent"]; exists {
+		t.Fatalf("deleted project agent survived the save: %#v", projectValues)
+	}
+	userPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "tasking", storage.ConfigFileName)
+	userValues := readProjectSettings(t, userPath)
+	userAgents, _ := userValues["agents"].(map[string]any)
+	if userAgents["user-agent"] == nil {
+		t.Fatalf("user layer was rewritten by the project save: %#v", userValues)
+	}
+	if len(settings.agentNames) != 1 || settings.agentNames[0] != "user-agent" {
+		t.Fatalf("agent names after reload = %#v", settings.agentNames)
+	}
+	settings.Close()
 }
 
 func TestAgentSettingsValidationAndActions(t *testing.T) {

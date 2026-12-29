@@ -371,12 +371,39 @@ func readFile(path string) (map[string]any, error) {
 	return values, nil
 }
 
+// merge applies a patch with deletion semantics: a nil patch value removes
+// the key from the destination (recursively for nested maps). Maps newly
+// created by the patch are dropped again when they end up empty.
 func merge(destination, patch map[string]any) {
-	mergeWithSource(destination, nil, patch, "", "")
+	for key, value := range patch {
+		if value == nil {
+			delete(destination, key)
+			continue
+		}
+		patchMap, patchIsMap := value.(map[string]any)
+		destinationMap, destinationIsMap := destination[key].(map[string]any)
+		if patchIsMap && destinationIsMap {
+			merge(destinationMap, patchMap)
+			continue
+		}
+		if patchIsMap {
+			destinationMap = map[string]any{}
+			destination[key] = destinationMap
+			merge(destinationMap, patchMap)
+			if len(destinationMap) == 0 {
+				delete(destination, key)
+			}
+			continue
+		}
+		destination[key] = value
+	}
 }
 
 func mergeWithSource(destination map[string]any, sources map[string]string, patch map[string]any, source, prefix string) {
 	for key, value := range patch {
+		if value == nil {
+			continue
+		}
 		path := key
 		if prefix != "" {
 			path = prefix + "." + key

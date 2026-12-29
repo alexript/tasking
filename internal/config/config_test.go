@@ -7,6 +7,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
 
 func TestLoadIsolatedIgnoresXDGAndPreservesBase(t *testing.T) {
@@ -175,6 +177,123 @@ func TestSaveScopes(t *testing.T) {
 	if config.String("theme") != "saved-user" || mustConfigInt(t, config, "search.limit") != 10 {
 		t.Fatalf("unexpected values: %#v", config.Values)
 	}
+}
+
+func TestMergeDeletionSemantics(t *testing.T) {
+	destination := map[string]any{
+		"theme":  "dark",
+		"agents": map[string]any{"a": map[string]any{"command": "agent-a"}, "b": map[string]any{"command": "agent-b"}},
+		"keys":   map[string]any{"search": "ctrl+f"},
+	}
+	merge(destination, map[string]any{
+		"theme": nil,
+		"agents": map[string]any{
+			"a": nil,
+			"b": map[string]any{"command": "agent-b2"},
+		},
+		"keys": nil,
+		"work": map[string]any{"selection_mode": nil},
+	})
+	if _, exists := destination["theme"]; exists {
+		t.Fatalf("nil patch value did not delete the key: %#v", destination)
+	}
+	if _, exists := destination["keys"]; exists {
+		t.Fatalf("nil nested deletion removed the wrong key: %#v", destination)
+	}
+	agents, ok := destination["agents"].(map[string]any)
+	if !ok || len(agents) != 1 || agents["b"].(map[string]any)["command"] != "agent-b2" {
+		t.Fatalf("nested merge with deletion = %#v", destination["agents"])
+	}
+	if _, exists := destination["work"]; exists {
+		t.Fatalf("deletion-only patch created an empty map: %#v", destination["work"])
+	}
+
+	merge(agents, map[string]any{"b": nil})
+	if len(agents) != 0 {
+		t.Fatalf("existing map should survive as empty: %#v", agents)
+	}
+}
+
+func TestSaveRemovesDeletedAgent(t *testing.T) {
+	root := t.TempDir()
+	setConfigEnvironment(t, root)
+	userPath := filepath.Join(root, "user", "tasking", storage.ConfigFileName)
+	writeConfig(t, userPath, map[string]any{
+		"theme": "dark",
+		"agents": map[string]any{
+			"a": map[string]any{"command": "agent-a"},
+			"b": map[string]any{"command": "agent-b"},
+		},
+	})
+	if _, err := Save(ScopeUser, "", map[string]any{"agents": map[string]any{"a": nil}}); err != nil {
+		t.Fatal(err)
+	}
+	values := readConfigFile(t, userPath)
+	agents, _ := values["agents"].(map[string]any)
+	if _, exists := agents["a"]; exists {
+		t.Fatalf("deleted agent survived the save: %#v", values)
+	}
+	if agents["b"] == nil || values["theme"] != "dark" {
+		t.Fatalf("unrelated keys were rewritten: %#v", values)
+	}
+	if _, err := Save(ScopeUser, "", map[string]any{"agents": nil}); err != nil {
+		t.Fatal(err)
+	}
+	values = readConfigFile(t, userPath)
+	if _, exists := values["agents"]; exists {
+		t.Fatalf("agents key survived the save: %#v", values)
+	}
+	loaded, err := Load(LoadOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.String("theme") != "dark" {
+		t.Fatalf("unrelated values were lost: %#v", loaded.Values)
+	}
+}
+
+func TestApplySkipsNullLayerValues(t *testing.T) {
+	root := t.TempDir()
+	setConfigEnvironment(t, root)
+	projectRoot := filepath.Join(root, "project")
+	writeConfig(t, filepath.Join(root, "user", "tasking", storage.ConfigFileName), map[string]any{
+		"theme": "dark",
+		"agents": map[string]any{
+			"a": map[string]any{"command": "agent-a"},
+		},
+	})
+	writeConfig(t, filepath.Join(projectRoot, storage.ProjectDirName, storage.ConfigFileName), map[string]any{
+		"theme":  nil,
+		"agents": map[string]any{"a": nil},
+	})
+	loaded, err := Load(LoadOptions{ProjectRoot: projectRoot})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.String("theme") != "dark" || loaded.Source("theme") != "user" {
+		t.Fatalf("null layer value removed a lower-layer value: %#v", loaded.Values)
+	}
+	agents, ok := loaded.Value("agents")
+	if !ok {
+		t.Fatal("agents key is missing from the effective configuration")
+	}
+	agentMap, ok := agents.(map[string]any)
+	if !ok || len(agentMap) != 1 {
+		t.Fatalf("null layer value removed a lower-layer agent: %#v", agents)
+	}
+}
+
+func readConfigFile(t *testing.T, path string) map[string]any {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	values := map[string]any{}
+	if err := yaml.Unmarshal(data, &values); err != nil {
+		t.Fatal(err)
+	}
+	return values
 }
 
 func TestProjectConfigSchemaVersion(t *testing.T) {

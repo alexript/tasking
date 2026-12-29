@@ -180,6 +180,61 @@ func readProjectSettings(t *testing.T, path string) map[string]any {
 	return values
 }
 
+func TestChangedValuesDetectsDeletions(t *testing.T) {
+	current := map[string]any{
+		"theme":  "dark",
+		"keys":   map[string]any{},
+		"agents": map[string]any{"b": map[string]any{"command": "agent-b"}},
+	}
+	initial := map[string]any{
+		"theme":  "dark",
+		"keys":   map[string]any{"search": "ctrl+f"},
+		"agents": map[string]any{"a": map[string]any{"command": "agent-a"}, "b": map[string]any{"command": "agent-b"}},
+	}
+	patch := changedValues(current, initial)
+	agents, ok := patch["agents"].(map[string]any)
+	if !ok {
+		t.Fatalf("agents patch = %#v", patch["agents"])
+	}
+	if value, exists := agents["a"]; !exists || value != nil {
+		t.Fatalf("deleted agent not marked for deletion: %#v", agents)
+	}
+	if _, exists := agents["b"]; exists {
+		t.Fatalf("unchanged agent included in patch: %#v", agents)
+	}
+	if value, exists := patch["keys"]; !exists || value != nil {
+		t.Fatalf("emptied map not marked for deletion: %#v", patch["keys"])
+	}
+	if _, exists := patch["theme"]; exists {
+		t.Fatalf("unchanged value included in patch: %#v", patch)
+	}
+}
+
+func TestSessionValuesTreatNilAsDelete(t *testing.T) {
+	base := map[string]any{
+		"theme":  "dark",
+		"agents": map[string]any{"a": map[string]any{"command": "agent-a"}, "b": map[string]any{"command": "agent-b"}},
+	}
+	merged := mergeSessionValues(base, map[string]any{
+		"theme":  nil,
+		"agents": map[string]any{"a": nil, "b": map[string]any{"command": "agent-b2"}},
+	})
+	if _, exists := merged["theme"]; exists {
+		t.Fatalf("nil patch value survived: %#v", merged)
+	}
+	agents := merged["agents"].(map[string]any)
+	if _, exists := agents["a"]; exists {
+		t.Fatalf("deleted agent survived in session: %#v", merged)
+	}
+	if agents["b"].(map[string]any)["command"] != "agent-b2" {
+		t.Fatalf("session patch = %#v", merged)
+	}
+	removed := removeSessionValues(map[string]any{"theme": "dark"}, map[string]any{"theme": nil})
+	if len(removed) != 0 {
+		t.Fatalf("nil patch value was not removed: %#v", removed)
+	}
+}
+
 func TestSettingsApplySessionDoesNotWriteFiles(t *testing.T) {
 	app, _ := newTestApp(t)
 	projectPath := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.ConfigFileName)

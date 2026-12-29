@@ -5,9 +5,17 @@ kind: bug
 title: UX-сеанс молча завершается по idle-таймауту, observe теряется без report_id
 priority: 30
 parent: TSK-01MAY0N7C36QTZD9H4JYAX4KZ6
+result: |-
+    Исправлено в коммите 86df78b (`fix: сообщать детали idle-таймаута UX-сеанса`).
+
+    `ux.SessionError` и MCP `ErrorOutput` теперь содержат `end_reason` и детерминированный `report_id` для завершённого сеанса. После idle-таймаута `tasking_ux_action` и `tasking_ux_observe` возвращают `session_finished` с этими полями и действием вызвать `tasking_ux_finish`; `finish` сохраняет и возвращает отчёт с тем же ID. Позднее наблюдение явно отклоняется и не изменяет завершённый отчёт.
+
+    `tasking_ux_start` принимает необязательный `idle_timeout_seconds` и возвращает фактический лимит; ноль использует прежний дефолт 300 секунд, отрицательное значение отклоняется. Действия и наблюдения по-прежнему сбрасывают таймер. Дефолт не увеличивался; добавлена per-session конфигурируемость вместо изменения глобальной политики. Обновлены описания MCP, docs/mcp-server.md и план продукта.
+
+    Проверки: unit-тесты idle/cancellation проверяют metadata у action и observe; in-memory MCP проверяет схемы, дефолт и отрицательный лимит; реальный stdio MCP-тест запускает отдельный процесс, ждёт таймаут 1 секунды, получает информативную ошибку observe, вызывает finish и загружает сохранённый отчёт с совпадающим report_id без поздней находки. `go test ./...`, `go vet ./...`, `go build .`, coverage-тесты и `scripts/check-coverage.sh coverage.out` прошли; покрытие 84.9% (минимум 60%). `go test -race ./...` неприменим на текущей платформе: `-race is not supported on windows/arm64`.
 created_at: 2026-12-29T09:28:11.644145995Z
-updated_at: 2026-12-29T09:28:11.644145995Z
-completed_at: null
+updated_at: 2026-12-29T18:20:56.9315945Z
+completed_at: 2026-12-29T18:20:56.9315945Z
 reopened_at: null
 deleted_at: null
 ---

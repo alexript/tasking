@@ -6,8 +6,8 @@ title: Клавиатурная прокрутка и скроллбары в ф
 priority: 30
 parent: STO-01MA01WBBSR8NP2KKPSRG7X5X3
 created_at: 2026-12-28T09:45:42.019009688Z
-updated_at: 2026-12-28T09:45:42.019009688Z
-completed_at: null
+updated_at: 2026-12-29T18:20:56.9323697Z
+completed_at: 2026-12-29T18:20:56.9323697Z
 reopened_at: null
 deleted_at: null
 ---

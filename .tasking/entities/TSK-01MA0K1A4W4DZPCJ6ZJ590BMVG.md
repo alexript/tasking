@@ -6,9 +6,9 @@ title: Сохранять в user-слой только явно изменён�
 priority: 20
 parent: STO-01MA0JRNJHZABAPDS3A8K3K0Z2
 created_at: 2026-12-16T23:29:39.4847971Z
-updated_at: 2026-12-29T08:22:27.681600373Z
-completed_at: 2026-12-29T08:22:27.681600373Z
-reopened_at: 2026-12-28T15:34:30.197714475Z
+updated_at: 2026-12-29T10:25:15.011016145Z
+completed_at: null
+reopened_at: 2026-12-29T10:25:15.011016145Z
 deleted_at: null
 ---
 

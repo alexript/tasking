@@ -1,12 +1,18 @@
 package logic
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
+	"runtime"
+	"syscall"
+	"time"
 )
 
 const MaxSourceBytes int64 = 1 << 20
+
+const windowsErrorSharingViolation syscall.Errno = 32
 
 func ValidateSourceSize(content string) error {
 	if int64(len(content)) > MaxSourceBytes {
@@ -16,7 +22,7 @@ func ValidateSourceSize(content string) error {
 }
 
 func readSourceFile(path string) ([]byte, error) {
-	file, err := os.Open(path)
+	file, err := openSourceFile(path)
 	if err != nil {
 		return nil, err
 	}
@@ -29,4 +35,28 @@ func readSourceFile(path string) ([]byte, error) {
 		return nil, err
 	}
 	return data, nil
+}
+
+func openSourceFile(path string) (*os.File, error) {
+	delay := 10 * time.Millisecond
+	var file *os.File
+	var err error
+	for attempt := 0; attempt < 6; attempt++ {
+		file, err = os.Open(path)
+		if err == nil || !retryableSourceOpenError(err) {
+			return file, err
+		}
+		if attempt < 5 {
+			time.Sleep(delay)
+			delay *= 2
+		}
+	}
+	return file, err
+}
+
+func retryableSourceOpenError(err error) bool {
+	if runtime.GOOS != "windows" {
+		return false
+	}
+	return os.IsPermission(err) || errors.Is(err, windowsErrorSharingViolation)
 }

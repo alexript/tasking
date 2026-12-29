@@ -116,6 +116,12 @@ func TestNewWithOptionsAppliesCLIConfig(t *testing.T) {
 
 func newTestApp(t *testing.T) (*App, *domain.Entity) {
 	t.Helper()
+	return newTestAppWithNoColor(t, "")
+}
+
+func newTestAppWithNoColor(t *testing.T, noColor string) (*App, *domain.Entity) {
+	t.Helper()
+	t.Setenv("NO_COLOR", noColor)
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
 	root := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "xdg-user"))

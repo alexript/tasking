@@ -61,8 +61,7 @@ func TestColorsDisabledScreenWarnsOnce(t *testing.T) {
 }
 
 func TestNoColorEnvironmentWarnsAtStartup(t *testing.T) {
-	t.Setenv("NO_COLOR", "1")
-	app, _ := newTestApp(t)
+	app, _ := newTestAppWithNoColor(t, "1")
 	wanted := l10n.Tr("tui.colors_disabled_no_color", app.Config.String("theme"))
 	if text := app.Status.GetText(true); !strings.Contains(text, l10n.Tr("tui.warning")) || !strings.Contains(text, wanted) {
 		t.Fatalf("status = %q, want warning %q", text, wanted)
@@ -70,6 +69,7 @@ func TestNoColorEnvironmentWarnsAtStartup(t *testing.T) {
 }
 
 func TestUnknownThemeReportsErrorAtStartup(t *testing.T) {
+	t.Setenv("NO_COLOR", "")
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
 	root := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "xdg-user"))

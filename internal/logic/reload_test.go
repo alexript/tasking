@@ -2,10 +2,11 @@ package logic
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"sync"
 	"testing"
+
+	"github.com/alexript/tasking/internal/storage"
 )
 
 func TestReloaderConcurrentReloadsAndEvaluations(t *testing.T) {
@@ -67,18 +68,6 @@ func TestReloaderConcurrentReloadsAndEvaluations(t *testing.T) {
 }
 
 func writeLispAtomic(path, content string) error {
-	temporary, err := os.CreateTemp(filepath.Dir(path), ".reload-*")
-	if err != nil {
-		return err
-	}
-	temporaryPath := temporary.Name()
-	defer os.Remove(temporaryPath)
-	if _, err := temporary.WriteString(content); err != nil {
-		temporary.Close()
-		return err
-	}
-	if err := temporary.Close(); err != nil {
-		return err
-	}
-	return os.Rename(temporaryPath, path)
+	_, err := storage.WriteFileAtomic(path, []byte(content), nil)
+	return err
 }

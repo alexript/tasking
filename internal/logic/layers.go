@@ -114,10 +114,17 @@ func readLayerDirectory(layer Layer, directory string) ([]LayeredSource, []LoadI
 	if directory == "" {
 		return nil, nil
 	}
-	entries, err := os.ReadDir(directory)
+	info, err := os.Stat(directory)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
 	}
+	if err != nil {
+		return nil, []LoadIssue{{Layer: layer, Message: fmt.Sprintf("read %s logic directory: %v", layer, err)}}
+	}
+	if !info.IsDir() {
+		return nil, []LoadIssue{{Layer: layer, Message: fmt.Sprintf("read %s logic directory: %s is not a directory", layer, directory)}}
+	}
+	entries, err := os.ReadDir(directory)
 	if err != nil {
 		return nil, []LoadIssue{{Layer: layer, Message: fmt.Sprintf("read %s logic directory: %v", layer, err)}}
 	}

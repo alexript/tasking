@@ -6,8 +6,9 @@ title: Отображать Markdown сущности с подсветкой с
 priority: 40
 parent: STO-01MA25S2XRPBVY2PYFSM1GZZ4K
 created_at: 2026-12-17T14:40:39.576331493Z
-updated_at: 2026-12-18T08:14:56.402588549Z
-completed_at: 2026-12-18T08:14:56.402588549Z
+updated_at: 2026-12-29T13:19:22.793124152Z
+completed_at: null
+reopened_at: 2026-12-29T13:19:22.793124152Z
 deleted_at: null
 ---
 

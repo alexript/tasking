@@ -5,39 +5,10 @@ kind: bug
 title: 'Форма просмотра документов: клавиатурная навигация не работает'
 priority: 20
 parent: TSK-01MA287TPKV6EGYMJTA8WYN69T
-result: |-
-    Исправлено. Клавиатурная навигация документов восстановлена, решения по всем пунктам зафиксированы ниже.
-
-    ## Решения (зафиксированы по требованию задачи)
-
-    1. Tab/Backtab в списке: перехват на уровне Layout ДО List (по образу internal/tui/regressions.go:145-159) — tview.List больше не тратит Tab/Backtab на движение выделения. Wrap-around движения выделения стрелками Up/Down остался tview-дефолтом без изменений.
-    2. Подсказки: единый механизм ScreenBindings (ActionRegistry.RegisterScreenBindings) для страниц documents/document — подсказки показывает общая Status-полоса: на списке «Tab preview · Backtab list · Enter open · Esc close», в полном просмотре «Up/Down/PgUp/PgDn/Home/End scroll · Esc close». Локальный Footer экрана документов удалён (Status — единственный источник, «двух противоречащих источников» нет; полномасштабная контекстность остальных экранов остаётся в TSK-01MAXWCY8CS87B6ZSFNQY50EDR). Новые l10n-ключи action.focus_preview/action.focus_list/action.scroll добавлены через localetl во все 9 локалей, localetl validate зелёный; подписи Enter/Esc переиспользуют action.open/action.close.
-    3. Полный просмотр: Esc — единственный выход (вернуться к списку); Tab в полном просмотре решён ИНЕРТНЫМ и в подсказках не упоминается (реклама дублирующего выхода не нужна); прокрутка j/k/g/G работает как раньше, но сознательно не рекламируется. Страница document осталась одной панелью без отдельного футера — подсказки берутся из Status.
-    4. q: решено «игнорируется» — только на страницах documents/document (navigation.go: чтение не должно гибнуть от случайной буквы). На остальных не-main страницах прежнее поведение q-quit сохранено: контрактный тест TestDiagnosticsQuitRealEventLoop вскрыл, что q-выход с diagnostics — ожидаемое поведение, и глобальное удаление ломало его (первая итерация изменения была сужена). Выход с документов: Esc → main → q, либо Ctrl+C везде.
-    5. Стоимость: ScreenBindings — статические записи в реестре, проверка Available() — сравнение строки режима; лишней работы на Select нет.
-
-    ## Изменения
-
-    - internal/tui/documents.go: ScreenBindings (document.focus.preview/list, document.open, document.scroll, document.close), Tab/Backtab-перехват фокуса List↔Preview, удалён локальный Footer.
-    - internal/tui/navigation.go: q инертен только на documents/document.
-    - internal/tui/documents_test.go: TestDocumentsTabFocusesPreviewAndScrolls (фокус, скролл превью, подсказки на 120×40 и 80×24, Esc закрывает), TestDocumentViewerShowsRealHintsAndKeepsLettersInert (Enter через InputHandler, реальные подсказки, q инертен на document и documents).
-    - internal/l10n/locales/*/messages.yml: три новых ключа во всех 9 локалях.
-    - docs/data-model.md, docs/keyboard-controls.md, .tasking/ux/scenarios/documents-markdown-view.yaml (version 2).
-
-    ## Проверки (финальные)
-
-    - go test ./... — зелёный; go test -race ./... — зелёный; go vet ./... и go build . — ок.
-    - Coverage: total 84.8% при минимуме 60% (scripts/check-coverage.sh зелёный; internal/tui 85.4%).
-    - UX: scenario documents-markdown-view повышен до version 2, свежий finished-прогон RPT-01MB0BPKSFM190A7MGJJRE1348 (goal_achieved=true, 14/14 критериев, 48 шагов), baseline documents-markdown-view сохранён через tasking_ux_save_baseline (server_stale=false после пересборки ~/go/bin/tasking и перезапуска MCP-процесса). Tape/GIF не менялись: ни одна *.tape не показывает экран документов (проверено по docs/images).
-    - tcell.SimulationScreen 120×40 и 80×24 покрыты новыми тестами и UX-сессией: Tab ходит список↔предпросмотр, фокусные стрелки/страницы скроллят предпросмотр; в полном просмотре стрелки скроллят; q на documents и document не завершает приложение; Esc и Enter работают как раньше.
-
-    ## Попутные находки (feedback loop)
-
-    - BUG-01MB0C599W5YERD9AZQXWB85X9 — пользовательские epic-группы из XDG state протекают в изолированные UX-проекты (фантомные «Research renamed renamed»/«Research» в дереве свежих сессий; причина — internal/state/groups_store.go читает пользовательский XDG state, драйвер изолирует только корень проекта; подтверждено содержимым ~/.local/state/tasking/groups).
-    - 2 rule-находки help_unavailable_at_narrow_width в отчёте UX-сессии (на экранах документов недоступна подсказка `?`) — закрытие в рамках TSK-01MAXWCY8CS87B6ZSFNQY50EDR.
+result: 'Исправлено коммитом f6086c4 «Fix keyboard navigation of the linked documents screens». Tab/Backtab переключают фокус список↔предпросмотр (перехват на уровне Layout), стрелки/страницы скроллят панель в фокусе, подсказки обоих экранов показываются через единый механизм ScreenBindings в общей Status-полосе, q инертен только на documents/document (q-выход с остальных экранов сохранён, Ctrl+C работает везде), новые подписи локализованы в 9 локалях, сценарий documents-markdown-view — version 2 с baseline из свежего finished-прогона RPT-01MB0BPKSFM190A7MGJJRE1348 (goal_achieved, 14/14 критериев). Проверки: go test ./..., go test -race ./..., go vet, go build — зелёные; coverage 84.8% ≥ 60%. Все решения (Tab-инертность в полном просмотре, источник подсказок, поведение q, wrap-around) зафиксированы в result. Попутно заведён BUG-01MB0C599W5YERD9AZQXWB85X9 о протечке пользовательских групп XDG state в изолированные UX-сессии.'
 created_at: 2026-12-28T15:28:03.959693864Z
-updated_at: 2026-12-29T07:53:06.219897642Z
-completed_at: null
+updated_at: 2026-12-29T07:53:31.324362108Z
+completed_at: 2026-12-29T07:53:31.324362108Z
 reopened_at: null
 deleted_at: null
 ---

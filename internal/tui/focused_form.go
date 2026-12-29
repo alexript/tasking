@@ -93,6 +93,18 @@ func (f *focusedForm) drawFieldSeparator(screen tcell.Screen, item tview.FormIte
 	}
 }
 
+// stretchField reports whether the form stretches the item's input area to
+// the full row width, leaving one reserved cell for the focus marker.
+// Width-limited fields keep their explicit size; drop-downs always stretch
+// because their tview fallback width is derived from the longest option and
+// never reports 0.
+func stretchField(item tview.FormItem) bool {
+	if _, isDropDown := baseFormPrimitive(item).(*tview.DropDown); isDropDown {
+		return true
+	}
+	return item.GetFieldWidth() == 0
+}
+
 func (f *focusedForm) reserveFocusMarkers() {
 	if f.autoFields == nil {
 		f.autoFields = make(map[tview.FormItem]bool)
@@ -105,7 +117,7 @@ func (f *focusedForm) reserveFocusMarkers() {
 	labelWidth++
 	for index := 0; index < f.GetFormItemCount(); index++ {
 		item := f.GetFormItem(index)
-		if _, known := f.autoFields[item]; !known && item.GetFieldWidth() == 0 {
+		if _, known := f.autoFields[item]; !known && stretchField(item) {
 			f.autoFields[item] = true
 		}
 		if !f.autoFields[item] {
@@ -131,6 +143,11 @@ func setFormItemFieldWidth(item tview.FormItem, width int) {
 	}
 }
 
+// drawFocusMarkers paints the heavy highlight markers of the focused item:
+// one in the gap before the input area and one in the reserved cell at the
+// row's right edge. Drop-down items skip the right marker because the
+// drop-down indicator drawn by dropDownView in that cell already carries the
+// highlight color and doubles as the right marker.
 func (f *focusedForm) drawFocusMarkers(screen tcell.Screen, item tview.FormItem, labelWidth int) {
 	x, y, itemWidth, height := item.GetRect()
 	_, innerY, _, innerHeight := f.GetInnerRect()
@@ -146,9 +163,12 @@ func (f *focusedForm) drawFocusMarkers(screen tcell.Screen, item tview.FormItem,
 	if left < x || right <= left || right >= x+itemWidth {
 		return
 	}
+	_, isDropDown := baseFormPrimitive(item).(*tview.DropDown)
 	style := tcell.StyleDefault.Foreground(f.app.ColorTheme.Highlight).Background(f.app.ColorTheme.Styles.ContrastBackgroundColor)
 	for row := max(y, innerY); row < min(y+height, innerY+innerHeight); row++ {
 		screen.SetContent(left, row, '┃', nil, style)
-		screen.SetContent(right, row, '┃', nil, style)
+		if !isDropDown {
+			screen.SetContent(right, row, '┃', nil, style)
+		}
 	}
 }

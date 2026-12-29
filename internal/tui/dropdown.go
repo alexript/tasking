@@ -82,6 +82,10 @@ func (v *dropDownView) Draw(screen tcell.Screen) {
 	if v.HasFocus() {
 		color = v.app.ColorTheme.Highlight
 	}
+	// focusedForm stretches the field to the row minus one reserved cell, so
+	// the indicator at the item's right edge always hugs the input area and
+	// never covers its text; when focused it doubles as the right focus
+	// marker (drawFocusMarkers skips the right ┃ for drop-downs).
 	_, _, style, _ := screen.GetContent(x+width-1, y)
 	symbol := '▼'
 	if v.app.nerdFontEnabled() {

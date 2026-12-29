@@ -103,19 +103,40 @@ func requireFocusMarkers(t *testing.T, app *App, screen tcell.SimulationScreen, 
 	t.Helper()
 	left, right, top, bottom, ok := focusMarkerCoordinates(form, item)
 	if !ok {
-		if item.GetFieldWidth() <= 1 {
+		if stretchField(item) || item.GetFieldWidth() <= 1 {
 			return
 		}
 		x, y, width, height := item.GetRect()
 		t.Fatalf("focused field has no valid marker positions: rect=%d/%d/%d/%d fieldWidth=%d auto=%v", x, y, width, height, item.GetFieldWidth(), form.autoFields[item])
 	}
+	dropDown := isDropDownItem(item)
+	itemY, _, _, _ := item.GetRect()
 	for row := top; row < bottom; row++ {
-		for _, column := range []int{left, right} {
-			char, _, style, _ := screen.GetContent(column, row)
-			foreground, _, _ := style.Decompose()
-			if char != '┃' || foreground != app.ColorTheme.Highlight {
-				t.Fatalf("focus marker at %d/%d = %q/%v, want ┃/%v", column, row, char, foreground, app.ColorTheme.Highlight)
+		char, _, style, _ := screen.GetContent(left, row)
+		foreground, _, _ := style.Decompose()
+		if char != '┃' || foreground != app.ColorTheme.Highlight {
+			t.Fatalf("focus marker at %d/%d = %q/%v, want ┃/%v", left, row, char, foreground, app.ColorTheme.Highlight)
+		}
+		if right < 0 {
+			break
+		}
+		char, _, style, _ = screen.GetContent(right, row)
+		foreground, _, _ = style.Decompose()
+		if dropDown {
+			wanted := '▼'
+			if app.nerdFontEnabled() {
+				wanted = dropDownNerdFontIcon
 			}
+			if row != itemY {
+				continue
+			}
+			if char != wanted || foreground != app.ColorTheme.Highlight {
+				t.Fatalf("drop-down indicator at %d/%d = %q/%v, want %q/%v", right, row, char, foreground, wanted, app.ColorTheme.Highlight)
+			}
+			break
+		}
+		if char != '┃' || foreground != app.ColorTheme.Highlight {
+			t.Fatalf("focus marker at %d/%d = %q/%v, want ┃/%v", right, row, char, foreground, app.ColorTheme.Highlight)
 		}
 		if !everyRow {
 			break
@@ -130,10 +151,18 @@ func requireNoFocusMarkers(t *testing.T, screen tcell.SimulationScreen, form *fo
 		return
 	}
 	for _, column := range []int{left, right} {
+		if column < 0 {
+			continue
+		}
 		if char, _, _, _ := screen.GetContent(column, top); char == '┃' {
 			t.Fatalf("unfocused item retains a marker at %d/%d", column, top)
 		}
 	}
+}
+
+func isDropDownItem(item tview.FormItem) bool {
+	_, isDropDown := baseFormPrimitive(item).(*tview.DropDown)
+	return isDropDown
 }
 
 func focusMarkerCoordinates(form *focusedForm, item tview.FormItem) (int, int, int, int, bool) {
@@ -153,6 +182,9 @@ func focusMarkerCoordinates(form *focusedForm, item tview.FormItem) (int, int, i
 	}
 	if left < x || right <= left || right >= x+width {
 		return 0, 0, 0, 0, false
+	}
+	if isDropDownItem(item) {
+		right = -1
 	}
 	_, innerY, _, innerHeight := form.GetInnerRect()
 	return left, right, max(y, innerY), min(y+height, innerY+innerHeight), true

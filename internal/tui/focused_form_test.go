@@ -11,9 +11,9 @@ import (
 
 // drawnFieldExtent returns the inclusive column interval of an item's drawn
 // input area, or ok=false when the extent cannot be derived (drop-downs with
-// no options). tview drop-downs draw their selection area two cells wider
-// than GetFieldWidth reports because of the two-space option prefix applied
-// by app.formItem.
+// no options). Stretched drop-downs carry an explicit field width set by
+// focusedForm.reserveFocusMarkers, so tview draws the selection area exactly
+// that wide; the following cell is the reserved marker/indicator cell.
 func drawnFieldExtent(item tview.FormItem, labelWidth, innerX, innerW int) (int, int, bool) {
 	fieldX := itemRectX(item) + labelWidth
 	fallBackWidth := item.GetFieldWidth()
@@ -22,7 +22,7 @@ func drawnFieldExtent(item tview.FormItem, labelWidth, innerX, innerW int) (int,
 		if fallBackWidth <= 0 {
 			return 0, 0, false
 		}
-		return fieldX, fieldX + fallBackWidth + 1, true
+		return fieldX, fieldX + fallBackWidth - 1, true
 	case *tview.InputField:
 		if fallBackWidth <= 0 {
 			return fieldX, innerX + innerW - 2, true

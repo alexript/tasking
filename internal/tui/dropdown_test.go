@@ -1,11 +1,13 @@
 package tui
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/service"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
@@ -71,6 +73,133 @@ func TestDropDownViewIndicatorAndBehavior(t *testing.T) {
 	if char != dropDownNerdFontIcon {
 		t.Fatalf("Nerd Font indicator = %q", char)
 	}
+}
+
+// requireDropDownIndicatorsAdjacentToFields asserts that every visible
+// drop-down item draws its indicator in the reserved cell right of the input
+// area: the cell before the indicator carries the field background (gap 0),
+// so the indicator never detaches from the field or covers its text.
+func requireDropDownIndicatorsAdjacentToFields(t *testing.T, app *App, screen tcell.SimulationScreen, form *focusedForm) {
+	t.Helper()
+	_, innerY, _, innerH := form.GetInnerRect()
+	checked := 0
+	for index := 0; index < form.GetFormItemCount(); index++ {
+		item := form.GetFormItem(index)
+		if !isDropDownItem(item) {
+			continue
+		}
+		x, y, width, _ := item.GetRect()
+		if y < innerY || y >= innerY+innerH {
+			continue
+		}
+		checked++
+		wanted := '▼'
+		if app.nerdFontEnabled() {
+			wanted = dropDownNerdFontIcon
+		}
+		char, _, style, _ := screen.GetContent(x+width-1, y)
+		if char != wanted {
+			t.Fatalf("item %d (%q) indicator = %q, want %q", index, item.GetLabel(), char, wanted)
+		}
+		if _, background, _ := style.Decompose(); background != app.ColorTheme.Styles.PrimitiveBackgroundColor {
+			t.Fatalf("item %d (%q) indicator cell background = %v, want form background %v", index, item.GetLabel(), background, app.ColorTheme.Styles.PrimitiveBackgroundColor)
+		}
+		if width-formLabelWidth(form) <= 1 {
+			continue
+		}
+		wantField := app.ColorTheme.Styles.ContrastBackgroundColor
+		if item.HasFocus() {
+			wantField = app.ColorTheme.Styles.MoreContrastBackgroundColor
+		}
+		char, _, style, _ = screen.GetContent(x+width-2, y)
+		_, background, _ := style.Decompose()
+		if char == wanted {
+			t.Fatalf("item %d (%q) indicator drawn over the field cell %d/%d", index, item.GetLabel(), x+width-2, y)
+		}
+		if background != wantField {
+			t.Fatalf("item %d (%q) field cell before indicator = %v, want field background %v (gap must be 0)", index, item.GetLabel(), background, wantField)
+		}
+	}
+	if checked == 0 {
+		t.Fatal("no drop-down items are visible")
+	}
+}
+
+func TestDropDownIndicatorAdjacentToField(t *testing.T) {
+	for _, size := range []struct{ width, height int }{{120, 40}, {80, 24}} {
+		t.Run(fmt.Sprintf("%dx%d", size.width, size.height), func(t *testing.T) {
+			app, task := newTestApp(t)
+			app.Config.Values["nerdfont"] = "never"
+			app.ApplyPreferences()
+
+			form := app.ShowCreate(domain.KindTask, task.ParentID)
+			screen := newDrawnSimulation(t, app, size.width, size.height)
+			requireDropDownIndicatorsAdjacentToFields(t, app, screen, form.Form.focusedForm)
+			form.cancel()
+
+			settings := app.ShowSettings()
+			screen = newDrawnSimulation(t, app, size.width, size.height)
+			requireDropDownIndicatorsAdjacentToFields(t, app, screen, settings.Form)
+			settings.Close()
+
+			search := app.ShowSearch()
+			app.Application.SetFocus(search.Controls)
+			screen = newDrawnSimulation(t, app, size.width, size.height)
+			requireDropDownIndicatorsAdjacentToFields(t, app, screen, search.Controls)
+			search.Close()
+
+			epic, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindEpic, Title: "Indicator epic"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			assignment := app.ShowEpicGroupAssignment(epic.ID)
+			screen = newDrawnSimulation(t, app, size.width, size.height)
+			requireDropDownIndicatorsAdjacentToFields(t, app, screen, assignment.Form)
+			assignment.cancel()
+
+			sources := app.ShowLogicSources()
+			logicForm := sources.ShowCreateForm()
+			screen = newDrawnSimulation(t, app, size.width, size.height)
+			requireDropDownIndicatorsAdjacentToFields(t, app, screen, logicForm.Form)
+			logicForm.cancel()
+
+			scenario, err := app.ShowScenarioCreate()
+			if err != nil {
+				t.Fatal(err)
+			}
+			criteria := app.newCriteriaForm(scenario)
+			requireStandaloneFormIndicator(t, app, size.width, size.height, criteria.Form)
+			fixture := app.newFixtureForm(scenario)
+			requireStandaloneFormIndicator(t, app, size.width, size.height, fixture.Form)
+
+			long := tview.NewDropDown().SetLabel("Kind:").
+				SetOptions([]string{strings.Repeat("filler ", 20) + "TAIL-END", "second"}, nil)
+			long.SetCurrentOption(0)
+			longForm := newFocusedForm(app)
+			longForm.AddFormItem(app.formItem(long))
+			simulation := requireStandaloneFormIndicator(t, app, size.width, size.height, longForm)
+			if content := simulationText(simulation, size.width, size.height); strings.Contains(content, "TAIL-END") {
+				t.Fatalf("long value is not truncated before the indicator:\n%s", content)
+			}
+		})
+	}
+}
+
+// requireStandaloneFormIndicator draws a form primitive directly at the given
+// size and asserts the indicator adjacency for its drop-down items.
+func requireStandaloneFormIndicator(t *testing.T, app *App, width, height int, form *focusedForm) tcell.SimulationScreen {
+	t.Helper()
+	simulation := tcell.NewSimulationScreen("UTF-8")
+	if err := simulation.Init(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(simulation.Fini)
+	simulation.SetSize(width, height)
+	form.SetRect(0, 0, width, height)
+	form.Draw(simulation)
+	simulation.Show()
+	requireDropDownIndicatorsAdjacentToFields(t, app, simulation, form)
+	return simulation
 }
 
 func TestDropDownIndicatorsOnAllScreens(t *testing.T) {

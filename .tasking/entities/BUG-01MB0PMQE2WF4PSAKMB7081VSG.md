@@ -5,9 +5,10 @@ kind: bug
 title: 'Replay regression-plan-newcomer дивергирует: лишние пустые кейсы, run выбирает disabled-кейс, критерии истории/summary не достигаются'
 priority: 30
 parent: TSK-01MAY10R78ZFBDFHZZJAK0TZSN
+result: 'Декомпозировано перед выполнением: отдельные зависимые подзадачи для бисекта причины, UX controls форм, исправления маршрута replay и обновления baseline/проверок.'
 created_at: 2026-12-29T10:48:23.234927473Z
-updated_at: 2026-12-29T10:48:23.234927473Z
-completed_at: null
+updated_at: 2026-12-29T18:27:51.3164364Z
+completed_at: 2026-12-29T18:27:51.3164364Z
 reopened_at: null
 deleted_at: null
 ---

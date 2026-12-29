@@ -5,9 +5,18 @@ kind: bug
 title: tasking_ux_replay отклоняет baseline, сохранённый без copy_snapshots (after snapshot is required)
 priority: 30
 parent: TSK-01MA287TPKV6EGYMJTA8WYN69T
+result: |-
+    Ошибка уже устранена в существующем коммите 7a49003 (`Keep UX baselines replayable and document focus markers`). На актуальном HEAD `ad05c34` отказ `after snapshot is required` не воспроизводится; новых кодовых изменений не потребовалось.
+
+    Причина устранена выбранным вариантом replay-валидации: `BaselineStore.LoadReport` вызывает `Report.ValidateForReplay`, которое допускает отсутствие post-action `After` снапшотов, но продолжает проверять действия, обязательные поля, ссылки evidence и все присутствующие снапшоты. Полное `Report.Validate` по-прежнему требует `After`. Существующие baseline сохраняют совместимую структуру; initial и before-снапшоты используются для размера терминала и перепривязки кликов, а after/final пересоздаются при replay. Повреждение обязательных полей по-прежнему отклоняется тестом `TestReportValidateForReplayToleratesMissingAfterSnapshots`.
+
+    Проверено через актуальный MCP-процесс (`server_stale=false`):
+    - `tasking_ux_replay` для `change-theme` (baseline без copied post-action snapshots): 45 шагов, `end_reason=finished`, `goal_achieved=true`, новый отчёт `RPT-01MB1GR48GKKPNWB3K7DDF7CBT`, `replay_of_report_id=RPT-01MB12P1RZ49S1HH14WKY179XW`; `tasking_ux_compare` по baseline name: нулевые дельты, пустые new/regressed, все 21 критерии сохранили достигнутое состояние.
+    - `tasking_ux_replay` для `find-and-edit-task` (baseline со snapshots): 31 шаг, новый отчёт `RPT-01MB1GSG7AXPYR5J97HVAY44PV`, `replay_of_report_id=RPT-01MB12QKJ8G596ZWWBBC1W2PD9`; compare: нулевые дельты, пустые new/regressed, исходный goal=false сохранён без регрессии.
+    - `go test ./...`, `go vet ./...`, `go build .`, coverage и `scripts/check-coverage.sh coverage.out` прошли на том же кодовом дереве; покрытие 84.9%. Race на windows/arm64 не поддерживается Go.
 created_at: 2026-12-29T10:26:51.801693199Z
-updated_at: 2026-12-29T10:26:51.801693199Z
-completed_at: null
+updated_at: 2026-12-29T18:26:22.9974575Z
+completed_at: 2026-12-29T18:26:22.9974575Z
 reopened_at: null
 deleted_at: null
 ---

@@ -107,6 +107,7 @@ type App struct {
 	researchRoot             string
 	uxEntityIDs              map[string]domain.ID
 	uxDisabled               map[string]bool
+	openDropDown             *dropDownView
 }
 
 type detailsPanel struct {

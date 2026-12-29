@@ -60,6 +60,11 @@ func anyDropDownOpen(forms ...*focusedForm) bool {
 }
 
 func (v *dropDownView) Draw(screen tcell.Screen) {
+	if v.IsOpen() {
+		v.app.openDropDown = v
+	} else if v.app.openDropDown == v {
+		v.app.openDropDown = nil
+	}
 	selectedStyle := tcell.StyleDefault.
 		Foreground(v.app.ColorTheme.Styles.PrimitiveBackgroundColor).
 		Background(v.app.ColorTheme.Highlight)

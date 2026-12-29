@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -199,6 +200,35 @@ func TestEscapeWithOpenListOnSettingsSearchAndCriteria(t *testing.T) {
 	h.within(func() bool {
 		return uiValue(h.app, func() bool { return h.app.activeCriteriaForm == nil })
 	}, "second Escape did not close the criteria editor")
+}
+
+func TestQWithOpenDropDownSearchesWithoutQuitting(t *testing.T) {
+	h := newEscapeTestLoop(t, 120, 40)
+	var form *EntityForm
+	h.app.Application.QueueUpdateDraw(func() {
+		form = h.app.ShowCreate(domain.KindTask, h.app.Service.Tree("")[0].Children[0].Entity.ID)
+		form.kind.SetOptions([]string{"story", "quartz"}, nil)
+	})
+	h.openDropDown(form.kind)
+	h.inject(tcell.KeyRune, 'q')
+	h.within(func() bool {
+		return uiValue(h.app, func() bool {
+			return strings.Contains(simulationText(h.screen, 120, 40), "> quartz")
+		})
+	}, "q did not reach the drop-down prefix search")
+	if !h.app.running.Load() || !uiValue(h.app, func() bool { return form.kind.IsOpen() }) {
+		t.Fatal("q stopped the application or closed the drop-down")
+	}
+	h.inject(tcell.KeyEnter, 0)
+	h.within(func() bool {
+		return uiValue(h.app, func() bool { return !form.kind.IsOpen() })
+	}, "Enter did not select the prefix match")
+	if option := uiValue(h.app, func() string {
+		_, value := form.kind.GetCurrentOption()
+		return value
+	}); option != "quartz" {
+		t.Fatalf("selected option = %q, want quartz", option)
+	}
 }
 
 func TestDropDownFinishedFuncKeepsFocusOnField(t *testing.T) {

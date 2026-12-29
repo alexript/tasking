@@ -147,7 +147,7 @@ func (a *App) handleKey(event *tcell.EventKey) *tcell.EventKey {
 	// main page) remains the quit path.
 	page, _ := a.Pages.GetFrontPage()
 	if page != "main" {
-		if event.Key() == tcell.KeyRune && event.Rune() == 'q' && !acceptsRuneInput(a.Application.GetFocus()) {
+		if event.Key() == tcell.KeyRune && event.Rune() == 'q' && !a.acceptsRuneInput() {
 			switch page {
 			case "documents", "document":
 				return event
@@ -160,7 +160,7 @@ func (a *App) handleKey(event *tcell.EventKey) *tcell.EventKey {
 		}
 		return event
 	}
-	if acceptsRuneInput(a.Application.GetFocus()) {
+	if a.acceptsRuneInput() {
 		return event
 	}
 	if a.Actions.Handle(event) {
@@ -174,6 +174,16 @@ func (a *App) handleKey(event *tcell.EventKey) *tcell.EventKey {
 // inputs must be ignored instead of stopping the application.
 func (a *App) uxProtected() bool {
 	return a.researchRoot != ""
+}
+
+func (a *App) acceptsRuneInput() bool {
+	if a.openDropDown != nil {
+		if a.openDropDown.IsOpen() {
+			return true
+		}
+		a.openDropDown = nil
+	}
+	return acceptsRuneInput(a.Application.GetFocus())
 }
 
 // acceptsRuneInput reports whether the focused primitive would treat the

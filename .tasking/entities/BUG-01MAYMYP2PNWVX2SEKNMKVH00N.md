@@ -36,8 +36,8 @@ result: |-
     - tcell.ColorDimGray = #696969 (не #555): контраст на #d0d0d0 = 3.55:1 — поэтому для light выбран #f0f0f0 (DimGray 4.82:1).
     - Порядок присвоений в catppuccinTheme важен: Button* должны ставиться ПОСЛЕ latte-переопределений Highlight/Muted, иначе кнопки получают «жёлтый на светлом» (2.31:1).
 created_at: 2026-12-28T15:40:23.510926979Z
-updated_at: 2026-12-29T13:58:44.213898061Z
-completed_at: null
+updated_at: 2026-12-29T13:59:00.444092398Z
+completed_at: 2026-12-29T13:59:00.444092398Z
 reopened_at: null
 deleted_at: null
 ---

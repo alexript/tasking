@@ -7,8 +7,8 @@ priority: 10
 parent: STO-01MAC8ZM7Q2WY1S7EC3V37NZ1K
 result: 'Для всех 7 встроенных тем введён единый WCAG-порог 4.5:1: label, display/focus/editing поля, selector/options, checkbox, обычная/активированная кнопка, выделение дерева, status и error. Первый прогон выявил нарушения во всех темах; исправлены Error default/dark, MoreContrast dark, Highlight light, ContrastSecondary light/default, Muted и secondary Catppuccin, а также Highlight и MoreContrast Latte. Итоговый TestBuiltinControlContrast проходит для всех пар и предотвращает регрессии. TestControlScreensRenderForEveryBuiltinTheme открывает main/entity form/search/settings на 120×40 и 80×24 для каждой темы. README документирует назначение contrast-background/more-contrast-background и рекомендацию 4.5:1 для пользовательских тем. UX-сценарии не требовали изменения критериев; baselines не тронуты. demo.gif перезаписан и проверен визуально по кадру Settings. Пройдены gofmt, go test ./..., go vet ./..., go build ., UX-прогоны и coverage 82.8% при минимуме 60%. go test -race недоступен на windows/arm64.'
 created_at: 2026-12-21T18:47:15.830241Z
-updated_at: 2026-12-28T15:40:23.518760916Z
-completed_at: null
+updated_at: 2026-12-29T13:59:00.444263501Z
+completed_at: 2026-12-29T13:59:00.444263501Z
 reopened_at: 2026-12-28T15:40:23.518760916Z
 deleted_at: null
 ---

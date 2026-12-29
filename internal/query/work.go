@@ -70,7 +70,7 @@ func PickWork(entities map[domain.ID]*domain.Entity, input PickWorkInput) (PickW
 		BlockedCandidates: []BlockedCandidate{},
 		Reason:            WorkReason{SelectionMode: input.SelectionMode, AppliedFilters: input},
 	}
-	ranked := collectWorkCandidates(entities, input, &result)
+	ranked := collectWorkCandidates(entities, reverseDependencies(entities), input, &result)
 	sortRankedWork(ranked, input.SelectionMode)
 	sortBlockedCandidates(result.BlockedCandidates)
 	if len(ranked) == 0 {
@@ -104,8 +104,10 @@ func normalizePickWorkInput(input PickWorkInput) (PickWorkInput, error) {
 }
 
 // collectWorkCandidates walks the entities and splits them into ranked ready
-// candidates and blocked candidates with their blocking dependencies.
-func collectWorkCandidates(entities map[domain.ID]*domain.Entity, input PickWorkInput, result *PickWorkResult) []rankedWork {
+// candidates and blocked candidates with their blocking dependencies. The
+// reverse dependency graph is built once for the whole selection instead of
+// rescanning every DependsOn list per candidate.
+func collectWorkCandidates(entities map[domain.ID]*domain.Entity, reverse map[domain.ID][]domain.ID, input PickWorkInput, result *PickWorkResult) []rankedWork {
 	var ranked []rankedWork
 	for id, entity := range entities {
 		if !workableKind(entity.Kind, input.Kinds) || excludedWork(id, input.ExcludeIDs) {
@@ -127,7 +129,7 @@ func collectWorkCandidates(entities map[domain.ID]*domain.Entity, input PickWork
 			})
 			continue
 		}
-		transitive, direct := unblockedCounts(entities, id)
+		transitive, direct := unblockedCountsInGraph(entities, reverse, id)
 		ranked = append(ranked, rankedWork{entity: entity, transitive: transitive, direct: direct})
 	}
 	return ranked
@@ -247,11 +249,36 @@ func availableAncestors(entity *domain.Entity, entities map[domain.ID]*domain.En
 }
 
 func unblockedCounts(entities map[domain.ID]*domain.Entity, id domain.ID) (int, int) {
-	unblocked, direct := unblockedEntities(entities, id)
+	return unblockedCountsInGraph(entities, reverseDependencies(entities), id)
+}
+
+func unblockedCountsInGraph(entities map[domain.ID]*domain.Entity, reverse map[domain.ID][]domain.ID, id domain.ID) (int, int) {
+	unblocked, direct := unblockedEntitiesInGraph(entities, reverse, id)
 	return len(unblocked), direct
 }
 
 func unblockedEntities(entities map[domain.ID]*domain.Entity, id domain.ID) ([]*domain.Entity, int) {
+	return unblockedEntitiesInGraph(entities, reverseDependencies(entities), id)
+}
+
+// reverseDependencies builds the reverse dependency graph with the same
+// sorted ordering domain.Blocks produces, so traversal order and results stay
+// identical while each BFS step becomes O(dependents).
+func reverseDependencies(entities map[domain.ID]*domain.Entity) map[domain.ID][]domain.ID {
+	reverse := map[domain.ID][]domain.ID{}
+	for candidateID, entity := range entities {
+		for _, dependencyID := range entity.DependsOn {
+			reverse[dependencyID] = append(reverse[dependencyID], candidateID)
+		}
+	}
+	for dependencyID, dependents := range reverse {
+		sort.Slice(dependents, func(left, right int) bool { return dependents[left] < dependents[right] })
+		reverse[dependencyID] = dependents
+	}
+	return reverse
+}
+
+func unblockedEntitiesInGraph(entities map[domain.ID]*domain.Entity, reverse map[domain.ID][]domain.ID, id domain.ID) ([]*domain.Entity, int) {
 	visited := map[domain.ID]bool{id: true}
 	queue := []domain.ID{id}
 	unblocked := []*domain.Entity{}
@@ -259,7 +286,7 @@ func unblockedEntities(entities map[domain.ID]*domain.Entity, id domain.ID) ([]*
 	for len(queue) > 0 {
 		current := queue[0]
 		queue = queue[1:]
-		for _, blockedID := range domain.Blocks(entities, current) {
+		for _, blockedID := range reverse[current] {
 			if visited[blockedID] || domain.IsHidden(blockedID, entities) || domain.IsDone(entities, blockedID) {
 				continue
 			}

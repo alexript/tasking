@@ -303,6 +303,36 @@ func (s *Service) Entities() map[domain.ID]*domain.Entity {
 	return s.index.Snapshot()
 }
 
+// EntityState returns the derived state of an entity from the query index
+// cache without cloning or re-walking the entity graph.
+func (s *Service) EntityState(id domain.ID) domain.State {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.index.State(id)
+}
+
+// IsDone reports the cached domain.IsDone verdict for an entity.
+func (s *Service) IsDone(id domain.ID) bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.index.IsDone(id)
+}
+
+// IsHidden reports the cached domain.IsHidden verdict for an entity.
+func (s *Service) IsHidden(id domain.ID) bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.index.IsHidden(id)
+}
+
+// BlockedBy returns the entities whose DependsOn list contains the given ID,
+// served from the reverse dependency graph maintained by the query index.
+func (s *Service) BlockedBy(id domain.ID) []domain.ID {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.index.BlockedBy(id)
+}
+
 func (s *Service) Update(ctx context.Context, id domain.ID, input UpdateInput) error {
 	return s.mutate(ctx, "update", id, input.ExpectedVersion, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		changed := false

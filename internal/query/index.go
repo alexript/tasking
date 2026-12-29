@@ -20,6 +20,8 @@ type Index struct {
 	Blocks         map[domain.ID]idSet
 	Relations      map[domain.ID]idSet
 	ByState        map[domain.State]idSet
+	hidden         map[domain.ID]bool
+	done           map[domain.ID]bool
 	NormalizedText map[domain.ID]string
 	corpus         similarityCorpus
 }
@@ -122,6 +124,29 @@ func (i *Index) StateIDs(state domain.State) []domain.ID {
 	i.mu.RLock()
 	defer i.mu.RUnlock()
 	return sortedSet(i.ByState[state])
+}
+
+// State returns the cached derived state of an entity without recomputing it
+// from the entity graph. Missing entities report StateDeleted, matching
+// domain.EntityState.
+func (i *Index) State(id domain.ID) domain.State {
+	i.mu.RLock()
+	defer i.mu.RUnlock()
+	return i.stateFromCache(id)
+}
+
+// IsDone returns the cached domain.IsDone verdict for an entity.
+func (i *Index) IsDone(id domain.ID) bool {
+	i.mu.RLock()
+	defer i.mu.RUnlock()
+	return i.done[id]
+}
+
+// IsHidden returns the cached domain.IsHidden verdict for an entity.
+func (i *Index) IsHidden(id domain.ID) bool {
+	i.mu.RLock()
+	defer i.mu.RUnlock()
+	return i.hidden[id]
 }
 
 func (i *Index) Text(id domain.ID) string {
@@ -275,12 +300,15 @@ func (i *Index) removeRelations(entity *domain.Entity) {
 		removeFromSet(i.Relations, entity.ID, related)
 		removeFromSet(i.Relations, related, entity.ID)
 	}
-	for _, ids := range i.ByState {
-		delete(ids, entity.ID)
-	}
 	delete(i.NormalizedText, entity.ID)
 }
 
+// refreshStates recomputes the derived-state caches only for the entities
+// affected by a change: the changed entity, its descendant subtree, the
+// ancestor chains of both old and new parents, and every transitive
+// dependent. Hidden is refreshed top-down, done bottom-up (children before
+// parents), and states are then derived from the cached values without
+// walking the whole entity graph.
 func (i *Index) refreshStates(id, previousParent domain.ID) {
 	affected := idSet{id: {}}
 	i.addDescendantStates(affected, id)
@@ -288,22 +316,170 @@ func (i *Index) refreshStates(id, previousParent domain.ID) {
 	if entity := i.entities[id]; entity != nil {
 		i.addAncestorStates(affected, entity.ParentID)
 	}
+	i.addDependents(affected)
+	ordered := i.affectedByDepth(affected)
+	for position := len(ordered) - 1; position >= 0; position-- {
+		i.recomputeHidden(ordered[position])
+	}
+	for position := range ordered {
+		i.recomputeDone(ordered[position])
+	}
+	for _, affectedID := range ordered {
+		i.recomputeState(affectedID)
+	}
+}
+
+// addDependents expands the affected set with every transitive dependent via
+// an explicit worklist over the reverse dependency graph, so propagation does
+// not rely on mutating a map while ranging over it.
+func (i *Index) addDependents(affected idSet) {
+	queue := make([]domain.ID, 0, len(affected))
 	for affectedID := range affected {
-		for dependent := range i.Blocks[affectedID] {
+		queue = append(queue, affectedID)
+	}
+	for len(queue) > 0 {
+		current := queue[0]
+		queue = queue[1:]
+		for dependent := range i.Blocks[current] {
+			if _, exists := affected[dependent]; exists {
+				continue
+			}
 			affected[dependent] = struct{}{}
+			queue = append(queue, dependent)
 		}
 	}
+}
+
+// affectedByDepth returns the affected entities ordered from the deepest
+// nodes to the shallowest, so a single forward pass refreshes done bottom-up
+// and a reverse pass refreshes hidden top-down.
+func (i *Index) affectedByDepth(affected idSet) []domain.ID {
+	depths := make(map[domain.ID]int, len(affected))
+	ordered := make([]domain.ID, 0, len(affected))
 	for affectedID := range affected {
-		for state, ids := range i.ByState {
-			delete(ids, affectedID)
+		depths[affectedID] = i.depth(affectedID)
+		ordered = append(ordered, affectedID)
+	}
+	sort.Slice(ordered, func(left, right int) bool {
+		if depths[ordered[left]] != depths[ordered[right]] {
+			return depths[ordered[left]] > depths[ordered[right]]
+		}
+		return ordered[left] < ordered[right]
+	})
+	return ordered
+}
+
+func (i *Index) depth(id domain.ID) int {
+	visited := idSet{}
+	for level := 0; id != ""; level++ {
+		if _, cyclic := visited[id]; cyclic {
+			return level
+		}
+		visited[id] = struct{}{}
+		entity := i.entities[id]
+		if entity == nil || entity.ParentID == "" {
+			return level
+		}
+		id = entity.ParentID
+	}
+	return 0
+}
+
+func (i *Index) recomputeHidden(id domain.ID) {
+	entity := i.entities[id]
+	if entity == nil {
+		delete(i.hidden, id)
+		return
+	}
+	hidden := entity.DeletedAt != nil
+	if !hidden && entity.ParentID != "" {
+		hidden = i.hidden[entity.ParentID]
+	}
+	i.hidden[id] = hidden
+}
+
+func (i *Index) recomputeDone(id domain.ID) {
+	entity := i.entities[id]
+	if entity == nil {
+		delete(i.done, id)
+		return
+	}
+	if entity.DeletedAt != nil {
+		i.done[id] = true
+		return
+	}
+	children := i.activeChildren(id)
+	done := entity.Kind != domain.KindEpic && entity.Kind != domain.KindStory && entity.CompletedAt != nil
+	if len(children) > 0 {
+		done = true
+		for _, child := range children {
+			if !i.done[child.ID] {
+				done = false
+				break
+			}
+		}
+		if done && entity.CompletedAt == nil && entity.ReopenedAt != nil {
+			done = false
+			for _, child := range children {
+				if child.CompletedAt != nil && child.CompletedAt.After(*entity.ReopenedAt) {
+					done = true
+					break
+				}
+			}
+		}
+	}
+	i.done[id] = done
+}
+
+func (i *Index) recomputeState(id domain.ID) {
+	for state, ids := range i.ByState {
+		if _, ok := ids[id]; ok {
+			delete(ids, id)
 			if len(ids) == 0 {
 				delete(i.ByState, state)
 			}
 		}
-		if i.entities[affectedID] != nil {
-			addToSet(i.ByState, domain.EntityState(i.entities, affectedID), affectedID)
+	}
+	if i.entities[id] == nil {
+		return
+	}
+	addToSet(i.ByState, i.stateFromCache(id), id)
+}
+
+// stateFromCache derives the domain state of one entity from the cached
+// hidden and done verdicts, mirroring domain.EntityState without touching the
+// rest of the graph.
+func (i *Index) stateFromCache(id domain.ID) domain.State {
+	if i.entities[id] == nil || i.hidden[id] {
+		return domain.StateDeleted
+	}
+	if i.done[id] {
+		return domain.StateDone
+	}
+	for dependency := range i.ByDependency[id] {
+		if dependencyEntity := i.entities[dependency]; dependencyEntity == nil {
+			return domain.StateBlocked
+		} else if !i.hidden[dependency] && !i.done[dependency] {
+			return domain.StateBlocked
 		}
 	}
+	for child := range i.ByParent[id] {
+		if childEntity := i.entities[child]; childEntity != nil && childEntity.DeletedAt == nil {
+			return domain.StateOpen
+		}
+	}
+	return domain.StateReady
+}
+
+func (i *Index) activeChildren(id domain.ID) []*domain.Entity {
+	children := make([]*domain.Entity, 0, len(i.ByParent[id]))
+	for child := range i.ByParent[id] {
+		if entity := i.entities[child]; entity != nil && entity.DeletedAt == nil {
+			children = append(children, entity)
+		}
+	}
+	sort.Slice(children, func(left, right int) bool { return children[left].ID < children[right].ID })
+	return children
 }
 
 func (i *Index) addDescendantStates(ids idSet, id domain.ID) {
@@ -333,10 +509,92 @@ func (i *Index) addAncestorStates(ids idSet, id domain.ID) {
 }
 
 func (i *Index) rebuildStates() {
+	i.hidden = make(map[domain.ID]bool, len(i.entities))
+	i.done = make(map[domain.ID]bool, len(i.entities))
 	i.ByState = map[domain.State]idSet{}
 	for id := range i.entities {
-		addToSet(i.ByState, domain.EntityState(i.entities, id), id)
+		i.computeHidden(id, idSet{})
 	}
+	for id := range i.entities {
+		i.computeDone(id, idSet{})
+	}
+	for id := range i.entities {
+		addToSet(i.ByState, i.stateFromCache(id), id)
+	}
+}
+
+// computeHidden memoizes domain.IsHidden for one entity by walking ancestors
+// with a fresh visiting set, mirroring the cycle handling of the domain
+// function.
+func (i *Index) computeHidden(id domain.ID, visiting idSet) bool {
+	if hidden, ok := i.hidden[id]; ok {
+		return hidden
+	}
+	entity := i.entities[id]
+	if entity == nil {
+		return false
+	}
+	if entity.DeletedAt != nil {
+		i.hidden[id] = true
+		return true
+	}
+	if _, cyclic := visiting[id]; cyclic {
+		return true
+	}
+	visiting[id] = struct{}{}
+	parentHidden := false
+	if entity.ParentID != "" {
+		parentHidden = i.computeHidden(entity.ParentID, visiting)
+	}
+	hidden := entity.DeletedAt != nil || parentHidden
+	i.hidden[id] = hidden
+	return hidden
+}
+
+// computeDone memoizes domain.IsDone for one entity by recursing into active
+// children with a fresh visiting set, mirroring the cycle handling and the
+// reopen rule of the domain function.
+func (i *Index) computeDone(id domain.ID, visiting idSet) bool {
+	if done, ok := i.done[id]; ok {
+		return done
+	}
+	entity := i.entities[id]
+	if entity == nil {
+		return false
+	}
+	if entity.DeletedAt != nil {
+		i.done[id] = true
+		return true
+	}
+	if _, cyclic := visiting[id]; cyclic {
+		return false
+	}
+	visiting[id] = struct{}{}
+	children := i.activeChildren(id)
+	var done bool
+	if len(children) == 0 {
+		done = entity.Kind != domain.KindEpic && entity.Kind != domain.KindStory && entity.CompletedAt != nil
+	} else {
+		done = true
+		for _, child := range children {
+			if !i.computeDone(child.ID, visiting) {
+				done = false
+				break
+			}
+		}
+		if done && entity.CompletedAt == nil && entity.ReopenedAt != nil {
+			done = false
+			for _, child := range children {
+				if child.CompletedAt != nil && child.CompletedAt.After(*entity.ReopenedAt) {
+					done = true
+					break
+				}
+			}
+		}
+	}
+	delete(visiting, id)
+	i.done[id] = done
+	return done
 }
 
 func addToSet[K comparable](index map[K]idSet, key K, id domain.ID) {

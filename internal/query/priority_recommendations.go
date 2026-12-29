@@ -157,11 +157,12 @@ func siblingRecommendations(active []*domain.Entity, targets map[domain.ID]bool,
 
 func unblockImpactRecommendations(active []*domain.Entity, targets map[domain.ID]bool, entities map[domain.ID]*domain.Entity) []PriorityRecommendation {
 	result := []PriorityRecommendation{}
+	reverse := reverseDependencies(entities)
 	for _, entity := range active {
 		if !targets[entity.ID] || !entity.Kind.CanHaveDependencies() {
 			continue
 		}
-		unblocked, direct := unblockedEntities(entities, entity.ID)
+		unblocked, direct := unblockedEntitiesInGraph(entities, reverse, entity.ID)
 		if len(unblocked) < 2 && direct < 2 {
 			continue
 		}
@@ -196,9 +197,10 @@ func readyOrderRecommendations(entities map[domain.ID]*domain.Entity, targets ma
 		ordered = append(ordered, work.Selected)
 	}
 	ordered = append(ordered, work.Alternatives...)
+	reverse := reverseDependencies(entities)
 	impacts := make(map[domain.ID]int, len(ordered))
 	for _, entity := range ordered {
-		impact, _ := unblockedCounts(entities, entity.ID)
+		impact, _ := unblockedCountsInGraph(entities, reverse, entity.ID)
 		impacts[entity.ID] = impact
 	}
 	result := []PriorityRecommendation{}

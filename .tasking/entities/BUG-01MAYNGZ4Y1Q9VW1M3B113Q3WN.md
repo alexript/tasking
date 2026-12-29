@@ -27,10 +27,10 @@ result: |-
     - search-entity-filters дивергирует по parent_filter — заранее известная дивергенция coarse-кликов (не связана с этим изменением), отслеживается TSK-01MB0V3HX253NQXB0NM7VRA72F; baseline не тронут.
     - Обнаружено и заведено TSK-01MB12XTQVZ7E9VKVX0SX0C1JN: baseline find-and-edit-task и move-entity были записаны из падающих прогонов (критерии preview_follows_result и target_task_option не достигались уже в исходных baseline; replay воспроизводит; fail→fail не виден в compare).
     - docs/keyboard-controls.md и docs/configuration.md: описано растяжение поля дропдауна и роль ▼ (вместо правого ┃).
-    - Переписаны GIF: demo, settings, entity-lifecycle, logic (показывают формы с дропдаунами); regression-plans, navigation, ux-resources дропдаунов не показывают — не перезаписывались.
+    - Переписаны GIF: demo, settings, entity-lifecycle, logic (показывают формы с дропдаунами; в кадрах settings все полосы полей заканчиваются на одной колонке — растяжение видно в записи); regression-plans, navigation, ux-resources дропдаунов не показывают — не перезаписывались.
 created_at: 2026-12-28T15:50:22.622142378Z
-updated_at: 2026-12-29T14:26:06.942864344Z
-completed_at: null
+updated_at: 2026-12-29T16:37:02.095413506Z
+completed_at: 2026-12-29T16:37:02.095413506Z
 reopened_at: null
 deleted_at: null
 ---

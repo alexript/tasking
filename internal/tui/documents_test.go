@@ -3,6 +3,7 @@ package tui
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/service"
@@ -229,4 +230,125 @@ func TestDocumentViewerShowsRealHintsAndKeepsLettersInert(t *testing.T) {
 		t.Fatalf("q disturbed the documents page: page = %q", page)
 	}
 	screen.Close()
+}
+
+func TestDetailsShowsLinkedDocumentCount(t *testing.T) {
+	app, task := newTestApp(t)
+	if _, err := app.Service.CreateDocument(t.Context(), service.DocumentCreateInput{EntityID: task.ID, Title: "Research", Content: "Body"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.Service.CreateDocument(t.Context(), service.DocumentCreateInput{EntityID: task.ID, Title: "Specification", Content: "Body"}); err != nil {
+		t.Fatal(err)
+	}
+	app.Select(task.ID)
+	wanted := l10n.Tr("tui.documents_count") + " 2"
+	if details := app.Details.GetText(true); !strings.Contains(details, wanted) {
+		t.Fatalf("details = %q, want %q", details, wanted)
+	}
+	story, _ := app.Service.Get(task.ParentID)
+	app.Select(story.ID)
+	if details := app.Details.GetText(true); strings.Contains(details, l10n.Tr("tui.documents_count")) {
+		t.Fatalf("documents row shown for entity without documents: %q", details)
+	}
+	simulation := tcell.NewSimulationScreen("UTF-8")
+	if err := simulation.Init(); err != nil {
+		t.Fatal(err)
+	}
+	defer simulation.Fini()
+	draw := func(width, height int) string {
+		t.Helper()
+		simulation.SetSize(width, height)
+		app.Layout().SetRect(0, 0, width, height)
+		app.Layout().Draw(simulation)
+		simulation.Show()
+		return simulationText(simulation, width, height)
+	}
+	for _, size := range [][2]int{{120, 40}, {80, 24}} {
+		app.Select(task.ID)
+		if rendered := draw(size[0], size[1]); !strings.Contains(rendered, wanted) {
+			t.Fatalf("screen at %dx%d misses %q:\n%s", size[0], size[1], wanted, rendered)
+		}
+	}
+}
+
+func TestDetailsDocumentCountUsesLocale(t *testing.T) {
+	previous := l10n.Locale()
+	t.Cleanup(func() { _ = l10n.SetLocale(previous) })
+	app, task := newTestApp(t)
+	if _, err := app.Service.CreateDocument(t.Context(), service.DocumentCreateInput{EntityID: task.ID, Title: "Research", Content: "Body"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := l10n.SetLocale("ru-RU"); err != nil {
+		t.Fatal(err)
+	}
+	app.Select(task.ID)
+	if details := app.Details.GetText(true); !strings.Contains(details, "Документы 1") {
+		t.Fatalf("ru-RU details = %q, want \"Документы 1\"", details)
+	}
+}
+
+func TestExternalDocumentWatcherUpdatesDetailsCount(t *testing.T) {
+	app, task := newTestApp(t)
+	updates := make(chan func(), 64)
+	app.queueUpdate = func(update func()) { updates <- update }
+	watcher, err := storage.WatchProject(t.Context(), app.Service.Root(), 20*time.Millisecond)
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() {
+		app.consumeWatcher(watcher)
+		close(done)
+	}()
+	defer func() {
+		if err := watcher.Close(); err != nil {
+			t.Fatal(err)
+		}
+		for {
+			select {
+			case update := <-updates:
+				update()
+			case <-done:
+				return
+			}
+		}
+	}()
+	external, err := service.Open(app.Service.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	document, err := external.CreateDocument(t.Context(), service.DocumentCreateInput{EntityID: task.ID, Title: "External doc", Content: "Body"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Details is only touched from the test goroutine: pending watcher
+	// updates are drained before every read, so -race stays clean.
+	readDetails := func() string {
+		t.Helper()
+		for {
+			select {
+			case update := <-updates:
+				update()
+			default:
+				return app.Details.GetText(true)
+			}
+		}
+	}
+	waitDetails := func(contains string, present bool, message string) {
+		t.Helper()
+		deadline := time.Now().Add(3 * time.Second)
+		for time.Now().Before(deadline) {
+			details := readDetails()
+			if strings.Contains(details, contains) == present {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Fatalf("%s: details = %q", message, readDetails())
+	}
+	waitDetails(l10n.Tr("tui.documents_count")+" 1", true, "external create did not update details")
+	if err := external.DeleteDocument(t.Context(), document.ID); err != nil {
+		t.Fatal(err)
+	}
+	waitDetails(l10n.Tr("tui.documents_count"), false, "external delete did not update details")
 }

@@ -72,7 +72,7 @@ The front matter parser rejects unknown fields, duplicate YAML keys, invalid ide
 
 ### Linked documents
 
-Every entity can have any number of Markdown documents for notes, specifications, and research. Press `o` on the main tree to list documents linked to the selected entity and preview one; Tab and Backtab switch focus between the list and the preview so the preview can be scrolled separately, and Enter opens its Markdown. Esc returns from the document to the list and then to the tree.
+Every entity can have any number of Markdown documents for notes, specifications, and research. While the entity has linked documents, the Details panel shows their count next to the other metadata, and external document changes update it live through the file watcher. Press `o` on the main tree to list documents linked to the selected entity and preview one; Tab and Backtab switch focus between the list and the preview so the preview can be scrolled separately, and Enter opens its Markdown. Esc returns from the document to the list and then to the tree.
 
 Entity descriptions and documents are rendered as Markdown, including headings, emphasis, lists, quotes, links, tables, inline code, and syntax-highlighted fenced code blocks. Rendering follows the active theme and wraps to the available panel width; normal scrolling works on the rendered text.
 

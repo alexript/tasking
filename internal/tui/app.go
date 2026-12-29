@@ -475,6 +475,9 @@ func (a *App) Select(id domain.ID) {
 	if entity.ReopenedAt != nil {
 		fmt.Fprintf(&details, "\n%s %s", semanticText(l10n.Tr("tui.reopened_at"), a.ColorTheme.Muted), entity.ReopenedAt.UTC().Format(time.RFC3339))
 	}
+	if documentCount := a.Service.CountDocuments(entity.ID); documentCount > 0 {
+		fmt.Fprintf(&details, "\n%s %d", semanticText(l10n.Tr("tui.documents_count"), a.ColorTheme.Muted), documentCount)
+	}
 	details.WriteString("\n\n")
 	details.WriteString(renderMarkdown(entity.Description, textViewWidth(a.Details), a.ColorTheme))
 	if entity.Result != "" {

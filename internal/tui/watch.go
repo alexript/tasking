@@ -54,6 +54,9 @@ func (a *App) handleExternal(event storage.WatchEvent) {
 					a.activeDocument.SetText(renderMarkdown(document.Content, textViewWidth(a.activeDocument.TextView), a.ColorTheme))
 				}
 			}
+			if a.selected != "" {
+				a.Select(a.selected)
+			}
 			return
 		}
 		id := storage.WatchEventID(event)

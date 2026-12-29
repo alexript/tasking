@@ -79,6 +79,22 @@ func (s *Service) GetDocument(id domain.DocumentID) (*domain.Document, error) {
 	return document.Clone(), nil
 }
 
+// CountDocuments returns the number of active documents linked to the entity
+// without cloning them, so cheap callers such as the TUI Details panel can
+// query it on every selection. The per-project document set is small, so a
+// scan under the read lock needs no index.
+func (s *Service) CountDocuments(entityID domain.ID) int {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	count := 0
+	for _, document := range s.project.Documents {
+		if document.EntityID == entityID && document.DeletedAt == nil {
+			count++
+		}
+	}
+	return count
+}
+
 func (s *Service) ListDocuments(entityID domain.ID) []*domain.Document {
 	s.mu.RLock()
 	defer s.mu.RUnlock()

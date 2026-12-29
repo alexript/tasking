@@ -50,10 +50,6 @@ func TestExternalWatcherReloadsAndPreservesForm(t *testing.T) {
 	if entity.Title != title || !strings.Contains(app.Details.GetText(true), title) {
 		t.Fatalf("external change was not displayed: %#v, details = %q", entity, app.Details.GetText(true))
 	}
-	indexed, _ := app.Index.Entity(task.ID)
-	if indexed.Title != title {
-		t.Fatalf("index title = %q", indexed.Title)
-	}
 	if app.activeForm != form || form.title.GetText() != "Unsaved local title" {
 		t.Fatal("unsaved form was lost")
 	}

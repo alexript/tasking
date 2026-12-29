@@ -59,15 +59,7 @@ func (a *App) handleExternal(event storage.WatchEvent) {
 			}
 			return
 		}
-		id := storage.WatchEventID(event)
-		if event.Removed {
-			a.Index.Remove(id)
-		} else if entity, err := a.Service.Get(id); err == nil {
-			a.Index.Apply(entity)
-		} else {
-			a.Index.Remove(id)
-		}
-		a.refresh(false)
+		a.refresh()
 		if a.activeDiagnostics != nil {
 			a.activeDiagnostics.Refresh()
 		}

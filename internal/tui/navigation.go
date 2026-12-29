@@ -61,7 +61,7 @@ func (a *App) registerDefaultActions() {
 			}
 			dependencies := entity.DependsOn
 			index := 0
-			if blocked := domain.BlockedDependencies(a.Service.Entities(), entity.ID); len(blocked) > 0 {
+			if blocked := a.blockedDependencies(entity.ID); len(blocked) > 0 {
 				for i, id := range dependencies {
 					if id == blocked[0] {
 						index = i
@@ -73,7 +73,7 @@ func (a *App) registerDefaultActions() {
 			a.selectNode(dependencies[index])
 		}},
 		{ID: ActionBlocked, Label: l10n.Tr("action.blocked"), Keys: []KeyBinding{runeBinding('b')}, Run: func() {
-			blocked := domain.Blocks(a.Service.Entities(), a.selected)
+			blocked := a.Service.BlockedBy(a.selected)
 			if len(blocked) > 0 {
 				a.selectNode(blocked[0])
 			}
@@ -90,6 +90,25 @@ func (a *App) registerDefaultActions() {
 			panic(err)
 		}
 	}
+}
+
+// blockedDependencies lists the DependsOn entries of an entity that are not
+// done, using the service state cache instead of cloning the entity map.
+func (a *App) blockedDependencies(id domain.ID) []domain.ID {
+	entity, err := a.Service.Get(id)
+	if err != nil {
+		return nil
+	}
+	var blocked []domain.ID
+	for _, dependencyID := range entity.DependsOn {
+		if a.Service.IsHidden(dependencyID) {
+			continue
+		}
+		if !a.Service.IsDone(dependencyID) {
+			blocked = append(blocked, dependencyID)
+		}
+	}
+	return blocked
 }
 
 func (a *App) resizeTree(delta int) {

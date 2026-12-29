@@ -13,7 +13,6 @@ import (
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/l10n"
-	"github.com/alexript/tasking/internal/query"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/state"
 	"github.com/alexript/tasking/internal/theme"
@@ -39,7 +38,6 @@ type App struct {
 	Actions                  *ActionRegistry
 	Pages                    *appPages
 	Session                  state.Session
-	Index                    *query.Index
 	activeForm               *EntityForm
 	activeGroupForm          *GroupForm
 	activeEpicGroupForm      *EpicGroupForm
@@ -255,7 +253,6 @@ func newAppBase(service *service.Service, options config.LoadOptions, dependenci
 		Themes:           themeRegistry,
 		ColorTheme:       selectedTheme,
 		Session:          session,
-		Index:            query.NewIndex(service.Entities()),
 		selected:         domain.ID(session.Selected),
 		Application:      tview.NewApplication(),
 		Header:           tview.NewTextView(),
@@ -386,13 +383,10 @@ func (a *App) Layout() *tview.Flex {
 }
 
 func (a *App) Refresh() {
-	a.refresh(true)
+	a.refresh()
 }
 
-func (a *App) refresh(rebuildIndex bool) {
-	if rebuildIndex && a.Index != nil {
-		a.Index.Rebuild(a.Service.Entities())
-	}
+func (a *App) refresh() {
 	a.nodes = map[domain.ID]*tview.TreeNode{}
 	a.epicGroups = a.loadTreeGroups()
 	a.Tree.ClearColumns()
@@ -456,12 +450,12 @@ func firstEntityNode(node *tview.TreeNode) *tview.TreeNode {
 
 func (a *App) Select(id domain.ID) {
 	a.selected = id
-	entity, err := a.Service.Get(id)
+	selection, err := a.Service.Selection(id)
 	if err != nil {
 		return
 	}
-	entities := a.Service.Entities()
-	state := domain.EntityState(entities, id)
+	entity := selection.Entity
+	state := selection.State
 	var details strings.Builder
 	fmt.Fprintf(&details, "[::b]%s[::-]\n\n%s %s\n%s %s\n%s %d\n%s %s",
 		semanticText(entity.Title, a.ColorTheme.Accent),
@@ -489,21 +483,18 @@ func (a *App) Select(id domain.ID) {
 	a.Details.SetText(details.String())
 	var dependencies strings.Builder
 	dependencies.WriteString("[::b]" + semanticText(l10n.Tr("tui.depends_on"), a.ColorTheme.Highlight) + "[::-]\n")
-	for _, dependencyID := range entity.DependsOn {
-		dependency := entities[dependencyID]
-		if dependency == nil {
-			fmt.Fprintf(&dependencies, "- %s\n", semanticText(string(dependencyID)+" ("+l10n.Tr("tui.missing")+")", a.ColorTheme.Error))
-		} else {
-			dependencyState := domain.EntityState(entities, dependencyID)
-			fmt.Fprintf(&dependencies, "- %s %s %s\n", dependencyID,
-				semanticText(dependency.Title, a.ColorTheme.KindColor(string(dependency.Kind))),
-				semanticText("["+stateLabel(dependencyState)+"]", a.ColorTheme.StateColor(string(dependencyState))))
+	for _, dependency := range selection.Dependencies {
+		if dependency.Missing {
+			fmt.Fprintf(&dependencies, "- %s\n", semanticText(string(dependency.ID)+" ("+l10n.Tr("tui.missing")+")", a.ColorTheme.Error))
+			continue
 		}
+		fmt.Fprintf(&dependencies, "- %s %s %s\n", dependency.ID,
+			semanticText(dependency.Title, a.ColorTheme.KindColor(string(dependency.Kind))),
+			semanticText("["+stateLabel(dependency.State)+"]", a.ColorTheme.StateColor(string(dependency.State))))
 	}
 	dependencies.WriteString("\n[::b]" + semanticText(l10n.Tr("tui.blocks"), a.ColorTheme.Highlight) + "[::-]\n")
-	for _, blockedID := range domain.Blocks(entities, id) {
-		blocked := entities[blockedID]
-		fmt.Fprintf(&dependencies, "- %s %s\n", blockedID, semanticText(blocked.Title, a.ColorTheme.KindColor(string(blocked.Kind))))
+	for _, blocked := range selection.Blocks {
+		fmt.Fprintf(&dependencies, "- %s %s\n", blocked.ID, semanticText(blocked.Title, a.ColorTheme.KindColor(string(blocked.Kind))))
 	}
 	a.Dependencies.SetText(dependencies.String())
 	a.rememberSelection()

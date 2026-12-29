@@ -166,19 +166,17 @@ func (a *App) showGroupNode(node *tview.TreeNode) {
 		return
 	}
 	details.WriteString("\n[::b]" + semanticText(l10n.Tr("tui.group_epics"), a.ColorTheme.Highlight) + "[::-]\n")
-	entities := a.Service.Entities()
-	if len(epics) == 0 {
+	refs := a.Service.Refs(epics)
+	if len(refs) == 0 {
 		details.WriteString(semanticText(l10n.Tr("tui.group_empty"), a.ColorTheme.Muted) + "\n")
 	}
-	for _, epicID := range epics {
-		epic := entities[epicID]
-		if epic == nil {
+	for _, ref := range refs {
+		if ref.Missing {
 			continue
 		}
-		epicState := domain.EntityState(entities, epicID)
-		fmt.Fprintf(&details, "- %s %s %s\n", epicID,
-			semanticText(epic.Title, a.ColorTheme.KindColor(string(epic.Kind))),
-			semanticText("["+stateLabel(epicState)+"]", a.ColorTheme.StateColor(string(epicState))))
+		fmt.Fprintf(&details, "- %s %s %s\n", ref.ID,
+			semanticText(ref.Title, a.ColorTheme.KindColor(string(ref.Kind))),
+			semanticText("["+stateLabel(ref.State)+"]", a.ColorTheme.StateColor(string(ref.State))))
 	}
 	a.Details.SetText(details.String())
 	a.Dependencies.SetText("")

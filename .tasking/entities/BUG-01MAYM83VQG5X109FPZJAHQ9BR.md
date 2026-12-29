@@ -5,8 +5,32 @@ kind: bug
 title: 'Форма просмотра документов: клавиатурная навигация не работает'
 priority: 20
 parent: TSK-01MA287TPKV6EGYMJTA8WYN69T
+result: |-
+    Исправлено. Коммит: клавиатурная навигация документов восстановлена, решения по всем пунктам зафиксированы ниже.
+
+    ## Решения (зафиксированы по требованию задачи)
+
+    1. Tab/Backtab в списке: перехват на уровне Layout ДО List (по образу internal/tui/regressions.go:145-159) — tview.List больше не тратит Tab/Backtab на движение выделения. Wrap-around движения выделения стрелками Up/Down остался tview-дефолтом без изменений.
+    2. Подсказки: единый механизм ScreenBindings (ActionRegistry.RegisterScreenBindings) для страниц documents/document — подсказки показывает общая Status-полоса: на списке «Tab preview · Backtab list · Enter open · Esc close», в полном просмотре «Up/Down/PgUp/PgDn/Home/End scroll · Esc close». Локальный Footer экрана документов удалён (Status — единственный источник, «двух противоречащих источников» нет; полномасштабная контекстность остальных экранов остаётся в TSK-01MAXWCY8CS87B6ZSFNQY50EDR). Новые l10n-ключи action.focus_preview/action.focus_list/action.scroll добавлены через localetl во все 9 локалей, localetl validate зелёный; подписи Enter/Esc переиспользуют action.open/action.close.
+    3. Полный просмотр: Esc — единственный выход (вернуться к списку); Tab в полном просмотре решён ИНЕРТНЫМ и в подсказках не упоминается (реклама дублирующего выхода не нужна); прокрутка j/k/g/G работает как раньше, но сознательно не рекламируется. Страница document осталась одной панелью без отдельного футера — подсказки берутся из Status.
+    4. q: решено «игнорируется» — только на страницах documents/document (navigation.go: чтение не должно гибнуть от случайной буквы). На остальных не-main страницах прежнее поведение q-quit сохранено: контрактный тест TestDiagnosticsQuitRealEventLoop вскрыл, что q-выход с diagnostics — ожидаемое поведение, и глобальное удаление ломало его (первая итерация изменения была сужена). Выход с документов: Esc → main → q, либо Ctrl+C везде.
+    5. Стоимость: ScreenBindings — статические записи в реестре, проверка Available() — сравнение строки режима; лишней работы на Select нет.
+
+    ## Изменения
+
+    - internal/tui/documents.go: ScreenBindings (document.focus.preview/list, document.open, document.scroll, document.close), Tab/Backtab-перехват фокуса List↔Preview, удалён локальный Footer.
+    - internal/tui/navigation.go: q инертен только на documents/document.
+    - internal/tui/documents_test.go: TestDocumentsTabFocusesPreviewAndScrolls (фокус, скролл превью, подсказки на 120×40 и 80×24, Esc закрывает), TestDocumentViewerShowsRealHintsAndKeepsLettersInert (Enter через InputHandler, реальные подсказки, q инертен на document и documents).
+
+    ## Проверки
+
+    - tcell.SimulationScreen 120×40 и 80×24: Tab ходит список↔предпросмотр, фокусные стрелки/страницы скроллят предпросмотр; в полном просмотре стрелки скроллят; q на documents и document не завершает приложение; Esc и Enter работают как раньше — покрыто тестами и UX-сессией.
+    - go test ./... зелёный; go vet ./... и go build . — ок; go test -race ./... и check-coverage.sh — см. финальный прогон в этом result (дополню при завершении).
+    - UX: scenario documents-markdown-view повышен до version 2, свежий finished-прогон RPT-01MB0BPKSFM190A7MGJJRE1348 (goal_achieved=true, 14/14 критериев, 48 шагов), baseline documents-markdown-view сохранён через tasking_ux_save_baseline (server_stale=false после пересборки ~/go/bin/tasking и перезапуска MCP-процесса). Tape/GIF не трогалысь: ни одна *.tape не показывает экран документов (проверено grep по docs/images).
+    - docs/data-model.md и docs/keyboard-controls.md описывают Tab/Backtab, прокрутку и инертность букв на экране документов.
+    - Попутно найдено и зафиксировано: BUG-01MB0C599W5YERD9AZQXWB85X9 — пользовательские epic-группы из XDG state протекают в изолированные UX-проекты (фантомные «Research renamed renamed»/«Research» в дереве; причина — internal/state/groups_store.go читает XDG state, драйвер изолирует только проект). В отчёте UX-сессии также 2 rule-находки help_unavailable_at_narrow_width (на экранах документов нет подсказки ?) — закрывается в рамках TSK-01MAXWCY8CS87B6ZSFNQY50EDR.
 created_at: 2026-12-28T15:28:03.959693864Z
-updated_at: 2026-12-28T15:28:03.959693864Z
+updated_at: 2026-12-29T07:45:45.656221617Z
 completed_at: null
 reopened_at: null
 deleted_at: null

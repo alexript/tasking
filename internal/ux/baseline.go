@@ -108,7 +108,7 @@ func (s *BaselineStore) Build(name string, report Report, copySnapshots bool) (B
 	}
 	report = report.Canonical()
 	if !copySnapshots {
-		report = withoutSnapshots(report)
+		report = forBaselineStorage(report)
 	}
 	baseline := Baseline{Name: name, SourceReportID: report.ID, Report: report}
 	data, err := json.MarshalIndent(baseline, "", "  ")
@@ -202,7 +202,7 @@ func (s *BaselineStore) LoadReport(reference string) (Report, bool, error) {
 	}
 	baseline, err := s.Load(reference)
 	if err == nil {
-		if err := baseline.Report.Validate(); err != nil {
+		if err := baseline.Report.ValidateForReplay(); err != nil {
 			return Report{}, false, fmt.Errorf("validate baseline %s report: %w", reference, err)
 		}
 		return baseline.Report, true, nil
@@ -230,7 +230,7 @@ func (s *BaselineStore) LoadReport(reference string) (Report, bool, error) {
 		if baseline.SourceReportID != reference {
 			continue
 		}
-		if err := baseline.Report.Validate(); err != nil {
+		if err := baseline.Report.ValidateForReplay(); err != nil {
 			return Report{}, false, fmt.Errorf("validate baseline %s report: %w", name, err)
 		}
 		return baseline.Report, true, nil
@@ -248,11 +248,14 @@ func (s *BaselineStore) Exists(name string) bool {
 	return err == nil
 }
 
-func withoutSnapshots(report Report) Report {
-	report.InitialSnapshot = nil
+// forBaselineStorage keeps the snapshot data a later replay needs and strips
+// the rest: the initial snapshot carries the recorded terminal size and each
+// step's pre-action snapshot rebinds recorded coordinate clicks, while the
+// final snapshot and the per-step post-action snapshots are re-created live
+// when the actions run again.
+func forBaselineStorage(report Report) Report {
 	report.FinalSnapshot = nil
 	for index := range report.Steps {
-		report.Steps[index].Before = nil
 		report.Steps[index].After = nil
 		for changeIndex := range report.Steps[index].StateChanges {
 			change := &report.Steps[index].StateChanges[changeIndex]

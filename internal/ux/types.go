@@ -814,6 +814,10 @@ type Step struct {
 }
 
 func (s Step) Validate() error {
+	return s.validate(true)
+}
+
+func (s Step) validate(requireAfter bool) error {
 	if err := positiveError("number", s.Number); err != nil {
 		return err
 	}
@@ -823,11 +827,13 @@ func (s Step) Validate() error {
 	if err := s.Action.Validate(); err != nil {
 		return fmt.Errorf("action: %w", err)
 	}
-	if s.After == nil {
+	if requireAfter && s.After == nil {
 		return fmt.Errorf("after snapshot is required")
 	}
-	if err := s.After.Validate(); err != nil {
-		return fmt.Errorf("after: %w", err)
+	if s.After != nil {
+		if err := s.After.Validate(); err != nil {
+			return fmt.Errorf("after: %w", err)
+		}
 	}
 	if s.Before != nil {
 		if err := s.Before.Validate(); err != nil {
@@ -986,6 +992,18 @@ type Report struct {
 }
 
 func (r Report) Validate() error {
+	return r.validate(true)
+}
+
+// ValidateForReplay checks a stored report that serves as a replay source.
+// Baselines saved without copied snapshots intentionally omit the per-step
+// post-action snapshots, which a replay re-creates live, so their absence is
+// not an error here; any snapshot that is present is still fully validated.
+func (r Report) ValidateForReplay() error {
+	return r.validate(false)
+}
+
+func (r Report) validate(requireStepSnapshots bool) error {
 	if err := r.validateIdentifiers(); err != nil {
 		return err
 	}
@@ -1002,7 +1020,7 @@ func (r Report) Validate() error {
 	if err != nil {
 		return err
 	}
-	if err := r.validateSteps(evidenceIDs); err != nil {
+	if err := r.validateSteps(evidenceIDs, requireStepSnapshots); err != nil {
 		return err
 	}
 	if err := r.validateFindings(evidenceIDs); err != nil {
@@ -1114,9 +1132,9 @@ func (r Report) validateEvidence() (map[string]struct{}, error) {
 	return evidenceIDs, nil
 }
 
-func (r Report) validateSteps(evidenceIDs map[string]struct{}) error {
+func (r Report) validateSteps(evidenceIDs map[string]struct{}, requireSnapshots bool) error {
 	for i, step := range r.Steps {
-		if err := step.Validate(); err != nil {
+		if err := step.validate(requireSnapshots); err != nil {
 			return fmt.Errorf("steps[%d]: %w", i, err)
 		}
 		if step.Number != i+1 {

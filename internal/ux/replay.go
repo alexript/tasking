@@ -76,6 +76,11 @@ func ReplayReportWithProgress(ctx context.Context, manager *SessionManager, proj
 	if baseline.InitialSnapshot != nil {
 		options.Width = baseline.InitialSnapshot.Width
 		options.Height = baseline.InitialSnapshot.Height
+	} else {
+		// Baselines saved before the initial snapshot was retained carry no
+		// recorded size; replay them at the canonical recording size.
+		options.Width = 120
+		options.Height = 40
 	}
 	if len(baseline.Steps) > scenario.MaxSteps {
 		options.MaxSteps = len(baseline.Steps)

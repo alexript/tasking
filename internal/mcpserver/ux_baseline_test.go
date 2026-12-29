@@ -44,8 +44,8 @@ func TestUXBaselinePersistenceAndCompareAfterXDGCleanup(t *testing.T) {
 		t.Fatalf("baseline contains temporary artifacts or misses findings: %s", data)
 	}
 	baseline, err := ux.NewBaselineStore(root).Load("main")
-	if err != nil || baseline.Report.InitialSnapshot != nil || baseline.Report.FinalSnapshot != nil || baseline.Report.Steps[0].After != nil {
-		t.Fatalf("snapshots copied by default: %#v, %v", baseline, err)
+	if err != nil || baseline.Report.InitialSnapshot == nil || baseline.Report.FinalSnapshot != nil || baseline.Report.Steps[0].After != nil {
+		t.Fatalf("default save must keep the replayable snapshots and drop the rest: %#v, %v", baseline, err)
 	}
 	markdown, err := os.ReadFile(saved.Paths.Markdown)
 	if err != nil || !bytes.Contains(markdown, []byte("UX report RPT-BASELINE-SAVE")) {

@@ -251,6 +251,29 @@ func TestReportValidateEvidenceReferences(t *testing.T) {
 	}
 }
 
+func TestReportValidateForReplayToleratesMissingAfterSnapshots(t *testing.T) {
+	t.Parallel()
+
+	report := validReport()
+	if err := report.Validate(); err != nil {
+		t.Fatalf("Validate() error = %v", err)
+	}
+	stripped := report
+	stripped.Steps = slices.Clone(report.Steps)
+	stripped.Steps[0].After = nil
+	if err := stripped.Validate(); err == nil || !strings.Contains(err.Error(), "after snapshot is required") {
+		t.Fatalf("Validate() error = %v, want missing after snapshot", err)
+	}
+	if err := stripped.ValidateForReplay(); err != nil {
+		t.Fatalf("ValidateForReplay() error = %v", err)
+	}
+	broken := stripped
+	broken.Steps[0].Expectation = ""
+	if err := broken.ValidateForReplay(); err == nil || !strings.Contains(err.Error(), "expectation is required") {
+		t.Fatalf("ValidateForReplay() error = %v, want missing expectation", err)
+	}
+}
+
 func TestUnsupportedVersions(t *testing.T) {
 	t.Parallel()
 

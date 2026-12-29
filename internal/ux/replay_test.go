@@ -119,6 +119,70 @@ func TestReplayReportFallsBackToArchivedResources(t *testing.T) {
 	}
 }
 
+func TestReplayReportReplaysBaselineWithoutCopiedSnapshots(t *testing.T) {
+	root := replayProject(t)
+	source := replaySourceReport("RPT-SRC")
+	source.InitialSnapshot = &UXSnapshot{Page: "main", Width: 100, Height: 30, Text: "start"}
+	for i := range source.Steps {
+		source.Steps[i].Before = &UXSnapshot{Page: "main", Width: 100, Height: 30, Text: "before"}
+		source.Steps[i].After = nil
+	}
+	source.FinalSnapshot = nil
+
+	store := NewBaselineStore(root)
+	baseline, artifacts, err := store.Build("snapless", source, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := baseline.Report.ValidateForReplay(); err != nil {
+		t.Fatalf("baseline report must pass replay validation: %v", err)
+	}
+	if err := baseline.Report.Validate(); err == nil || !strings.Contains(err.Error(), "after snapshot is required") {
+		t.Fatalf("full validation must still require per-step snapshots, got %v", err)
+	}
+	if baseline.Report.InitialSnapshot == nil || baseline.Report.InitialSnapshot.Width != 100 {
+		t.Fatalf("baseline must keep the initial snapshot: %#v", baseline.Report.InitialSnapshot)
+	}
+	for _, step := range baseline.Report.Steps {
+		if step.Before == nil || step.After != nil {
+			t.Fatalf("baseline step must keep before and drop after: %#v", step)
+		}
+	}
+	paths, err := store.Paths("snapless")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(paths.Directory, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(paths.JSON, artifacts.JSON, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(paths.Markdown, artifacts.Markdown, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var gotOptions SessionOptions
+	driver := &fakeSessionDriver{}
+	manager := NewSessionManager(func(_ context.Context, _ Scenario, _ Persona, options SessionOptions) (SessionDriver, error) {
+		gotOptions = options
+		return driver, nil
+	})
+	outcome, err := ReplayReport(t.Context(), manager, root, "snapless")
+	if err != nil {
+		t.Fatalf("replay of a baseline without copied snapshots must work: %v", err)
+	}
+	if driver.actions.Load() != 2 {
+		t.Fatalf("driver actions = %d", driver.actions.Load())
+	}
+	if gotOptions.Width != 100 || gotOptions.Height != 30 {
+		t.Fatalf("replay options size = %dx%d, want 100x30 from the baseline initial snapshot", gotOptions.Width, gotOptions.Height)
+	}
+	if outcome.Current.ReplayOfReportID != "RPT-SRC" || len(outcome.Current.Steps) != 2 {
+		t.Fatalf("replay outcome = %#v", outcome.Current)
+	}
+}
+
 func moveToArchive(t *testing.T, root, name string) {
 	t.Helper()
 	source := filepath.Join(root, storage.ProjectDirName, storage.UXDirName, filepath.FromSlash(name))

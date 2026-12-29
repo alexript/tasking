@@ -130,6 +130,12 @@ func TestWriteToolsEndToEnd(t *testing.T) {
 		if tool.Name == "tasking_complete" && !strings.Contains(tool.Description, "non-empty result") {
 			t.Fatalf("complete description lacks the result rule: %q", tool.Description)
 		}
+		if tool.Name == "tasking_complete" && !strings.Contains(tool.Description, "existing non-empty result is preserved") {
+			t.Fatalf("complete description lacks the preservation rule: %q", tool.Description)
+		}
+		if tool.Name == "tasking_update" && !strings.Contains(tool.Description, "tasking_complete preserves it") {
+			t.Fatalf("update description lacks the result replacement rule: %q", tool.Description)
+		}
 		if tool.Name == "tasking_create" || tool.Name == "tasking_move" {
 			if !strings.Contains(tool.Description, "subtask and bug require a task parent") {
 				t.Fatalf("%s description lacks the hierarchy rule: %q", tool.Name, tool.Description)

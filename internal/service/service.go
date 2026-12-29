@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"reflect"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -437,7 +438,7 @@ func (s *Service) CompleteWithVersion(ctx context.Context, id domain.ID, expecte
 func (s *Service) CompleteWithResult(ctx context.Context, id domain.ID, result *string) error {
 	return s.mutate(ctx, "complete", id, nil, func(entities map[domain.ID]*domain.Entity, entity *domain.Entity) (bool, error) {
 		changed := false
-		if result != nil && *result != entity.Result {
+		if result != nil && strings.TrimSpace(entity.Result) == "" && *result != entity.Result {
 			entity.Result = *result
 			entity.UpdatedAt = s.now().UTC()
 			changed = true

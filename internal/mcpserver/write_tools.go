@@ -61,10 +61,10 @@ const moveAvailabilityRule = " The target parent must be active: moving under a 
 
 func (s *Server) registerWriteTools() {
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_create", Description: "Create an entity." + hierarchyRule + createReopenRule + createHierarchyGuide}, s.createTool)
-	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_update", Description: "Update entity fields"}, s.updateTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_update", Description: "Update entity fields. This is the explicit way to replace a non-empty result; tasking_complete preserves it."}, s.updateTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_move", Description: "Move an entity to another parent." + hierarchyRule + moveAvailabilityRule}, s.moveTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_set_dependencies", Description: "Replace entity dependencies. Optional expected_version enables optimistic concurrency: the call fails with version_conflict when the entity changed since it was read."}, s.setDependenciesTool)
-	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_complete", Description: "Complete a subtask, bug, or task without active children. Completing a subtask or bug requires a non-empty result; a task with active children cannot be completed."}, s.completeTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_complete", Description: "Complete a subtask, bug, or task without active children. Completing a subtask or bug requires a non-empty result. A supplied result fills an empty stored result; an existing non-empty result is preserved (use tasking_update to replace it). A task with active children cannot be completed."}, s.completeTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_reopen", Description: "Reopen an entity; completed ancestors are reopened together with it"}, s.reopenTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_delete", Description: "Soft-delete an entity"}, s.deleteTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_restore", Description: "Restore a soft-deleted entity"}, s.restoreTool)

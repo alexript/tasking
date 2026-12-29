@@ -71,6 +71,14 @@ func TestResultPersistenceAndRequiredMCPCompletion(t *testing.T) {
 	if loaded.CompletedAt == nil || loaded.Result != fixed {
 		t.Fatalf("completed bug = %#v", loaded)
 	}
+	short := "Done"
+	if err := entityService.CompleteWithResult(t.Context(), bug.ID, &short); err != nil {
+		t.Fatal(err)
+	}
+	loaded, _ = entityService.Get(bug.ID)
+	if loaded.Result != fixed {
+		t.Fatalf("repeated completion replaced result = %q", loaded.Result)
+	}
 	if err := entityService.Reopen(t.Context(), bug.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -83,5 +91,21 @@ func TestResultPersistenceAndRequiredMCPCompletion(t *testing.T) {
 	}
 	if err := entityService.CompleteWithResult(t.Context(), bug.ID, &fixed); err != nil {
 		t.Fatal(err)
+	}
+
+	preserved, err := entityService.Create(t.Context(), CreateInput{Kind: domain.KindBug, Title: "Preserved result", ParentID: task.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	detailed := "## Implementation\n\nDetailed result must survive completion."
+	if err := entityService.Update(t.Context(), preserved.ID, UpdateInput{Result: &detailed}); err != nil {
+		t.Fatal(err)
+	}
+	if err := entityService.CompleteWithResult(t.Context(), preserved.ID, &short); err != nil {
+		t.Fatal(err)
+	}
+	loaded, _ = entityService.Get(preserved.ID)
+	if loaded.CompletedAt == nil || loaded.Result != detailed {
+		t.Fatalf("completion with existing result = %#v", loaded)
 	}
 }

@@ -71,9 +71,13 @@ func TestResultSchemasAndCompletionProtocol(t *testing.T) {
 	}
 
 	callTestTool(t, session, "tasking_update", map[string]any{"id": bug.Entity.ID, "result": "Fixed through update"}, &bug)
-	callTestTool(t, session, "tasking_complete", map[string]any{"id": bug.Entity.ID}, &bug)
+	callTestTool(t, session, "tasking_complete", map[string]any{"id": bug.Entity.ID, "result": "Short completion result"}, &bug)
 	if bug.Entity.State != domain.StateDone || bug.Entity.Result != "Fixed through update" {
 		t.Fatalf("completed bug = %#v", bug.Entity)
+	}
+	callTestTool(t, session, "tasking_complete", map[string]any{"id": bug.Entity.ID, "result": "Another short result"}, &bug)
+	if bug.Entity.Result != "Fixed through update" {
+		t.Fatalf("repeated completion replaced result = %q", bug.Entity.Result)
 	}
 	callTestTool(t, session, "tasking_reopen", map[string]any{"id": bug.Entity.ID}, &bug)
 	callTestTool(t, session, "tasking_update", map[string]any{"id": bug.Entity.ID, "result": " \n\t"}, &bug)
@@ -84,11 +88,11 @@ func TestResultSchemasAndCompletionProtocol(t *testing.T) {
 		t.Fatalf("recompleted bug = %#v", bug.Entity)
 	}
 	callTestTool(t, session, "tasking_complete", map[string]any{"id": task.Entity.ID, "result": "Task verified"}, &task)
-	if task.Entity.State != domain.StateDone || task.Entity.Result != "Task verified" {
+	if task.Entity.State != domain.StateDone || task.Entity.Result != "Created result" {
 		t.Fatalf("completed task = %#v", task.Entity)
 	}
 	callTestTool(t, session, "tasking_get", map[string]any{"id": task.Entity.ID}, &read)
-	if read.Result != "Task verified" || !strings.Contains(read.Markdown, "result: Task verified") {
+	if read.Result != "Created result" || !strings.Contains(read.Markdown, "result: Created result") {
 		t.Fatalf("read task = %#v", read)
 	}
 }

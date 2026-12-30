@@ -5,8 +5,10 @@ kind: bug
 title: Ползунок scrollableTextArea рисуется на labelWidth колонок левее правого края поля и перекрывает текст
 priority: 40
 parent: TSK-01MAPR05HCX0CKBRJKKQJGDSSQ
+related_to:
+    - SUB-01MAXZYD96Q9YG7542J2H76SW3
 created_at: 2026-12-30T13:55:39.842490253Z
-updated_at: 2026-12-30T13:55:39.842490253Z
+updated_at: 2026-12-30T13:56:19.703730667Z
 completed_at: null
 reopened_at: null
 deleted_at: null

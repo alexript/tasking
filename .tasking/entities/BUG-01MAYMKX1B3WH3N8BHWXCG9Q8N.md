@@ -17,8 +17,8 @@ result: |-
 
     Проверки: новые тесты internal/tui/theme_warning_test.go (предупреждение на экране без цветов, отсутствие предупреждения при цветах, однократность, NO_COLOR при старте, ошибка неизвестной темы); go test ./... (rc=0); go test -race ./internal/tui ./internal/config — ok; go vet, go build, gofmt — чисто; покрытие internal/tui 85.4%, l10n 76.1% (порог 60%). UX baselines не затронуты: предупреждение появляется только в прогонах без цветов, сценарии выполняются с цветами. docs/configuration.md дополнен (раздел Color themes).
 created_at: 2026-12-28T15:34:30.187663983Z
-updated_at: 2026-12-29T10:29:54.881650387Z
-completed_at: null
+updated_at: 2026-12-30T22:06:50.731941114Z
+completed_at: 2026-12-30T22:06:50.731941114Z
 reopened_at: 2026-12-29T10:25:15.011016145Z
 deleted_at: null
 ---

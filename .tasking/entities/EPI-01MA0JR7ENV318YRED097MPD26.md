@@ -5,8 +5,8 @@ kind: epic
 title: Аудит PLAN.md 2026-12-17
 priority: 10
 created_at: 2026-12-16T23:24:41.8134867Z
-updated_at: 2026-12-28T15:34:30.197714475Z
-completed_at: null
+updated_at: 2026-12-30T22:06:50.732007115Z
+completed_at: 2026-12-30T22:06:50.732007115Z
 reopened_at: 2026-12-28T15:34:30.197714475Z
 deleted_at: null
 ---

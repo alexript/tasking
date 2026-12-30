@@ -5,9 +5,13 @@ kind: bug
 title: Дедлок StatusView.Draw -> Available -> Application.GetFocus с tview mutex
 priority: 40
 parent: TSK-01MAXWCY8CS87B6ZSFNQY50EDR
+result: |-
+    Исправлено в коммите ca6bac0 (`feat(tui): contextual key hints for all forms, pages, and modals`). Причина подтверждена по исходникам tview v0.42.0: Application.draw() удерживает write-lock Application, поэтому вызов Application.GetFocus() (берёт RLock) внутри Available(), вычисляемого из StatusView.Draw через hintsProvider, приводил к самодедлоку.
+
+    Решение: все Available()-предикаты контекстных привязок переведены с Application.GetFocus() на прямой виджетный HasFocus() (не захватывает мьютекс Application); для логических quick-open/search добавлены поля App (activeLogicQuickOpen/activeLogicSearch) для фокус-проверок Input/List; helpAvailable регрессий проверяет HasFocus конкретных текстовых полей и anyDropDownOpen вместо acceptsRuneInput(GetFocus()). Правило «Available не берёт локи tview draw» зафиксировано в комментарии ScreenBinding. Регрессионный тест TestStatusHintsFocusPredicatesDrawUnderApplicationLock (internal/tui/screen_bindings_test.go) вызывает ForceDraw() с фокус-зависимыми привязками и таймаутом 3 с; ранее зависавший TestDependencyEditorMouseClickRemovesClickedRow проходит. Проверки: go test ./..., go test -race ./... (все пакеты), go vet ./..., go build ., покрытие 85.0%.
 created_at: 2026-12-30T11:20:56.273162188Z
-updated_at: 2026-12-30T11:20:56.273162188Z
-completed_at: null
+updated_at: 2026-12-30T11:36:10.765480376Z
+completed_at: 2026-12-30T11:36:10.765480376Z
 reopened_at: null
 deleted_at: null
 ---

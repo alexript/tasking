@@ -12,6 +12,7 @@ Set PlaybackSpeed 2
 
 Hide
 Type "export XDG_STATE_HOME=/tmp/tasking-reg-state XDG_CONFIG_HOME=/tmp/tasking-reg-config XDG_CONFIG_DIRS=/tmp/tasking-reg-config-system" Enter
+Type "unset NO_COLOR" Enter
 Type "rm -rf /tmp/tasking-reg /tmp/tasking-reg-state /tmp/tasking-reg-config /tmp/tasking-reg-config-system && mkdir -p /tmp/tasking-reg && tasking init --root /tmp/tasking-reg" Enter
 Type "printf 'schema_version: 1\ntheme: catppuccin-macchiato\n' > /tmp/tasking-reg/.tasking/config.yaml" Enter
 Type "printf '%s\n' '---' 'schema: 1' 'id: EPI-01MACY2QCT8EDCNTD46XC9PNN5' 'kind: epic' 'title: Tasking' 'priority: 10' 'created_at: 2026-01-01T00:00:00Z' 'updated_at: 2026-01-01T00:00:00Z' 'completed_at: null' 'reopened_at: null' 'deleted_at: null' '---' '' 'Demo project' > /tmp/tasking-reg/.tasking/entities/EPI-01MACY2QCT8EDCNTD46XC9PNN5.md" Enter

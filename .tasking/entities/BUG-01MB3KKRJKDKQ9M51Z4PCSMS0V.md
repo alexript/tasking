@@ -5,8 +5,10 @@ kind: bug
 title: 'Replay ломает клики с control_id без координат: rebindRecordedAction превращает их в клик в (0,0)'
 priority: 60
 parent: TSK-01MB0V3HX253NQXB0NM7VRA72F
+related_to:
+    - SUB-01MAXZYD96Q9YG7542J2H76SW3
 created_at: 2026-12-30T13:53:09.203329199Z
-updated_at: 2026-12-30T13:53:09.203329199Z
+updated_at: 2026-12-30T13:56:20.204945984Z
 completed_at: null
 reopened_at: null
 deleted_at: null

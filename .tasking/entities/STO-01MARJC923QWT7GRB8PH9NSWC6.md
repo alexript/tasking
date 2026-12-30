@@ -6,8 +6,8 @@ title: Создание и управление файлами логики
 priority: 2180
 parent: EPI-01MAPSEN2VFCSPNHXGYFFZCSZR
 created_at: 2026-12-26T06:59:56.611181041Z
-updated_at: 2026-12-26T06:59:56.611181041Z
-completed_at: null
+updated_at: 2026-12-30T20:28:09.145506465Z
+completed_at: 2026-12-30T20:28:09.145506465Z
 reopened_at: null
 deleted_at: null
 ---

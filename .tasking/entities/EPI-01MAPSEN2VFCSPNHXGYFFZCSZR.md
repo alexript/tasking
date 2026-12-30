@@ -5,8 +5,8 @@ kind: epic
 title: Вынос бизнеслогики сущностей на lisp
 priority: 2000
 created_at: 2026-12-25T14:25:05.627321915Z
-updated_at: 2026-12-25T14:27:52.162800918Z
-completed_at: null
+updated_at: 2026-12-30T20:28:09.145506465Z
+completed_at: 2026-12-30T20:28:09.145506465Z
 reopened_at: null
 deleted_at: null
 ---

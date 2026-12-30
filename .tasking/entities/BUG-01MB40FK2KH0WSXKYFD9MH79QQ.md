@@ -5,9 +5,30 @@ kind: bug
 title: tasking_ux_save_baseline сохраняет baseline из goal=false и replay-отчётов, перезаписывая хороший эталон цепочками replay-of-replay
 priority: 40
 parent: TSK-01MB0V3HX253NQXB0NM7VRA72F
+result: |-
+    Исправлено в общем сервисном слое, поэтому правила одинаково действуют для MCP, TUI и любых других вызовов сервиса. Коммит кода и документации: `<hash>` (определится после коммита — см. фактический `git log` ниже/коммит `fix(ux): require passing non-replay source for UX baselines`).
+
+    Что сделано:
+    1. `internal/service/ux.go`:
+       - Общая функция политики `validateUXBaselineReportPolicy(report, allowReplay)` и единая точка `validateUXBaselineSource(report, allowReplay)`:
+         - отклоняет незавершённые сессии (`end_reason != "finished"`) через `UXReportUnfinishedError` (теперь и `SaveUXBaseline`, которая раньше вообще не вызывала `validateUXBaselineSource` и принимала любые отчёты);
+         - отклоняет отчёты с `goal_achieved=false` ИЛИ с любым критерием `achieved=false` (защита и от флага `true` при failed критериях) через типизированный `UXBaselineGoalError` с полями `ReportID`, `GoalAchieved`, `FailedCriteria`; ошибка перечисляет ID failed критериев и рекомендует свежий успешный прогон;
+         - отклоняет отчёты с `replay_of_report_id != ""` по умолчанию через `UXBaselineReplayReportError` с явным указанием `allow_replay_report=true` и риска накопления перепривязанных координат; opt-in реализован функциональной опцией `AllowUXBaselineReplayReport()`.
+       - Политика применяется во всех четырёх операциях: `SaveUXBaseline` (MCP), `CreateUXBaseline` и `UpdateUXBaseline`/`PreviewUXBaselineUpdate` (TUI). Проверка выполняется ДО записи файлов и коммита, поэтому отклонённое обновление никогда не перезаписывает существующий эталон. Для `goal=false` opt-in не предусмотрен (инвариант «baseline = успешный эталон»).
+    2. MCP (`internal/mcpserver/ux_baseline.go`, `errors.go`):
+       - В `tasking_ux_save_baseline` добавлено поле `allow_replay_report` (`allow_replay_report=true` передаёт `service.AllowUXBaselineReplayReport()`); описание инструмента обновлено.
+       - `classifyError` возвращает структурированный `code: "invalid_argument"` с заполненными `report_id` и подсказкой `action` как для goal-отказа, так и для replay-отказа (проверено на уровне реального stdio MCP-протокола).
+    3. TUI (`internal/tui/ux_baseline_save.go`, локали): новые ошибки отображаются локализованными строками `error.ux_report_goal_not_achieved` и `error.ux_report_replay_source` в статусе и предпросмотре diff обновления; оба ключа добавлены через `localetl` во все 9 локалей, `localetl validate` → `OK: 9 locales, 889 keys each`.
+    4. Документация: обновлены раздел `tasking_ux_save_baseline` в `docs/mcp-server.md` (правила, `allow_replay_report`, риск дрейфа координат, связь с `allow_stale_server`) и продуктовый план `DOC-01MAC8TJ9VF5KXW9BJE899823Z` через `tasking_document_update` (серверный коммит `8b6dcdf`).
+    5. Тесты:
+       - Новые `internal/service/ux_baseline_policy_test.go` (отказ goal=false, отказ goal=true с failed критерием, отказ unfinished для `SaveUXBaseline`, отказ replay по умолчанию во всех операциях, неизменность существующего baseline при отказе, успешный opt-in для replay и сохранение/обновление из валидного свежего отчёта) и `internal/mcpserver/ux_baseline_policy_test.go` (структурированные `invalid_argument` с `report_id`/`action`/`message` по MCP и opt-in флаг).
+       - TUI: тест маппинга локализованных ошибок `internal/tui/ux_baseline_save_error_test.go`, дополнительно в существующем экране проверяется показ причины политики в предпросмотре для непроходящего отчёта. Тестовый хелпер `seedUXBaseline` для viewer/compare/replay тестов пишет исторические failing-фикстуры напрямую через `ux.BaselineStore.Save` без ослабления сервисной политики; в stdio e2e проверяется и отказ replay без флага, и успех с `allow_replay_report: true`.
+       - Покрытие новых функций: `AllowUXBaselineReplayReport` 100%, `uxBaselinePolicy` 100%, `validateUXBaselineReportPolicy` 100%.
+
+    Проверки: `gofmt`, `go test ./...`, `go test -race ./...`, `go vet ./...`, `go build .` — все зелёные; покрытие 86.1% (порог 60% пройден `scripts/check-coverage.sh`); `tasking_validate` → `valid: true`; временные артефакты (`coverage.out`, `./tasking`) удалены.
 created_at: 2026-12-30T17:38:03.987773419Z
-updated_at: 2026-12-30T17:38:03.987773419Z
-completed_at: null
+updated_at: 2026-12-30T18:16:15.59466046Z
+completed_at: 2026-12-30T18:16:15.59466046Z
 reopened_at: null
 deleted_at: null
 ---

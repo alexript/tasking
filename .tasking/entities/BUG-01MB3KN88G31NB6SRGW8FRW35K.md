@@ -5,8 +5,10 @@ kind: bug
 title: UX-сессии наследуют theme/nerdfont/default_priority из конфига сервера (s.Config) вместо изолированного дефолта
 priority: 60
 parent: TSK-01MB0V3HX253NQXB0NM7VRA72F
+related_to:
+    - SUB-01MAXZYD96Q9YG7542J2H76SW3
 created_at: 2026-12-30T13:53:58.032653412Z
-updated_at: 2026-12-30T13:53:58.032653412Z
+updated_at: 2026-12-30T13:56:20.611374276Z
 completed_at: null
 reopened_at: null
 deleted_at: null

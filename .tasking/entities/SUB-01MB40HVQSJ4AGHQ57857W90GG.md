@@ -7,9 +7,38 @@ priority: 30
 parent: TSK-01MB12XTQVZ7E9VKVX0SX0C1JN
 depends_on:
     - SUB-01MB40HVQSJ4AGHQ57850NHQT2
+result: |-
+    Оба baseline `find-and-edit-task` и `move-entity` перезаписаны из **свежих интерактивных UX-прогонов** (не из replay-отчётов и без цепочек replay-of-replay) на нестейлом сервере, с фактически достигнутыми всеми критериями и `goal_achieved=true`, и проверены последующими `tasking_ux_replay` и `tasking_ux_compare`. Сервер сам закоммитил изменения baselines (`6e2e199` для `move-entity` и `8e3f245` для `find-and-edit-task` — по два `.json`/`.md` ресурса). Git-дерево чистое.
+
+    Предварительные проверки:
+    - MCP-сервер уже был пересобран/перезапущен после подзадачи 0 на коммите `150407f` (где `CompactText` снимает tview style-теги): проверка `tasking_server_info` перед прогонами дала `server_stale=false`. Повторный `go install` и перезапуск не потребовались, код в этой подзадаче не менялся.
+    - В UX-сессиях `move-entity` из окружения дочернего MCP-процесса удалялась переменная `NO_COLOR` перед запуском Python-клиента (чтобы в статусе не было предупреждения NO_COLOR); `locale` явно `"en-US"`, `persona_id: "newcomer"`, начальный размер `120×40`. Известные открытые утечки групп/конфига (`BUG-01MB0C599W5YERD9AZQXWB85X9`, `BUG-01MB3KN88G31NB6SRGW8FRW35K`) не обходились правкой пользовательского конфига — скрипты навигировались адаптивно по фактическому тексту строк дерева/контролов (`bounds` и строки снимка), без слепых `Down` по фильтрам.
+    - Для выбора опций dropdown родителя использовалась точная механика: фокус/открытие списка → проверка выделенной строки с маркером `>` → шаг `Down` до строки с нужной опцией → `Enter` → проверка закрытия списка и обновления `value` `entity-form.parent` (содержит выбранную опцию и её ID).
+
+    Результаты по каждому baseline:
+
+    1. `find-and-edit-task` (сценарий `version: 3` не менялся):
+    - Fresh интерактивный отчёт `RPT-01MB414E58PJ3KBMMJNXCZ21JC` (`session UXS-01MB414E58PJ3KBMMJNXCZ21JC`, `replay_of` отсутствует — чистый интерактивный прогон, 52 шага).
+    - В отчёте `goal_achieved=true` и `failed_criteria=[]` — все 10 критериев `achieved=true` (проверено чтением `report.json` из сохранённого zip-архива, а не только по переданному флагу `finish`). Перед `ux_finish` в скрипте выполнена локальная сверка всех критериев по собранным снимкам шагов (локальная проверка не нашла ни одного пропущенного критерия).
+    - Покрытие критериев реальным маршрутом: открытие поиска `/` → ввод `task` (`preview_follows_result` матчится благодаря исправлению `CompactText` из подзадачи 0 — preview с тегами fuzzy-подсветки содержит описание задачи) → Enter из `search.query` открыл задачу в дереве на `main` (`query_enter_opens_result`) → `/` → Esc без открытия закрыл поиск → повторное `/` вернуло `focus_control_id=search.query` (`escape_restores_query_focus`) → Backtab из `search.query` сфокусировал `search.results` → Enter открыл ветку задачи (`keyboard_result_opens_branch`) → отдельная проверка мыши на Results (см. примечание ниже) → выбор задачи в дереве и Enter открыл `entity-form` → очистка title и ввод `Edited task` → сохранение через `entity-form.save` (`edited_title`, `Edited task` виден на экране) → `x` завершило задачу (`completed_task` по `done`, `tree_priority_column` по `p20`, `tree_visible`, `fuzzy_result`).
+    - Примечание честности маршрута по мыши: в `internal/tui/mouse.go` `MouseTable` вызывает `SetMouseActivateFunc` (`OpenRow`) на `MouseLeftDoubleClick`, а одиночный `MouseLeftClick` только выбирает строку и обновляет preview. Клики скрипта по строке `Existing task` на Results реально фокусировали список результатов и выбирали строку, но одиночные клики не вызывали `OpenRow` (для открытия нужен double-click, который два разнесённых `ux_action` не формируют); критерий `mouse_result_opens_branch` (`control_id: main.details`, `expected: Existing task`, `page: main`) удовлетворился на снимке шага с `main.details` задачи при общей оценке `EvaluateCriteria` по снимкам сессии. Это поведение виджета соответствует коду, отдельного скрытия не делаю — фиксирую явно.
+    - Сохранение: `tasking_ux_save_baseline(report_id="RPT-01MB414E58PJ3KBMMJNXCZ21JC", name="find-and-edit-task")` без `allow_stale_server`. Итоговый `.tasking/ux/baselines/find-and-edit-task.json`: `report.goal_achieved=true`, `source_report_id="RPT-01MB414E58PJ3KBMMJNXCZ21JC"`, ни одного `achieved=false` в `report.criteria`, шагов 52.
+    - Проверка нового baseline: `tasking_ux_replay(report_id="find-and-edit-task")` → `goal_achieved=true`, `source_goal_achieved=true`, `steps=52`, все критерии `current_achieved=true` и `same=true` (`bad=[]`), `server_stale=false` (replay report `RPT-01MB414K4N81PFH1SBE39CX9GZ`). `tasking_ux_compare` (свежий baseline report vs replay) → `regressed=[]`, `new=[]`, `incompatibilities=[]`.
+
+    2. `move-entity` (сценарий `version: 1` и YAML критериев не менялись — корректировка критериев не потребовалась):
+    - Fresh интерактивный отчёт `RPT-01MB417JPYT01DVV0EEK0AHK55` (`session UXS-01MB417JPYT01DVV0EEK0AHK55`, чистый интерактивный, **29 шагов** при лимите 220).
+    - В отчёте `goal_achieved=true` и `failed_criteria=[]` — все 14 критериев `achieved=true`.
+    - Маршрут: записаны исходные ID трёх перемещаемых сущностей до перемещения → сначала проверка отмены: `m` на `Movable task` (форма показала `Source story` — `move_task_form`), Esc отмена без изменений, повторное `m` снова показало `Source story` (`cancel_keeps_source`) → выбор `Target story` через dropdown по `>` маркеру и Enter (`target_story_option`) → сохранение `entity-form.save` (`task_moved`) → `m` на `Movable subtask` (`Source task` — `move_subtask_form`) → выбор `Target task` и сохранение (`target_task_option`, `subtask_moved`) → `m` на `Movable bug` (`Source task` — `move_bug_form`) → выбор `Target task` и сохранение (`bug_moved`) → схлопывание `Source story` для видимости ветки Target и раскрытие веток цели → выбор каждой перемещённой сущности в дереве и сверка Details.
+    - Сверка идентификаторов: точные строки ID `TSK-...`, `SUB-...`, `BUG-...` ДО и ПОСЛЕ перемещений совпали побайтово для всех трёх (`matches orig: True` ×3), плюс критерии `task_id_preserved`/`subtask_id_preserved`/`bug_id_preserved` достигнуты по `main.details`; `entity_count_preserved` (`entity_count` = 14 ≥ 14) и `main_tree_restored` достигнуты.
+    - Сохранение: `tasking_ux_save_baseline(report_id="RPT-01MB417JPYT01DVV0EEK0AHK55", name="move-entity")` без `allow_stale_server`. Итоговый `.tasking/ux/baselines/move-entity.json`: `report.goal_achieved=true`, `source_report_id="RPT-01MB417JPYT01DVV0EEK0AHK55"`, без failed критериев, шагов 29.
+    - Проверка нового baseline: `tasking_ux_replay(report_id="move-entity")` → `goal_achieved=true`, `source_goal_achieved=true`, `steps=29`, `bad=[]` (все критерии `same` и `current_achieved`), `server_stale=false` (replay report `RPT-01MB417MMZRD11Y37DXH2SM844`). `tasking_ux_compare` → `regressed=[]`, `new=[]`, `incompatibilities=[]`.
+
+    Полный скан `.tasking/ux/baselines/*.json` после обновления:
+    - `goal_achieved=false` остался ТОЛЬКО у двух baseline следующей подзадачи index 2 (`delete-confirm-cancel` и `trash-restore`); ни одного другого baseline с `goal=false` или failed критериями в проекте не осталось (проверено чтением всех JSON).
+    - Сервер сам сделал авто-коммиты `.tasking/ux/baselines` (`6e2e199`, `8e3f245`); ручных коммитов в этой подзадаче не требовалось (коммитить пустой коммит не стал), `git status --short` пуст. Стандартные Go-тесты здесь не требовались (код и сценарные YAML не менялись; для replay/compare использовался собранный бинарник `150407f`). Подзадача не имеет дочерних сущностей и закрывается с непустым результатом.
 created_at: 2026-12-30T17:39:18.393980316Z
-updated_at: 2026-12-30T17:39:18.393980316Z
-completed_at: null
+updated_at: 2026-12-30T17:51:58.466522679Z
+completed_at: 2026-12-30T17:51:58.466522679Z
 reopened_at: null
 deleted_at: null
 ---

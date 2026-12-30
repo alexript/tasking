@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/alecthomas/chroma/v2"
+	chromaStyles "github.com/alecthomas/chroma/v2/styles"
 	"github.com/alexript/tasking/internal/theme"
 	"github.com/charmbracelet/glamour"
 	"github.com/charmbracelet/glamour/ansi"
@@ -97,8 +99,8 @@ func renderMarkdownUncached(content string, width int, colors theme.Theme) strin
 		width = 80
 	}
 	signature := themeSignature(colors)
-	styles, chromaTheme := markdownStyles(colors)
-	renderer, ok := markdown.borrowRenderer(signature, width, styles, chromaTheme)
+	styles, chromaStyle := markdownStyles(colors)
+	renderer, ok := markdown.borrowRenderer(signature, width, styles, chromaStyle)
 	if !ok {
 		return tview.Escape(content)
 	}
@@ -111,11 +113,10 @@ func renderMarkdownUncached(content string, width int, colors theme.Theme) strin
 	return closeUnderlineTags(tview.TranslateANSI(normalizeANSIAttributes(rendered)))
 }
 
-func markdownStyles(colors theme.Theme) (ansi.StyleConfig, string) {
-	chromaTheme := "monokai"
-	if backgroundIsLight(colors.Styles.PrimitiveBackgroundColor) {
-		chromaTheme = "pygments"
-	}
+func markdownStyles(colors theme.Theme) (ansi.StyleConfig, *chroma.Style) {
+	registerMarkdownChromaFormatter()
+	name, entries := markdownChromaPalette(colors)
+	chromaStyle := chroma.MustNewStyle(name, entries)
 	bold, italic, underline := true, true, true
 	styles := ansi.StyleConfig{
 		Document:       ansi.StyleBlock{StylePrimitive: ansi.StylePrimitive{Color: markdownColor(colors.Styles.PrimaryTextColor)}},
@@ -133,9 +134,9 @@ func markdownStyles(colors theme.Theme) (ansi.StyleConfig, string) {
 		}},
 		CodeBlock: ansi.StyleCodeBlock{StyleBlock: ansi.StyleBlock{StylePrimitive: ansi.StylePrimitive{
 			Color: markdownColor(colors.Styles.PrimaryTextColor), BackgroundColor: markdownColor(colors.Styles.ContrastBackgroundColor),
-		}}, Theme: chromaTheme},
+		}}, Theme: chromaStyle.Name},
 	}
-	return styles, chromaTheme
+	return styles, chromaStyle
 }
 
 // markdownEntry pairs the cache key with its rendered output so LRU eviction
@@ -181,16 +182,21 @@ func (c *markdownCache) put(key markdownKey, rendered string) {
 // creating it on first use. The second result reports whether a renderer is
 // available; failed creations are not pooled, so callers fall back to plain
 // escaped text exactly like before.
-func (c *markdownCache) borrowRenderer(signature string, width int, styles ansi.StyleConfig, chromaTheme string) (*glamour.TermRenderer, bool) {
+func (c *markdownCache) borrowRenderer(signature string, width int, styles ansi.StyleConfig, chromaStyle *chroma.Style) (*glamour.TermRenderer, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	// c.mu is the global markdown cache mutex also held around Render, so
+	// registering into chroma's global registry here never races styles.Get.
+	if _, exists := chromaStyles.Registry[chromaStyle.Name]; !exists {
+		chromaStyles.Register(chromaStyle)
+	}
 	key := glamourRendererKey{signature: signature, width: width}
 	if renderer, exists := c.renderers[key]; exists {
 		return renderer, true
 	}
 	renderer, err := glamour.NewTermRenderer(
 		glamour.WithStyles(styles), glamour.WithWordWrap(width), glamour.WithColorProfile(termenv.TrueColor),
-		glamour.WithTableWrap(true),
+		glamour.WithTableWrap(true), glamour.WithChromaFormatter(markdownChromaFormatterName),
 	)
 	if err != nil {
 		return nil, false

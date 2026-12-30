@@ -59,6 +59,11 @@ func lowContrastFailures(t Theme) []string {
 	return failures
 }
 
+// ContrastRatio computes the WCAG 2.1 contrast ratio between two colors.
+func ContrastRatio(foreground, background tcell.Color) float64 {
+	return contrastRatio(foreground, background)
+}
+
 func contrastRatio(foreground, background tcell.Color) float64 {
 	foregroundValue := foreground.Hex()
 	backgroundValue := background.Hex()

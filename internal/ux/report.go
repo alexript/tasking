@@ -43,15 +43,50 @@ func reportEvidence(report Report) []Evidence {
 	return evidence
 }
 
-// CompactText removes all whitespace so criterion matching is insensitive to
-// layout and wrapping.
+// CompactText removes tview style tags and all whitespace so criterion matching
+// is insensitive to inline styling, layout and wrapping.
 func CompactText(text string) string {
+	text = stripStyleTags(text)
 	return strings.Map(func(char rune) rune {
 		if unicode.IsSpace(char) {
 			return -1
 		}
 		return char
 	}, text)
+}
+
+func stripStyleTags(text string) string {
+	var out strings.Builder
+	out.Grow(len(text))
+	for len(text) > 0 {
+		start := strings.IndexByte(text, '[')
+		if start < 0 {
+			out.WriteString(text)
+			break
+		}
+		out.WriteString(text[:start])
+		text = text[start:]
+		end := strings.IndexByte(text, ']')
+		if end < 0 {
+			out.WriteString(text)
+			break
+		}
+		body := text[1:end]
+		if strings.ContainsRune(body, '[') || !isStyleTagBody(body) {
+			out.WriteByte('[')
+			text = text[1:]
+			continue
+		}
+		text = text[end+1:]
+	}
+	return out.String()
+}
+
+func isStyleTagBody(body string) bool {
+	if strings.ContainsAny(body, " \t\n\r") {
+		return false
+	}
+	return body == "-" || strings.Contains(body, ":") || strings.HasPrefix(body, "#")
 }
 
 // EvaluateCriterionAt reports whether the criterion holds at the snapshot and

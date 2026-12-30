@@ -5,8 +5,52 @@ kind: task
 title: 'Оптимизация навигации главного экрана: доменные индексы и кэши'
 priority: 10
 parent: STO-01MA01WBBSR8NP2KKPSRG7X5X3
+result: |-
+    Сводный итог по всем 5 подзадачам оптимизации навигации главного экрана (финальная подзадача SUB-01MB08SB2B6Q9TVHQQXXJJ3ZY2 выполнена 2026-12-30).
+
+    ## Реализованная архитектура (кодовые подзадачи 1–4)
+    1. `query.Index` (`053237d`): инкрементальные пер-сущностные кэши `hidden` и `done` (+ `StateIDs`/`ByState`), пересчитываемые только для затронутого множества (сущность, поддерево потомков, старые/новые цепочки предков, транзитивные зависимые по реверс-графу зависимостей через явную очередь — заодно устранена ошибка мутации map в range); порядок по глубине; семантика `domain.IsHidden`/`IsDone` включая `ReopenedAt` и `visiting`-защиту циклов. Сервисный доступ без клонирования карты: `EntityState`, `IsDone`, `IsHidden`, `BlockedBy`.
+    2. Точечные сервисные выборки (`2d897a9`): `Service.Selection(id)` и `Service.Refs(ids)` вместо полного `Service.Entities()` в горячем пути `App.Select`, `showGroupNode` и навигации `d`/`b`; удалён мёртвый дублирующий `App.Index` из `App.refresh` и `watch.go`. Рендер Details/Dependencies сохранён байт-в-байт (включая `(missing)`).
+    3. Кэши TUI (`f825732`): LRU кэш Markdown на 128 записей по ключу `{сигнатура темы и светлота фона, ширина, содержимое}` с пулом glamour-рендереров (до 16, под мьютексом); кэш дерева `treeCache` по FNV-1a отпечатку `TreeFingerprint` + группы + локаль + сигнатура темы (один `Service.Tree("")` на полный ребилд, переиспользование `*tview.TreeNode`, `restoreSelection`/`Select` обновляют Details/Dependencies и при cache hit); кэш `ActionRegistry.HintsFor` по поколению/иконкам/вердиктам `Available()`. Публичный API сервиса только расширен — MCP, ACP и CLI не сломаны; новых файлов в `.tasking` нет.
+
+    ## Финальные бенчмарки до/после на одной машине
+    Машина: Intel Xeon Gold 6240 @ 2.60GHz (2 CPU). «До» измерено в отдельном временном git worktree на коммите `b450e76` (последний коммит бенчмарков до оптимизаций, непосредственно перед `053237d`); «после» — на актуальном HEAD (`036637a`). Одинаковые параметры: `-benchtime 1s -count=3 -benchmem`, ниже медианы трёх прогонов. Фикстуры (`newBenchmarkApp`):
+    - `tasks=50`: 160 сущностей (10 эпиков, 50 историй, 50 задач, 50 подзадач, 0 багов)
+    - `tasks=100`: 310 сущностей
+    - `tasks=200` (базовая фикстура BenchmarkAppSelect): 560 сущностей
+    - `tasks=400`: 1060 сущностей
+
+    | Бенчмарк | До (медиана ns, B, allocs) | После (медиана ns, B, allocs) | Ускорение |
+    | --- | --- | --- | --- |
+    | `BenchmarkAppSelect` (560 сущностей) | 4 285 537 ns / 907 338 B / 14 448 | 30 692 ns / 21 654 B / 99 | **139.6×** по времени, B −97.6%, allocs −99.3% |
+    | `SelectScaling` tasks=50 (160 сущ.) | 4 406 512 ns / 793 368 B / 13 837 | 22 339 ns / 21 188 B / 88 | 197.3× |
+    | `SelectScaling` tasks=100 (310 сущ.) | 4 117 799 ns / 834 370 B / 14 048 | 26 569 ns / 21 652 B / 99 | 155.0× |
+    | `SelectScaling` tasks=200 (560 сущ.) | 4 654 307 ns / 908 261 B / 14 448 | 26 615 ns / 21 654 B / 99 | 174.9× |
+    | `SelectScaling` tasks=400 (1060 сущ.) | 5 084 340 ns / 1 053 649 B / 15 299 | 24 189 ns / 21 648 B / 99 | **210.2×** |
+    | `AppRefresh` (попадание в кэш дерева) | 101 759 767 ns / 5 927 760 B / 72 735 | 405 303 ns / 37 515 B / 691 | **251.1×**, allocs −99.1% |
+    | `RenderMarkdown` (после: cache hit) | 13 113 814 ns (разброс 5.2–13.8 мс, без кэша) / 907 802 B / 18 875 | 2 829 ns / 108 B / 8 | ~4600× на cache hit |
+
+    Дополнительные замеры «после» для новых путей: `BenchmarkAppRefreshRebuild` (принудительный полный ребилд дерева со сбросом кэша каждую итерацию) — медиана **35.46 ms**, 819 683 B, 21 367 allocs (против ~101.8 ms прежнего `refresh` — ускорение ~2.9× даже на полном ребилде); `BenchmarkRenderMarkdownUncached` (промах кэша с переиспользованием пула рендереров) — медиана **4.18 ms**, 861 665 B, 18 624 allocs (против ~5.2–13.8 ms прежнего рендера с созданием рендерера с нуля).
+
+    Вывод по масштабированию: до оптимизаций стоимость шага выделения росла с размером проекта (13 837 → 15 299 allocs и ~3.8–5.9 ms по подвыборкам), после оптимизаций **не растёт**: 22.3 → 26.6 → 26.6 → 24.2 µs (разброс в пределах шума) и почти фиксированные 88–99 allocs / ~21.2–21.7 KB при увеличении числа сущностей с 160 до 1060 (6.6×). Критерий «стоимость шага выделения (почти) константна и не растёт заметно с размером проекта» подтверждён.
+
+    ## Эквивалентность доменной семантики и тесты
+    - Тесты эквивалентности (`TestIndexDerivedStatesMatchDomain` — 120 случайных мутаций complete/reopen/delete/restore/move/dependencies со сверкой всех сущностей с `domain` и с полным rebuild; `TestIndexDependencyCycleMatchesDomain` — циклы; `TestIndexReopenRuleMatchesDomain` — `ReopenedAt`; `TestIndexHiddenDeletionMatchesDomain` — удалённые предки; service-тесты состояний vs domain после жизненного цикла и `ApplyExternal`; `TestApplyExternalOutOfOrderEntityEventsMatchDisk` и др.) прогнаны повторно `go test -race ./internal/query ./internal/service -count=1` — PASS.
+    - Тесты кэшей TUI (`markdown_cache_test.go` — эквивалентность cached/uncached, ширина/тема, LRU вытеснение, пул; `tree_cache_test.go` — переиспользование и инвалидация; `actions_cache_test.go` — инвалидация подсказок) прошли.
+    - SimulationScreen 120×40 и 80×24: добавлен новый end-to-end тест `TestCachedMainScreenNavigationResizeAndExternalChanges` (`internal/tui/navigation_perf_test.go`, коммит `036637a`), пройден с `-race`. Проверяет на SimulationScreen с реальной отрисовкой `app.Layout()`: навигацию `KeyDown` с изменением выделения и Details, collapse/expand ветки (`-`/`+`) с сохранением выделения, изменение пропорции дерева клавишами `]`/`[` (рост/возврат высоты панели) и перерисовку на суженном терминале, затем РЕАЛЬНЫЙ внешний путь `storage.WatchProject` → `consumeWatcher` → `handleExternal` → `Service.ApplyExternal` → кэшированный `refresh()` при изменении названия и описания выбранной сущности (сверка модели `Title`/`Description` и текста Details/экрана) и при внешнем переименовании соседней сущности — выделение сохраняется во всех шагах, данные на экране актуальные. Плюс существующие SimulationScreen-тесты навигации/дерева/сессии прошли в общем прогоне.
+
+    ## UX-сценарии без ложных расхождений
+    Изменения кэшей/выборок behavior-preserving, поэтому baselines по правилу AGENTS.md не перезаписывались. Перед прогонами MCP-бинарник пересобран и процесс перезапущен (`server_stale=false`, commit `036637a`). Прогнаны `tasking_ux_replay` и `tasking_ux_compare` по двум главным дерево-сценариям:
+    - `tree-navigation`: replay `RPT-01MB3N9YNDTRYE86ZN0ETHPV2M`, `goal_achieved=true` (= source), 12/12 критериев `same=true`; `compare` — `new=[]`, `regressed=[]`, `fixed=[]`, `incompatibilities=[]`, все `delta` = 0 (`goal_changed=false`).
+    - `tree-layout-scrolling`: replay `RPT-01MB3N9ZCP6A083AG8Y68TZK1Z`, `goal_achieved=true` (= source), 11/11 критериев `same=true`; `compare` — `new=[]`, `regressed=[]`, `fixed=[]`, `incompatibilities=[]`, все `delta` = 0.
+    Ложных расхождений нет.
+
+    ## Стандартные проверки и документация
+    - `gofmt` чист, `go test ./...`, `go test -race ./...`, `go vet ./...`, сборка (`go build -o /tmp/... .`, временный бинарник удалён) — всё зелёное.
+    - Покрытие: `go test -covermode=atomic -coverprofile=coverage.out ./...` + `scripts/check-coverage.sh coverage.out` → **Total coverage: 85.1%** (минимум 60%), `coverage.out` удалён.
+    - Архитектурные решения записаны в product plan `DOC-01MAC8TJ9VF5KXW9BJE899823Z` (разделы 5.1 «Индексация» — инкрементальные кэши состояний, реверс-граф и точечный API; 6.1 «Основной экран» — точечная выборка и кэши Markdown/дерева/подсказок; коммит сервера `9905d96`) и в `docs/development.md` (раздел «Main-screen caches and hot-path benchmarks» с командой запуска бенчмарков и правилами сравнения; коммит `036637a`).
 created_at: 2026-12-29T04:06:25.461654179Z
-updated_at: 2026-12-29T04:06:25.461654179Z
+updated_at: 2026-12-30T14:23:38.5546848Z
 completed_at: null
 reopened_at: null
 deleted_at: null

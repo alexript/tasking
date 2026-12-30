@@ -4,7 +4,7 @@ id: DOC-01MACMTC2EVX946GVP2N1EW914
 title: Запись демо-GIF интерфейса с помощью vhs
 entity_id: EPI-01MACG7766XYHZZRWSDTA7T9CH
 created_at: 2026-12-21T15:51:42.414706922Z
-updated_at: 2026-12-30T13:07:13.736649384Z
+updated_at: 2026-12-30T13:10:14.432283148Z
 deleted_at: null
 ---
 
@@ -30,7 +30,7 @@ README.md содержит анимированную демонстрацию �
 
 - `vhs` v2.0.1+ — установка `go install charm.land/vhs/v2@latest`. VHS v2 не использует ttyd и headless Chrome: терминал эмулируется встроенно (CVT), кадры рисуются самой программой. Старый модуль `github.com/charmbracelet/vhs` заморожен на 0.12.2 и остаётся на стеке ttyd+Chromium. Tape-синтаксис v2 совместим с 0.x: `Type`, `Sleep`, `Hide`/`Show`, `Ctrl+X`, `Shift+Tab`, `Insert`, `Delete`, `Escape`, `Set Width/Height/FontSize/Padding/LineHeight/TypingSpeed/CursorBlink` — всё принято без правок; добавлены `Set Columns/Rows`, `Set PlaybackSpeed`, `Wait`.
 - `ffmpeg` — кодирование результата; запускается только на финальной фазе «Creating …», во время записи не занят. Требуется и для вывода MP4/WebM, а также для извлечения кадров при проверке.
-- ImageMagick (`convert` или `magick`) и/или Python 3 с Pillow (`PIL`) — гистограмма цветов и объективный подсчёт цветных пикселей кадров.
+- Python 3 с Pillow (`PIL`) — объективный подсчёт насыщенных пикселей кадров; ImageMagick (`convert` или `magick`) — дополнительная гистограмма цветов.
 - Сборка бинарника перед записью: `mkdir -p ~/bin && go build -o ~/bin/tasking .` (~/bin входит в PATH раньше go/bin, так что tape вызовет свежую сборку). Все tape запускают `tasking` из PATH — не `./tasking` из корня репозитория, чтобы сценарий работал на чистом checkout.
 
 ## Пошаговая запись тематической tape
@@ -63,22 +63,27 @@ README.md содержит анимированную демонстрацию �
 
 1. Файлы проекта: `ls /tmp/tasking-<name>/.tasking/entities/` — фикстуры записались; regression-план и run находятся под `.tasking/regressions/`. При записи через WSL эти пути проверяются внутри WSL.
 2. Кадры: `ffmpeg -i docs/images/<name>.gif -vf fps=1 /tmp/f_%02d.png`. Проверьте начальный кадр, кадры ключевых экранов сценария и финальный; текст и состояние экрана должны соответствовать tape.
-3. Цвета кадров проверяются объективно, а не только на глаз: серый GIF может иметь идеальную вёрстку и текст и при этом потерять тему. Кадры, где TUI уже отрисован (все кадры после стартовой паузы `Sleep` и до выхода `q`), должны содержать цветные пиксели темы. Быстрая проверка через ffmpeg + Python/Pillow (считает пиксели, у которых разброс RGB-каналов > 40, и выводит долю таких пикселей; для цветной записи на Macchiato это десятки процентов кадра, для серой — 0.0):
+3. Цвета кадров проверяются объективно, а не только на глаз: серый GIF может иметь идеальную вёрстку и текст и при этом потерять тему. Проверенный критерий — HSV-насыщенность пикселей (канал S шкалы 0..255): у серой записи из NO_COLOR доля пикселей с `S > 30` равна `0.0` даже на кадрах TUI (а фон Macchiato `#24273A` имеет S≈96, поэтому в цветной записи этот порог захватывает и фон, и текст). Скрипт ниже берёт 40 равномерных сэмплов по всему GIF и считает долю кадров, где `S > 30` у более чем половины пикселей; на серой записи `colored share = 0.0`, на цветной — около `0.9` (чёрный shell-кадр до старта и после выхода из TUI имеет насыщенность 0 и не искажает оценку). Проверка должна давать `colored share >= 0.7`:
 
 ```bash
-ffmpeg -v error -y -i docs/images/<name>.gif -vf "select='not(mod(n\,25))'" -vsync 0 /tmp/frame_%03d.png
-python3 - <<'EOF'
+python3 - docs/images/<name>.gif <<'EOF'
+import sys
 from PIL import Image
-import glob
-for p in sorted(glob.glob('/tmp/frame_*.png')):
-    im = Image.open(p).convert('RGB')
-    px = list(im.getdata())
-    colored = sum(1 for r, g, b in px if max(r, g, b) - min(r, g, b) > 40)
-    print(p, f"colored={colored/len(px):.3f}", im.getcolors(maxcolors=1000000) and sorted(im.getcolors(maxcolors=1000000), reverse=True)[:4])
+im = Image.open(sys.argv[1])
+n = getattr(im, "n_frames", 1)
+ratios = []
+for i in range(0, n, max(1, n // 40)):
+    im.seek(i)
+    hsv = im.convert("RGB").convert("HSV")
+    hist = hsv.getchannel("S").histogram()
+    ratios.append(sum(hist[30:]) / (im.width * im.height))
+share = sum(1 for r in ratios if r > 0.5) / len(ratios)
+print(f"samples={len(ratios)} colored_share={share:.3f}")
+assert share >= 0.7, "TUI frames are grayscale: check NO_COLOR handling in the tape"
 EOF
 ```
 
-   Дополнительно при наличии ImageMagick: `convert /tmp/frame_010.png -colors 4 -depth 8 -format %c histogram:info:- | sort -rn | head`. Фон Macchiato Base `#24273A`: в v2-рендере GIF квантуется до `#222435` (в 0.12 давал `#202334`–`#212436`); дефолтный shell-фон `#171717` допустим только в кадрах вне TUI (до запуска и после `q`). Порог для кадров внутри TUI: `colored` > 0.05 (5% пикселей кадра) во всех или почти всех внутри-TUI сэмплах, а визуальный просмотр кадра подтверждает палитру активной темы.
+   Дополнительно при наличии ImageMagick: `convert /tmp/f_NN.png -colors 4 -depth 8 -format %c histogram:info:- | sort -rn | head`. Фон Macchiato Base `#24273A`: в v2-рендере GIF квантуется до `#222435` (в 0.12 давал `#202334`–`#212436`); дефолтный shell-фон `#171717` допустим только в кадрах вне TUI (до запуска и после `q`).
 4. Длительность: `ffprobe -v error -show_entries format=duration -of csv=p=0 docs/images/<name>.gif`.
 5. Ссылки: каждая `*.gif`, упомянутая в README.md и главах `docs`, существует в `docs/images/`, и каждая tape имеет свой GIF; устаревшие ссылки отсутствуют.
 
@@ -86,7 +91,7 @@ EOF
 
 | Проблема | Решение |
 | --- | --- |
-| `NO_COLOR=1` в окружении, где запущен `vhs`, проникает в записываемый shell (vhs v2 делает `slices.Concat(shell.Env, os.Environ(), ...)`) — tcell получает `Colors()==0` и не шлёт цветные SGR, GIF получается серым при полностью рабочей вёрстке | `Type "unset NO_COLOR" Enter` в `Hide` каждой tape (уже во всех `docs/images/*.tape`), либо запуск `env -u NO_COLOR vhs ...`; обязательно проверять долю цветных пикселей по разделу «Проверка результата» (TSK-01MAXYQKF9SZD19RGG8MFC4V7S) |
+| `NO_COLOR=1` в окружении, где запущен `vhs`, проникает в записываемый shell (vhs v2 делает `slices.Concat(shell.Env, os.Environ(), ...)`) — tcell получает `Colors()==0` и не шлёт цветные SGR, GIF получается серым при полностью рабочей вёрстке | `Type "unset NO_COLOR" Enter` в `Hide` каждой tape (уже во всех `docs/images/*.tape`), либо запуск `env -u NO_COLOR vhs ...`; обязательно проверять `colored_share` по разделу «Проверка результата» (TSK-01MAXYQKF9SZD19RGG8MFC4V7S) |
 | `logic.tape` запускает `./tasking`, которого нет на чистом checkout | Запускать `tasking` из PATH и перед записью собирать `go build -o ~/bin/tasking .` (`mkdir -p ~/bin`) |
 | `Output /tmp/x.gif` не парсится | Путь в кавычках: `Output "/tmp/x.gif"` |
 | `$` и `\` внутри `Type "…"` ломают парсер tape | Shell-команды выносить в скрипт-файл или не использовать переменные |
@@ -104,4 +109,4 @@ EOF
 
 ## Обязанность поддерживать актуальность
 
-При изменении пользовательского интерфейса (компоновка, клавиши, подписи, формы, темы) актуализировать затронутые `docs/images/*.tape` (demo и тематические записи), перезаписать их GIF через `vhs` (v2, `go install charm.land/vhs/v2@latest`), пройти раздел «Проверка результата» (включая объективный подсчёт цветных пикселей) и сохранить ссылки на GIF в README.md и затронутых главах `docs` в актуальном состоянии. Правило продублировано в AGENTS.md, раздел «Interface demo GIF».
+При изменении пользовательского интерфейса (компоновка, клавиши, подписи, формы, темы) актуализировать затронутые `docs/images/*.tape` (demo и тематические записи), перезаписать их GIF через `vhs` (v2, `go install charm.land/vhs/v2@latest`), пройти раздел «Проверка результата» (включая объективный подсчёт насыщенных пикселей) и сохранить ссылки на GIF в README.md и затронутых главах `docs` в актуальном состоянии. Правило продублировано в AGENTS.md, раздел «Interface demo GIF».

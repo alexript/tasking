@@ -22,8 +22,23 @@ type GroupListing struct {
 	Memberships []state.EpicGroupMembership
 }
 
+// SetGroupStore overrides the store used for epic group definitions,
+// memberships, and locks. Isolated sessions pass a store rooted in their
+// temporary state so user XDG groups are neither read nor modified. A nil
+// store restores the default user XDG group store.
+func (s *Service) SetGroupStore(store *state.GroupStore) {
+	s.groupStore = store
+}
+
+func (s *Service) groupStoreOrDefault() *state.GroupStore {
+	if s.groupStore != nil {
+		return s.groupStore
+	}
+	return state.NewGroupStore()
+}
+
 func (s *Service) UserGroups() (GroupListing, error) {
-	store := state.NewGroupStore()
+	store := s.groupStoreOrDefault()
 	lock, err := store.Lock()
 	if err != nil {
 		return GroupListing{}, err
@@ -45,7 +60,7 @@ func (s *Service) CreateGroup(name string, position *int64) (state.UserEpicGroup
 	if err := state.ValidateGroupName(normalized); err != nil {
 		return state.UserEpicGroup{}, err
 	}
-	store := state.NewGroupStore()
+	store := s.groupStoreOrDefault()
 	lock, err := store.Lock()
 	if err != nil {
 		return state.UserEpicGroup{}, err
@@ -90,7 +105,7 @@ func (s *Service) RenameGroup(id state.GroupID, name string) error {
 	if err := state.ValidateGroupName(normalized); err != nil {
 		return err
 	}
-	store := state.NewGroupStore()
+	store := s.groupStoreOrDefault()
 	lock, err := store.Lock()
 	if err != nil {
 		return err
@@ -129,7 +144,7 @@ func (s *Service) RenameGroup(id state.GroupID, name string) error {
 }
 
 func (s *Service) DeleteGroup(id state.GroupID) error {
-	store := state.NewGroupStore()
+	store := s.groupStoreOrDefault()
 	lock, err := store.Lock()
 	if err != nil {
 		return err
@@ -157,7 +172,7 @@ func (s *Service) DeleteGroup(id state.GroupID) error {
 }
 
 func (s *Service) RestoreGroup(id state.GroupID) error {
-	store := state.NewGroupStore()
+	store := s.groupStoreOrDefault()
 	lock, err := store.Lock()
 	if err != nil {
 		return err
@@ -193,7 +208,7 @@ func (s *Service) MoveEpic(epicID domain.ID, groupID state.GroupID) error {
 }
 
 func (s *Service) UnassignEpic(epicID domain.ID) error {
-	store := state.NewGroupStore()
+	store := s.groupStoreOrDefault()
 	lock, err := store.Lock()
 	if err != nil {
 		return err
@@ -220,7 +235,7 @@ func (s *Service) UnassignEpic(epicID domain.ID) error {
 }
 
 func (s *Service) assignEpic(epicID domain.ID, groupID state.GroupID, move bool) error {
-	store := state.NewGroupStore()
+	store := s.groupStoreOrDefault()
 	lock, err := store.Lock()
 	if err != nil {
 		return err

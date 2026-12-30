@@ -92,6 +92,7 @@ func createUXProject(tempParent string) (string, *service.Service, error) {
 	if err != nil {
 		return temporaryRoot, nil, fmt.Errorf("open UX project: %w", err)
 	}
+	researchService.SetGroupStore(state.NewGroupStoreAt(filepath.Join(temporaryRoot, ".ux-groups")))
 	return temporaryRoot, researchService, nil
 }
 
@@ -249,6 +250,8 @@ func (a *App) CloseUX() error {
 		return nil
 	}
 	root := a.researchRoot
+	_ = os.Remove(state.Path(root))
+	_ = os.Remove(state.ProjectDirectory(root))
 	if err := os.RemoveAll(root); err != nil {
 		return fmt.Errorf("remove UX project: %w", err)
 	}

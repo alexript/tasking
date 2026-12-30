@@ -16,6 +16,7 @@ import (
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/logic"
 	"github.com/alexript/tasking/internal/query"
+	"github.com/alexript/tasking/internal/state"
 	"github.com/alexript/tasking/internal/storage"
 )
 
@@ -42,6 +43,7 @@ type Service struct {
 	journal      *gitcommit.Journal
 	config       *config.Config
 	capabilities []string
+	groupStore   *state.GroupStore
 
 	logicMu      sync.Mutex
 	reloader     *logic.Reloader

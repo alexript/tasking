@@ -5,8 +5,10 @@ kind: bug
 title: 'Replay storage_write пишет по старому ULID-пути и parent: создаёт сиротский файл вместо изменения фикстуры'
 priority: 60
 parent: TSK-01MB0V3HX253NQXB0NM7VRA72F
+related_to:
+    - TSK-01MB0JJDXG875MG2X00JSRDJR4
 created_at: 2026-12-30T14:27:06.515785692Z
-updated_at: 2026-12-30T14:27:06.515785692Z
+updated_at: 2026-12-30T14:27:28.057457169Z
 completed_at: null
 reopened_at: null
 deleted_at: null

@@ -108,7 +108,7 @@ func renderMarkdownUncached(content string, width int, colors theme.Theme) strin
 	if err != nil {
 		return tview.Escape(content)
 	}
-	return tview.TranslateANSI(normalizeANSIAttributes(rendered))
+	return closeUnderlineTags(tview.TranslateANSI(normalizeANSIAttributes(rendered)))
 }
 
 func markdownStyles(colors theme.Theme) (ansi.StyleConfig, string) {

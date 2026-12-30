@@ -9,7 +9,10 @@ import (
 	"github.com/rivo/tview"
 )
 
-var sgrSequence = regexp.MustCompile(`\x1b\[([0-9;]*)m`)
+var (
+	sgrSequence     = regexp.MustCompile(`\x1b\[([0-9;]*)m`)
+	tviewStyleTagRE = regexp.MustCompile(`^\[[-#a-zA-Z0-9]*:[-#a-zA-Z0-9]*(?::[a-zA-Z\-]*)?\]$`)
+)
 
 func normalizeANSIAttributes(input string) string {
 	return sgrSequence.ReplaceAllStringFunc(input, func(sequence string) string {
@@ -54,6 +57,59 @@ func normalizeANSIAttributes(input string) string {
 		}
 		return output.String()
 	})
+}
+
+// closeUnderlineTags bounds underline spans in tview.TranslateANSI output.
+// tview v0.42's tag parser implements `u` via Style.Underline(true) (which sets
+// tcell ulStyle=UnderlineStyleSolid), but its reset tags (`[-]` / `[-:-:-]`)
+// only call Attributes(...), which overwrites AttrMask without clearing
+// ulStyle. tcell draws underline from ulStyle, so the underline otherwise
+// leaks onto all following text. Appending an explicit `[::U]` tag (the only
+// tag path calling Style.Underline(false)) closes ulStyle at the exact tag
+// where underline stops without touching colors or other attributes.
+func closeUnderlineTags(translated string) string {
+	if !strings.Contains(translated, "u") {
+		return translated
+	}
+	var out strings.Builder
+	out.Grow(len(translated))
+	underlineOpen := false
+	for i := 0; i < len(translated); {
+		if translated[i] != '[' {
+			out.WriteByte(translated[i])
+			i++
+			continue
+		}
+		end := strings.IndexByte(translated[i:], ']')
+		if end < 0 {
+			out.WriteString(translated[i:])
+			break
+		}
+		tag := translated[i : i+end+1]
+		i += end + 1
+		out.WriteString(tag)
+		if !tviewStyleTagRE.MatchString(tag) {
+			continue
+		}
+		attrs := ""
+		parts := strings.SplitN(tag[1:len(tag)-1], ":", 3)
+		if len(parts) == 3 {
+			attrs = parts[2]
+		}
+		switch {
+		case strings.Contains(attrs, "u") && !strings.Contains(attrs, "-"):
+			underlineOpen = true
+		case strings.Contains(attrs, "U"):
+			underlineOpen = false
+		case underlineOpen:
+			out.WriteString("[::U]")
+			underlineOpen = false
+		}
+	}
+	if underlineOpen {
+		out.WriteString("[::U]")
+	}
+	return out.String()
 }
 
 func textViewWidth(view *tview.TextView) int {

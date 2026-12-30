@@ -4,7 +4,7 @@ id: DOC-01MAC8TJ9VF5KXW9BJE899823Z
 title: План продукта и реализации (PLAN)
 entity_id: EPI-01MAC8TJ3DM3SRTC08BMSQBVAG
 created_at: 2026-12-21T12:22:05.883519754Z
-updated_at: 2026-12-30T18:06:02.397546767Z
+updated_at: 2026-12-30T18:19:57.14422494Z
 deleted_at: null
 ---
 
@@ -625,7 +625,7 @@ MCP запускается отдельным процессом без иниц
 
 `tasking_ux_start` принимает `persona_id`, `scenario_id`, `width`, `height`, `max_steps`, `idle_timeout_seconds` и возвращает ID, цель, критерии успеха, effective лимит неактивности и первый снимок. `tasking_ux_action` принимает `session_id`, обязательное `expectation` и ровно одно из `key`, `text`, `click`, `resize`; ответ содержит номер шага, новый снимок, детерминированные `state_changes` и `limit_reached`. Сеанс живёт в контексте MCP-сервера между отдельными вызовами tools.
 
-`tasking_ux_observe` требует expected/actual/impact и добавляет к находке текущий экран, action log и последние действия. `tasking_ux_finish` принимает summary и goal_achieved, вычисляет критерии по финальному снимку и истории before/after snapshots для transient-состояний, применяет детерминированные правила и сохраняет отчёт через `ux.Store` в XDG state. Ответ содержит `report_id`, пути JSON/Markdown/JSONL, findings и счётчики шагов, находок и невыполненных критериев. Повторный finish возвращает тот же отчёт без повторного закрытия драйвера и без изменения неизменённых файлов.
+`tasking_ux_observe` требует expected/actual/impact и добавляет к находке текущий экран, action log и последние действия. `tasking_ux_finish` принимает summary и goal_achieved как заявление агента, вычисляет критерии по финальному снимку и истории before/after snapshots для transient-состояний, применяет детерминированные правила и сохраняет отчёт через `ux.Store` в XDG state. `goal_achieved` в сохранённом отчёте и в ответе всегда вычисляется из критериев (непустой набор и все `achieved=true`, общая функция `ux.CriteriaGoalAchieved` в `BuildReport`), а не берётся из входа — поэтому интерактивное завершение и `tasking_ux_replay` одного маршрута дают одинаковый `goal_achieved`. При расхождении входного `goal_achieved` с вычисленным отчёт всё равно сохраняется с вычисленным флагом, а ответ дополнительно содержит `warning` с описанием расхождения и числом failed критериев. За счёт этого `source_goal_achieved` в новых baselines всегда означает достижение всех критериев (дополнительно проверяется политикой `save_baseline`). Ответ содержит `report_id`, пути JSON/Markdown/JSONL, findings и счётчики шагов, находок и невыполненных критериев. Повторный finish возвращает тот же отчёт без повторного закрытия драйвера и без изменения неизменённых файлов.
 
 `tasking_ux_create_tasks` принимает `report_id`, обязательный `parent_id`, `min_severity`, `dry_run` (по умолчанию true) и необязательный `priority`. Он загружает отчёт из UX Store, возвращает planned, duplicates, created, skipped и conflicts, а создание выполняет только через `service.Create` с `default_priority.bug`. Создание бага в завершённой task переоткрывает её с завершёнными story и эпиком, а ответ перечисляет их представления в `reopened`. Dry run не изменяет хранилище. Fingerprint-маркер предотвращает повторное создание; завершённые и удалённые дубликаты требуют явного reopen/restore. Ошибки отдельных созданий возвращаются в conflicts без удаления отчёта или уже созданных сущностей.
 

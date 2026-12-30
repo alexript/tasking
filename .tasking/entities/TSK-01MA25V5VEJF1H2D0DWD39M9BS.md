@@ -6,8 +6,8 @@ title: Добавить исследовательский конструкто�
 priority: 21
 parent: STO-01MA25S2TSQPY22YGY1P4GG525
 created_at: 2026-12-17T14:17:35.854128118Z
-updated_at: 2026-12-29T07:45:11.494110638Z
-completed_at: null
+updated_at: 2026-12-30T23:39:49.979907046Z
+completed_at: 2026-12-30T23:39:49.979907046Z
 reopened_at: 2026-12-29T07:45:11.494110638Z
 deleted_at: null
 ---

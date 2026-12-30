@@ -57,7 +57,7 @@ type CriteriaForm struct {
 func (a *App) newCriteriaForm(scenario *ScenarioForm) *CriteriaForm {
 	form := &CriteriaForm{
 		resourceFormBase: newResourceFormBase(a),
-		List:             tview.NewList(),
+		List:             a.newList(),
 		scenario:         scenario,
 		id:               tview.NewInputField(), description: newScrollableTextArea(a),
 		controlID: tview.NewInputField(), expected: tview.NewInputField(),

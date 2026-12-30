@@ -102,7 +102,7 @@ func (a *App) newPersonaForm(creating bool) *PersonaForm {
 		resourceFormBase: newResourceFormBase(a),
 		id:               tview.NewInputField(), version: tview.NewInputField(), name: tview.NewInputField(),
 		description: newScrollableTextArea(a), experience: newScrollableTextArea(a),
-		goalsList: tview.NewList(), goalInput: newScrollableTextArea(a), goalsHint: tview.NewTextView(),
+		goalsList: a.newList(), goalInput: newScrollableTextArea(a), goalsHint: tview.NewTextView(),
 	}
 	form.id.SetLabel(l10n.Tr("tui.persona_id")).SetFieldWidth(40)
 	form.version.SetLabel(l10n.Tr("tui.persona_version")).SetFieldWidth(8)
@@ -573,7 +573,7 @@ func (f *PersonaForm) personaIDTaken(id string) bool {
 }
 
 func (f *PersonaForm) showSmokeIssues(issues []ux.ResourceIssue) {
-	list := tview.NewList()
+	list := f.app.newList()
 	for _, issue := range issues {
 		list.AddItem(tview.Escape(issue.Field+": "+issue.Message), "", 0, nil)
 	}
@@ -596,7 +596,7 @@ func (f *PersonaForm) showSmokeIssues(issues []ux.ResourceIssue) {
 
 func (f *PersonaForm) showSmokePicker(scenarios []ux.Scenario) {
 	f.smokePick = &personaSmokePick{scenarios: scenarios, width: 120, height: 40}
-	list := tview.NewList()
+	list := f.app.newList()
 	for _, scenario := range scenarios {
 		scenario := scenario
 		list.AddItem(tview.Escape(scenario.ID+" · "+scenario.Title), tview.Escape(scenario.Goal), 0, func() {

@@ -150,7 +150,7 @@ func (c *clampingList) MouseHandler() func(action tview.MouseAction, event *tcel
 }
 
 func (a *App) ShowTrash() *TrashView {
-	trash := &TrashView{app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), List: tview.NewList()}
+	trash := &TrashView{app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), List: a.newList()}
 	trash.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionTrash), l10n.Tr("tui.deleted_entities")))
 	trash.Layout.AddItem(&clampingList{List: trash.List}, 0, 1, true)
 	trash.List.SetSelectedFunc(func(index int, _, _ string, _ rune) { _ = trash.RestoreAt(index) })

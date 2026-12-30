@@ -60,7 +60,7 @@ func documentsScreenBindings(a *App) []ScreenBinding {
 func (a *App) ShowDocuments(entityID domain.ID) *DocumentsScreen {
 	screen := &DocumentsScreen{
 		app: a, entityID: entityID, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		List: tview.NewList(), Preview: &detailsPanel{TextView: tview.NewTextView()},
+		List: a.newList(), Preview: &detailsPanel{TextView: tview.NewTextView()},
 	}
 	screen.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionDocuments), l10n.Tr("tui.documents")))
 	screen.Preview.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionDocuments), l10n.Tr("tui.preview")))

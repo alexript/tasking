@@ -44,7 +44,7 @@ func (a *App) registerDependencyAction() {
 func (a *App) ShowDependencies(id domain.ID) *DependencyEditor {
 	editor := &DependencyEditor{
 		app: a, entityID: id, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		Search: tview.NewInputField(), Candidates: tview.NewList(), Current: tview.NewList(),
+		Search: tview.NewInputField(), Candidates: a.newList(), Current: a.newList(),
 		Summary: tview.NewTextView(),
 	}
 	editor.version, _ = a.Service.Version(id)

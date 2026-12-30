@@ -49,7 +49,7 @@ func (a *App) ShowUXBaselineUpdate(name string) *UXBaselineSaveScreen {
 func (a *App) showUXBaselineSave(updateName string) *UXBaselineSaveScreen {
 	screen := &UXBaselineSaveScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		Filter: tview.NewInputField(), List: tview.NewList(), Preview: tview.NewTextView(), Form: newFocusedForm(a),
+		Filter: tview.NewInputField(), List: a.newList(), Preview: tview.NewTextView(), Form: newFocusedForm(a),
 		updateName: updateName,
 	}
 	if screen.updating() {

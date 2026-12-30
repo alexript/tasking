@@ -80,7 +80,7 @@ func (f *ScenarioForm) requestScenarioSmoke() {
 }
 
 func (f *ScenarioForm) showScenarioSmokeIssues(issues []ux.ResourceIssue) {
-	list := tview.NewList()
+	list := f.app.newList()
 	for _, issue := range issues {
 		list.AddItem(tview.Escape(issue.Field+": "+issue.Message), "", 0, nil)
 	}
@@ -107,7 +107,7 @@ func (f *ScenarioForm) closeScenarioSmokeIssues() {
 
 func (f *ScenarioForm) showScenarioSmokePicker(scenario ux.Scenario, personas []ux.Persona) {
 	f.smokePick = &scenarioSmokePick{scenario: scenario, personas: personas, width: 120, height: 40}
-	list := tview.NewList()
+	list := f.app.newList()
 	for _, persona := range personas {
 		persona := persona
 		list.AddItem(tview.Escape(persona.ID+" · "+persona.Name), tview.Escape(persona.Description), 0, func() {

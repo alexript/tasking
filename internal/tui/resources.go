@@ -112,7 +112,7 @@ func (a *App) openResourceEditor(snapshot service.UXResourceSnapshot, creating b
 		}
 	})
 	screen.Editor.SetWrap(true)
-	screen.Issues = tview.NewList()
+	screen.Issues = a.newList()
 	screen.Issues.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionDocuments), l10n.Tr("tui.resource_issues_title")))
 	screen.Issues.SetSelectedFunc(func(index int, _, _ string, _ rune) {
 		screen.jumpToIssue(index)

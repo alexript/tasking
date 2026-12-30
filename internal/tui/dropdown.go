@@ -68,6 +68,9 @@ func (v *dropDownView) Draw(screen tcell.Screen) {
 	selectedStyle := tcell.StyleDefault.
 		Foreground(v.app.ColorTheme.Styles.PrimitiveBackgroundColor).
 		Background(v.app.ColorTheme.Highlight)
+	if isMonochromeScreen(screen) {
+		selectedStyle = monochromeSelectionStyle()
+	}
 	v.DropDown.SetListStyles(
 		tcell.StyleDefault.
 			Foreground(v.app.ColorTheme.Styles.PrimaryTextColor).

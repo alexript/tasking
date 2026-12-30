@@ -48,7 +48,7 @@ func (a *App) showLogicReference(query string) *LogicReferenceScreen {
 	reference := a.Service.LogicReference()
 	screen := &LogicReferenceScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		Input: tview.NewInputField(), List: tview.NewList(), Details: tview.NewTextView(),
+		Input: tview.NewInputField(), List: a.newList(), Details: tview.NewTextView(),
 		primitives: reference.Primitives, hooks: reference.Hooks, returnMode: a.mode,
 	}
 	screen.entries = logicReferenceEntries(reference, a.Service.LogicDefinitions())

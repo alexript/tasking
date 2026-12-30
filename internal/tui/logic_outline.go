@@ -25,9 +25,9 @@ type logicOutline struct {
 // entry calls jump with the 1-based line of the definition; an empty label
 // shows the emptyText placeholder instead. The jump callback returns the
 // focus to the viewer or editor.
-func newLogicOutline(content, title, emptyText string, jump func(line int)) *logicOutline {
+func newLogicOutline(app *App, content, title, emptyText string, jump func(line int)) *logicOutline {
 	outline := &logicOutline{
-		List:      tview.NewList(),
+		List:      app.newList(),
 		title:     title,
 		emptyText: emptyText,
 		jump:      jump,

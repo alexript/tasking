@@ -53,7 +53,7 @@ type FixtureForm struct {
 func (a *App) newFixtureForm(scenario *ScenarioForm) *FixtureForm {
 	form := &FixtureForm{
 		resourceFormBase: newResourceFormBase(a),
-		List:             tview.NewList(),
+		List:             a.newList(),
 		scenario:         scenario,
 		kind:             tview.NewDropDown(), id: tview.NewInputField(), title: tview.NewInputField(),
 		parent: tview.NewDropDown(), priority: tview.NewInputField(), state: tview.NewDropDown(),

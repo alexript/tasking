@@ -91,6 +91,7 @@ type App struct {
 	detailsPanel             *detailsPanel
 	rootLayout               *tview.Flex
 	nodes                    map[domain.ID]*tview.TreeNode
+	lists                    []*tview.List
 	epicGroups               *treeGroups
 	treeCache                *treeCache
 	selected                 domain.ID
@@ -380,6 +381,7 @@ func (a *App) Run() error {
 	}()
 	a.Application.SetBeforeDrawFunc(func(screen tcell.Screen) bool {
 		a.checkScreenColors(screen)
+		a.applyMonochromeStyles(screen)
 		return false
 	})
 	return a.Application.Run()

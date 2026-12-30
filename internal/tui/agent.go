@@ -92,7 +92,7 @@ func (a *App) chooseAgent(open func(acpclient.AgentConfig) *AgentScreen) {
 		open(agents[names[0]])
 		return
 	}
-	list := tview.NewList().ShowSecondaryText(false)
+	list := a.newList().ShowSecondaryText(false)
 	list.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionAgent), l10n.Tr("tui.select_agent")))
 	for _, name := range names {
 		list.AddItem(tview.Escape(name), "", 0, nil)

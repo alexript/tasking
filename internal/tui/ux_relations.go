@@ -37,7 +37,7 @@ func (a *App) ShowUXRelations(summary service.UXResourceSummary) *UXRelationsScr
 	a.Pages.RemovePage("ux-relations")
 	screen := &UXRelationsScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		List: tview.NewList(), Preview: tview.NewTextView(),
+		List: a.newList(), Preview: tview.NewTextView(),
 		summary: summary,
 	}
 	screen.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionUXResources), l10n.Tr("tui.ux_relations", uxResourceIDOrName(summary))))

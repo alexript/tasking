@@ -29,7 +29,7 @@ type LogicSearchScreen struct {
 func (s *LogicSourcesScreen) ShowLogicSearch() *LogicSearchScreen {
 	search := &LogicSearchScreen{
 		app: s.app, screen: s,
-		Input: tview.NewInputField(), List: tview.NewList(),
+		Input: tview.NewInputField(), List: s.app.newList(),
 	}
 	search.Input.SetLabel(l10n.Tr("tui.logic_search_label"))
 	search.List.SetBorder(true).SetTitle(s.app.symbolTitle(iconForAction(ActionLogicSearch), l10n.Tr("tui.logic_search_title")))

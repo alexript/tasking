@@ -47,7 +47,7 @@ func (a *App) registerUXResourcesAction() {
 func (a *App) ShowUXResources() *UXResourcesScreen {
 	screen := &UXResourcesScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		Filter: tview.NewInputField(), List: tview.NewList(), Preview: tview.NewTextView(),
+		Filter: tview.NewInputField(), List: a.newList(), Preview: tview.NewTextView(),
 	}
 	screen.Filter.SetLabel(a.actionText(ActionUXResources, l10n.Tr("tui.fuzzy"))).SetChangedFunc(func(text string) {
 		screen.filter = text

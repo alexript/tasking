@@ -44,7 +44,7 @@ type RegressionPlanForm struct {
 func (a *App) newRegressionPlanForm(creating bool) *RegressionPlanForm {
 	form := &RegressionPlanForm{
 		resourceFormBase: newResourceFormBase(a),
-		Cases:            tview.NewList(), title: tview.NewInputField(), description: newScrollableTextArea(a),
+		Cases:            a.newList(), title: tview.NewInputField(), description: newScrollableTextArea(a),
 		creating: creating, fromPage: "regressions",
 		cases: []domain.RegressionCase{}, originalCases: []domain.RegressionCase{},
 	}

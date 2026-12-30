@@ -23,7 +23,7 @@ type UXCompareScreen struct {
 func (a *App) ShowUXCompare(baseline ux.Baseline) *UXCompareScreen {
 	screen := &UXCompareScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		Filter: tview.NewInputField(), List: tview.NewList(), Preview: tview.NewTextView(), baseline: baseline,
+		Filter: tview.NewInputField(), List: a.newList(), Preview: tview.NewTextView(), baseline: baseline,
 	}
 	screen.Filter.SetLabel(a.actionText(ActionUXBaseline, l10n.Tr("tui.fuzzy"))).SetChangedFunc(func(text string) {
 		screen.filter = text

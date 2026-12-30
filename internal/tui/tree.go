@@ -131,7 +131,11 @@ func (t *TreeView) drawFixedColumns(screen tcell.Screen) {
 			foreground, background, _ := node.GetSelectedTextStyle().Decompose()
 			for column := 0; column < right-x; column++ {
 				primary, combining, style, _ := screen.GetContent(x+column, rowY)
-				screen.SetContent(x+column, rowY, primary, combining, style.Foreground(foreground).Background(background))
+				if isMonochromeScreen(screen) {
+					screen.SetContent(x+column, rowY, primary, combining, monochromeSelectionStyle())
+				} else {
+					screen.SetContent(x+column, rowY, primary, combining, style.Foreground(foreground).Background(background))
+				}
 			}
 		}
 	}

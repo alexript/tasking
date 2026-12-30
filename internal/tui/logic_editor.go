@@ -69,7 +69,7 @@ func (s *LogicSourcesScreen) buildEditor() {
 		editor.buffer.dirty = content != editor.buffer.savedContent
 		editor.sources.renderTabs()
 	})
-	editor.outline = newLogicOutline("", l10n.Tr("tui.logic_outline_title"), l10n.Tr("tui.logic_no_definitions"), editor.jumpToLine)
+	editor.outline = newLogicOutline(s.app, "", l10n.Tr("tui.logic_outline_title"), l10n.Tr("tui.logic_no_definitions"), editor.jumpToLine)
 	editor.tabs = s.newTabBar()
 	editor.row = tview.NewFlex().AddItem(&logicEditorField{TextArea: editor.Area, editor: editor}, 0, 1, true)
 	editor.layout = tview.NewFlex().SetDirection(tview.FlexRow).

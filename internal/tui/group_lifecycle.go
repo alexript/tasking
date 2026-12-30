@@ -61,7 +61,7 @@ func (a *App) closeDeleteGroup() {
 }
 
 func (a *App) ShowDeletedGroups() *DeletedGroupsView {
-	view := &DeletedGroupsView{app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), List: tview.NewList()}
+	view := &DeletedGroupsView{app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), List: a.newList()}
 	view.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionTrash), l10n.Tr("tui.deleted_groups")))
 	view.Layout.AddItem(&clampingList{List: view.List}, 0, 1, true)
 	// Queued for the same reason as the entity trash restore: the restore

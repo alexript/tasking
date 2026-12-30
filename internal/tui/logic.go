@@ -101,7 +101,7 @@ func (a *App) registerLogicAction() {
 func (a *App) ShowLogicSources() *LogicSourcesScreen {
 	screen := &LogicSourcesScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		List:    tview.NewList(),
+		List:    a.newList(),
 		buffers: newLogicBufferSet(), navigation: newLogicNavigationHistory(defaultLogicNavigationLimit),
 	}
 	screen.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionLogic), l10n.Tr("tui.logic_sources")))
@@ -471,7 +471,7 @@ func (s *LogicSourcesScreen) logicSourcePath(layer logic.Layer, name string) str
 func (s *LogicSourcesScreen) buildViewer() {
 	view := tview.NewTextView().SetWrap(false).SetDynamicColors(true)
 	viewer := &logicFileViewer{view: &detailsPanel{TextView: view}}
-	viewer.outline = newLogicOutline("", l10n.Tr("tui.logic_outline_title"), l10n.Tr("tui.logic_no_definitions"), func(line int) {
+	viewer.outline = newLogicOutline(s.app, "", l10n.Tr("tui.logic_outline_title"), l10n.Tr("tui.logic_no_definitions"), func(line int) {
 		view.ScrollTo(line-1, 0)
 		s.app.Application.SetFocus(view)
 	})

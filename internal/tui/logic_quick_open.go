@@ -22,7 +22,7 @@ type logicQuickOpenScreen struct {
 func (s *LogicSourcesScreen) ShowLogicQuickOpen() *logicQuickOpenScreen {
 	screen := &logicQuickOpenScreen{
 		app: s.app, sources: s,
-		Input: tview.NewInputField(), List: tview.NewList(),
+		Input: tview.NewInputField(), List: s.app.newList(),
 	}
 	screen.Input.SetLabel(l10n.Tr("tui.logic_quick_open_label"))
 	screen.List.SetBorder(true).SetTitle(s.app.symbolTitle(iconForAction(ActionLogic), l10n.Tr("tui.logic_quick_open_title")))

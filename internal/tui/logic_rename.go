@@ -33,6 +33,9 @@ func (s *LogicSourcesScreen) ShowRenameForm() *LogicRenameForm {
 		app: s.app, screen: s, Form: newFocusedForm(s.app), name: tview.NewInputField(), file: file,
 	}
 	form.name.SetLabel(l10n.Tr("tui.logic_create_name")).SetText(file.Name)
+	form.name.SetChangedFunc(func(string) {
+		form.Form.SetFieldError(form.name, false)
+	})
 	form.Form.AddFormItem(form.name).
 		AddButton(s.app.iconText(iconSave, l10n.Tr("tui.logic_rename_submit")), form.submit).
 		AddButton(s.app.iconText(iconCancel, l10n.Tr("tui.cancel")), form.cancel)
@@ -53,6 +56,7 @@ func (s *LogicSourcesScreen) ShowRenameForm() *LogicRenameForm {
 func (f *LogicRenameForm) submit() {
 	name := strings.TrimSpace(f.name.GetText())
 	if name == "" {
+		f.Form.SetFieldError(f.name, true)
 		f.app.setError(errors.New(l10n.Tr("tui.logic_create_name_required")))
 		return
 	}
@@ -90,6 +94,7 @@ func (f *LogicRenameForm) finish(confirmed bool) {
 		return
 	}
 	if _, err := f.app.Service.RenameLogicSource(f.file.Layer, f.file.Name, f.newName); err != nil {
+		f.Form.SetFieldError(f.name, true)
 		f.closeConfirmation()
 		f.app.setError(err)
 		return

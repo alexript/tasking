@@ -12,9 +12,8 @@ import (
 
 // LogicCreateForm creates a new logic source file: the layer (personal or
 // project), the file name, and the starter template (empty or hook stubs
-// generated from the reference). The new file opens in the editor (personal
-// layer) or the viewer (project layer, which is read-only in the TUI for
-// now) as soon as it is created.
+// generated from the reference). The new file opens in the editor as soon
+// as it is created.
 type LogicCreateForm struct {
 	app      *App
 	screen   *LogicSourcesScreen
@@ -39,7 +38,9 @@ func (s *LogicSourcesScreen) ShowCreateForm() *LogicCreateForm {
 	}
 	templateOptions := []string{l10n.Tr("tui.logic_template_empty"), l10n.Tr("tui.logic_template_hooks")}
 	form.layer.SetLabel(selectorLabel(l10n.Tr("tui.logic_create_layer"))).SetOptions(layerOptions, nil).SetCurrentOption(0)
-	form.name.SetLabel(l10n.Tr("tui.logic_create_name"))
+	form.name.SetLabel(l10n.Tr("tui.logic_create_name")).SetChangedFunc(func(string) {
+		form.Form.SetFieldError(form.name, false)
+	})
 	form.template.SetLabel(selectorLabel(l10n.Tr("tui.logic_create_template"))).SetOptions(templateOptions, nil).SetCurrentOption(0)
 	form.Form.AddFormItem(s.app.formItem(form.layer)).
 		AddFormItem(form.name).
@@ -71,6 +72,7 @@ func (s *LogicSourcesScreen) ShowCreateForm() *LogicCreateForm {
 func (f *LogicCreateForm) create() error {
 	name := strings.TrimSpace(f.name.GetText())
 	if name == "" {
+		f.Form.SetFieldError(f.name, true)
 		return fmt.Errorf("%s", l10n.Tr("tui.logic_create_name_required"))
 	}
 	if !strings.HasSuffix(name, ".lisp") {
@@ -84,6 +86,7 @@ func (f *LogicCreateForm) create() error {
 		content = logic.HookTemplate()
 	}
 	if _, err := f.app.Service.CreateLogicSource(layer, name, content); err != nil {
+		f.Form.SetFieldError(f.name, true)
 		return err
 	}
 	f.app.Pages.RemovePage("logic-create")

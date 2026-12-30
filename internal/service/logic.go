@@ -294,7 +294,13 @@ func (s *Service) copyLogicSource(source, target logic.Layer, name string) (stor
 	}
 	path := filepath.Join(directory, name)
 	missing := storage.Version{}
+	if err := s.layerDefinitionConflict(target, content, name); err != nil {
+		return storage.Version{}, err
+	}
 	if _, err := storage.WriteFileAtomic(path, []byte(content), &missing); err != nil {
+		if errors.Is(err, storage.ErrVersionConflict) {
+			return storage.Version{}, &LogicSourceConflictError{Layer: target, Name: name, Cause: err}
+		}
 		return storage.Version{}, err
 	}
 	s.refreshLogicDiagnostics()
@@ -303,6 +309,49 @@ func (s *Service) copyLogicSource(source, target logic.Layer, name string) (stor
 
 // RenameLogicSource atomically renames a file within a writable layer. The
 // target is create-only, so an existing name is never replaced.
+// LogicSourceConflictError explains a create-only file name collision in a
+// writable layer while preserving the underlying conflict for errors.Is/As.
+type LogicSourceConflictError struct {
+	Layer logic.Layer
+	Name  string
+	Cause error
+}
+
+func (e *LogicSourceConflictError) Error() string {
+	return fmt.Sprintf("logic: file %q already exists in the %s layer", e.Name, e.Layer)
+}
+
+func (e *LogicSourceConflictError) Unwrap() error { return e.Cause }
+
+func (s *Service) layerDefinitionConflict(layer logic.Layer, content, excludeFile string) error {
+	incoming := logic.ScanDefinitions(content)
+	if len(incoming) == 0 {
+		return nil
+	}
+	existing := map[string]string{}
+	for _, group := range s.LogicSources().Groups {
+		if group.Layer != layer {
+			continue
+		}
+		for _, file := range group.Files {
+			if file.Name == excludeFile {
+				continue
+			}
+			for _, definition := range logic.ScanDefinitions(file.Content) {
+				if _, seen := existing[definition.Name]; !seen {
+					existing[definition.Name] = file.Name
+				}
+			}
+		}
+	}
+	for _, definition := range incoming {
+		if sourceFile, ok := existing[definition.Name]; ok {
+			return fmt.Errorf("logic: definition %q already exists in the %s layer (defined in file %q)", definition.Name, layer, sourceFile)
+		}
+	}
+	return nil
+}
+
 func (s *Service) RenameLogicSource(layer logic.Layer, name, newName string) (storage.Version, error) {
 	if err := validateLogicSourceName(name); err != nil {
 		return storage.Version{}, err
@@ -325,6 +374,9 @@ func (s *Service) RenameLogicSource(layer logic.Layer, name, newName string) (st
 	source := filepath.Join(directory, name)
 	target := filepath.Join(directory, newName)
 	if err := storage.RenameFileAtomic(source, target); err != nil {
+		if errors.Is(err, storage.ErrVersionConflict) {
+			return storage.Version{}, &LogicSourceConflictError{Layer: layer, Name: newName, Cause: err}
+		}
 		if errors.Is(err, os.ErrNotExist) {
 			return storage.Version{}, fmt.Errorf("logic: no %s source named %q", layer, name)
 		}
@@ -534,12 +586,18 @@ func (s *Service) CreateLogicSource(layer logic.Layer, name, content string) (st
 		return storage.Version{}, err
 	}
 	if current.Exists {
-		return storage.Version{}, &storage.ResourceConflict{Path: path, Expected: missing, External: current, Content: external}
+		return storage.Version{}, &LogicSourceConflictError{Layer: layer, Name: name, Cause: &storage.ResourceConflict{Path: path, Expected: missing, External: current, Content: external}}
 	}
 	if report := s.ValidateLogicContent(layer, name, content); !report.Valid {
 		return storage.Version{}, &LogicValidationError{Issue: *report.Issue}
 	}
+	if err := s.layerDefinitionConflict(layer, content, name); err != nil {
+		return storage.Version{}, err
+	}
 	if _, err := storage.WriteFileAtomic(path, []byte(content), &missing); err != nil {
+		if errors.Is(err, storage.ErrVersionConflict) {
+			return storage.Version{}, &LogicSourceConflictError{Layer: layer, Name: name, Cause: err}
+		}
 		return storage.Version{}, err
 	}
 	s.refreshLogicDiagnostics()

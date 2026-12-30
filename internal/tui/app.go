@@ -109,6 +109,8 @@ type App struct {
 	watcherDisabled          bool
 	researchRoot             string
 	uxEntityIDs              map[string]domain.ID
+	uxFixtureEntities        []ux.FixtureEntity
+	uxFixtureDocuments       []ux.FixtureDocument
 	uxDisabled               map[string]bool
 	openDropDown             *dropDownView
 }

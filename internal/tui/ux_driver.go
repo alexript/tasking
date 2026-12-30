@@ -283,6 +283,7 @@ func (d *UXDriver) Perform(ctx context.Context, action ux.Action) error {
 }
 
 func (d *UXDriver) writeStorage(ctx context.Context, action ux.StorageWriteAction) error {
+	action = d.rebindStorageWrite(action)
 	target := filepath.Join(d.App.Service.Root(), filepath.FromSlash(action.Path))
 	if _, err := storage.WriteFileAtomic(target, []byte(action.Content), nil); err != nil {
 		return fmt.Errorf("write UX storage fixture: %w", err)

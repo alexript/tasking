@@ -71,6 +71,8 @@ func NewUXApp(ctx context.Context, fixture ux.Fixture, options UXAppOptions) (*A
 		uxEntityIDs:      entityIDs,
 		locale:           options.Locale,
 	})
+	app.uxFixtureEntities = append([]ux.FixtureEntity(nil), fixture.Entities...)
+	app.uxFixtureDocuments = append([]ux.FixtureDocument(nil), fixture.Documents...)
 	app.installUXAgentFixture()
 	initialized = true
 	return app, nil

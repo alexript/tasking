@@ -7,9 +7,24 @@ priority: 40
 parent: TSK-01MB12XTQVZ7E9VKVX0SX0C1JN
 depends_on:
     - SUB-01MB40HVQSJ4AGHQ57850NHQT2
+result: |-
+    Оба baseline приведены к `goal_achieved=true` на свежем нестейлом MCP-сервере (`server_commit=150407f...`, `server_stale=false` до и после всех сохранений; `allow_stale_server` не использовался). Перед правкой проверены `git log`/`source_report_id`: `trash-restore` всё ещё ссылался на `RPT-01MASKFHEJ45EBVCDPE84VR2K2` (`goal=false`), `delete-confirm-cancel` — на `RPT-01MB3QBHHKDDFAW2NWARSYAEAQ` (`goal=false`, цепочка replay-of-replay, не проходил `neighbor_selected_after_delete`).
+
+    1. `delete-confirm-cancel`:
+    - Сценарий `.tasking/ux/scenarios/delete-confirm-cancel.yaml` обновлён (коммит `2f0627f`): версия поднята до `2`, критерий `neighbor_selected_after_delete` согласован с реальным и документированным поведением TUI — `finishDelete` в `internal/tui/lifecycle.go:123-125` вызывает `selectNode(entity.ParentID)`, то есть после удаления ветки выбирает родительскую сущность (`Deletion story`), что соответствует описанию «a valid neighboring or parent entity». Жёсткий `expected: Neighbor task` заменён на `expected: Deletion story` (`control_id: main.details`, `page: main`, обновлён `description`) — проверка не ослаблена: она требует перехода фокуса Details именно на живую родительскую сущность, а не на удалённую ветку.
+    - Fresh интерактивный прогон (`persona=newcomer`, `locale=en-US`, 120×40): `RPT-01MB41EC8ARDTDGZFPP17TFH2R` (19 шагов, 10/10 критериев `achieved=true`, `report.goal_achieved=true`). Маршрут: выбор `Delete task` в дереве → `Delete` открывает `page=confirm-delete` → клик по реальной кнопке `Cancel` (координаты внутри кнопки модалки) → повторный `Delete` → отмена клавишей `Escape` → подтверждение через `Tab` (фокус с Cancel на Delete) + `Enter` (ветка исчезает, в Details выбрана живая `Deletion story`) → `t` открывает корзину (`Delete task` и вложенный `Delete child` видны) → повторный `Delete` в корзине безвреден → `r` восстанавливает `Delete task` → `Esc` возвращает в `main` с `Delete task` и его ID `TSK-...` в Details и `Delete child` в дереве.
+    - Сохранено через `tasking_ux_save_baseline(name="delete-confirm-cancel")` (серверный коммит `f171aa9`/`37c21a7`). Replay baseline по имени: `RPT-01MB41EDFVSNWN29VEAJNFGFJQ` — `goal=true`, `source_goal=true`, 19 шагов, все критерии `same` (`bad=[]`), `server_stale=false`; `tasking_ux_compare` между fresh-отчётом и replay: `regressed=[]`, `new=[]`, `incompatibilities=[]`.
+
+    2. `trash-restore`:
+    - YAML сценария не менялся (все исходные 11 критериев согласованы с текущим исправленным TUI; прошлый `goal=false` в baseline был записан 2026-12-26 флагом при тогдашнем дефекте клавиатурной навигации корзины).
+    - Fresh интерактивный прогон (`persona=newcomer`, `locale=en-US`, 120×40): `RPT-01MB41EEAS2F0AV0A2S0APARVF` (12 шагов, 11/11 критериев `achieved=true`, `report.goal_achieved=true`). Маршрут чисто клавиатурный: `t` открывает корзину → реальная навигация `Down`/`Down`/`Up`/`Up` по записям (`Deleted parent`, вложенный `Inherited child`, `Independent child`) → `Enter` на `Deleted parent` восстанавливает родителя и наследуемого ребёнка, а `Independent child` остаётся удалённым → `Esc` в `main` (`Details` = `Deleted parent`, `Inherited child` в дереве) → `t` повторно (проверка, что `Independent child` остался в корзине) → `r` восстанавливает `Independent child` (стабильный `TSK-...` в Details) → `Esc` → `t` открывает уже пустую корзину (записей `[deleted]` нет) → `Esc` возвращает на `main` с фокусом `main.entities`.
+    - Сохранено через `tasking_ux_save_baseline(name="trash-restore")`. Replay baseline по имени: `RPT-01MB41EFGPSYPNBPMAH499SW5A` — `goal=true`, `source_goal=true`, 12 шагов, все критерии `same` (`bad=[]`), `server_stale=false`; `tasking_ux_compare` fresh vs replay: `regressed=[]`, `new=[]`, `incompatibilities=[]`.
+    - Пересечение с открытой задачей `TSK-01MB0V3HX253NQXB0NM7VRA72F`: её часть про `trash-restore` теперь тоже закрыта этим fresh baseline; сама задача остаётся открытой (там же `search-entity-filters` и дочерние баги, включая баг center-binding) — не закрывалась вручную.
+
+    Дополнительная проверка: полный скан всех `.tasking/ux/baselines/*.json` показал 0 baseline с `goal_achieved=false` или хотя бы одним `achieved=false` в `criteria`. `tasking_validate` → `valid: true`. Рабочее дерево чистое (авто-коммиты сервера `f171aa9`, `37c21a7` + коммит YAML `2f0627f`). Стандартные Go-проверки не требовались, т.к. код Go не менялся (изменены только UX-ресурсы `.tasking/`).
 created_at: 2026-12-30T17:39:18.393980316Z
-updated_at: 2026-12-30T17:39:18.393980316Z
-completed_at: null
+updated_at: 2026-12-30T17:55:22.821810862Z
+completed_at: 2026-12-30T17:55:22.821810862Z
 reopened_at: null
 deleted_at: null
 ---

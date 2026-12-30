@@ -1,8 +1,8 @@
 {
   "name": "ready-work-ranking",
-  "source_report_id": "RPT-01MB4E58TV5YXDWNTE8PVG4121",
+  "source_report_id": "RPT-01MB4MVJC20DQERRZK81G5W9NS",
   "report": {
-    "id": "RPT-01MB4E58TV5YXDWNTE8PVG4121",
+    "id": "RPT-01MB4MVJC20DQERRZK81G5W9NS",
     "report_version": 1,
     "persona_id": "newcomer",
     "scenario_id": "ready-work-ranking",
@@ -10,16 +10,16 @@
     "fixture_version": 1,
     "rules_version": 1,
     "locale": "en-US",
-    "started_at": "2026-12-30T21:37:05.887402962Z",
-    "finished_at": "2026-12-30T21:37:06.05903006Z",
-    "summary": "Fresh interactive ready-work-ranking run on deterministic UX config base (default theme, nerdfont=never)",
+    "started_at": "2026-12-30T23:34:08.006564513Z",
+    "finished_at": "2026-12-30T23:34:08.768082813Z",
+    "summary": "Fresh interactive ready-work-ranking run on isolated epic group store",
     "goal_achieved": true,
     "end_reason": "finished",
     "initial_snapshot": {
       "page": "main",
       "width": 120,
       "height": 40,
-      "text": "tasking · /tmp/tasking-ux-2494818622 · main                                                                             \n╔══════════════════════════════════════════════════════ Entities ══════════════════════════════════════════════════════╗\n║Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed · 0                  ┃\n║Research · 0                                                                                                          ┃\n║Ungrouped · 1                                                                                                         ┃\n║└──Ready ranking epic                                                                                     p0   EPI OPN┃\n║   └──Ready ranking story                                                                                 p0   STO OPN┃\n║      ├──Direct dependent                                                                                 p50  TSK BLK┃\n║      │  ├──Transitive blocker                                                                            p50  BUG RDY┃\n║      │  └──High priority bug                                                                             p100 BUG RDY┃\n║      ├──Direct blocker                                                                                   p50  TSK RDY║\n║      ├──Middle dependent                                                                                 p50  TSK BLK║\n╚══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝\n┌─────────────────────────────────── Details ──────────────────────────────────┐┌──────────── Dependencies ────────────┐\n│Ready ranking epic                                                            ││Depends on                            │\n│                                                                              ││                                      │\n│ID: EPI-01MB4E58TD127Z7QKCPEJ4S95A                                            ││Blocks                                │\n│Kind: epic                                                                    ││                                      │\n│Priority: 0                                                                   ││                                      │\n│State: open                                                                   ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n└──────────────────────────────────────────────────────────────────────────────┘└──────────────────────────────────────┘\n q quit · v diagnostics · o documents · Insert create · Delete delete · D dependencies · Enter edit · m  … ? all keys ⠋ ",
+      "text": "tasking · /tmp/tasking-ux-2837198287 · main                                                                             \n╔══════════════════════════════════════════════════════ Entities ══════════════════════════════════════════════════════╗\n║Ungrouped · 1                                                                                                         ║\n║└──Ready ranking epic                                                                                     p0   EPI OPN║\n║   └──Ready ranking story                                                                                 p0   STO OPN║\n║      ├──Direct dependent                                                                                 p50  TSK BLK║\n║      │  ├──Transitive blocker                                                                            p50  BUG RDY║\n║      │  └──High priority bug                                                                             p100 BUG RDY║\n║      ├──Direct blocker                                                                                   p50  TSK RDY║\n║      ├──Middle dependent                                                                                 p50  TSK BLK║\n║      ├──Final dependent                                                                                  p50  TSK BLK║\n║      └──Older equal-priority task                                                                        p50  TSK RDY║\n╚══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝\n┌─────────────────────────────────── Details ──────────────────────────────────┐┌──────────── Dependencies ────────────┐\n│Ready ranking epic                                                            ││Depends on                            │\n│                                                                              ││                                      │\n│ID: EPI-01MB4MVJA9MJTZB9531HPTQKRM                                            ││Blocks                                │\n│Kind: epic                                                                    ││                                      │\n│Priority: 0                                                                   ││                                      │\n│State: open                                                                   ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n└──────────────────────────────────────────────────────────────────────────────┘└──────────────────────────────────────┘\n q quit · v diagnostics · o documents · Insert create · Delete delete · D dependencies · Enter edit · m  … ? all keys ⠋ ",
       "controls": [
         {
           "control_id": "main.dependencies",
@@ -42,7 +42,7 @@
         {
           "control_id": "main.details",
           "label": "Details",
-          "value": "[::b][#00ffff]Ready ranking epic[-][::-]\n\n[#808080]ID:[-] EPI-01MB4E58TD127Z7QKCPEJ4S95A\n[#808080]Kind:[-] [#00ffff]epic[-]\n[#808080]Priority:[-] 0\n[#808080]State:[-] [#ffff00]open[-]\n\n",
+          "value": "[::b][#00ffff]Ready ranking epic[-][::-]\n\n[#808080]ID:[-] EPI-01MB4MVJA9MJTZB9531HPTQKRM\n[#808080]Kind:[-] [#00ffff]epic[-]\n[#808080]Priority:[-] 0\n[#808080]State:[-] [#ffff00]open[-]\n\n",
           "role": "details",
           "bounds": {
             "x": 0,
@@ -60,8 +60,8 @@
         {
           "control_id": "main.entities",
           "label": "Entities",
-          "value": "EPI-01MB4E58TD127Z7QKCPEJ4S95A",
-          "text": "tasking\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
+          "value": "EPI-01MB4MVJA9MJTZB9531HPTQKRM",
+          "text": "tasking\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
           "role": "tree",
           "bounds": {
             "x": 0,
@@ -284,14 +284,14 @@
       },
       "state": {
         "mode": "main",
-        "selected_entity_id": "EPI-01MB4E58TD127Z7QKCPEJ4S95A",
+        "selected_entity_id": "EPI-01MB4MVJA9MJTZB9531HPTQKRM",
         "entity_count": 9
       }
     },
     "steps": [
       {
         "number": 1,
-        "timestamp": "2026-12-30T21:37:05.899605682Z",
+        "timestamp": "2026-12-30T23:34:08.058498033Z",
         "expectation": "Ready Work opens with ranked candidates and the footer hint \"Enter open · Tab focus · Esc close\".",
         "action": {
           "key": {
@@ -302,7 +302,7 @@
           "page": "main",
           "width": 120,
           "height": 40,
-          "text": "tasking · /tmp/tasking-ux-2494818622 · main                                                                             \n╔══════════════════════════════════════════════════════ Entities ══════════════════════════════════════════════════════╗\n║Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed · 0                  ┃\n║Research · 0                                                                                                          ┃\n║Ungrouped · 1                                                                                                         ┃\n║└──Ready ranking epic                                                                                     p0   EPI OPN┃\n║   └──Ready ranking story                                                                                 p0   STO OPN┃\n║      ├──Direct dependent                                                                                 p50  TSK BLK┃\n║      │  ├──Transitive blocker                                                                            p50  BUG RDY┃\n║      │  └──High priority bug                                                                             p100 BUG RDY┃\n║      ├──Direct blocker                                                                                   p50  TSK RDY║\n║      ├──Middle dependent                                                                                 p50  TSK BLK║\n╚══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝\n┌─────────────────────────────────── Details ──────────────────────────────────┐┌──────────── Dependencies ────────────┐\n│Ready ranking epic                                                            ││Depends on                            │\n│                                                                              ││                                      │\n│ID: EPI-01MB4E58TD127Z7QKCPEJ4S95A                                            ││Blocks                                │\n│Kind: epic                                                                    ││                                      │\n│Priority: 0                                                                   ││                                      │\n│State: open                                                                   ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n└──────────────────────────────────────────────────────────────────────────────┘└──────────────────────────────────────┘\n q quit · v diagnostics · o documents · Insert create · Delete delete · D dependencies · Enter edit · m  … ? all keys ⠋ ",
+          "text": "tasking · /tmp/tasking-ux-2837198287 · main                                                                             \n╔══════════════════════════════════════════════════════ Entities ══════════════════════════════════════════════════════╗\n║Ungrouped · 1                                                                                                         ║\n║└──Ready ranking epic                                                                                     p0   EPI OPN║\n║   └──Ready ranking story                                                                                 p0   STO OPN║\n║      ├──Direct dependent                                                                                 p50  TSK BLK║\n║      │  ├──Transitive blocker                                                                            p50  BUG RDY║\n║      │  └──High priority bug                                                                             p100 BUG RDY║\n║      ├──Direct blocker                                                                                   p50  TSK RDY║\n║      ├──Middle dependent                                                                                 p50  TSK BLK║\n║      ├──Final dependent                                                                                  p50  TSK BLK║\n║      └──Older equal-priority task                                                                        p50  TSK RDY║\n╚══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝\n┌─────────────────────────────────── Details ──────────────────────────────────┐┌──────────── Dependencies ────────────┐\n│Ready ranking epic                                                            ││Depends on                            │\n│                                                                              ││                                      │\n│ID: EPI-01MB4MVJA9MJTZB9531HPTQKRM                                            ││Blocks                                │\n│Kind: epic                                                                    ││                                      │\n│Priority: 0                                                                   ││                                      │\n│State: open                                                                   ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n└──────────────────────────────────────────────────────────────────────────────┘└──────────────────────────────────────┘\n q quit · v diagnostics · o documents · Insert create · Delete delete · D dependencies · Enter edit · m  … ? all keys ⠋ ",
           "controls": [
             {
               "control_id": "main.dependencies",
@@ -325,7 +325,7 @@
             {
               "control_id": "main.details",
               "label": "Details",
-              "value": "[::b][#00ffff]Ready ranking epic[-][::-]\n\n[#808080]ID:[-] EPI-01MB4E58TD127Z7QKCPEJ4S95A\n[#808080]Kind:[-] [#00ffff]epic[-]\n[#808080]Priority:[-] 0\n[#808080]State:[-] [#ffff00]open[-]\n\n",
+              "value": "[::b][#00ffff]Ready ranking epic[-][::-]\n\n[#808080]ID:[-] EPI-01MB4MVJA9MJTZB9531HPTQKRM\n[#808080]Kind:[-] [#00ffff]epic[-]\n[#808080]Priority:[-] 0\n[#808080]State:[-] [#ffff00]open[-]\n\n",
               "role": "details",
               "bounds": {
                 "x": 0,
@@ -343,8 +343,8 @@
             {
               "control_id": "main.entities",
               "label": "Entities",
-              "value": "EPI-01MB4E58TD127Z7QKCPEJ4S95A",
-              "text": "tasking\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
+              "value": "EPI-01MB4MVJA9MJTZB9531HPTQKRM",
+              "text": "tasking\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
               "role": "tree",
               "bounds": {
                 "x": 0,
@@ -567,7 +567,7 @@
           },
           "state": {
             "mode": "main",
-            "selected_entity_id": "EPI-01MB4E58TD127Z7QKCPEJ4S95A",
+            "selected_entity_id": "EPI-01MB4MVJA9MJTZB9531HPTQKRM",
             "entity_count": 9
           }
         },
@@ -580,8 +580,8 @@
           },
           {
             "path": "controls",
-            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Ready ranking epic[-][::-]\\n\\n[#808080]ID:[-] EPI-01MB4E58TD127Z7QKCPEJ4S95A\\n[#808080]Kind:[-] [#00ffff]epic[-]\\n[#808080]Priority:[-] 0\\n[#808080]State:[-] [#ffff00]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MB4E58TD127Z7QKCPEJ4S95A\",\"text\":\"tasking\\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
-            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Ready ranking epic[-][::-]\\n\\n[#808080]ID:[-] EPI-01MB4E58TD127Z7QKCPEJ4S95A\\n[#808080]Kind:[-] [#00ffff]epic[-]\\n[#808080]Priority:[-] 0\\n[#808080]State:[-] [#ffff00]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MB4E58TD127Z7QKCPEJ4S95A\",\"text\":\"tasking\\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Ready ranking epic[-][::-]\\n\\n[#808080]ID:[-] EPI-01MB4MVJA9MJTZB9531HPTQKRM\\n[#808080]Kind:[-] [#00ffff]epic[-]\\n[#808080]Priority:[-] 0\\n[#808080]State:[-] [#ffff00]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MB4MVJA9MJTZB9531HPTQKRM\",\"text\":\"tasking\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Ready ranking epic[-][::-]\\n\\n[#808080]ID:[-] EPI-01MB4MVJA9MJTZB9531HPTQKRM\\n[#808080]Kind:[-] [#00ffff]epic[-]\\n[#808080]Priority:[-] 0\\n[#808080]State:[-] [#ffff00]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MB4MVJA9MJTZB9531HPTQKRM\",\"text\":\"tasking\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
           },
           {
             "path": "focus_control_id",
@@ -604,8 +604,8 @@
           },
           {
             "path": "text",
-            "before": "3c0bcf80a0b7d3af480003fa02d49f00fbbe108108a32c8f0881d9ccf599d21f",
-            "after": "b68ea3301b0539035270379df2fae86d45af4b0f2dfdb5f5b806520b5415f944"
+            "before": "b4e740539d1a3fa5ea4d215856aa0222209b8d22074563980d45028ff5507b6f",
+            "after": "de2a092c96e374e16029e1459d05c0f5acbe6774cbf240f829a0dc3e9222dacf"
           }
         ],
         "evidence_ids": [
@@ -616,7 +616,7 @@
       },
       {
         "number": 2,
-        "timestamp": "2026-12-30T21:37:05.914607453Z",
+        "timestamp": "2026-12-30T23:34:08.111709277Z",
         "expectation": "Selection moves to Direct blocker; Details shows its ID and kind task.",
         "action": {
           "key": {
@@ -627,7 +627,7 @@
           "page": "ready",
           "width": 120,
           "height": 40,
-          "text": "tasking · /tmp/tasking-ux-2494818622 · ready work                                                                       \n╔════════════════════════════ Ready tasks and bugs ════════════════════════════╗┌─────────────── Details ──────────────┐\n║Kind Title:                    Priority State ID                              ║│Transitive blocker                    │\n║bug  Transitive blocker        50       ready BUG-01MB4E58TG7Y71QWHEB3N8AE6Z  ║│                                      │\n║task Direct blocker            50       ready TSK-01MB4E58TFHV2SDF2Y7ZMG7498  ║│ID: BUG-01MB4E58TG7Y71QWHEB3N8AE6Z    │\n║task Older equal-priority task 50       ready TSK-01MB4E58TJCV6GQKH85WRJJ8KH  ║│Kind: bug                             │\n║bug  High priority bug         100      ready BUG-01MB4E58TFHV2SDF2Y7W1HYNE7  ║│Priority: 50                          │\n║                                                                              ║│State: ready                          │\n║                                                                              ║│Work selection default                │\n║                                                                              ║│Selection group all                   │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n╚══════════════════════════════════════════════════════════════════════════════╝└──────────────────────────────────────┘\n Tab/Backtab switch focus · Enter open · Esc close                                                                    ⠋ ",
+          "text": "tasking · /tmp/tasking-ux-2837198287 · ready work                                                                       \n╔════════════════════════════ Ready tasks and bugs ════════════════════════════╗┌─────────────── Details ──────────────┐\n║Kind Title:                    Priority State ID                              ║│Transitive blocker                    │\n║bug  Transitive blocker        50       ready BUG-01MB4MVJAKK9CZ9YNPR0GWV60N  ║│                                      │\n║task Direct blocker            50       ready TSK-01MB4MVJAJKRWE5PCC5EKGRFN4  ║│ID: BUG-01MB4MVJAKK9CZ9YNPR0GWV60N    │\n║task Older equal-priority task 50       ready TSK-01MB4MVJAXK05T2W3T1H9GF58E  ║│Kind: bug                             │\n║bug  High priority bug         100      ready BUG-01MB4MVJAJKRWE5PCC5AZHN153  ║│Priority: 50                          │\n║                                                                              ║│State: ready                          │\n║                                                                              ║│Work selection default                │\n║                                                                              ║│Selection group all                   │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n╚══════════════════════════════════════════════════════════════════════════════╝└──────────────────────────────────────┘\n Tab/Backtab switch focus · Enter open · Esc close                                                                    ⠋ ",
           "controls": [
             {
               "control_id": "main.dependencies",
@@ -650,7 +650,7 @@
             {
               "control_id": "main.details",
               "label": "Details",
-              "value": "[::b][#00ffff]Ready ranking epic[-][::-]\n\n[#808080]ID:[-] EPI-01MB4E58TD127Z7QKCPEJ4S95A\n[#808080]Kind:[-] [#00ffff]epic[-]\n[#808080]Priority:[-] 0\n[#808080]State:[-] [#ffff00]open[-]\n\n",
+              "value": "[::b][#00ffff]Ready ranking epic[-][::-]\n\n[#808080]ID:[-] EPI-01MB4MVJA9MJTZB9531HPTQKRM\n[#808080]Kind:[-] [#00ffff]epic[-]\n[#808080]Priority:[-] 0\n[#808080]State:[-] [#ffff00]open[-]\n\n",
               "role": "details",
               "bounds": {
                 "x": 0,
@@ -668,8 +668,8 @@
             {
               "control_id": "main.entities",
               "label": "Entities",
-              "value": "EPI-01MB4E58TD127Z7QKCPEJ4S95A",
-              "text": "tasking\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
+              "value": "EPI-01MB4MVJA9MJTZB9531HPTQKRM",
+              "text": "tasking\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
               "role": "tree",
               "bounds": {
                 "x": 0,
@@ -890,7 +890,7 @@
           },
           "state": {
             "mode": "ready",
-            "selected_entity_id": "EPI-01MB4E58TD127Z7QKCPEJ4S95A",
+            "selected_entity_id": "EPI-01MB4MVJA9MJTZB9531HPTQKRM",
             "entity_count": 9
           }
         },
@@ -898,8 +898,8 @@
         "state_changes": [
           {
             "path": "text",
-            "before": "b68ea3301b0539035270379df2fae86d45af4b0f2dfdb5f5b806520b5415f944",
-            "after": "fb5bac117756d0587be721f36df2f14bc575b11b3b5d8be8ccc92e450cf4b9b5"
+            "before": "de2a092c96e374e16029e1459d05c0f5acbe6774cbf240f829a0dc3e9222dacf",
+            "after": "0b4c6c67876f31beb9b519bf6b1e96f0e27f6efa100d5b63678f96409ca88d1c"
           }
         ],
         "evidence_ids": [
@@ -910,7 +910,7 @@
       },
       {
         "number": 3,
-        "timestamp": "2026-12-30T21:37:05.935728634Z",
+        "timestamp": "2026-12-30T23:34:08.17226595Z",
         "expectation": "Click selects Transitive blocker; Details shows its ID and kind bug.",
         "action": {
           "click": {
@@ -923,7 +923,7 @@
           "page": "ready",
           "width": 120,
           "height": 40,
-          "text": "tasking · /tmp/tasking-ux-2494818622 · ready work                                                                       \n╔════════════════════════════ Ready tasks and bugs ════════════════════════════╗┌─────────────── Details ──────────────┐\n║Kind Title:                    Priority State ID                              ║│Direct blocker                        │\n║bug  Transitive blocker        50       ready BUG-01MB4E58TG7Y71QWHEB3N8AE6Z  ║│                                      │\n║task Direct blocker            50       ready TSK-01MB4E58TFHV2SDF2Y7ZMG7498  ║│ID: TSK-01MB4E58TFHV2SDF2Y7ZMG7498    │\n║task Older equal-priority task 50       ready TSK-01MB4E58TJCV6GQKH85WRJJ8KH  ║│Kind: task                            │\n║bug  High priority bug         100      ready BUG-01MB4E58TFHV2SDF2Y7W1HYNE7  ║│Priority: 50                          │\n║                                                                              ║│State: ready                          │\n║                                                                              ║│Work selection default                │\n║                                                                              ║│Selection group all                   │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n╚══════════════════════════════════════════════════════════════════════════════╝└──────────────────────────────────────┘\n Tab/Backtab switch focus · Enter open · Esc close                                                                    ⠋ ",
+          "text": "tasking · /tmp/tasking-ux-2837198287 · ready work                                                                       \n╔════════════════════════════ Ready tasks and bugs ════════════════════════════╗┌─────────────── Details ──────────────┐\n║Kind Title:                    Priority State ID                              ║│Direct blocker                        │\n║bug  Transitive blocker        50       ready BUG-01MB4MVJAKK9CZ9YNPR0GWV60N  ║│                                      │\n║task Direct blocker            50       ready TSK-01MB4MVJAJKRWE5PCC5EKGRFN4  ║│ID: TSK-01MB4MVJAJKRWE5PCC5EKGRFN4    │\n║task Older equal-priority task 50       ready TSK-01MB4MVJAXK05T2W3T1H9GF58E  ║│Kind: task                            │\n║bug  High priority bug         100      ready BUG-01MB4MVJAJKRWE5PCC5AZHN153  ║│Priority: 50                          │\n║                                                                              ║│State: ready                          │\n║                                                                              ║│Work selection default                │\n║                                                                              ║│Selection group all                   │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n╚══════════════════════════════════════════════════════════════════════════════╝└──────────────────────────────────────┘\n Tab/Backtab switch focus · Enter open · Esc close                                                                    ⠋ ",
           "controls": [
             {
               "control_id": "main.dependencies",
@@ -946,7 +946,7 @@
             {
               "control_id": "main.details",
               "label": "Details",
-              "value": "[::b][#00ffff]Ready ranking epic[-][::-]\n\n[#808080]ID:[-] EPI-01MB4E58TD127Z7QKCPEJ4S95A\n[#808080]Kind:[-] [#00ffff]epic[-]\n[#808080]Priority:[-] 0\n[#808080]State:[-] [#ffff00]open[-]\n\n",
+              "value": "[::b][#00ffff]Ready ranking epic[-][::-]\n\n[#808080]ID:[-] EPI-01MB4MVJA9MJTZB9531HPTQKRM\n[#808080]Kind:[-] [#00ffff]epic[-]\n[#808080]Priority:[-] 0\n[#808080]State:[-] [#ffff00]open[-]\n\n",
               "role": "details",
               "bounds": {
                 "x": 0,
@@ -964,8 +964,8 @@
             {
               "control_id": "main.entities",
               "label": "Entities",
-              "value": "EPI-01MB4E58TD127Z7QKCPEJ4S95A",
-              "text": "tasking\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
+              "value": "EPI-01MB4MVJA9MJTZB9531HPTQKRM",
+              "text": "tasking\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
               "role": "tree",
               "bounds": {
                 "x": 0,
@@ -1186,7 +1186,7 @@
           },
           "state": {
             "mode": "ready",
-            "selected_entity_id": "EPI-01MB4E58TD127Z7QKCPEJ4S95A",
+            "selected_entity_id": "EPI-01MB4MVJA9MJTZB9531HPTQKRM",
             "entity_count": 9
           }
         },
@@ -1194,8 +1194,8 @@
         "state_changes": [
           {
             "path": "text",
-            "before": "fb5bac117756d0587be721f36df2f14bc575b11b3b5d8be8ccc92e450cf4b9b5",
-            "after": "b68ea3301b0539035270379df2fae86d45af4b0f2dfdb5f5b806520b5415f944"
+            "before": "0b4c6c67876f31beb9b519bf6b1e96f0e27f6efa100d5b63678f96409ca88d1c",
+            "after": "de2a092c96e374e16029e1459d05c0f5acbe6774cbf240f829a0dc3e9222dacf"
           }
         ],
         "evidence_ids": [
@@ -1206,7 +1206,7 @@
       },
       {
         "number": 4,
-        "timestamp": "2026-12-30T21:37:05.948763069Z",
+        "timestamp": "2026-12-30T23:34:08.26984248Z",
         "expectation": "Focus moves from the list to the Details panel immediately after a mouse click (fixed regression).",
         "action": {
           "key": {
@@ -1217,7 +1217,7 @@
           "page": "ready",
           "width": 120,
           "height": 40,
-          "text": "tasking · /tmp/tasking-ux-2494818622 · ready work                                                                       \n╔════════════════════════════ Ready tasks and bugs ════════════════════════════╗┌─────────────── Details ──────────────┐\n║Kind Title:                    Priority State ID                              ║│Transitive blocker                    │\n║bug  Transitive blocker        50       ready BUG-01MB4E58TG7Y71QWHEB3N8AE6Z  ║│                                      │\n║task Direct blocker            50       ready TSK-01MB4E58TFHV2SDF2Y7ZMG7498  ║│ID: BUG-01MB4E58TG7Y71QWHEB3N8AE6Z    │\n║task Older equal-priority task 50       ready TSK-01MB4E58TJCV6GQKH85WRJJ8KH  ║│Kind: bug                             │\n║bug  High priority bug         100      ready BUG-01MB4E58TFHV2SDF2Y7W1HYNE7  ║│Priority: 50                          │\n║                                                                              ║│State: ready                          │\n║                                                                              ║│Work selection default                │\n║                                                                              ║│Selection group all                   │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n╚══════════════════════════════════════════════════════════════════════════════╝└──────────────────────────────────────┘\n Tab/Backtab switch focus · Enter open · Esc close                                                                    ⠋ ",
+          "text": "tasking · /tmp/tasking-ux-2837198287 · ready work                                                                       \n╔════════════════════════════ Ready tasks and bugs ════════════════════════════╗┌─────────────── Details ──────────────┐\n║Kind Title:                    Priority State ID                              ║│Transitive blocker                    │\n║bug  Transitive blocker        50       ready BUG-01MB4MVJAKK9CZ9YNPR0GWV60N  ║│                                      │\n║task Direct blocker            50       ready TSK-01MB4MVJAJKRWE5PCC5EKGRFN4  ║│ID: BUG-01MB4MVJAKK9CZ9YNPR0GWV60N    │\n║task Older equal-priority task 50       ready TSK-01MB4MVJAXK05T2W3T1H9GF58E  ║│Kind: bug                             │\n║bug  High priority bug         100      ready BUG-01MB4MVJAJKRWE5PCC5AZHN153  ║│Priority: 50                          │\n║                                                                              ║│State: ready                          │\n║                                                                              ║│Work selection default                │\n║                                                                              ║│Selection group all                   │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n╚══════════════════════════════════════════════════════════════════════════════╝└──────────────────────────────────────┘\n Tab/Backtab switch focus · Enter open · Esc close                                                                    ⠋ ",
           "controls": [
             {
               "control_id": "main.dependencies",
@@ -1240,7 +1240,7 @@
             {
               "control_id": "main.details",
               "label": "Details",
-              "value": "[::b][#00ffff]Ready ranking epic[-][::-]\n\n[#808080]ID:[-] EPI-01MB4E58TD127Z7QKCPEJ4S95A\n[#808080]Kind:[-] [#00ffff]epic[-]\n[#808080]Priority:[-] 0\n[#808080]State:[-] [#ffff00]open[-]\n\n",
+              "value": "[::b][#00ffff]Ready ranking epic[-][::-]\n\n[#808080]ID:[-] EPI-01MB4MVJA9MJTZB9531HPTQKRM\n[#808080]Kind:[-] [#00ffff]epic[-]\n[#808080]Priority:[-] 0\n[#808080]State:[-] [#ffff00]open[-]\n\n",
               "role": "details",
               "bounds": {
                 "x": 0,
@@ -1258,8 +1258,8 @@
             {
               "control_id": "main.entities",
               "label": "Entities",
-              "value": "EPI-01MB4E58TD127Z7QKCPEJ4S95A",
-              "text": "tasking\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
+              "value": "EPI-01MB4MVJA9MJTZB9531HPTQKRM",
+              "text": "tasking\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
               "role": "tree",
               "bounds": {
                 "x": 0,
@@ -1480,7 +1480,7 @@
           },
           "state": {
             "mode": "ready",
-            "selected_entity_id": "EPI-01MB4E58TD127Z7QKCPEJ4S95A",
+            "selected_entity_id": "EPI-01MB4MVJA9MJTZB9531HPTQKRM",
             "entity_count": 9
           }
         },
@@ -1493,8 +1493,8 @@
           },
           {
             "path": "text",
-            "before": "b68ea3301b0539035270379df2fae86d45af4b0f2dfdb5f5b806520b5415f944",
-            "after": "9e72b867eed30c7cfd5968c6818a54e5e58baa9be529b0db4b917a0663b492f5"
+            "before": "de2a092c96e374e16029e1459d05c0f5acbe6774cbf240f829a0dc3e9222dacf",
+            "after": "e735f2fd6c021cca287ee7bccbfe26004245c4d08531a24867925cc9255ac88c"
           }
         ],
         "evidence_ids": [
@@ -1505,7 +1505,7 @@
       },
       {
         "number": 5,
-        "timestamp": "2026-12-30T21:37:05.963851742Z",
+        "timestamp": "2026-12-30T23:34:08.351825234Z",
         "expectation": "Focus returns from Details to the ready list.",
         "action": {
           "key": {
@@ -1516,7 +1516,7 @@
           "page": "ready",
           "width": 120,
           "height": 40,
-          "text": "tasking · /tmp/tasking-ux-2494818622 · ready work                                                                       \n┌──────────────────────────── Ready tasks and bugs ────────────────────────────┐╔═══════════════ Details ══════════════╗\n│Kind Title:                    Priority State ID                              │║Transitive blocker                    ║\n│bug  Transitive blocker        50       ready BUG-01MB4E58TG7Y71QWHEB3N8AE6Z  │║                                      ║\n│task Direct blocker            50       ready TSK-01MB4E58TFHV2SDF2Y7ZMG7498  │║ID: BUG-01MB4E58TG7Y71QWHEB3N8AE6Z    ║\n│task Older equal-priority task 50       ready TSK-01MB4E58TJCV6GQKH85WRJJ8KH  │║Kind: bug                             ║\n│bug  High priority bug         100      ready BUG-01MB4E58TFHV2SDF2Y7W1HYNE7  │║Priority: 50                          ║\n│                                                                              │║State: ready                          ║\n│                                                                              │║Work selection default                ║\n│                                                                              │║Selection group all                   ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n└──────────────────────────────────────────────────────────────────────────────┘╚══════════════════════════════════════╝\n Tab/Backtab switch focus · Esc close                                                                                 ⠋ ",
+          "text": "tasking · /tmp/tasking-ux-2837198287 · ready work                                                                       \n┌──────────────────────────── Ready tasks and bugs ────────────────────────────┐╔═══════════════ Details ══════════════╗\n│Kind Title:                    Priority State ID                              │║Transitive blocker                    ║\n│bug  Transitive blocker        50       ready BUG-01MB4MVJAKK9CZ9YNPR0GWV60N  │║                                      ║\n│task Direct blocker            50       ready TSK-01MB4MVJAJKRWE5PCC5EKGRFN4  │║ID: BUG-01MB4MVJAKK9CZ9YNPR0GWV60N    ║\n│task Older equal-priority task 50       ready TSK-01MB4MVJAXK05T2W3T1H9GF58E  │║Kind: bug                             ║\n│bug  High priority bug         100      ready BUG-01MB4MVJAJKRWE5PCC5AZHN153  │║Priority: 50                          ║\n│                                                                              │║State: ready                          ║\n│                                                                              │║Work selection default                ║\n│                                                                              │║Selection group all                   ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n│                                                                              │║                                      ║\n└──────────────────────────────────────────────────────────────────────────────┘╚══════════════════════════════════════╝\n Tab/Backtab switch focus · Esc close                                                                                 ⠋ ",
           "controls": [
             {
               "control_id": "main.dependencies",
@@ -1539,7 +1539,7 @@
             {
               "control_id": "main.details",
               "label": "Details",
-              "value": "[::b][#00ffff]Ready ranking epic[-][::-]\n\n[#808080]ID:[-] EPI-01MB4E58TD127Z7QKCPEJ4S95A\n[#808080]Kind:[-] [#00ffff]epic[-]\n[#808080]Priority:[-] 0\n[#808080]State:[-] [#ffff00]open[-]\n\n",
+              "value": "[::b][#00ffff]Ready ranking epic[-][::-]\n\n[#808080]ID:[-] EPI-01MB4MVJA9MJTZB9531HPTQKRM\n[#808080]Kind:[-] [#00ffff]epic[-]\n[#808080]Priority:[-] 0\n[#808080]State:[-] [#ffff00]open[-]\n\n",
               "role": "details",
               "bounds": {
                 "x": 0,
@@ -1557,8 +1557,8 @@
             {
               "control_id": "main.entities",
               "label": "Entities",
-              "value": "EPI-01MB4E58TD127Z7QKCPEJ4S95A",
-              "text": "tasking\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
+              "value": "EPI-01MB4MVJA9MJTZB9531HPTQKRM",
+              "text": "tasking\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
               "role": "tree",
               "bounds": {
                 "x": 0,
@@ -1779,7 +1779,7 @@
           },
           "state": {
             "mode": "ready",
-            "selected_entity_id": "EPI-01MB4E58TD127Z7QKCPEJ4S95A",
+            "selected_entity_id": "EPI-01MB4MVJA9MJTZB9531HPTQKRM",
             "entity_count": 9
           }
         },
@@ -1792,8 +1792,8 @@
           },
           {
             "path": "text",
-            "before": "9e72b867eed30c7cfd5968c6818a54e5e58baa9be529b0db4b917a0663b492f5",
-            "after": "b68ea3301b0539035270379df2fae86d45af4b0f2dfdb5f5b806520b5415f944"
+            "before": "e735f2fd6c021cca287ee7bccbfe26004245c4d08531a24867925cc9255ac88c",
+            "after": "de2a092c96e374e16029e1459d05c0f5acbe6774cbf240f829a0dc3e9222dacf"
           }
         ],
         "evidence_ids": [
@@ -1804,7 +1804,7 @@
       },
       {
         "number": 6,
-        "timestamp": "2026-12-30T21:37:05.976293766Z",
+        "timestamp": "2026-12-30T23:34:08.401552915Z",
         "expectation": "Selection moves from Transitive blocker to Direct blocker; Details shows TSK-01MB0J2NWGSY36B3NAMAP4M45Y.",
         "action": {
           "key": {
@@ -1815,7 +1815,7 @@
           "page": "ready",
           "width": 120,
           "height": 40,
-          "text": "tasking · /tmp/tasking-ux-2494818622 · ready work                                                                       \n╔════════════════════════════ Ready tasks and bugs ════════════════════════════╗┌─────────────── Details ──────────────┐\n║Kind Title:                    Priority State ID                              ║│Transitive blocker                    │\n║bug  Transitive blocker        50       ready BUG-01MB4E58TG7Y71QWHEB3N8AE6Z  ║│                                      │\n║task Direct blocker            50       ready TSK-01MB4E58TFHV2SDF2Y7ZMG7498  ║│ID: BUG-01MB4E58TG7Y71QWHEB3N8AE6Z    │\n║task Older equal-priority task 50       ready TSK-01MB4E58TJCV6GQKH85WRJJ8KH  ║│Kind: bug                             │\n║bug  High priority bug         100      ready BUG-01MB4E58TFHV2SDF2Y7W1HYNE7  ║│Priority: 50                          │\n║                                                                              ║│State: ready                          │\n║                                                                              ║│Work selection default                │\n║                                                                              ║│Selection group all                   │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n╚══════════════════════════════════════════════════════════════════════════════╝└──────────────────────────────────────┘\n Tab/Backtab switch focus · Enter open · Esc close                                                                    ⠋ ",
+          "text": "tasking · /tmp/tasking-ux-2837198287 · ready work                                                                       \n╔════════════════════════════ Ready tasks and bugs ════════════════════════════╗┌─────────────── Details ──────────────┐\n║Kind Title:                    Priority State ID                              ║│Transitive blocker                    │\n║bug  Transitive blocker        50       ready BUG-01MB4MVJAKK9CZ9YNPR0GWV60N  ║│                                      │\n║task Direct blocker            50       ready TSK-01MB4MVJAJKRWE5PCC5EKGRFN4  ║│ID: BUG-01MB4MVJAKK9CZ9YNPR0GWV60N    │\n║task Older equal-priority task 50       ready TSK-01MB4MVJAXK05T2W3T1H9GF58E  ║│Kind: bug                             │\n║bug  High priority bug         100      ready BUG-01MB4MVJAJKRWE5PCC5AZHN153  ║│Priority: 50                          │\n║                                                                              ║│State: ready                          │\n║                                                                              ║│Work selection default                │\n║                                                                              ║│Selection group all                   │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n╚══════════════════════════════════════════════════════════════════════════════╝└──────────────────────────────────────┘\n Tab/Backtab switch focus · Enter open · Esc close                                                                    ⠋ ",
           "controls": [
             {
               "control_id": "main.dependencies",
@@ -1838,7 +1838,7 @@
             {
               "control_id": "main.details",
               "label": "Details",
-              "value": "[::b][#00ffff]Ready ranking epic[-][::-]\n\n[#808080]ID:[-] EPI-01MB4E58TD127Z7QKCPEJ4S95A\n[#808080]Kind:[-] [#00ffff]epic[-]\n[#808080]Priority:[-] 0\n[#808080]State:[-] [#ffff00]open[-]\n\n",
+              "value": "[::b][#00ffff]Ready ranking epic[-][::-]\n\n[#808080]ID:[-] EPI-01MB4MVJA9MJTZB9531HPTQKRM\n[#808080]Kind:[-] [#00ffff]epic[-]\n[#808080]Priority:[-] 0\n[#808080]State:[-] [#ffff00]open[-]\n\n",
               "role": "details",
               "bounds": {
                 "x": 0,
@@ -1856,8 +1856,8 @@
             {
               "control_id": "main.entities",
               "label": "Entities",
-              "value": "EPI-01MB4E58TD127Z7QKCPEJ4S95A",
-              "text": "tasking\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
+              "value": "EPI-01MB4MVJA9MJTZB9531HPTQKRM",
+              "text": "tasking\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
               "role": "tree",
               "bounds": {
                 "x": 0,
@@ -2078,7 +2078,7 @@
           },
           "state": {
             "mode": "ready",
-            "selected_entity_id": "EPI-01MB4E58TD127Z7QKCPEJ4S95A",
+            "selected_entity_id": "EPI-01MB4MVJA9MJTZB9531HPTQKRM",
             "entity_count": 9
           }
         },
@@ -2086,8 +2086,8 @@
         "state_changes": [
           {
             "path": "text",
-            "before": "b68ea3301b0539035270379df2fae86d45af4b0f2dfdb5f5b806520b5415f944",
-            "after": "fb5bac117756d0587be721f36df2f14bc575b11b3b5d8be8ccc92e450cf4b9b5"
+            "before": "de2a092c96e374e16029e1459d05c0f5acbe6774cbf240f829a0dc3e9222dacf",
+            "after": "0b4c6c67876f31beb9b519bf6b1e96f0e27f6efa100d5b63678f96409ca88d1c"
           }
         ],
         "evidence_ids": [
@@ -2098,7 +2098,7 @@
       },
       {
         "number": 7,
-        "timestamp": "2026-12-30T21:37:06.003872264Z",
+        "timestamp": "2026-12-30T23:34:08.465857955Z",
         "expectation": "Enter closes Ready Work, opens the Direct blocker in the main tree, and main Details shows Direct blocker with its stable ID TSK-01MB0J2NWGSY36B3NAMAP4M45Y.",
         "action": {
           "key": {
@@ -2109,7 +2109,7 @@
           "page": "ready",
           "width": 120,
           "height": 40,
-          "text": "tasking · /tmp/tasking-ux-2494818622 · ready work                                                                       \n╔════════════════════════════ Ready tasks and bugs ════════════════════════════╗┌─────────────── Details ──────────────┐\n║Kind Title:                    Priority State ID                              ║│Direct blocker                        │\n║bug  Transitive blocker        50       ready BUG-01MB4E58TG7Y71QWHEB3N8AE6Z  ║│                                      │\n║task Direct blocker            50       ready TSK-01MB4E58TFHV2SDF2Y7ZMG7498  ║│ID: TSK-01MB4E58TFHV2SDF2Y7ZMG7498    │\n║task Older equal-priority task 50       ready TSK-01MB4E58TJCV6GQKH85WRJJ8KH  ║│Kind: task                            │\n║bug  High priority bug         100      ready BUG-01MB4E58TFHV2SDF2Y7W1HYNE7  ║│Priority: 50                          │\n║                                                                              ║│State: ready                          │\n║                                                                              ║│Work selection default                │\n║                                                                              ║│Selection group all                   │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n╚══════════════════════════════════════════════════════════════════════════════╝└──────────────────────────────────────┘\n Tab/Backtab switch focus · Enter open · Esc close                                                                    ⠋ ",
+          "text": "tasking · /tmp/tasking-ux-2837198287 · ready work                                                                       \n╔════════════════════════════ Ready tasks and bugs ════════════════════════════╗┌─────────────── Details ──────────────┐\n║Kind Title:                    Priority State ID                              ║│Direct blocker                        │\n║bug  Transitive blocker        50       ready BUG-01MB4MVJAKK9CZ9YNPR0GWV60N  ║│                                      │\n║task Direct blocker            50       ready TSK-01MB4MVJAJKRWE5PCC5EKGRFN4  ║│ID: TSK-01MB4MVJAJKRWE5PCC5EKGRFN4    │\n║task Older equal-priority task 50       ready TSK-01MB4MVJAXK05T2W3T1H9GF58E  ║│Kind: task                            │\n║bug  High priority bug         100      ready BUG-01MB4MVJAJKRWE5PCC5AZHN153  ║│Priority: 50                          │\n║                                                                              ║│State: ready                          │\n║                                                                              ║│Work selection default                │\n║                                                                              ║│Selection group all                   │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n╚══════════════════════════════════════════════════════════════════════════════╝└──────────────────────────────────────┘\n Tab/Backtab switch focus · Enter open · Esc close                                                                    ⠋ ",
           "controls": [
             {
               "control_id": "main.dependencies",
@@ -2132,7 +2132,7 @@
             {
               "control_id": "main.details",
               "label": "Details",
-              "value": "[::b][#00ffff]Ready ranking epic[-][::-]\n\n[#808080]ID:[-] EPI-01MB4E58TD127Z7QKCPEJ4S95A\n[#808080]Kind:[-] [#00ffff]epic[-]\n[#808080]Priority:[-] 0\n[#808080]State:[-] [#ffff00]open[-]\n\n",
+              "value": "[::b][#00ffff]Ready ranking epic[-][::-]\n\n[#808080]ID:[-] EPI-01MB4MVJA9MJTZB9531HPTQKRM\n[#808080]Kind:[-] [#00ffff]epic[-]\n[#808080]Priority:[-] 0\n[#808080]State:[-] [#ffff00]open[-]\n\n",
               "role": "details",
               "bounds": {
                 "x": 0,
@@ -2150,8 +2150,8 @@
             {
               "control_id": "main.entities",
               "label": "Entities",
-              "value": "EPI-01MB4E58TD127Z7QKCPEJ4S95A",
-              "text": "tasking\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
+              "value": "EPI-01MB4MVJA9MJTZB9531HPTQKRM",
+              "text": "tasking\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
               "role": "tree",
               "bounds": {
                 "x": 0,
@@ -2372,7 +2372,7 @@
           },
           "state": {
             "mode": "ready",
-            "selected_entity_id": "EPI-01MB4E58TD127Z7QKCPEJ4S95A",
+            "selected_entity_id": "EPI-01MB4MVJA9MJTZB9531HPTQKRM",
             "entity_count": 9
           }
         },
@@ -2385,8 +2385,8 @@
           },
           {
             "path": "controls",
-            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Ready ranking epic[-][::-]\\n\\n[#808080]ID:[-] EPI-01MB4E58TD127Z7QKCPEJ4S95A\\n[#808080]Kind:[-] [#00ffff]epic[-]\\n[#808080]Priority:[-] 0\\n[#808080]State:[-] [#ffff00]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MB4E58TD127Z7QKCPEJ4S95A\",\"text\":\"tasking\\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
-            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n- TSK-01MB4E58TEM6XEDQ4NAS1Y62C7 [#ffffff]Direct dependent[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Direct blocker[-][::-]\\n\\n[#808080]ID:[-] TSK-01MB4E58TFHV2SDF2Y7ZMG7498\\n[#808080]Kind:[-] [#ffffff]task[-]\\n[#808080]Priority:[-] 50\\n[#808080]State:[-] [#00ffff]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MB4E58TFHV2SDF2Y7ZMG7498\",\"text\":\"tasking\\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Ready ranking epic[-][::-]\\n\\n[#808080]ID:[-] EPI-01MB4MVJA9MJTZB9531HPTQKRM\\n[#808080]Kind:[-] [#00ffff]epic[-]\\n[#808080]Priority:[-] 0\\n[#808080]State:[-] [#ffff00]open[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"EPI-01MB4MVJA9MJTZB9531HPTQKRM\",\"text\":\"tasking\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n- TSK-01MB4MVJAHECERQV8HXDXHHW06 [#ffffff]Direct dependent[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Direct blocker[-][::-]\\n\\n[#808080]ID:[-] TSK-01MB4MVJAJKRWE5PCC5EKGRFN4\\n[#808080]Kind:[-] [#ffffff]task[-]\\n[#808080]Priority:[-] 50\\n[#808080]State:[-] [#00ffff]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MB4MVJAJKRWE5PCC5EKGRFN4\",\"text\":\"tasking\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
           },
           {
             "path": "focus_control_id",
@@ -2404,8 +2404,8 @@
           },
           {
             "path": "state.selected_entity_id",
-            "before": "EPI-01MB4E58TD127Z7QKCPEJ4S95A",
-            "after": "TSK-01MB4E58TFHV2SDF2Y7ZMG7498"
+            "before": "EPI-01MB4MVJA9MJTZB9531HPTQKRM",
+            "after": "TSK-01MB4MVJAJKRWE5PCC5EKGRFN4"
           },
           {
             "path": "status.text",
@@ -2414,8 +2414,8 @@
           },
           {
             "path": "text",
-            "before": "fb5bac117756d0587be721f36df2f14bc575b11b3b5d8be8ccc92e450cf4b9b5",
-            "after": "f5bf6b1c31042927b61f55def4d94393d6244a1e46cd4471d8c194430dc0c96a"
+            "before": "0b4c6c67876f31beb9b519bf6b1e96f0e27f6efa100d5b63678f96409ca88d1c",
+            "after": "7c2cfc12c698a02046c4b8e518938bb0010d3bddd1601b199baa4979c61dd73e"
           }
         ],
         "evidence_ids": [
@@ -2426,7 +2426,7 @@
       },
       {
         "number": 8,
-        "timestamp": "2026-12-30T21:37:06.021947391Z",
+        "timestamp": "2026-12-30T23:34:08.53435657Z",
         "expectation": "Ready Work reopens with the same ordering: Transitive blocker, Direct blocker, Older equal-priority task, High priority bug (100) visible.",
         "action": {
           "key": {
@@ -2437,12 +2437,12 @@
           "page": "main",
           "width": 120,
           "height": 40,
-          "text": "tasking · /tmp/tasking-ux-2494818622 · main                                                                             \n╔══════════════════════════════════════════════════════ Entities ══════════════════════════════════════════════════════╗\n║Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed · 0                  ┃\n║Research · 0                                                                                                          ┃\n║Ungrouped · 1                                                                                                         ┃\n║└──Ready ranking epic                                                                                     p0   EPI OPN┃\n║   └──Ready ranking story                                                                                 p0   STO OPN┃\n║      ├──Direct dependent                                                                                 p50  TSK BLK┃\n║      │  ├──Transitive blocker                                                                            p50  BUG RDY┃\n║      │  └──High priority bug                                                                             p100 BUG RDY┃\n║      ├──Direct blocker                                                                                   p50  TSK RDY║\n║      ├──Middle dependent                                                                                 p50  TSK BLK║\n╚══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝\n┌─────────────────────────────────── Details ──────────────────────────────────┐┌──────────── Dependencies ────────────┐\n│Direct blocker                                                                ││Depends on                            │\n│                                                                              ││                                      │\n│ID: TSK-01MB4E58TFHV2SDF2Y7ZMG7498                                            ││Blocks                                │\n│Kind: task                                                                    ││- TSK-01MB4E58TEM6XEDQ4NAS1Y62C7      │\n│Priority: 50                                                                  ││Direct dependent                      │\n│State: ready                                                                  ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n└──────────────────────────────────────────────────────────────────────────────┘└──────────────────────────────────────┘\n q quit · v diagnostics · o documents · Insert create · Delete delete · D dependencies · Enter edit · m  … ? all keys ⠋ ",
+          "text": "tasking · /tmp/tasking-ux-2837198287 · main                                                                             \n╔══════════════════════════════════════════════════════ Entities ══════════════════════════════════════════════════════╗\n║Ungrouped · 1                                                                                                         ║\n║└──Ready ranking epic                                                                                     p0   EPI OPN║\n║   └──Ready ranking story                                                                                 p0   STO OPN║\n║      ├──Direct dependent                                                                                 p50  TSK BLK║\n║      │  ├──Transitive blocker                                                                            p50  BUG RDY║\n║      │  └──High priority bug                                                                             p100 BUG RDY║\n║      ├──Direct blocker                                                                                   p50  TSK RDY║\n║      ├──Middle dependent                                                                                 p50  TSK BLK║\n║      ├──Final dependent                                                                                  p50  TSK BLK║\n║      └──Older equal-priority task                                                                        p50  TSK RDY║\n╚══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝\n┌─────────────────────────────────── Details ──────────────────────────────────┐┌──────────── Dependencies ────────────┐\n│Direct blocker                                                                ││Depends on                            │\n│                                                                              ││                                      │\n│ID: TSK-01MB4MVJAJKRWE5PCC5EKGRFN4                                            ││Blocks                                │\n│Kind: task                                                                    ││- TSK-01MB4MVJAHECERQV8HXDXHHW06      │\n│Priority: 50                                                                  ││Direct dependent                      │\n│State: ready                                                                  ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n└──────────────────────────────────────────────────────────────────────────────┘└──────────────────────────────────────┘\n q quit · v diagnostics · o documents · Insert create · Delete delete · D dependencies · Enter edit · m  … ? all keys ⠋ ",
           "controls": [
             {
               "control_id": "main.dependencies",
               "label": "Dependencies",
-              "value": "[::b][#ffff00]Depends on[-][::-]\n\n[::b][#ffff00]Blocks[-][::-]\n- TSK-01MB4E58TEM6XEDQ4NAS1Y62C7 [#ffffff]Direct dependent[-]\n",
+              "value": "[::b][#ffff00]Depends on[-][::-]\n\n[::b][#ffff00]Blocks[-][::-]\n- TSK-01MB4MVJAHECERQV8HXDXHHW06 [#ffffff]Direct dependent[-]\n",
               "role": "dependencies",
               "bounds": {
                 "x": 80,
@@ -2460,7 +2460,7 @@
             {
               "control_id": "main.details",
               "label": "Details",
-              "value": "[::b][#00ffff]Direct blocker[-][::-]\n\n[#808080]ID:[-] TSK-01MB4E58TFHV2SDF2Y7ZMG7498\n[#808080]Kind:[-] [#ffffff]task[-]\n[#808080]Priority:[-] 50\n[#808080]State:[-] [#00ffff]ready[-]\n\n",
+              "value": "[::b][#00ffff]Direct blocker[-][::-]\n\n[#808080]ID:[-] TSK-01MB4MVJAJKRWE5PCC5EKGRFN4\n[#808080]Kind:[-] [#ffffff]task[-]\n[#808080]Priority:[-] 50\n[#808080]State:[-] [#00ffff]ready[-]\n\n",
               "role": "details",
               "bounds": {
                 "x": 0,
@@ -2478,8 +2478,8 @@
             {
               "control_id": "main.entities",
               "label": "Entities",
-              "value": "TSK-01MB4E58TFHV2SDF2Y7ZMG7498",
-              "text": "tasking\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
+              "value": "TSK-01MB4MVJAJKRWE5PCC5EKGRFN4",
+              "text": "tasking\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
               "role": "tree",
               "bounds": {
                 "x": 0,
@@ -2702,7 +2702,7 @@
           },
           "state": {
             "mode": "main",
-            "selected_entity_id": "TSK-01MB4E58TFHV2SDF2Y7ZMG7498",
+            "selected_entity_id": "TSK-01MB4MVJAJKRWE5PCC5EKGRFN4",
             "entity_count": 9
           }
         },
@@ -2715,8 +2715,8 @@
           },
           {
             "path": "controls",
-            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n- TSK-01MB4E58TEM6XEDQ4NAS1Y62C7 [#ffffff]Direct dependent[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Direct blocker[-][::-]\\n\\n[#808080]ID:[-] TSK-01MB4E58TFHV2SDF2Y7ZMG7498\\n[#808080]Kind:[-] [#ffffff]task[-]\\n[#808080]Priority:[-] 50\\n[#808080]State:[-] [#00ffff]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MB4E58TFHV2SDF2Y7ZMG7498\",\"text\":\"tasking\\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
-            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n- TSK-01MB4E58TEM6XEDQ4NAS1Y62C7 [#ffffff]Direct dependent[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Direct blocker[-][::-]\\n\\n[#808080]ID:[-] TSK-01MB4E58TFHV2SDF2Y7ZMG7498\\n[#808080]Kind:[-] [#ffffff]task[-]\\n[#808080]Priority:[-] 50\\n[#808080]State:[-] [#00ffff]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MB4E58TFHV2SDF2Y7ZMG7498\",\"text\":\"tasking\\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n- TSK-01MB4MVJAHECERQV8HXDXHHW06 [#ffffff]Direct dependent[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Direct blocker[-][::-]\\n\\n[#808080]ID:[-] TSK-01MB4MVJAJKRWE5PCC5EKGRFN4\\n[#808080]Kind:[-] [#ffffff]task[-]\\n[#808080]Priority:[-] 50\\n[#808080]State:[-] [#00ffff]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MB4MVJAJKRWE5PCC5EKGRFN4\",\"text\":\"tasking\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n- TSK-01MB4MVJAHECERQV8HXDXHHW06 [#ffffff]Direct dependent[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Direct blocker[-][::-]\\n\\n[#808080]ID:[-] TSK-01MB4MVJAJKRWE5PCC5EKGRFN4\\n[#808080]Kind:[-] [#ffffff]task[-]\\n[#808080]Priority:[-] 50\\n[#808080]State:[-] [#00ffff]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MB4MVJAJKRWE5PCC5EKGRFN4\",\"text\":\"tasking\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
           },
           {
             "path": "focus_control_id",
@@ -2739,8 +2739,8 @@
           },
           {
             "path": "text",
-            "before": "f5bf6b1c31042927b61f55def4d94393d6244a1e46cd4471d8c194430dc0c96a",
-            "after": "b68ea3301b0539035270379df2fae86d45af4b0f2dfdb5f5b806520b5415f944"
+            "before": "7c2cfc12c698a02046c4b8e518938bb0010d3bddd1601b199baa4979c61dd73e",
+            "after": "de2a092c96e374e16029e1459d05c0f5acbe6774cbf240f829a0dc3e9222dacf"
           }
         ],
         "evidence_ids": [
@@ -2751,7 +2751,7 @@
       },
       {
         "number": 9,
-        "timestamp": "2026-12-30T21:37:06.037271567Z",
+        "timestamp": "2026-12-30T23:34:08.647371073Z",
         "expectation": "Esc returns to the main tree without changing entity data.",
         "action": {
           "key": {
@@ -2762,12 +2762,12 @@
           "page": "ready",
           "width": 120,
           "height": 40,
-          "text": "tasking · /tmp/tasking-ux-2494818622 · ready work                                                                       \n╔════════════════════════════ Ready tasks and bugs ════════════════════════════╗┌─────────────── Details ──────────────┐\n║Kind Title:                    Priority State ID                              ║│Transitive blocker                    │\n║bug  Transitive blocker        50       ready BUG-01MB4E58TG7Y71QWHEB3N8AE6Z  ║│                                      │\n║task Direct blocker            50       ready TSK-01MB4E58TFHV2SDF2Y7ZMG7498  ║│ID: BUG-01MB4E58TG7Y71QWHEB3N8AE6Z    │\n║task Older equal-priority task 50       ready TSK-01MB4E58TJCV6GQKH85WRJJ8KH  ║│Kind: bug                             │\n║bug  High priority bug         100      ready BUG-01MB4E58TFHV2SDF2Y7W1HYNE7  ║│Priority: 50                          │\n║                                                                              ║│State: ready                          │\n║                                                                              ║│Work selection default                │\n║                                                                              ║│Selection group all                   │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n╚══════════════════════════════════════════════════════════════════════════════╝└──────────────────────────────────────┘\n Tab/Backtab switch focus · Enter open · Esc close                                                                    ⠋ ",
+          "text": "tasking · /tmp/tasking-ux-2837198287 · ready work                                                                       \n╔════════════════════════════ Ready tasks and bugs ════════════════════════════╗┌─────────────── Details ──────────────┐\n║Kind Title:                    Priority State ID                              ║│Transitive blocker                    │\n║bug  Transitive blocker        50       ready BUG-01MB4MVJAKK9CZ9YNPR0GWV60N  ║│                                      │\n║task Direct blocker            50       ready TSK-01MB4MVJAJKRWE5PCC5EKGRFN4  ║│ID: BUG-01MB4MVJAKK9CZ9YNPR0GWV60N    │\n║task Older equal-priority task 50       ready TSK-01MB4MVJAXK05T2W3T1H9GF58E  ║│Kind: bug                             │\n║bug  High priority bug         100      ready BUG-01MB4MVJAJKRWE5PCC5AZHN153  ║│Priority: 50                          │\n║                                                                              ║│State: ready                          │\n║                                                                              ║│Work selection default                │\n║                                                                              ║│Selection group all                   │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n║                                                                              ║│                                      │\n╚══════════════════════════════════════════════════════════════════════════════╝└──────────────────────────────────────┘\n Tab/Backtab switch focus · Enter open · Esc close                                                                    ⠋ ",
           "controls": [
             {
               "control_id": "main.dependencies",
               "label": "Dependencies",
-              "value": "[::b][#ffff00]Depends on[-][::-]\n\n[::b][#ffff00]Blocks[-][::-]\n- TSK-01MB4E58TEM6XEDQ4NAS1Y62C7 [#ffffff]Direct dependent[-]\n",
+              "value": "[::b][#ffff00]Depends on[-][::-]\n\n[::b][#ffff00]Blocks[-][::-]\n- TSK-01MB4MVJAHECERQV8HXDXHHW06 [#ffffff]Direct dependent[-]\n",
               "role": "dependencies",
               "bounds": {
                 "x": 80,
@@ -2785,7 +2785,7 @@
             {
               "control_id": "main.details",
               "label": "Details",
-              "value": "[::b][#00ffff]Direct blocker[-][::-]\n\n[#808080]ID:[-] TSK-01MB4E58TFHV2SDF2Y7ZMG7498\n[#808080]Kind:[-] [#ffffff]task[-]\n[#808080]Priority:[-] 50\n[#808080]State:[-] [#00ffff]ready[-]\n\n",
+              "value": "[::b][#00ffff]Direct blocker[-][::-]\n\n[#808080]ID:[-] TSK-01MB4MVJAJKRWE5PCC5EKGRFN4\n[#808080]Kind:[-] [#ffffff]task[-]\n[#808080]Priority:[-] 50\n[#808080]State:[-] [#00ffff]ready[-]\n\n",
               "role": "details",
               "bounds": {
                 "x": 0,
@@ -2803,8 +2803,8 @@
             {
               "control_id": "main.entities",
               "label": "Entities",
-              "value": "TSK-01MB4E58TFHV2SDF2Y7ZMG7498",
-              "text": "tasking\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
+              "value": "TSK-01MB4MVJAJKRWE5PCC5EKGRFN4",
+              "text": "tasking\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
               "role": "tree",
               "bounds": {
                 "x": 0,
@@ -3025,7 +3025,7 @@
           },
           "state": {
             "mode": "ready",
-            "selected_entity_id": "TSK-01MB4E58TFHV2SDF2Y7ZMG7498",
+            "selected_entity_id": "TSK-01MB4MVJAJKRWE5PCC5EKGRFN4",
             "entity_count": 9
           }
         },
@@ -3038,8 +3038,8 @@
           },
           {
             "path": "controls",
-            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n- TSK-01MB4E58TEM6XEDQ4NAS1Y62C7 [#ffffff]Direct dependent[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Direct blocker[-][::-]\\n\\n[#808080]ID:[-] TSK-01MB4E58TFHV2SDF2Y7ZMG7498\\n[#808080]Kind:[-] [#ffffff]task[-]\\n[#808080]Priority:[-] 50\\n[#808080]State:[-] [#00ffff]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MB4E58TFHV2SDF2Y7ZMG7498\",\"text\":\"tasking\\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
-            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n- TSK-01MB4E58TEM6XEDQ4NAS1Y62C7 [#ffffff]Direct dependent[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Direct blocker[-][::-]\\n\\n[#808080]ID:[-] TSK-01MB4E58TFHV2SDF2Y7ZMG7498\\n[#808080]Kind:[-] [#ffffff]task[-]\\n[#808080]Priority:[-] 50\\n[#808080]State:[-] [#00ffff]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MB4E58TFHV2SDF2Y7ZMG7498\",\"text\":\"tasking\\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n- TSK-01MB4MVJAHECERQV8HXDXHHW06 [#ffffff]Direct dependent[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Direct blocker[-][::-]\\n\\n[#808080]ID:[-] TSK-01MB4MVJAJKRWE5PCC5EKGRFN4\\n[#808080]Kind:[-] [#ffffff]task[-]\\n[#808080]Priority:[-] 50\\n[#808080]State:[-] [#00ffff]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MB4MVJAJKRWE5PCC5EKGRFN4\",\"text\":\"tasking\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n- TSK-01MB4MVJAHECERQV8HXDXHHW06 [#ffffff]Direct dependent[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Direct blocker[-][::-]\\n\\n[#808080]ID:[-] TSK-01MB4MVJAJKRWE5PCC5EKGRFN4\\n[#808080]Kind:[-] [#ffffff]task[-]\\n[#808080]Priority:[-] 50\\n[#808080]State:[-] [#00ffff]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MB4MVJAJKRWE5PCC5EKGRFN4\",\"text\":\"tasking\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]"
           },
           {
             "path": "focus_control_id",
@@ -3062,8 +3062,8 @@
           },
           {
             "path": "text",
-            "before": "b68ea3301b0539035270379df2fae86d45af4b0f2dfdb5f5b806520b5415f944",
-            "after": "f5bf6b1c31042927b61f55def4d94393d6244a1e46cd4471d8c194430dc0c96a"
+            "before": "de2a092c96e374e16029e1459d05c0f5acbe6774cbf240f829a0dc3e9222dacf",
+            "after": "7c2cfc12c698a02046c4b8e518938bb0010d3bddd1601b199baa4979c61dd73e"
           }
         ],
         "evidence_ids": [
@@ -3074,7 +3074,7 @@
       },
       {
         "number": 10,
-        "timestamp": "2026-12-30T21:37:06.052652645Z",
+        "timestamp": "2026-12-30T23:34:08.744554196Z",
         "expectation": "Ready Work reopens a second time with identical ordering and unchanged entity data (nine entities).",
         "action": {
           "key": {
@@ -3085,12 +3085,12 @@
           "page": "main",
           "width": 120,
           "height": 40,
-          "text": "tasking · /tmp/tasking-ux-2494818622 · main                                                                             \n╔══════════════════════════════════════════════════════ Entities ══════════════════════════════════════════════════════╗\n║Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed · 0                  ┃\n║Research · 0                                                                                                          ┃\n║Ungrouped · 1                                                                                                         ┃\n║└──Ready ranking epic                                                                                     p0   EPI OPN┃\n║   └──Ready ranking story                                                                                 p0   STO OPN┃\n║      ├──Direct dependent                                                                                 p50  TSK BLK┃\n║      │  ├──Transitive blocker                                                                            p50  BUG RDY┃\n║      │  └──High priority bug                                                                             p100 BUG RDY┃\n║      ├──Direct blocker                                                                                   p50  TSK RDY║\n║      ├──Middle dependent                                                                                 p50  TSK BLK║\n╚══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝\n┌─────────────────────────────────── Details ──────────────────────────────────┐┌──────────── Dependencies ────────────┐\n│Direct blocker                                                                ││Depends on                            │\n│                                                                              ││                                      │\n│ID: TSK-01MB4E58TFHV2SDF2Y7ZMG7498                                            ││Blocks                                │\n│Kind: task                                                                    ││- TSK-01MB4E58TEM6XEDQ4NAS1Y62C7      │\n│Priority: 50                                                                  ││Direct dependent                      │\n│State: ready                                                                  ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n└──────────────────────────────────────────────────────────────────────────────┘└──────────────────────────────────────┘\n q quit · v diagnostics · o documents · Insert create · Delete delete · D dependencies · Enter edit · m  … ? all keys ⠋ ",
+          "text": "tasking · /tmp/tasking-ux-2837198287 · main                                                                             \n╔══════════════════════════════════════════════════════ Entities ══════════════════════════════════════════════════════╗\n║Ungrouped · 1                                                                                                         ║\n║└──Ready ranking epic                                                                                     p0   EPI OPN║\n║   └──Ready ranking story                                                                                 p0   STO OPN║\n║      ├──Direct dependent                                                                                 p50  TSK BLK║\n║      │  ├──Transitive blocker                                                                            p50  BUG RDY║\n║      │  └──High priority bug                                                                             p100 BUG RDY║\n║      ├──Direct blocker                                                                                   p50  TSK RDY║\n║      ├──Middle dependent                                                                                 p50  TSK BLK║\n║      ├──Final dependent                                                                                  p50  TSK BLK║\n║      └──Older equal-priority task                                                                        p50  TSK RDY║\n╚══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝\n┌─────────────────────────────────── Details ──────────────────────────────────┐┌──────────── Dependencies ────────────┐\n│Direct blocker                                                                ││Depends on                            │\n│                                                                              ││                                      │\n│ID: TSK-01MB4MVJAJKRWE5PCC5EKGRFN4                                            ││Blocks                                │\n│Kind: task                                                                    ││- TSK-01MB4MVJAHECERQV8HXDXHHW06      │\n│Priority: 50                                                                  ││Direct dependent                      │\n│State: ready                                                                  ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n│                                                                              ││                                      │\n└──────────────────────────────────────────────────────────────────────────────┘└──────────────────────────────────────┘\n q quit · v diagnostics · o documents · Insert create · Delete delete · D dependencies · Enter edit · m  … ? all keys ⠋ ",
           "controls": [
             {
               "control_id": "main.dependencies",
               "label": "Dependencies",
-              "value": "[::b][#ffff00]Depends on[-][::-]\n\n[::b][#ffff00]Blocks[-][::-]\n- TSK-01MB4E58TEM6XEDQ4NAS1Y62C7 [#ffffff]Direct dependent[-]\n",
+              "value": "[::b][#ffff00]Depends on[-][::-]\n\n[::b][#ffff00]Blocks[-][::-]\n- TSK-01MB4MVJAHECERQV8HXDXHHW06 [#ffffff]Direct dependent[-]\n",
               "role": "dependencies",
               "bounds": {
                 "x": 80,
@@ -3108,7 +3108,7 @@
             {
               "control_id": "main.details",
               "label": "Details",
-              "value": "[::b][#00ffff]Direct blocker[-][::-]\n\n[#808080]ID:[-] TSK-01MB4E58TFHV2SDF2Y7ZMG7498\n[#808080]Kind:[-] [#ffffff]task[-]\n[#808080]Priority:[-] 50\n[#808080]State:[-] [#00ffff]ready[-]\n\n",
+              "value": "[::b][#00ffff]Direct blocker[-][::-]\n\n[#808080]ID:[-] TSK-01MB4MVJAJKRWE5PCC5EKGRFN4\n[#808080]Kind:[-] [#ffffff]task[-]\n[#808080]Priority:[-] 50\n[#808080]State:[-] [#00ffff]ready[-]\n\n",
               "role": "details",
               "bounds": {
                 "x": 0,
@@ -3126,8 +3126,8 @@
             {
               "control_id": "main.entities",
               "label": "Entities",
-              "value": "TSK-01MB4E58TFHV2SDF2Y7ZMG7498",
-              "text": "tasking\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
+              "value": "TSK-01MB4MVJAJKRWE5PCC5EKGRFN4",
+              "text": "tasking\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\n[#ffffff]Ready ranking epic[-]\n[#ffffff]Ready ranking story[-]\n[#ffffff]Direct dependent[-]\n[#ffffff]Transitive blocker[-]\n[#ffffff]High priority bug[-]\n[#ffffff]Direct blocker[-]\n[#ffffff]Middle dependent[-]\n[#ffffff]Final dependent[-]\n[#ffffff]Older equal-priority task[-]",
               "role": "tree",
               "bounds": {
                 "x": 0,
@@ -3350,7 +3350,7 @@
           },
           "state": {
             "mode": "main",
-            "selected_entity_id": "TSK-01MB4E58TFHV2SDF2Y7ZMG7498",
+            "selected_entity_id": "TSK-01MB4MVJAJKRWE5PCC5EKGRFN4",
             "entity_count": 9
           }
         },
@@ -3363,8 +3363,8 @@
           },
           {
             "path": "controls",
-            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n- TSK-01MB4E58TEM6XEDQ4NAS1Y62C7 [#ffffff]Direct dependent[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Direct blocker[-][::-]\\n\\n[#808080]ID:[-] TSK-01MB4E58TFHV2SDF2Y7ZMG7498\\n[#808080]Kind:[-] [#ffffff]task[-]\\n[#808080]Priority:[-] 50\\n[#808080]State:[-] [#00ffff]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MB4E58TFHV2SDF2Y7ZMG7498\",\"text\":\"tasking\\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
-            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n- TSK-01MB4E58TEM6XEDQ4NAS1Y62C7 [#ffffff]Direct dependent[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Direct blocker[-][::-]\\n\\n[#808080]ID:[-] TSK-01MB4E58TFHV2SDF2Y7ZMG7498\\n[#808080]Kind:[-] [#ffffff]task[-]\\n[#808080]Priority:[-] 50\\n[#808080]State:[-] [#00ffff]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MB4E58TFHV2SDF2Y7ZMG7498\",\"text\":\"tasking\\n[#00ffff]Research renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed renamed[-][#808080] · [-][#808080]0[-]\\n[#00ffff]Research[-][#808080] · [-][#808080]0[-]\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
+            "before": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n- TSK-01MB4MVJAHECERQV8HXDXHHW06 [#ffffff]Direct dependent[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Direct blocker[-][::-]\\n\\n[#808080]ID:[-] TSK-01MB4MVJAJKRWE5PCC5EKGRFN4\\n[#808080]Kind:[-] [#ffffff]task[-]\\n[#808080]Priority:[-] 50\\n[#808080]State:[-] [#00ffff]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MB4MVJAJKRWE5PCC5EKGRFN4\",\"text\":\"tasking\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":true,\"style\":{\"role\":\"tree\",\"reverse\":true}}]",
+            "after": "[{\"control_id\":\"main.dependencies\",\"label\":\"Dependencies\",\"value\":\"[::b][#ffff00]Depends on[-][::-]\\n\\n[::b][#ffff00]Blocks[-][::-]\\n- TSK-01MB4MVJAHECERQV8HXDXHHW06 [#ffffff]Direct dependent[-]\\n\",\"role\":\"dependencies\",\"bounds\":{\"x\":80,\"y\":13,\"width\":40,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"dependencies\"}},{\"control_id\":\"main.details\",\"label\":\"Details\",\"value\":\"[::b][#00ffff]Direct blocker[-][::-]\\n\\n[#808080]ID:[-] TSK-01MB4MVJAJKRWE5PCC5EKGRFN4\\n[#808080]Kind:[-] [#ffffff]task[-]\\n[#808080]Priority:[-] 50\\n[#808080]State:[-] [#00ffff]ready[-]\\n\\n\",\"role\":\"details\",\"bounds\":{\"x\":0,\"y\":13,\"width\":80,\"height\":26},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"details\"}},{\"control_id\":\"main.entities\",\"label\":\"Entities\",\"value\":\"TSK-01MB4MVJAJKRWE5PCC5EKGRFN4\",\"text\":\"tasking\\n[#808080]Ungrouped[-][#808080] · [-][#808080]1[-]\\n[#ffffff]Ready ranking epic[-]\\n[#ffffff]Ready ranking story[-]\\n[#ffffff]Direct dependent[-]\\n[#ffffff]Transitive blocker[-]\\n[#ffffff]High priority bug[-]\\n[#ffffff]Direct blocker[-]\\n[#ffffff]Middle dependent[-]\\n[#ffffff]Final dependent[-]\\n[#ffffff]Older equal-priority task[-]\",\"role\":\"tree\",\"bounds\":{\"x\":0,\"y\":1,\"width\":120,\"height\":12},\"enabled\":true,\"visible\":true,\"focused\":false,\"style\":{\"role\":\"tree\"}}]"
           },
           {
             "path": "focus_control_id",
@@ -3387,8 +3387,8 @@
           },
           {
             "path": "text",
-            "before": "f5bf6b1c31042927b61f55def4d94393d6244a1e46cd4471d8c194430dc0c96a",
-            "after": "b68ea3301b0539035270379df2fae86d45af4b0f2dfdb5f5b806520b5415f944"
+            "before": "7c2cfc12c698a02046c4b8e518938bb0010d3bddd1601b199baa4979c61dd73e",
+            "after": "de2a092c96e374e16029e1459d05c0f5acbe6774cbf240f829a0dc3e9222dacf"
           }
         ],
         "evidence_ids": [
@@ -3404,21 +3404,21 @@
         "id": "action-log",
         "kind": "steps",
         "path": "steps.jsonl",
-        "sha256": "41d511f627b44a72719fd24eadba6baaed68e44b5c8bdfe051ac73a3767355e5"
+        "sha256": "6332dfeb9f68ad442afaa8149f3a8ea23eb745493a0842d82053fecb0f3e91b0"
       },
       {
         "id": "screen-final",
         "kind": "snapshot",
         "path": "screens/final.json",
         "description": "Final screen",
-        "sha256": "913f91a1c5f4d370f550e04a87f0ca6871dc7ca53dcba81f6022b7488c651760"
+        "sha256": "e0e5c388ab04f925a084be4ed61b4c3fb7eb3273059efc9b2c9759b584f0fcbd"
       },
       {
         "id": "screen-initial",
         "kind": "snapshot",
         "path": "screens/initial.json",
         "description": "Initial screen",
-        "sha256": "6d6cdf454c2a56b1740cee5ca76efe502926dfb440d349bfa736f7979883a495"
+        "sha256": "bf9f08ee56948f734423ada01449a983b9c3263194f52758ec2a438680171239"
       },
       {
         "id": "screen-step-000001-after",
@@ -3426,7 +3426,7 @@
         "path": "screens/step-000001-after.json",
         "step_number": 1,
         "description": "After step",
-        "sha256": "484cb26b757a695e4211d404bd69fc85abc3de21c16cb13083b3f558a4e009db"
+        "sha256": "129410c44e4ac062534631b4a90a6a1b19e99b0f3a01546ab650780b6690946d"
       },
       {
         "id": "screen-step-000001-before",
@@ -3434,7 +3434,7 @@
         "path": "screens/step-000001-before.json",
         "step_number": 1,
         "description": "Before step",
-        "sha256": "6d6cdf454c2a56b1740cee5ca76efe502926dfb440d349bfa736f7979883a495"
+        "sha256": "bf9f08ee56948f734423ada01449a983b9c3263194f52758ec2a438680171239"
       },
       {
         "id": "screen-step-000002-after",
@@ -3442,7 +3442,7 @@
         "path": "screens/step-000002-after.json",
         "step_number": 2,
         "description": "After step",
-        "sha256": "9023f7ae18f0a70b393da4fdba7aab174ee1b823255d2fed6a56c5645d6dbd8b"
+        "sha256": "11a9946c901281fa48c798e43aa2d378b199b718ec9339658a12164b81287294"
       },
       {
         "id": "screen-step-000002-before",
@@ -3450,7 +3450,7 @@
         "path": "screens/step-000002-before.json",
         "step_number": 2,
         "description": "Before step",
-        "sha256": "484cb26b757a695e4211d404bd69fc85abc3de21c16cb13083b3f558a4e009db"
+        "sha256": "129410c44e4ac062534631b4a90a6a1b19e99b0f3a01546ab650780b6690946d"
       },
       {
         "id": "screen-step-000003-after",
@@ -3458,7 +3458,7 @@
         "path": "screens/step-000003-after.json",
         "step_number": 3,
         "description": "After step",
-        "sha256": "484cb26b757a695e4211d404bd69fc85abc3de21c16cb13083b3f558a4e009db"
+        "sha256": "129410c44e4ac062534631b4a90a6a1b19e99b0f3a01546ab650780b6690946d"
       },
       {
         "id": "screen-step-000003-before",
@@ -3466,7 +3466,7 @@
         "path": "screens/step-000003-before.json",
         "step_number": 3,
         "description": "Before step",
-        "sha256": "9023f7ae18f0a70b393da4fdba7aab174ee1b823255d2fed6a56c5645d6dbd8b"
+        "sha256": "11a9946c901281fa48c798e43aa2d378b199b718ec9339658a12164b81287294"
       },
       {
         "id": "screen-step-000004-after",
@@ -3474,7 +3474,7 @@
         "path": "screens/step-000004-after.json",
         "step_number": 4,
         "description": "After step",
-        "sha256": "5d5fe9b9396d0560d15f1202b8e8d3c3cb72a29288d65f58a7d8519694ee7fa5"
+        "sha256": "a45816c5e5cfefeb476a0b8d5d1b3ca2114e3e2733315695206b8cbdea1d8dcd"
       },
       {
         "id": "screen-step-000004-before",
@@ -3482,7 +3482,7 @@
         "path": "screens/step-000004-before.json",
         "step_number": 4,
         "description": "Before step",
-        "sha256": "484cb26b757a695e4211d404bd69fc85abc3de21c16cb13083b3f558a4e009db"
+        "sha256": "129410c44e4ac062534631b4a90a6a1b19e99b0f3a01546ab650780b6690946d"
       },
       {
         "id": "screen-step-000005-after",
@@ -3490,7 +3490,7 @@
         "path": "screens/step-000005-after.json",
         "step_number": 5,
         "description": "After step",
-        "sha256": "484cb26b757a695e4211d404bd69fc85abc3de21c16cb13083b3f558a4e009db"
+        "sha256": "129410c44e4ac062534631b4a90a6a1b19e99b0f3a01546ab650780b6690946d"
       },
       {
         "id": "screen-step-000005-before",
@@ -3498,7 +3498,7 @@
         "path": "screens/step-000005-before.json",
         "step_number": 5,
         "description": "Before step",
-        "sha256": "5d5fe9b9396d0560d15f1202b8e8d3c3cb72a29288d65f58a7d8519694ee7fa5"
+        "sha256": "a45816c5e5cfefeb476a0b8d5d1b3ca2114e3e2733315695206b8cbdea1d8dcd"
       },
       {
         "id": "screen-step-000006-after",
@@ -3506,7 +3506,7 @@
         "path": "screens/step-000006-after.json",
         "step_number": 6,
         "description": "After step",
-        "sha256": "9023f7ae18f0a70b393da4fdba7aab174ee1b823255d2fed6a56c5645d6dbd8b"
+        "sha256": "11a9946c901281fa48c798e43aa2d378b199b718ec9339658a12164b81287294"
       },
       {
         "id": "screen-step-000006-before",
@@ -3514,7 +3514,7 @@
         "path": "screens/step-000006-before.json",
         "step_number": 6,
         "description": "Before step",
-        "sha256": "484cb26b757a695e4211d404bd69fc85abc3de21c16cb13083b3f558a4e009db"
+        "sha256": "129410c44e4ac062534631b4a90a6a1b19e99b0f3a01546ab650780b6690946d"
       },
       {
         "id": "screen-step-000007-after",
@@ -3522,7 +3522,7 @@
         "path": "screens/step-000007-after.json",
         "step_number": 7,
         "description": "After step",
-        "sha256": "87e0362824a2dde898cc5ccdceee62fc8709a785671839f221bf4eed7f8ab3c9"
+        "sha256": "1b9a2fe0e3d435e28161fe491191fb76d593e840192d884c70d25b9d28a1d6cb"
       },
       {
         "id": "screen-step-000007-before",
@@ -3530,7 +3530,7 @@
         "path": "screens/step-000007-before.json",
         "step_number": 7,
         "description": "Before step",
-        "sha256": "9023f7ae18f0a70b393da4fdba7aab174ee1b823255d2fed6a56c5645d6dbd8b"
+        "sha256": "11a9946c901281fa48c798e43aa2d378b199b718ec9339658a12164b81287294"
       },
       {
         "id": "screen-step-000008-after",
@@ -3538,7 +3538,7 @@
         "path": "screens/step-000008-after.json",
         "step_number": 8,
         "description": "After step",
-        "sha256": "913f91a1c5f4d370f550e04a87f0ca6871dc7ca53dcba81f6022b7488c651760"
+        "sha256": "e0e5c388ab04f925a084be4ed61b4c3fb7eb3273059efc9b2c9759b584f0fcbd"
       },
       {
         "id": "screen-step-000008-before",
@@ -3546,7 +3546,7 @@
         "path": "screens/step-000008-before.json",
         "step_number": 8,
         "description": "Before step",
-        "sha256": "87e0362824a2dde898cc5ccdceee62fc8709a785671839f221bf4eed7f8ab3c9"
+        "sha256": "1b9a2fe0e3d435e28161fe491191fb76d593e840192d884c70d25b9d28a1d6cb"
       },
       {
         "id": "screen-step-000009-after",
@@ -3554,7 +3554,7 @@
         "path": "screens/step-000009-after.json",
         "step_number": 9,
         "description": "After step",
-        "sha256": "87e0362824a2dde898cc5ccdceee62fc8709a785671839f221bf4eed7f8ab3c9"
+        "sha256": "1b9a2fe0e3d435e28161fe491191fb76d593e840192d884c70d25b9d28a1d6cb"
       },
       {
         "id": "screen-step-000009-before",
@@ -3562,7 +3562,7 @@
         "path": "screens/step-000009-before.json",
         "step_number": 9,
         "description": "Before step",
-        "sha256": "913f91a1c5f4d370f550e04a87f0ca6871dc7ca53dcba81f6022b7488c651760"
+        "sha256": "e0e5c388ab04f925a084be4ed61b4c3fb7eb3273059efc9b2c9759b584f0fcbd"
       },
       {
         "id": "screen-step-000010-after",
@@ -3570,7 +3570,7 @@
         "path": "screens/step-000010-after.json",
         "step_number": 10,
         "description": "After step",
-        "sha256": "913f91a1c5f4d370f550e04a87f0ca6871dc7ca53dcba81f6022b7488c651760"
+        "sha256": "e0e5c388ab04f925a084be4ed61b4c3fb7eb3273059efc9b2c9759b584f0fcbd"
       },
       {
         "id": "screen-step-000010-before",
@@ -3578,7 +3578,7 @@
         "path": "screens/step-000010-before.json",
         "step_number": 10,
         "description": "Before step",
-        "sha256": "87e0362824a2dde898cc5ccdceee62fc8709a785671839f221bf4eed7f8ab3c9"
+        "sha256": "1b9a2fe0e3d435e28161fe491191fb76d593e840192d884c70d25b9d28a1d6cb"
       },
       {
         "id": "service-events",
@@ -3607,7 +3607,7 @@
       {
         "criterion_id": "enter_opens_candidate",
         "achieved": true,
-        "actual": "[::b][#00ffff]Direct blocker[-][::-]\n\n[#808080]ID:[-] TSK-01MB4E58TFHV2SDF2Y7ZMG7498\n[#808080]Kind:[-] [#ffffff]task[-]\n[#808080]Priority:[-] 50\n[#808080]State:[-] [#00ffff]ready[-]\n\n",
+        "actual": "[::b][#00ffff]Direct blocker[-][::-]\n\n[#808080]ID:[-] TSK-01MB4MVJAJKRWE5PCC5EKGRFN4\n[#808080]Kind:[-] [#ffffff]task[-]\n[#808080]Priority:[-] 50\n[#808080]State:[-] [#00ffff]ready[-]\n\n",
         "evidence_ids": [
           "screen-step-000007-after"
         ]

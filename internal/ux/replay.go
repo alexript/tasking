@@ -122,21 +122,11 @@ func ReplayReportWithProgress(ctx context.Context, manager *SessionManager, proj
 			progress(index+1, len(baseline.Steps))
 		}
 	}
-	active, _ := manager.Active()
-	final := &active.Initial
-	if len(active.Steps) > 0 {
-		final = active.Steps[len(active.Steps)-1].After
-	}
-	criteria := EvaluateCriteria(scenario.SuccessCriteria, final, active.Steps)
-	goalAchieved := len(criteria) > 0
-	for _, criterion := range criteria {
-		goalAchieved = goalAchieved && criterion.Achieved
-	}
 	finished, err := manager.Finish(ctx, session.ID)
 	if err != nil {
 		return ReplayOutcome{}, err
 	}
-	report := BuildReport(finished, "Replay of "+baseline.ID, goalAchieved)
+	report := BuildReport(finished, "Replay of "+baseline.ID)
 	report.ReplayOfReportID = baseline.ID
 	paths, err := store.Save(report)
 	if err != nil {

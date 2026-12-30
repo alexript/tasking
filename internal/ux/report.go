@@ -12,21 +12,36 @@ func ReportIDForSession(sessionID string) string {
 
 // BuildReport assembles the finished research report from a session: the
 // pinned definitions, evidence, criteria evaluation over the final snapshot
-// and step snapshots, and the rule engine findings.
-func BuildReport(session Session, summary string, goalAchieved bool) Report {
+// and step snapshots, rule engine findings, and goal_achieved derived from the
+// evaluated criteria so interactive finish and replay agree.
+func BuildReport(session Session, summary string) Report {
 	report := Report{
 		ID: ReportIDForSession(session.ID), ReportVersion: CurrentReportVersion,
 		PersonaID: session.PersonaID, ScenarioID: session.Scenario.ID, ScenarioVersion: session.Scenario.Version,
 		FixtureVersion: session.Scenario.Fixture.Version, RulesVersion: CurrentRulesVersion, Locale: session.Locale,
 		StartedAt: session.StartedAt, FinishedAt: session.FinishedAt, Summary: summary,
-		GoalAchieved: goalAchieved, EndReason: session.EndReason, InitialSnapshot: &session.Initial,
+		EndReason: session.EndReason, InitialSnapshot: &session.Initial,
 		FinalSnapshot: session.Final, Steps: session.Steps, Findings: append([]Finding{}, session.Findings...),
 		Events: []ServiceEvent{},
 	}
 	report.Evidence = reportEvidence(report)
 	report.Criteria = EvaluateCriteria(session.Scenario.SuccessCriteria, session.Final, session.Steps)
+	report.GoalAchieved = CriteriaGoalAchieved(report.Criteria)
 	report.Findings = append(report.Findings, NewRuleEngine().Evaluate(report)...)
 	return report
+}
+
+// CriteriaGoalAchieved reports whether a non-empty criteria set is fully achieved.
+func CriteriaGoalAchieved(criteria []CriterionResult) bool {
+	if len(criteria) == 0 {
+		return false
+	}
+	for _, criterion := range criteria {
+		if !criterion.Achieved {
+			return false
+		}
+	}
+	return true
 }
 
 func reportEvidence(report Report) []Evidence {

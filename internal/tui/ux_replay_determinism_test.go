@@ -81,7 +81,7 @@ func runUXBaselineActions(t *testing.T, scenarioID, personaID string, baseline u
 	if err != nil {
 		t.Fatalf("Finish(): %v", err)
 	}
-	return ux.BuildReport(finished, "determinism probe", false)
+	return ux.BuildReport(finished, "determinism probe")
 }
 
 // uxStepSignature reduces a step to the parts a metric diff cares about:

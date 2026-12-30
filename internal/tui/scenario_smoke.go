@@ -231,7 +231,7 @@ func (f *ScenarioForm) finishScenarioSmoke() {
 		f.app.setError(err)
 		return
 	}
-	report := ux.BuildReport(session, l10n.Tr("tui.scenario_smoke_summary"), false)
+	report := ux.BuildReport(session, l10n.Tr("tui.scenario_smoke_summary"))
 	if _, err := ux.NewStore(f.app.Service.Root()).Save(report); err != nil {
 		f.app.setError(err)
 		return

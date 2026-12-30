@@ -61,7 +61,7 @@ func TestBuildUXReportKeepsEveryCriterion(t *testing.T) {
 			Action: ux.Action{Key: &ux.KeyAction{Key: "Enter"}}, After: errorSnapshot,
 		}},
 	}
-	report := ux.BuildReport(session, "summary", false)
+	report := ux.BuildReport(session, "summary")
 	if len(report.Criteria) != 3 {
 		t.Fatalf("criteria before save = %#v", report.Criteria)
 	}

@@ -2,6 +2,7 @@ package mcpserver
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/alexript/tasking/internal/ux"
@@ -59,7 +60,7 @@ type UXObserveInput struct {
 type UXFinishInput struct {
 	SessionID        string `json:"session_id"`
 	Summary          string `json:"summary"`
-	GoalAchieved     bool   `json:"goal_achieved"`
+	GoalAchieved     bool   `json:"goal_achieved" jsonschema:"agent claim of goal completion; the saved report and output compute goal_achieved from evaluated success criteria (non-empty and all achieved), with warning when the claim differs"`
 	ReplayOfReportID string `json:"replay_of_report_id,omitempty"`
 }
 
@@ -77,13 +78,14 @@ type UXFinishOutput struct {
 	Counters     UXFinishCounters `json:"counters"`
 	GoalAchieved bool             `json:"goal_achieved"`
 	EndReason    string           `json:"end_reason"`
+	Warning      string           `json:"warning,omitempty"`
 }
 
 func (s *Server) registerUXTools() {
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_start", Description: "Start an isolated interactive UX research session. The response reports idle_timeout_seconds (default 300); every action and observation resets the timer. After an idle timeout, action and observe errors include end_reason and report_id; call tasking_ux_finish to save the report."}, s.uxStartTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_action", Description: "Perform exactly one key, text, click, resize, storage_write, or restart action"}, s.uxActionTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_observe", Description: "Record an evidence-backed UX finding"}, s.uxObserveTool)
-	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_finish", Description: "Finish the UX session and save its report"}, s.uxFinishTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_finish", Description: "Finish the UX session and save its report; goal_achieved is computed from success criteria (non-empty and all achieved), matching ux_replay, and warning reports any mismatch with the goal_achieved input claim"}, s.uxFinishTool)
 }
 
 func (s *Server) uxStartTool(_ context.Context, _ *mcp.CallToolRequest, input UXStartInput) (*mcp.CallToolResult, UXStartOutput, error) {
@@ -140,7 +142,7 @@ func (s *Server) uxFinishTool(ctx context.Context, _ *mcp.CallToolRequest, input
 	if err != nil {
 		return nil, UXFinishOutput{}, err
 	}
-	report := ux.BuildReport(session, input.Summary, input.GoalAchieved)
+	report := ux.BuildReport(session, input.Summary)
 	report.ReplayOfReportID = input.ReplayOfReportID
 	paths, err := ux.NewStore(s.Service.Root()).Save(report)
 	if err != nil {
@@ -152,9 +154,14 @@ func (s *Server) uxFinishTool(ctx context.Context, _ *mcp.CallToolRequest, input
 			failed++
 		}
 	}
+	warning := ""
+	if input.GoalAchieved != report.GoalAchieved {
+		warning = fmt.Sprintf("goal_achieved input claim (%t) differs from evaluated criteria result (%t; failed criteria: %d); report and output use the evaluated result",
+			input.GoalAchieved, report.GoalAchieved, failed)
+	}
 	return nil, UXFinishOutput{
 		ReportID: report.ID, Paths: paths, Findings: report.Findings,
 		Counters:     UXFinishCounters{Steps: len(report.Steps), Findings: len(report.Findings), Criteria: len(report.Criteria), FailedCriteria: failed},
-		GoalAchieved: report.GoalAchieved, EndReason: report.EndReason,
+		GoalAchieved: report.GoalAchieved, EndReason: report.EndReason, Warning: warning,
 	}, nil
 }

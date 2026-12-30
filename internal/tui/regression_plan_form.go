@@ -405,11 +405,13 @@ func (f *RegressionPlanForm) inputCapture(event *tcell.EventKey) *tcell.EventKey
 }
 
 func (f *RegressionPlanForm) markTitleError(message string) error {
+	f.Form.SetFieldError(f.title, true)
 	f.title.SetLabelColor(f.app.ColorTheme.Error)
 	return fmt.Errorf("%s", message)
 }
 
 func (f *RegressionPlanForm) clearFieldErrors() {
+	f.Form.ClearFieldErrors()
 	f.title.SetLabelColor(f.app.ColorTheme.Muted)
 }
 

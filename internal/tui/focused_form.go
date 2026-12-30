@@ -11,8 +11,9 @@ import (
 // item's label uses the highlight color, marking where input lands.
 type focusedForm struct {
 	*tview.Form
-	app        *App
-	autoFields map[tview.FormItem]bool
+	app         *App
+	autoFields  map[tview.FormItem]bool
+	fieldErrors map[tview.FormItem]bool
 }
 
 // newFocusedForm creates the form, applies the shared dialog styling, and
@@ -23,11 +24,30 @@ func newFocusedForm(app *App) *focusedForm {
 	return form
 }
 
+// SetFieldError marks or clears the validation error state of a form item.
+// Marked items keep their label in the Error color on every Draw, taking
+// precedence over both the Muted label color and the focused Highlight color.
+func (f *focusedForm) SetFieldError(item tview.FormItem, hasError bool) {
+	if f.fieldErrors == nil {
+		f.fieldErrors = make(map[tview.FormItem]bool)
+	}
+	if hasError {
+		f.fieldErrors[item] = true
+	} else {
+		delete(f.fieldErrors, item)
+	}
+}
+
+// ClearFieldErrors clears all validation error label marks.
+func (f *focusedForm) ClearFieldErrors() {
+	clear(f.fieldErrors)
+}
+
 // Draw renders the form and then redraws each item so the field background
 // color covers only the input area: the item box (label plus the space right
 // of width-limited fields) is filled with the form background, and the label
 // is drawn in the highlight color for the focused item, in the muted color
-// otherwise.
+// otherwise, or in the Error color for an item marked with SetFieldError.
 func (f *focusedForm) Draw(screen tcell.Screen) {
 	f.reserveFocusMarkers()
 	f.Form.Draw(screen)
@@ -59,6 +79,9 @@ func (f *focusedForm) Draw(screen tcell.Screen) {
 		labelColor := colors.Muted
 		if i == focusedIndex {
 			labelColor = colors.Highlight
+		}
+		if f.fieldErrors[item] {
+			labelColor = colors.Error
 		}
 		item.SetFormAttributes(
 			labelWidth,

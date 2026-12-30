@@ -148,6 +148,7 @@ func caseSteps(text string) []string {
 }
 
 func (f *RegressionCaseForm) markError(item tview.FormItem, message string) error {
+	f.Form.SetFieldError(item, true)
 	colorizeLabel(item, f.app.ColorTheme.Error)
 	return fmt.Errorf("%s", message)
 }
@@ -166,6 +167,7 @@ func colorizeLabel(item tview.FormItem, color tcell.Color) {
 }
 
 func (f *RegressionCaseForm) clearFieldErrors() {
+	f.Form.ClearFieldErrors()
 	for _, item := range []tview.FormItem{f.title, f.preconditions, f.steps, f.expected, f.priority, f.enabled} {
 		colorizeLabel(item, f.app.ColorTheme.Muted)
 	}

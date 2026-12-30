@@ -6,8 +6,8 @@ title: Baseline find-and-edit-task и move-entity записаны из пада
 priority: 50
 parent: STO-01MAP2PKZFNPBYYS74VSK9Q2MV
 created_at: 2026-12-29T14:23:04.443761065Z
-updated_at: 2026-12-29T14:23:04.443761065Z
-completed_at: null
+updated_at: 2026-12-30T19:35:18.695801068Z
+completed_at: 2026-12-30T19:35:18.695801068Z
 reopened_at: null
 deleted_at: null
 ---

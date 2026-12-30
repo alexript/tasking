@@ -6,8 +6,8 @@ title: Боковые отметки сфокусированного поля �
 priority: 30
 parent: STO-01MA01WBBSR8NP2KKPSRG7X5X3
 created_at: 2026-12-28T09:51:59.720324659Z
-updated_at: 2026-12-28T09:51:59.720324659Z
-completed_at: null
+updated_at: 2026-12-30T21:07:05.215226059Z
+completed_at: 2026-12-30T21:07:05.215226059Z
 reopened_at: null
 deleted_at: null
 ---

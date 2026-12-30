@@ -9,7 +9,7 @@ Configuration is merged from lowest to highest priority:
 5. Command-line values for the current invocation.
 6. Temporary session values.
 
-Project configuration requires `schema_version: 1`; missing or unsupported versions are rejected, and Tasking writes the field when creating the file. Project overrides can change presentation, search, key bindings, and ACP agents for everyone using the repository. The settings screen displays effective values and their sources, saves to the user or project layer, and resets individual project keys to their inherited values. **Apply session** applies changes temporarily without writing configuration files and marks the status message as temporary.
+Project configuration requires `schema_version: 1`; missing or unsupported versions are rejected, and Tasking writes the field when creating the file. Project overrides can change presentation, search, key bindings, and ACP agents for everyone using the repository. The settings screen displays effective values and their sources, saves to the user or project layer, and resets individual project keys to their inherited values. **Apply session** applies changes temporarily without writing configuration files and marks the status message as temporary. `scrollbars` (default `true`) controls vertical scrollbar indicators on overflowing panes and on multi-line text fields that exceed their visible height; scrolling itself keeps working when `scrollbars` is `false`.
 
 ![Settings screen: switch theme and language, then save](images/settings.gif)
 

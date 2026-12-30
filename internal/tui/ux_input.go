@@ -42,7 +42,7 @@ func (d *UXDriver) injectKeyEvent(ctx context.Context, key tcell.Key, character 
 func (d *UXDriver) injectClick(ctx context.Context, action ux.ClickAction) error {
 	x, y := action.X, action.Y
 	if action.ControlID != "" {
-		resolvedX, resolvedY, err := d.controlCenter(ctx, action.ControlID)
+		resolvedX, resolvedY, err := d.controlClickPoint(ctx, action.ControlID, action.X, action.Y)
 		switch {
 		case err == nil:
 			x, y = resolvedX, resolvedY
@@ -82,7 +82,14 @@ func (d *UXDriver) resize(ctx context.Context, action ux.ResizeAction) error {
 	return d.syncWith(ctx, nil)
 }
 
-func (d *UXDriver) controlCenter(ctx context.Context, controlID string) (int, int, error) {
+// controlClickPoint resolves the click target for a control-bound click.
+// Coarse container controls (role "form", such as search.filters) keep a
+// recorded point that lies inside their current bounds and never pre-focus
+// the whole form, so the click lands on the intended field and an open
+// drop-down list keeps its focus. Fine controls keep center-of-control
+// targeting plus SetFocus: an input field's box spans the label and trailing
+// space, so the box center can sit outside its narrow text area.
+func (d *UXDriver) controlClickPoint(ctx context.Context, controlID string, recordedX, recordedY int) (int, int, error) {
 	var x, y, width, height int
 	var primitive tview.Primitive
 	var snapshot ux.ControlSnapshot
@@ -95,7 +102,9 @@ func (d *UXDriver) controlCenter(ctx context.Context, controlID string) (int, in
 		}
 		primitive = d.uxControlPrimitive(controlID)
 		if primitive != nil {
-			d.App.Application.SetFocus(primitive)
+			if snapshot.Role != "form" {
+				d.App.Application.SetFocus(primitive)
+			}
 			x, y, width, height = primitive.GetRect()
 		}
 	}); err != nil {
@@ -109,6 +118,10 @@ func (d *UXDriver) controlCenter(ctx context.Context, controlID string) (int, in
 	}
 	if !snapshot.Enabled {
 		return 0, 0, fmt.Errorf("UX control %q is disabled", controlID)
+	}
+	if snapshot.Role == "form" && (recordedX != 0 || recordedY != 0) &&
+		recordedX >= x && recordedX < x+width && recordedY >= y && recordedY < y+height {
+		return recordedX, recordedY, nil
 	}
 	return x + width/2, y + height/2, nil
 }

@@ -133,8 +133,11 @@ func ReplayReportWithProgress(ctx context.Context, manager *SessionManager, proj
 
 // rebindRecordedAction maps a recorded click onto the current bounds of its
 // control and returns coordinate-only click coordinates for execution so the
-// driver does not collapse list/tree clicks to the control center. The session
-// manager re-attaches control_id to the saved step from the executed position.
+// driver does not collapse list/tree clicks to the control center. Clicks that
+// carry a control_id without a point inside the recorded bounds keep their
+// control_id so execution resolves the control's current position directly.
+// The session manager re-attaches control_id to the saved step from the
+// executed position.
 func rebindRecordedAction(recorded Step, current UXSnapshot) Action {
 	action := recorded.Action.Canonical()
 	if action.Click == nil || recorded.Before == nil {
@@ -156,6 +159,16 @@ func rebindRecordedAction(recorded Step, current UXSnapshot) Action {
 			}
 		}
 		if previous.ControlID == "" || target.ControlID == "" {
+			return action
+		}
+		// Relative offset mapping only applies to a recorded point inside the
+		// control's previous bounds. Clicks recorded by control_id alone carry
+		// X=0, Y=0 (omitted in JSON); shifting from that origin would aim at a
+		// bogus point near (0,0). Keep their control_id for center resolution.
+		pointInside := (click.X != 0 || click.Y != 0) &&
+			click.X >= previous.Bounds.X && click.X < previous.Bounds.X+previous.Bounds.Width &&
+			click.Y >= previous.Bounds.Y && click.Y < previous.Bounds.Y+previous.Bounds.Height
+		if !pointInside {
 			return action
 		}
 	} else {

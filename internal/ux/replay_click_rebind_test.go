@@ -76,3 +76,42 @@ func TestReplayReportExecutesMappedCoordinatesForControlledClick(t *testing.T) {
 		t.Fatalf("saved replay click = %+v, want re-attached control_id at (14,26)", saved)
 	}
 }
+
+func TestRebindRecordedActionKeepsCoordinateLessControlClick(t *testing.T) {
+	previous := UXSnapshot{Page: "entity-form", Width: 120, Height: 40, Controls: []ControlSnapshot{{
+		ControlID: "entity-form.save", Role: "button", Bounds: Rectangle{X: 40, Y: 30, Width: 12, Height: 3}, Enabled: true, Visible: true,
+	}}}
+	current := UXSnapshot{Page: "entity-form", Width: 120, Height: 40, Controls: []ControlSnapshot{{
+		ControlID: "entity-form.save", Role: "button", Bounds: Rectangle{X: 48, Y: 33, Width: 12, Height: 3}, Enabled: true, Visible: true,
+	}}}
+
+	less := Step{
+		Number: 1,
+		Action: Action{Click: &ClickAction{ControlID: "entity-form.save", Button: "left"}},
+		Before: &previous,
+	}
+	got := rebindRecordedAction(less, current)
+	if got.Click == nil || got.Click.ControlID != "entity-form.save" || got.Click.X != 0 || got.Click.Y != 0 {
+		t.Fatalf("coordinate-less control click rebound = %+v, want control_id preserved and zero coordinates", got.Click)
+	}
+
+	stale := Step{
+		Number: 2,
+		Action: Action{Click: &ClickAction{ControlID: "entity-form.save", X: 3, Y: 38}},
+		Before: &previous,
+	}
+	gotStale := rebindRecordedAction(stale, current)
+	if gotStale.Click == nil || gotStale.Click.ControlID != "entity-form.save" || gotStale.Click.X != 3 || gotStale.Click.Y != 38 {
+		t.Fatalf("outside-bounds control click rebound = %+v, want original control_id action preserved", gotStale.Click)
+	}
+
+	inside := Step{
+		Number: 3,
+		Action: Action{Click: &ClickAction{ControlID: "entity-form.save", X: 42, Y: 31}},
+		Before: &previous,
+	}
+	gotInside := rebindRecordedAction(inside, current)
+	if gotInside.Click == nil || gotInside.Click.ControlID != "" || gotInside.Click.X != 50 || gotInside.Click.Y != 34 {
+		t.Fatalf("point-inside control click rebound = %+v, want coordinate-only (50,34)", gotInside.Click)
+	}
+}

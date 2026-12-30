@@ -166,7 +166,7 @@ func (f *ScenarioForm) startScenarioSmoke(persona ux.Persona) {
 	f.smokePick = nil
 	manager := ux.NewSessionManager(func(ctx context.Context, scenario ux.Scenario, _ ux.Persona, options ux.SessionOptions) (ux.SessionDriver, error) {
 		driver, err := StartUXDriver(ctx, scenario.Fixture, UXDriverOptions{
-			Width: options.Width, Height: options.Height, App: UXAppOptions{Config: f.app.Config},
+			Width: options.Width, Height: options.Height, Locale: options.Locale,
 		})
 		if errors.Is(err, ErrUXSessionActive) {
 			return nil, ux.ErrSessionActive

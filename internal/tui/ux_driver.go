@@ -83,7 +83,7 @@ func StartUXDriver(ctx context.Context, fixture ux.Fixture, options UXDriverOpti
 	}
 	previousStyles := tview.Styles
 	app, err := NewUXApp(ctx, fixture, UXAppOptions{
-		Config: options.App.Config, Themes: options.App.Themes, Session: options.App.Session,
+		Themes: options.App.Themes, Session: options.App.Session,
 		TempParent: options.App.TempParent, Locale: options.Locale,
 	})
 	if err != nil {

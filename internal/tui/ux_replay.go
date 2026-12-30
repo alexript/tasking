@@ -19,7 +19,7 @@ type UXReplayScreen struct {
 
 func (a *App) startUXReplayDriver(ctx context.Context, scenario ux.Scenario, _ ux.Persona, options ux.SessionOptions) (ux.SessionDriver, error) {
 	driver, err := StartUXDriver(ctx, scenario.Fixture, UXDriverOptions{
-		Width: options.Width, Height: options.Height, App: UXAppOptions{Config: a.Config},
+		Width: options.Width, Height: options.Height, Locale: options.Locale,
 	})
 	if errors.Is(err, ErrUXSessionActive) {
 		return nil, ux.ErrSessionActive

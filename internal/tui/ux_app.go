@@ -9,6 +9,7 @@ import (
 
 	"github.com/alexript/tasking/internal/config"
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/state"
 	"github.com/alexript/tasking/internal/storage"
@@ -18,7 +19,6 @@ import (
 )
 
 type UXAppOptions struct {
-	Config     *config.Config
 	Themes     *theme.Registry
 	Session    state.Session
 	TempParent string
@@ -94,17 +94,15 @@ func createUXProject(tempParent string) (string, *service.Service, error) {
 }
 
 // loadUXFixtureConfig resolves the effective configuration for the UX
-// session: the source configuration (pinned to the session locale when given),
-// the fixture user overrides, and — when the fixture carries project or user
-// configuration — a reload that layers them over the source configuration.
+// session on top of a deterministic base (config defaults with pinned locale
+// and nerdfont) so host XDG and server configuration never leak in. Fixture
+// user and project configuration layers are applied over that base.
 func loadUXFixtureConfig(root string, fixture ux.Fixture, options UXAppOptions) (*config.Config, *config.Config, map[string]any, error) {
-	sourceConfig := options.Config
-	if sourceConfig == nil {
-		sourceConfig = config.Default()
+	locale := options.Locale
+	if locale == "" {
+		locale = l10n.DefaultLocale
 	}
-	if options.Locale != "" {
-		sourceConfig = pinConfigLocale(sourceConfig, options.Locale)
-	}
+	sourceConfig := pinUXBaseConfig(config.Default(), locale)
 	effectiveConfig := sourceConfig
 	var userOverrides map[string]any
 	if fixture.Configuration != nil {
@@ -165,11 +163,11 @@ func normalizeUXSession(session state.Session) state.Session {
 	return session
 }
 
-// pinConfigLocale returns a copy of the base configuration whose locale is
-// pinned to the given value, so every config load inside the UX session
-// (initial load, apply session, save, reset) applies the pinned locale instead
-// of the operator's configured one.
-func pinConfigLocale(base *config.Config, locale string) *config.Config {
+// pinUXBaseConfig returns a copy of the base configuration whose locale and
+// nerdfont mode are pinned, so every config load inside the UX session (initial
+// load, apply session, save, reset) applies them regardless of operator
+// configuration, locale environment, or NERDFONT environment variable.
+func pinUXBaseConfig(base *config.Config, locale string) *config.Config {
 	values := make(map[string]any, len(base.Values))
 	for key, value := range base.Values {
 		values[key] = value
@@ -180,6 +178,8 @@ func pinConfigLocale(base *config.Config, locale string) *config.Config {
 	}
 	values["locale"] = locale
 	sources["locale"] = "session"
+	values["nerdfont"] = "never"
+	sources["nerdfont"] = "default"
 	return &config.Config{Values: values, Sources: sources}
 }
 

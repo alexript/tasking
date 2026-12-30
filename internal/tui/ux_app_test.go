@@ -85,7 +85,7 @@ func TestUXAppMaterializesFixtureInIsolation(t *testing.T) {
 		t.Fatal(err)
 	}
 	app, err := NewUXApp(context.Background(), fixture, UXAppOptions{
-		Config: baseConfig, Themes: themes,
+		Themes:  themes,
 		Session: state.Session{TreeProportion: 3, DetailProportion: 4}, TempParent: tempParent,
 	})
 	if err != nil {
@@ -96,7 +96,7 @@ func TestUXAppMaterializesFixtureInIsolation(t *testing.T) {
 	if temporaryRoot == sourceRoot || filepath.Dir(temporaryRoot) != tempParent {
 		t.Fatalf("UX root = %q, source = %q", temporaryRoot, sourceRoot)
 	}
-	if app.Config != baseConfig || app.Themes != themes || app.Session.TreeProportion != 3 || app.Session.DetailProportion != 4 {
+	if app.Config == baseConfig || app.Config.String("theme") != "default" || app.Themes != themes || app.Session.TreeProportion != 3 || app.Session.DetailProportion != 4 {
 		t.Fatalf("explicit dependencies were not applied: config=%p themes=%p session=%#v", app.Config, app.Themes, app.Session)
 	}
 	if !app.watcherDisabled {
@@ -539,9 +539,8 @@ func TestUXAgentFixturePermissionsUseExplicitDecisions(t *testing.T) {
 func TestUXAppLocalePinOverridesConfiguredLocale(t *testing.T) {
 	previous := l10n.Locale()
 	t.Cleanup(func() { _ = l10n.SetLocale(previous) })
-	sourceConfig := config.Default()
-	sourceConfig.Values["locale"] = "ru-RU"
-	app, err := NewUXApp(context.Background(), testUXFixture(), UXAppOptions{Config: sourceConfig, Locale: "en-US"})
+	t.Setenv("LANG", "ru_RU.UTF-8")
+	app, err := NewUXApp(context.Background(), testUXFixture(), UXAppOptions{Locale: "en-US"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -554,10 +553,8 @@ func TestUXAppLocalePinOverridesConfiguredLocale(t *testing.T) {
 func TestUXAppLocalePinSurvivesSettingsReload(t *testing.T) {
 	previous := l10n.Locale()
 	t.Cleanup(func() { _ = l10n.SetLocale(previous) })
-	sourceConfig := config.Default()
-	sourceConfig.Values["locale"] = "ru-RU"
 	driver, err := StartUXDriver(context.Background(), testUXFixture(), UXDriverOptions{
-		Width: 120, Height: 40, Locale: "en-US", App: UXAppOptions{Config: sourceConfig},
+		Width: 120, Height: 40, Locale: "en-US",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -587,10 +584,8 @@ func TestUXAppLocalePinSurvivesSettingsReload(t *testing.T) {
 func TestUXDriverSessionLocaleOverridesConfiguredLocale(t *testing.T) {
 	previous := l10n.Locale()
 	t.Cleanup(func() { _ = l10n.SetLocale(previous) })
-	sourceConfig := config.Default()
-	sourceConfig.Values["locale"] = "ru-RU"
 	driver, err := StartUXDriver(context.Background(), testUXFixture(), UXDriverOptions{
-		Width: 120, Height: 40, Locale: "en-US", App: UXAppOptions{Config: sourceConfig},
+		Width: 120, Height: 40, Locale: "en-US",
 	})
 	if err != nil {
 		t.Fatal(err)

@@ -6,7 +6,7 @@ title: tasking_ux_save_baseline сохраняет baseline из goal=false и r
 priority: 40
 parent: TSK-01MB0V3HX253NQXB0NM7VRA72F
 result: |-
-    Исправлено в общем сервисном слое, поэтому правила одинаково действуют для MCP, TUI и любых других вызовов сервиса. Коммит кода и документации: `<hash>` (определится после коммита — см. фактический `git log` ниже/коммит `fix(ux): require passing non-replay source for UX baselines`).
+    Исправлено в общем сервисном слое, поэтому правила одинаково действуют для MCP, TUI и любых других вызовов сервиса. Коммит кода и документации: `b76980e` (`fix(ux): require passing non-replay source for UX baselines`).
 
     Что сделано:
     1. `internal/service/ux.go`:
@@ -25,9 +25,9 @@ result: |-
        - TUI: тест маппинга локализованных ошибок `internal/tui/ux_baseline_save_error_test.go`, дополнительно в существующем экране проверяется показ причины политики в предпросмотре для непроходящего отчёта. Тестовый хелпер `seedUXBaseline` для viewer/compare/replay тестов пишет исторические failing-фикстуры напрямую через `ux.BaselineStore.Save` без ослабления сервисной политики; в stdio e2e проверяется и отказ replay без флага, и успех с `allow_replay_report: true`.
        - Покрытие новых функций: `AllowUXBaselineReplayReport` 100%, `uxBaselinePolicy` 100%, `validateUXBaselineReportPolicy` 100%.
 
-    Проверки: `gofmt`, `go test ./...`, `go test -race ./...`, `go vet ./...`, `go build .` — все зелёные; покрытие 86.1% (порог 60% пройден `scripts/check-coverage.sh`); `tasking_validate` → `valid: true`; временные артефакты (`coverage.out`, `./tasking`) удалены.
+    Проверки: `gofmt`, `go test ./...`, `go test -race ./...`, `go vet ./...`, `go build .` — все зелёные; покрытие 86.1% (порог 60% пройден `scripts/check-coverage.sh`); `tasking_validate` → `valid: true`; временные артефакты (`coverage.out`, `./tasking`) удалены. После коммита бинарники `/home/alexript/go/bin/tasking` и `/home/alexript/bin/tasking` пересобраны, MCP-сервер перезапущен (`server_stale=false`).
 created_at: 2026-12-30T17:38:03.987773419Z
-updated_at: 2026-12-30T18:16:15.59466046Z
+updated_at: 2026-12-30T18:16:43.46441463Z
 completed_at: 2026-12-30T18:16:15.59466046Z
 reopened_at: null
 deleted_at: null

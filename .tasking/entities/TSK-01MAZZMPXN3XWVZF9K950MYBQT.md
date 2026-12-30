@@ -50,8 +50,8 @@ result: |-
     - Покрытие: `go test -covermode=atomic -coverprofile=coverage.out ./...` + `scripts/check-coverage.sh coverage.out` → **Total coverage: 85.1%** (минимум 60%), `coverage.out` удалён.
     - Архитектурные решения записаны в product plan `DOC-01MAC8TJ9VF5KXW9BJE899823Z` (разделы 5.1 «Индексация» — инкрементальные кэши состояний, реверс-граф и точечный API; 6.1 «Основной экран» — точечная выборка и кэши Markdown/дерева/подсказок; коммит сервера `9905d96`) и в `docs/development.md` (раздел «Main-screen caches and hot-path benchmarks» с командой запуска бенчмарков и правилами сравнения; коммит `036637a`).
 created_at: 2026-12-29T04:06:25.461654179Z
-updated_at: 2026-12-30T14:23:38.5546848Z
-completed_at: null
+updated_at: 2026-12-30T14:23:59.272910979Z
+completed_at: 2026-12-30T14:23:59.272910979Z
 reopened_at: null
 deleted_at: null
 ---

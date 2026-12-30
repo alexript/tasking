@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/alexript/tasking/internal/service"
 	"github.com/alexript/tasking/internal/ux"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -17,6 +18,9 @@ type UXSaveBaselineInput struct {
 	// predates the project git HEAD; without it the write is rejected so a
 	// nondeterministic stale build cannot poison the regression detector.
 	AllowStaleServer bool `json:"allow_stale_server,omitempty"`
+	// AllowReplayReport explicitly permits saving a replay report instead of a
+	// fresh interactive run, accepting drift of rebound click coordinates.
+	AllowReplayReport bool `json:"allow_replay_report,omitempty"`
 }
 
 type UXSaveBaselineOutput struct {
@@ -29,7 +33,11 @@ type UXSaveBaselineOutput struct {
 }
 
 func (s *Server) registerUXBaselineTool() {
-	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_ux_save_baseline", Description: "Save a versioned UX baseline under .tasking/ux/baselines"}, s.uxSaveBaselineTool)
+	addTool(s.MCP, s.version, &mcp.Tool{
+		Name: "tasking_ux_save_baseline",
+		Description: "Save a versioned UX baseline under .tasking/ux/baselines from a report with goal_achieved=true and all success criteria achieved; " +
+			"replay reports (replay_of_report_id set) are rejected unless allow_replay_report=true is passed",
+	}, s.uxSaveBaselineTool)
 }
 
 func (s *Server) uxSaveBaselineTool(ctx context.Context, _ *mcp.CallToolRequest, input UXSaveBaselineInput) (*mcp.CallToolResult, UXSaveBaselineOutput, error) {
@@ -38,7 +46,11 @@ func (s *Server) uxSaveBaselineTool(ctx context.Context, _ *mcp.CallToolRequest,
 		return nil, UXSaveBaselineOutput{}, fmt.Errorf(
 			"%s Rebuild and restart the MCP server, or pass allow_stale_server=true to record a baseline from this binary anyway", info.Hint)
 	}
-	paths, err := s.Service.SaveUXBaseline(ctx, input.Name, input.ReportID, input.CopySnapshots)
+	var opts []service.UXBaselineOption
+	if input.AllowReplayReport {
+		opts = append(opts, service.AllowUXBaselineReplayReport())
+	}
+	paths, err := s.Service.SaveUXBaseline(ctx, input.Name, input.ReportID, input.CopySnapshots, opts...)
 	if err != nil {
 		return nil, UXSaveBaselineOutput{}, err
 	}

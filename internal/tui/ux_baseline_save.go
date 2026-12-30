@@ -314,6 +314,18 @@ func (s *UXBaselineSaveScreen) saveError(err error) error {
 	if errors.As(err, &source) {
 		return errors.New(l10n.Tr("error.ux_baseline_source", source.ReportID, source.Cause))
 	}
+	var goalErr *service.UXBaselineGoalError
+	if errors.As(err, &goalErr) {
+		failed := strings.Join(goalErr.FailedCriteria, ", ")
+		if failed == "" {
+			failed = "-"
+		}
+		return errors.New(l10n.Tr("error.ux_report_goal_not_achieved", goalErr.ReportID, strconv.FormatBool(goalErr.GoalAchieved), failed))
+	}
+	var replayErr *service.UXBaselineReplayReportError
+	if errors.As(err, &replayErr) {
+		return errors.New(l10n.Tr("error.ux_report_replay_source", replayErr.ReportID, replayErr.ReplayOfReportID))
+	}
 	return err
 }
 

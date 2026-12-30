@@ -111,6 +111,15 @@ func classifyError(err error, versions ...string) ErrorOutput {
 	}
 	violations := []Violation{{Rule: code, Detail: err.Error(), Field: field}}
 	action := ""
+	var goalErr *service.UXBaselineGoalError
+	var replayErr *service.UXBaselineReplayReportError
+	if errors.As(err, &goalErr) {
+		reportID = goalErr.ReportID
+		action = "Record a fresh interactive UX run that achieves all success criteria and pass its report_id."
+	} else if errors.As(err, &replayErr) {
+		reportID = replayErr.ReportID
+		action = "Record a fresh interactive UX run, or pass allow_replay_report=true to explicitly save this replay report."
+	}
 	if code == "lock_busy" {
 		action = "Wait for the current holder to release the project lock, then retry the same operation."
 	}

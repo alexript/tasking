@@ -23,7 +23,7 @@ func uxIntegrityReport(id, personaID, scenarioID string, scenarioVersion, fixtur
 		ScenarioVersion: scenarioVersion, FixtureVersion: fixtureVersion, RulesVersion: ux.CurrentRulesVersion,
 		StartedAt:  time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC),
 		FinishedAt: time.Date(2026, 12, 20, 10, 5, 0, 0, time.UTC),
-		Summary:    "Run", EndReason: "finished",
+		Summary:    "Run", GoalAchieved: true, EndReason: "finished",
 		Steps: []ux.Step{}, Findings: []ux.Finding{}, Evidence: []ux.Evidence{{ID: "action-log", Kind: "steps"}},
 		Events: []ux.ServiceEvent{}, Criteria: []ux.CriterionResult{{CriterionID: "created", Achieved: true}},
 		ReplayOfReportID: replayOf,

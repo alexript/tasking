@@ -176,9 +176,13 @@ success_criteria:
 	if !drafts.DryRun || len(drafts.Planned) < 1 || len(drafts.Created) != 0 {
 		t.Fatalf("create_tasks = %#v", drafts)
 	}
+	rejectedReplaySave := callRawTool(t, session, "tasking_ux_save_baseline", map[string]any{
+		"report_id": replayed.ReportID, "name": "stdio-zip-rejected",
+	})
+	assertToolError(t, rejectedReplaySave, "invalid_argument", "")
 	var saved mcpserver.UXSaveBaselineOutput
 	callTestTool(t, session, "tasking_ux_save_baseline", map[string]any{
-		"report_id": replayed.ReportID, "name": "stdio-zip", "copy_snapshots": true,
+		"report_id": replayed.ReportID, "name": "stdio-zip", "copy_snapshots": true, "allow_replay_report": true,
 	}, &saved)
 	if saved.SourceReportID != replayed.ReportID {
 		t.Fatalf("save_baseline = %#v", saved)

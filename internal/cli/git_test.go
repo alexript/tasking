@@ -164,7 +164,7 @@ func TestOpenServiceCreatesRealCommitForNestedUXBaseline(t *testing.T) {
 	report := ux.Report{
 		ID: "RPT-NESTED-BASELINE", ReportVersion: ux.CurrentReportVersion, PersonaID: "newcomer", ScenarioID: "scenario",
 		ScenarioVersion: ux.CurrentScenarioVersion, FixtureVersion: ux.CurrentFixtureVersion, RulesVersion: ux.CurrentRulesVersion,
-		StartedAt: now, FinishedAt: now, Summary: "Summary", EndReason: "finished",
+		StartedAt: now, FinishedAt: now, Summary: "Summary", GoalAchieved: true, EndReason: "finished",
 		InitialSnapshot: &ux.UXSnapshot{Page: "main", Width: 80, Height: 24, Text: "initial"},
 		Steps:           []ux.Step{}, Findings: []ux.Finding{}, Evidence: []ux.Evidence{{ID: "action-log", Kind: "steps"}},
 		Events: []ux.ServiceEvent{}, Criteria: []ux.CriterionResult{},

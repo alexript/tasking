@@ -22,6 +22,7 @@ func TestUXBaselinePersistenceAndCompareAfterXDGCleanup(t *testing.T) {
 		t.Fatal(err)
 	}
 	report := uxCreateReport("RPT-BASELINE-SAVE", []ux.Finding{uxFinding("FND-BASELINE", "high", "fp-baseline")})
+	report.GoalAchieved = true
 	report.InitialSnapshot = &ux.UXSnapshot{Page: "main", Width: 80, Height: 24, Text: "initial"}
 	report.FinalSnapshot = &ux.UXSnapshot{Page: "main", Width: 80, Height: 24, Text: "final"}
 	report.Steps = []ux.Step{comparisonStep(1, "Down", true)}
@@ -84,6 +85,7 @@ func TestUXBaselineToolCommitsThroughService(t *testing.T) {
 		t.Fatal(err)
 	}
 	report := uxCreateReport("RPT-BASELINE-MCP-COMMIT", nil)
+	report.GoalAchieved = true
 	if _, err := ux.NewStore(root).Save(report); err != nil {
 		t.Fatal(err)
 	}
@@ -115,6 +117,7 @@ func TestUXBaselineToolClassifiesGitFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	report := uxCreateReport("RPT-BASELINE-MCP-GIT-FAILURE", nil)
+	report.GoalAchieved = true
 	if _, err := ux.NewStore(root).Save(report); err != nil {
 		t.Fatal(err)
 	}

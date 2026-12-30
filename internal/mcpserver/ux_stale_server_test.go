@@ -55,6 +55,7 @@ func useMismatchedBinaryCommit(t *testing.T) {
 func TestUXSaveBaselineRejectsStaleServerWithoutConfirmation(t *testing.T) {
 	root := staleGitProject(t)
 	report := uxCreateReport("RPT-STALE-SAVE", nil)
+	report.GoalAchieved = true
 	report.InitialSnapshot = &ux.UXSnapshot{Page: "main", Width: 80, Height: 24, Text: "initial"}
 	report.FinalSnapshot = &ux.UXSnapshot{Page: "main", Width: 80, Height: 24, Text: "final"}
 	if _, err := ux.NewStore(root).Save(report); err != nil {

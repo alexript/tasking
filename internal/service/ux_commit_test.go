@@ -263,7 +263,7 @@ func testUXCommitReport(id string) ux.Report {
 	return ux.Report{
 		ID: id, ReportVersion: ux.CurrentReportVersion, PersonaID: "newcomer", ScenarioID: "scenario",
 		ScenarioVersion: ux.CurrentScenarioVersion, FixtureVersion: ux.CurrentFixtureVersion, RulesVersion: ux.CurrentRulesVersion,
-		StartedAt: now, FinishedAt: now, Summary: "Summary", EndReason: "finished",
+		StartedAt: now, FinishedAt: now, Summary: "Summary", GoalAchieved: true, EndReason: "finished",
 		Steps: []ux.Step{}, Findings: []ux.Finding{}, Evidence: []ux.Evidence{{ID: "action-log", Kind: "steps"}},
 		Events: []ux.ServiceEvent{}, Criteria: []ux.CriterionResult{},
 	}

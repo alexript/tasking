@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"context"
 	"strings"
 	"testing"
 	"time"
@@ -45,7 +44,7 @@ func seedUXBaselineReport(t *testing.T, app *App, id string) ux.Report {
 
 func seedUXBaseline(t *testing.T, app *App, name, reportID string, copySnapshots bool) {
 	t.Helper()
-	if _, err := app.Service.SaveUXBaseline(t.Context(), name, reportID, copySnapshots); err != nil {
+	if _, err := ux.NewBaselineStore(app.Service.Root()).Save(name, reportID, copySnapshots); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -200,9 +199,7 @@ func TestUXBaselineRelatedBaselinesSharedScenario(t *testing.T) {
 	if len(related) != 0 {
 		t.Fatalf("related baselines = %v, want none for a single-scenario project", related)
 	}
-	if _, err := app.Service.SaveUXBaseline(context.Background(), "checkout-second", first.ID, false); err != nil {
-		t.Fatal(err)
-	}
+	seedUXBaseline(t, app, "checkout-second", first.ID, false)
 	related = app.relatedBaselines(baseline)
 	if len(related) != 1 || related[0] != "checkout-second" {
 		t.Fatalf("related baselines = %v", related)

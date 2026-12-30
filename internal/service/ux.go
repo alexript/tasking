@@ -484,7 +484,83 @@ func (s *Service) RestoreUXResource(ctx context.Context, archived string) (strin
 	return restored, err
 }
 
-func (s *Service) SaveUXBaseline(ctx context.Context, name, reportID string, copySnapshots bool) (ux.BaselinePaths, error) {
+type uxBaselineSavePolicy struct {
+	allowReplayReport bool
+}
+
+// UXBaselineOption adjusts optional baseline-save policies. Without options
+// only passing, non-replay reports can become baselines.
+type UXBaselineOption func(*uxBaselineSavePolicy)
+
+// AllowUXBaselineReplayReport explicitly permits saving a replay report as a
+// baseline source despite the risk of accumulating rebound click coordinates.
+func AllowUXBaselineReplayReport() UXBaselineOption {
+	return func(p *uxBaselineSavePolicy) {
+		p.allowReplayReport = true
+	}
+}
+
+func uxBaselinePolicy(options []UXBaselineOption) uxBaselineSavePolicy {
+	policy := uxBaselineSavePolicy{}
+	for _, option := range options {
+		if option != nil {
+			option(&policy)
+		}
+	}
+	return policy
+}
+
+// UXBaselineGoalError reports that the source report did not achieve its
+// scenario goal or left success criteria unachieved.
+type UXBaselineGoalError struct {
+	ReportID       string
+	GoalAchieved   bool
+	FailedCriteria []string
+}
+
+func (e *UXBaselineGoalError) Error() string {
+	if len(e.FailedCriteria) > 0 {
+		return fmt.Sprintf("report %s cannot become a baseline: goal_achieved=%t with failed criteria: %s; record a fresh run that achieves every success criterion",
+			e.ReportID, e.GoalAchieved, strings.Join(e.FailedCriteria, ", "))
+	}
+	return fmt.Sprintf("report %s cannot become a baseline: goal_achieved=false; record a fresh run with goal_achieved=true", e.ReportID)
+}
+
+// UXBaselineReplayReportError reports that the source report is itself a
+// replay and needs an explicit opt-in to become a baseline.
+type UXBaselineReplayReportError struct {
+	ReportID         string
+	ReplayOfReportID string
+}
+
+func (e *UXBaselineReplayReportError) Error() string {
+	return fmt.Sprintf("report %s cannot become a baseline: it is a replay of %s and repeated re-saving drifts rebound click coordinates; record a fresh interactive run or pass allow_replay_report=true to accept this replay",
+		e.ReportID, e.ReplayOfReportID)
+}
+
+func validateUXBaselineReportPolicy(report ux.Report, allowReplay bool) error {
+	if report.EndReason != "finished" {
+		return &UXReportUnfinishedError{ReportID: report.ID, EndReason: report.EndReason}
+	}
+	failed := make([]string, 0)
+	for _, criterion := range report.Criteria {
+		if !criterion.Achieved {
+			failed = append(failed, criterion.CriterionID)
+		}
+	}
+	if !report.GoalAchieved || len(failed) > 0 {
+		return &UXBaselineGoalError{ReportID: report.ID, GoalAchieved: report.GoalAchieved, FailedCriteria: failed}
+	}
+	if report.ReplayOfReportID != "" && !allowReplay {
+		return &UXBaselineReplayReportError{ReportID: report.ID, ReplayOfReportID: report.ReplayOfReportID}
+	}
+	return nil
+}
+
+func (s *Service) SaveUXBaseline(ctx context.Context, name, reportID string, copySnapshots bool, opts ...UXBaselineOption) (ux.BaselinePaths, error) {
+	if _, err := ux.BaselineResourcePath(name, ".json"); err != nil {
+		return ux.BaselinePaths{}, err
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	lock, err := s.lockProject(ctx)
@@ -493,6 +569,13 @@ func (s *Service) SaveUXBaseline(ctx context.Context, name, reportID string, cop
 	}
 	defer lock.Unlock()
 	if err := s.reloadForWrite(); err != nil {
+		return ux.BaselinePaths{}, err
+	}
+	report, err := ux.NewStore(s.root).Load(reportID)
+	if err != nil {
+		return ux.BaselinePaths{}, err
+	}
+	if err := validateUXBaselineReportPolicy(report, uxBaselinePolicy(opts).allowReplayReport); err != nil {
 		return ux.BaselinePaths{}, err
 	}
 	paths, changes, err := ux.NewBaselineStore(s.root).SaveResource(name, reportID, copySnapshots)
@@ -578,7 +661,7 @@ func (s *Service) UXBaselineExists(name string) bool {
 // CreateUXBaseline saves a finished, compatible report as a new baseline.
 // Unlike SaveUXBaseline it refuses existing names so the TUI creation flow
 // never overwrites a baseline silently.
-func (s *Service) CreateUXBaseline(ctx context.Context, name, reportID string, copySnapshots bool) (ux.BaselinePaths, error) {
+func (s *Service) CreateUXBaseline(ctx context.Context, name, reportID string, copySnapshots bool, opts ...UXBaselineOption) (ux.BaselinePaths, error) {
 	if _, err := ux.BaselineResourcePath(name, ".json"); err != nil {
 		return ux.BaselinePaths{}, err
 	}
@@ -599,7 +682,7 @@ func (s *Service) CreateUXBaseline(ctx context.Context, name, reportID string, c
 	if err != nil {
 		return ux.BaselinePaths{}, &UXBaselineSourceError{ReportID: reportID, Cause: err}
 	}
-	if err := s.validateUXBaselineSource(report); err != nil {
+	if err := s.validateUXBaselineSource(report, uxBaselinePolicy(opts).allowReplayReport); err != nil {
 		return ux.BaselinePaths{}, err
 	}
 	paths, changes, err := ux.NewBaselineStore(s.root).SaveResource(name, reportID, copySnapshots)
@@ -634,7 +717,7 @@ type UXBaselineUpdateResult struct {
 
 // PreviewUXBaselineUpdate builds the baseline a report would produce and
 // diffs it against the stored baseline without touching the filesystem.
-func (s *Service) PreviewUXBaselineUpdate(name, reportID string, copySnapshots bool) (ux.BaselineDiff, error) {
+func (s *Service) PreviewUXBaselineUpdate(name, reportID string, copySnapshots bool, opts ...UXBaselineOption) (ux.BaselineDiff, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	baselines := ux.NewBaselineStore(s.root)
@@ -649,7 +732,7 @@ func (s *Service) PreviewUXBaselineUpdate(name, reportID string, copySnapshots b
 	if err != nil {
 		return ux.BaselineDiff{}, &UXBaselineSourceError{ReportID: reportID, Cause: err}
 	}
-	if err := s.validateUXBaselineSource(report); err != nil {
+	if err := s.validateUXBaselineSource(report, uxBaselinePolicy(opts).allowReplayReport); err != nil {
 		return ux.BaselineDiff{}, err
 	}
 	baseline, _, err := baselines.Build(name, report, copySnapshots)
@@ -663,7 +746,7 @@ func (s *Service) PreviewUXBaselineUpdate(name, reportID string, copySnapshots b
 // the given report. Unchanged content leaves the files byte-identical and
 // commits nothing; changed content is written atomically against the stored
 // file versions.
-func (s *Service) UpdateUXBaseline(ctx context.Context, name, reportID string, copySnapshots bool) (UXBaselineUpdateResult, error) {
+func (s *Service) UpdateUXBaseline(ctx context.Context, name, reportID string, copySnapshots bool, opts ...UXBaselineOption) (UXBaselineUpdateResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	lock, err := s.lockProject(ctx)
@@ -686,7 +769,7 @@ func (s *Service) UpdateUXBaseline(ctx context.Context, name, reportID string, c
 	if err != nil {
 		return UXBaselineUpdateResult{}, &UXBaselineSourceError{ReportID: reportID, Cause: err}
 	}
-	if err := s.validateUXBaselineSource(report); err != nil {
+	if err := s.validateUXBaselineSource(report, uxBaselinePolicy(opts).allowReplayReport); err != nil {
 		return UXBaselineUpdateResult{}, err
 	}
 	paths, baseline, changed, changes, err := baselines.UpdateResource(name, reportID, copySnapshots)
@@ -705,9 +788,9 @@ func (s *Service) UpdateUXBaseline(ctx context.Context, name, reportID string, c
 	return result, nil
 }
 
-func (s *Service) validateUXBaselineSource(report ux.Report) error {
-	if report.EndReason != "finished" {
-		return &UXReportUnfinishedError{ReportID: report.ID, EndReason: report.EndReason}
+func (s *Service) validateUXBaselineSource(report ux.Report, allowReplay bool) error {
+	if err := validateUXBaselineReportPolicy(report, allowReplay); err != nil {
+		return err
 	}
 	if _, err := ux.LoadScenario(s.root, report.ScenarioID); err != nil {
 		return &UXBaselineSourceError{ReportID: report.ID, Cause: fmt.Errorf("scenario: %w", err)}

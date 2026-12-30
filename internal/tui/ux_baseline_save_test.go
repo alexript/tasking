@@ -1,8 +1,6 @@
 package tui
 
 import (
-	"context"
-	"github.com/alexript/tasking/internal/storage"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -10,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/alexript/tasking/internal/state"
+	"github.com/alexript/tasking/internal/storage"
 	"github.com/alexript/tasking/internal/ux"
 	"github.com/gdamore/tcell/v2"
 )
@@ -57,6 +56,13 @@ func TestUXBaselineCreateScreenListsPreviewsAndSaves(t *testing.T) {
 	if page, _ := app.Pages.GetFrontPage(); page != "ux-baseline-save-confirm" {
 		t.Fatalf("confirm modal not shown, front page = %s", page)
 	}
+	report.GoalAchieved = true
+	for i := range report.Criteria {
+		report.Criteria[i].Achieved = true
+	}
+	if _, err := ux.NewStore(app.Service.Root()).Save(report); err != nil {
+		t.Fatal(err)
+	}
 	screen.applySave("saved-baseline", report.ID)
 	if app.activeUXBaselineSave != nil {
 		t.Fatal("create screen stayed open after save")
@@ -98,9 +104,7 @@ func TestUXBaselineCreateScreenValidationErrors(t *testing.T) {
 		t.Fatalf("confirmation opened without a name, front page = %s", page)
 	}
 
-	if _, err := app.Service.SaveUXBaseline(context.Background(), "checkout-baseline", report.ID, false); err != nil {
-		t.Fatal(err)
-	}
+	seedUXBaseline(t, app, "checkout-baseline", report.ID, false)
 	screen.applySave("checkout-baseline", report.ID)
 	if !strings.Contains(app.Status.GetText(true), "already exists") {
 		t.Fatalf("duplicate error = %s", app.Status.GetText(true))
@@ -213,10 +217,10 @@ func TestUXBaselineUpdateScreenDiffApplyAndCancel(t *testing.T) {
 		t.Fatalf("front page = %s", page)
 	}
 
-	// the newest report first shows an empty diff for its own source
+	// the failing source report itself is flagged ineligible by the baseline policy
 	selectReportEntry(t, screen, "RPT-FIRST")
-	if !strings.Contains(screen.Preview.GetText(true), "No changes") {
-		t.Fatalf("same-source preview = %s", screen.Preview.GetText(true))
+	if preview := screen.Preview.GetText(true); !strings.Contains(preview, "goal_achieved=true") || !strings.Contains(preview, "crit-cart") {
+		t.Fatalf("failed-source policy preview = %s", preview)
 	}
 
 	selectReportEntry(t, screen, "RPT-SECOND")

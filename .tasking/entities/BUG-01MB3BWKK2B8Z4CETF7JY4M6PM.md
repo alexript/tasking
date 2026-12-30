@@ -5,9 +5,10 @@ kind: bug
 title: Replay клика с control_id по списку попадает в центр контрола вместо записанной позиции
 priority: 40
 parent: TSK-01MAY10R78ZFBDFHZZJAK0TZSN
+result: 'Исправлено в коммите 49e4ec5 (`feat(ux): expose regression plan and case form controls`). `rebindRecordedAction` (internal/ux/replay.go) теперь обрабатывает не только legacy-шаги без ControlID, но и шаги, у которых ControlID уже записан в Action.Click: находит исходные bounds контрола по ID в recorded.Before и текущие bounds в текущем снимке, пересчитывает X/Y с сохранением относительного смещения (и прежним row-text matching для role=tree), а в исполняемый action ставит координаты без ControlID. UXDriver.injectClick исполняет их как точный координатный клик вместо центра списка, а SessionManager.Action после исполнения заново привязывает ControlID к сохранённому шагу через resolveClickControlID. Если контрол не найден или нет Before, шаг возвращается неизменным — прежний fallback на controlCenter/исходные координаты сохраняется. Прямой API-вызов driver.Perform с ControlID и stale координатами не менялся (контракт ux_click_fallback_test.go:32 соблюдён). Покрыто unit-тестами пересчёта/fallback и полным ReplayReport-тестом (driver получает вычисленные координаты, в сохранённом отчёте снова есть control_id). Стандартные test/race/vet/build/coverage (85.1%) зелёные.'
 created_at: 2026-12-30T11:38:10.402675704Z
-updated_at: 2026-12-30T11:38:10.402675704Z
-completed_at: null
+updated_at: 2026-12-30T11:49:24.113155447Z
+completed_at: 2026-12-30T11:49:24.113155447Z
 reopened_at: null
 deleted_at: null
 ---

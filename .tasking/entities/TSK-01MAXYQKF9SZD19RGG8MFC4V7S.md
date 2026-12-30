@@ -5,8 +5,10 @@ kind: task
 title: Восстановить цвет GIF-записей интерфейса (vhs, NO_COLOR)
 priority: 40
 parent: STO-01MAP372EFYN7X1JCNWK30K96K
+related_to:
+    - TSK-01MB3GY8TJQECH0TKX4N44X67A
 created_at: 2026-12-28T09:12:02.793656559Z
-updated_at: 2026-12-28T09:12:02.793656559Z
+updated_at: 2026-12-30T13:06:45.447384614Z
 completed_at: null
 reopened_at: null
 deleted_at: null

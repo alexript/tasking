@@ -87,10 +87,10 @@ func coreScreenBindings(a *App) []ScreenBinding {
 		}},
 		{ID: ActionDependenciesActivate, Label: l10n.Tr("action.select"), Keys: []KeyBinding{{Key: tcell.KeyEnter}}, Pages: []string{"dependencies"}, Available: always},
 		{ID: ActionDependenciesAdd, Label: l10n.Tr("action.add"), Keys: []KeyBinding{runeBinding('a')}, Pages: []string{"dependencies"}, Available: func() bool {
-			return a.activeDependencies != nil && a.activeDependencies.Candidates.HasFocus()
+			return a.activeDependencies != nil && a.activeDependencies.Candidates.HasFocus() && a.activeDependencies.Candidates.GetItemCount() > 0
 		}},
 		{ID: ActionDependenciesRemove, Label: l10n.Tr("action.remove"), Keys: []KeyBinding{runeBinding('r')}, Pages: []string{"dependencies"}, Available: func() bool {
-			return a.activeDependencies != nil && (a.activeDependencies.Candidates.HasFocus() || a.activeDependencies.Current.HasFocus())
+			return a.activeDependencies != nil && a.activeDependencies.Current.HasFocus() && a.activeDependencies.Current.GetItemCount() > 0
 		}},
 		{ID: ActionDependenciesClose, Label: l10n.Tr("action.close"), Keys: []KeyBinding{{Key: tcell.KeyEscape}}, Pages: []string{"dependencies"}, Available: always},
 

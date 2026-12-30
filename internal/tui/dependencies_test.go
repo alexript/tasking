@@ -30,16 +30,13 @@ func TestDependencyEditorAddRemoveAndDuplicate(t *testing.T) {
 	if len(entity.DependsOn) != 1 || entity.DependsOn[0] != second.ID {
 		t.Fatalf("dependencies = %#v", entity.DependsOn)
 	}
-	path := storage.EntityPath(app.Service.Root(), task.ID)
-	before, _ := os.ReadFile(path)
-	editor.Search.SetText("")
-	selectDependencyMatch(t, editor, second.ID)
-	if err := editor.AddSelected(); err != nil {
-		t.Fatal(err)
+	for _, match := range editor.matches {
+		if match.Entity.ID == second.ID {
+			t.Fatalf("already added dependency %s still offered in candidates", second.ID)
+		}
 	}
-	after, _ := os.ReadFile(path)
-	if string(before) != string(after) {
-		t.Fatal("duplicate dependency changed file")
+	if editor.Candidates.GetItemCount() != len(editor.matches) {
+		t.Fatalf("candidate rows = %d, matches = %d", editor.Candidates.GetItemCount(), len(editor.matches))
 	}
 	selectCurrentDependency(t, editor, second.ID)
 	if err := editor.RemoveSelected(); err != nil {
@@ -200,7 +197,7 @@ func TestDependencyEditorEnterAddsFilteredCandidateAndDownMovesFocus(t *testing.
 	}
 }
 
-func TestDependencyEditorRWithCandidatesFocusRemovesHighlightedDependency(t *testing.T) {
+func TestDependencyEditorRRemovesOnlyFromCurrentList(t *testing.T) {
 	app, task := newTestApp(t)
 	storyID := app.Service.Tree(task.ID)[0].Entity.ParentID
 	linked, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "Linked target", ParentID: storyID})
@@ -216,6 +213,11 @@ func TestDependencyEditorRWithCandidatesFocusRemovesHighlightedDependency(t *tes
 	}
 	editor := app.ShowDependencies(task.ID)
 	defer editor.Close()
+	for _, match := range editor.matches {
+		if match.Entity.ID == linked.ID {
+			t.Fatalf("current dependency %s present in candidates", linked.ID)
+		}
+	}
 	handler := editor.Layout.InputHandler()
 	setFocus := func(primitive tview.Primitive) { app.Application.SetFocus(primitive) }
 	app.Application.SetFocus(editor.Candidates)
@@ -224,13 +226,14 @@ func TestDependencyEditorRWithCandidatesFocusRemovesHighlightedDependency(t *tes
 	handler(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModNone), setFocus)
 	entity, _ := app.Service.Get(task.ID)
 	if len(entity.DependsOn) != 1 || entity.DependsOn[0] != linked.ID {
-		t.Fatalf("r on non-dependency candidate changed dependencies = %#v", entity.DependsOn)
+		t.Fatalf("r on candidates list changed dependencies = %#v", entity.DependsOn)
 	}
-	selectDependencyMatch(t, editor, linked.ID)
+	selectCurrentDependency(t, editor, linked.ID)
+	app.Application.SetFocus(editor.Current)
 	handler(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModNone), setFocus)
 	entity, _ = app.Service.Get(task.ID)
 	if len(entity.DependsOn) != 0 {
-		t.Fatalf("r on dependency candidate did not remove it = %#v", entity.DependsOn)
+		t.Fatalf("r on current list did not remove dependency = %#v", entity.DependsOn)
 	}
 }
 
@@ -313,10 +316,13 @@ func TestDependencyEditorTypingWithExistingDependenciesNeverTriggersShortcuts(t 
 func TestDependencyEditorRejectsSelfAndCycle(t *testing.T) {
 	app, task := newTestApp(t)
 	editor := app.ShowDependencies(task.ID)
-	editor.Search.SetText(string(task.ID))
-	selectDependencyMatch(t, editor, task.ID)
-	if err := editor.AddSelected(); !errors.Is(err, domain.ErrDependencyCycle) {
-		t.Fatalf("self dependency error = %v", err)
+	for _, text := range []string{"", string(task.ID)} {
+		editor.Search.SetText(text)
+		for _, match := range editor.matches {
+			if match.Entity.ID == task.ID {
+				t.Fatalf("self %s present in candidates for filter %q", task.ID, text)
+			}
+		}
 	}
 	editor.Close()
 

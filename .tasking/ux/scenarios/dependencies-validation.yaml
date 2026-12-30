@@ -1,7 +1,7 @@
 id: dependencies-validation
-version: 1
+version: 2
 title: Reject invalid dependencies without losing relations
-goal: Open Work task with D and attempt to add Work task to itself; verify a visible Error and that the editor remains usable. Add Direct task to Work task, then open Direct task and attempt to add Work task to create a direct cycle. After adding Chain task to Direct task, open Chain task and attempt to add Work task to create a transitive cycle. Confirm that every rejected operation preserves Existing dependency and all prior valid links. Attempt dependency edits for the epic and story and verify the same clear error and recovery path. Filter done and deleted candidates and verify that they are excluded according to the UI candidate policy.
+goal: Open Work task with D and verify that Work task itself and its current dependencies are not offered in Candidates while valid candidates remain selectable and the editor stays usable. Add Direct task to Work task, then open Direct task and attempt to add Work task to create a direct cycle. After adding Chain task to Direct task, open Chain task and attempt to add Work task to create a transitive cycle. Confirm that every rejected operation preserves Existing dependency and all prior valid links. Attempt dependency edits for the epic and story and verify the same clear error and recovery path. Filter done and deleted candidates and verify that they are excluded according to the UI candidate policy.
 max_steps: 120
 fixture:
   version: 1
@@ -54,10 +54,11 @@ fixture:
       state: deleted
       priority: 20
 success_criteria:
-  - id: self_reference_error
-    description: Self-reference produces an error without closing the dependency editor.
+  - id: self_not_offered_candidates_valid
+    description: Candidates exclude Work task and its existing dependencies and still list other valid candidates on the dependencies page.
+    control_id: dependencies.candidates
+    expected: Direct task
     page: dependencies
-    status_level: error
   - id: direct_cycle_error
     description: Adding Work task back to Direct task reports a direct-cycle error.
     page: dependencies

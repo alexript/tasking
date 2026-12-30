@@ -7,6 +7,7 @@ import (
 
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/l10n"
+	"github.com/alexript/tasking/internal/service"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
@@ -78,11 +79,19 @@ func TestCoreScreenHintGroups(t *testing.T) {
 		t.Fatalf("ready Esc left %s", app.frontPage())
 	}
 
+	if _, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "Sibling candidate", ParentID: task.ParentID}); err != nil {
+		t.Fatal(err)
+	}
 	app.ShowDependencies(task.ID)
 	assertScreenHintsUnique(t, app, "dependencies")
 	routeFrontKey(app, tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-	if hints := app.Actions.HintsFor("dependencies"); !strings.Contains(hints, "a "+l10n.Tr("action.add")) {
+	if hints := app.Actions.HintsFor("dependencies"); !strings.Contains(hints, "a "+l10n.Tr("action.add")) || strings.Contains(hints, "r "+l10n.Tr("action.remove")) {
 		t.Fatalf("dependencies candidates hints = %q", hints)
+	}
+	routeRune(app, 'a')
+	routeFrontKey(app, tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	if hints := app.Actions.HintsFor("dependencies"); !strings.Contains(hints, "r "+l10n.Tr("action.remove")) || strings.Contains(hints, "a "+l10n.Tr("action.add")) {
+		t.Fatalf("dependencies current list hints = %q", hints)
 	}
 	assertScreenHintsUnique(t, app, "dependencies")
 	routeFrontKey(app, tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone))
@@ -282,6 +291,9 @@ func TestUXAndResourceHintGroups(t *testing.T) {
 
 func TestStatusHintsFocusPredicatesDrawUnderApplicationLock(t *testing.T) {
 	app, task := newTestApp(t)
+	if _, err := app.Service.Create(t.Context(), service.CreateInput{Kind: domain.KindTask, Title: "Candidate task", ParentID: task.ParentID}); err != nil {
+		t.Fatal(err)
+	}
 	editor := app.ShowDependencies(task.ID)
 	simulation := tcell.NewSimulationScreen("UTF-8")
 	if err := simulation.Init(); err != nil {

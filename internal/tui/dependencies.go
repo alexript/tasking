@@ -105,10 +105,7 @@ func (a *App) ShowDependencies(id domain.ID) *DependencyEditor {
 			return nil
 		}
 		if event.Key() == tcell.KeyRune && event.Rune() == 'r' {
-			switch focused {
-			case editor.Candidates:
-				_ = editor.RemoveHighlightedCandidate()
-			case editor.Current:
+			if focused == editor.Current {
 				_ = editor.RemoveSelected()
 			}
 			return nil
@@ -161,23 +158,6 @@ func (e *DependencyEditor) RemoveCurrentAt(index int) error {
 	return e.removeDependency(e.currentIDs[index])
 }
 
-// RemoveHighlightedCandidate drops the highlighted candidate from the entity
-// dependencies. It is a no-op when the candidate is not a current dependency,
-// so the key always acts on the row the user is looking at.
-func (e *DependencyEditor) RemoveHighlightedCandidate() error {
-	index := e.Candidates.GetCurrentItem()
-	if index < 0 || index >= len(e.matches) {
-		return nil
-	}
-	id := e.matches[index].Entity.ID
-	for _, current := range e.currentIDs {
-		if current == id {
-			return e.removeDependency(id)
-		}
-	}
-	return nil
-}
-
 func (e *DependencyEditor) removeDependency(id domain.ID) error {
 	if err := e.app.Service.RemoveDependenciesWithVersion(context.Background(), e.entityID, []domain.ID{id}, &e.version); err != nil {
 		e.app.setError(err)
@@ -198,15 +178,26 @@ func (e *DependencyEditor) Close() {
 }
 
 func (e *DependencyEditor) refreshCandidates() {
+	selected := e.Candidates.GetCurrentItem()
 	entities := e.app.Service.Entities()
 	filtered := query.FilterEntities(entities, query.Filter{Kinds: []domain.Kind{domain.KindTask, domain.KindSubtask, domain.KindBug}})
+	delete(filtered, e.entityID)
+	if entity, err := e.app.Service.Get(e.entityID); err == nil {
+		for _, dependencyID := range entity.DependsOn {
+			delete(filtered, dependencyID)
+		}
+	}
 	e.matches = query.Fuzzy(filtered, e.Search.GetText())
 	e.Candidates.Clear()
 	for _, match := range e.matches {
 		entity := match.Entity
 		e.Candidates.AddItem(fmt.Sprintf("%s %s", kindLabel(entity.Kind), entity.Title), string(entity.ID), 0, nil)
 	}
-	e.Candidates.SetCurrentItem(0)
+	if len(e.matches) == 0 {
+		e.Candidates.SetCurrentItem(0)
+	} else {
+		e.Candidates.SetCurrentItem(min(max(0, selected), len(e.matches)-1))
+	}
 }
 
 func (e *DependencyEditor) refreshCurrent() {

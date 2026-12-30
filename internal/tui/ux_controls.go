@@ -127,6 +127,34 @@ func (a *App) uxControlAdapters() []uxControlAdapter {
 			adapters[i].text = func() string { return expandedTreeText(a.Tree.GetRoot()) }
 		}
 	}
+	if editor := a.activeDependencies; editor != nil {
+		visible := a.frontPage() == "dependencies"
+		listValue := func(list *tview.List) func() string {
+			return func() string {
+				index := list.GetCurrentItem()
+				if index < 0 || index >= list.GetItemCount() {
+					return ""
+				}
+				main, _ := list.GetItemText(index)
+				return main
+			}
+		}
+		listText := func(list *tview.List) func() string {
+			return func() string {
+				labels := make([]string, 0, list.GetItemCount())
+				for index := 0; index < list.GetItemCount(); index++ {
+					main, _ := list.GetItemText(index)
+					labels = append(labels, main)
+				}
+				return strings.Join(labels, "\n")
+			}
+		}
+		candidates := primitiveUXControl("dependencies.candidates", "list", strings.TrimSpace(l10n.Tr("tui.candidates")), editor.Candidates, listValue(editor.Candidates), visible)
+		candidates.text = listText(editor.Candidates)
+		current := primitiveUXControl("dependencies.current", "list", strings.TrimSpace(l10n.Tr("tui.current_dependencies")), editor.Current, listValue(editor.Current), visible)
+		current.text = listText(editor.Current)
+		adapters = append(adapters, candidates, current)
+	}
 	if form := a.activeForm; form != nil {
 		switch form.mode {
 		case formCreate:

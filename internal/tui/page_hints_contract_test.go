@@ -238,8 +238,8 @@ func contractPageOpeners() []nonTransientHintCase {
 			verify: func(t *testing.T, app *App) {
 				editor := app.activeDependencies
 				app.Application.SetFocus(editor.Candidates)
-				if hints := app.Actions.HintsFor(app.frontPage()); !hasHintPart(hints, "a add") || !hasHintPart(hints, "r remove") {
-					t.Fatalf("candidates focus hints missing add/remove: %q", hints)
+				if hints := app.Actions.HintsFor(app.frontPage()); !hasHintPart(hints, "a add") || hasHintPart(hints, "r remove") {
+					t.Fatalf("candidates focus hints must show a add without r remove: %q", hints)
 				}
 				siblingIndex := -1
 				for index, match := range editor.matches {
@@ -258,6 +258,9 @@ func contractPageOpeners() []nonTransientHintCase {
 					t.Fatalf("a add did not add dependency: current count %d, want %d", editor.Current.GetItemCount(), before+1)
 				}
 				app.Application.SetFocus(editor.Current)
+				if hints := app.Actions.HintsFor(app.frontPage()); !hasHintPart(hints, "r remove") || hasHintPart(hints, "a add") {
+					t.Fatalf("current list focus hints must show r remove without a add: %q", hints)
+				}
 				routeRune(app, 'r')
 				if editor.Current.GetItemCount() != before {
 					t.Fatalf("r remove did not remove dependency: current count %d, want %d", editor.Current.GetItemCount(), before)

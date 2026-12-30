@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/ux"
 	"github.com/rivo/tview"
 )
@@ -64,6 +65,25 @@ func (a *App) UXControls() []ux.ControlSnapshot {
 // controls living outside the form (the settings button bar, the sources
 // column) keep their own region instead of inheriting the form's.
 func (a *App) uxActiveViewport() []ux.Rectangle {
+	frontPage := a.frontPage()
+	if frontPage == "regression-plan-form" && a.activeRegressionPlanForm != nil {
+		form := a.activeRegressionPlanForm
+		regions := []ux.Rectangle{}
+		if x, y, width, height := form.Form.GetInnerRect(); width > 0 && height > 0 {
+			regions = append(regions, ux.Rectangle{X: x, Y: y, Width: width, Height: height})
+		}
+		if x, y, width, height := form.Cases.GetRect(); width > 0 && height > 0 {
+			regions = append(regions, ux.Rectangle{X: x, Y: y, Width: width, Height: height})
+		}
+		return regions
+	}
+	if frontPage == "regression-case-form" && a.activeRegressionCaseForm != nil {
+		x, y, width, height := a.activeRegressionCaseForm.Form.GetInnerRect()
+		if width > 0 && height > 0 {
+			return []ux.Rectangle{{X: x, Y: y, Width: width, Height: height}}
+		}
+		return nil
+	}
 	if a.activeForm != nil {
 		x, y, width, height := a.activeForm.Form.GetInnerRect()
 		return []ux.Rectangle{{X: x, Y: y, Width: width, Height: height}}
@@ -92,7 +112,9 @@ func rectanglesOverlap(leftX, leftY, leftWidth, leftHeight, rightX, rightY, righ
 }
 
 func (a *App) uxControlAdapters() []uxControlAdapter {
-	mainVisible := a.activeForm == nil && a.activeSearch == nil && a.activeSettings == nil
+	mainVisible := a.activeForm == nil && a.activeSearch == nil && a.activeSettings == nil &&
+		a.activeRegressionPlanForm == nil && a.activeRegressionCaseForm == nil
+	frontPage := a.frontPage()
 	adapters := []uxControlAdapter{
 		primitiveUXControl("main.entities", "tree", "Entities", a.Tree, func() string { return string(a.selected) }, mainVisible),
 		primitiveUXControl("main.details", "details", "Details", a.Details, func() string { return a.Details.GetText(false) }, mainVisible),
@@ -179,6 +201,65 @@ func (a *App) uxControlAdapters() []uxControlAdapter {
 				}
 			}
 		}
+	}
+	if plan := a.activeRegressionPlanForm; plan != nil {
+		visible := frontPage == "regression-plan-form"
+		itemControl := func(id, role string, item tview.FormItem) uxControlAdapter {
+			control := formItemUXControl(id, role, item)
+			control.visible = visible
+			return control
+		}
+		buttonControl := func(id string, button *tview.Button) uxControlAdapter {
+			control := buttonUXControl(id, button)
+			control.visible = visible
+			return control
+		}
+		cases := primitiveUXControl("regression-plan-form.cases", "list", strings.TrimSpace(l10n.Tr("tui.regression_cases")), plan.Cases, func() string {
+			index := plan.Cases.GetCurrentItem()
+			if index < 0 || index >= plan.Cases.GetItemCount() {
+				return ""
+			}
+			main, _ := plan.Cases.GetItemText(index)
+			return main
+		}, visible)
+		cases.text = func() string {
+			labels := make([]string, 0, plan.Cases.GetItemCount())
+			for index := 0; index < plan.Cases.GetItemCount(); index++ {
+				main, _ := plan.Cases.GetItemText(index)
+				labels = append(labels, main)
+			}
+			return strings.Join(labels, "\n")
+		}
+		adapters = append(adapters,
+			itemControl("regression-plan-form.title", "input", plan.title),
+			itemControl("regression-plan-form.description", "text", plan.description),
+			cases,
+			buttonControl("regression-plan-form.save", plan.saveButton),
+			buttonControl("regression-plan-form.cancel", plan.cancelButton),
+		)
+	}
+	if editor := a.activeRegressionCaseForm; editor != nil {
+		visible := frontPage == "regression-case-form"
+		itemControl := func(id, role string, item tview.FormItem) uxControlAdapter {
+			control := formItemUXControl(id, role, item)
+			control.visible = visible
+			return control
+		}
+		buttonControl := func(id string, button *tview.Button) uxControlAdapter {
+			control := buttonUXControl(id, button)
+			control.visible = visible
+			return control
+		}
+		adapters = append(adapters,
+			itemControl("regression-case-form.title", "input", editor.title),
+			itemControl("regression-case-form.preconditions", "text", editor.preconditions),
+			itemControl("regression-case-form.steps", "text", editor.steps),
+			itemControl("regression-case-form.expected", "text", editor.expected),
+			itemControl("regression-case-form.priority", "number", editor.priority),
+			itemControl("regression-case-form.enabled", "checkbox", editor.enabled),
+			buttonControl("regression-case-form.save", editor.Form.GetButton(0)),
+			buttonControl("regression-case-form.cancel", editor.Form.GetButton(1)),
+		)
 	}
 	for i := range adapters {
 		if _, ok := adapters[i].primitive.(tview.FormItem); ok {

@@ -131,26 +131,49 @@ func ReplayReportWithProgress(ctx context.Context, manager *SessionManager, proj
 	return ReplayOutcome{Baseline: baseline, Current: current, Criteria: CompareReplayCriteria(baseline.Criteria, current.Criteria), Paths: paths}, nil
 }
 
+// rebindRecordedAction maps a recorded click onto the current bounds of its
+// control and returns coordinate-only click coordinates for execution so the
+// driver does not collapse list/tree clicks to the control center. The session
+// manager re-attaches control_id to the saved step from the executed position.
 func rebindRecordedAction(recorded Step, current UXSnapshot) Action {
 	action := recorded.Action.Canonical()
-	if action.Click == nil || action.Click.ControlID != "" || recorded.Before == nil {
-		return action
-	}
-	previous, ok := ControlAtPoint(*recorded.Before, action.Click.X, action.Click.Y)
-	if !ok {
-		return action
-	}
-	var target ControlSnapshot
-	for _, control := range current.Controls {
-		if control.ControlID == previous.ControlID {
-			target = control
-			break
-		}
-	}
-	if target.ControlID == "" {
+	if action.Click == nil || recorded.Before == nil {
 		return action
 	}
 	click := *action.Click
+	var previous, target ControlSnapshot
+	if click.ControlID != "" {
+		for _, control := range recorded.Before.Controls {
+			if control.ControlID == click.ControlID {
+				previous = control
+				break
+			}
+		}
+		for _, control := range current.Controls {
+			if control.ControlID == click.ControlID {
+				target = control
+				break
+			}
+		}
+		if previous.ControlID == "" || target.ControlID == "" {
+			return action
+		}
+	} else {
+		found, ok := ControlAtPoint(*recorded.Before, click.X, click.Y)
+		if !ok {
+			return action
+		}
+		previous = found
+		for _, control := range current.Controls {
+			if control.ControlID == previous.ControlID {
+				target = control
+				break
+			}
+		}
+		if target.ControlID == "" {
+			return action
+		}
+	}
 	click.X = target.Bounds.X + click.X - previous.Bounds.X
 	click.Y = target.Bounds.Y + click.Y - previous.Bounds.Y
 	if previous.Role == "tree" {
@@ -166,6 +189,7 @@ func rebindRecordedAction(recorded Step, current UXSnapshot) Action {
 			}
 		}
 	}
+	click.ControlID = ""
 	action.Click = &click
 	return action
 }

@@ -184,6 +184,11 @@ func SaveResource(scope Scope, projectRoot string, patch map[string]any) (string
 	default:
 		return "", storage.ChangeSet{}, fmt.Errorf("%s", l10n.Tr("error.unknown_scope", scope))
 	}
+	if scope == ScopeUser {
+		if err := guardUserConfigWriteInTests(path); err != nil {
+			return "", storage.ChangeSet{}, err
+		}
+	}
 
 	values, err := readFile(path)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {

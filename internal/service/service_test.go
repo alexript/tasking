@@ -15,6 +15,7 @@ import (
 	"github.com/alexript/tasking/internal/domain"
 	"github.com/alexript/tasking/internal/query"
 	"github.com/alexript/tasking/internal/storage"
+	"github.com/alexript/tasking/internal/testutil"
 )
 
 func TestServiceLifecycle(t *testing.T) {
@@ -520,6 +521,7 @@ func TestServiceValidateReportsExternalDamage(t *testing.T) {
 
 func newTestService(t *testing.T) *Service {
 	t.Helper()
+	testutil.IsolateConfigEnvironment(t)
 	root := t.TempDir()
 	if _, err := storage.Initialize(root); err != nil {
 		t.Fatal(err)

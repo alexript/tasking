@@ -6,8 +6,8 @@ title: Контекстная полоска подсказок по горяч�
 priority: 30
 parent: STO-01MA01WBBSR8NP2KKPSRG7X5X3
 created_at: 2026-12-28T08:31:16.236318389Z
-updated_at: 2026-12-28T08:31:16.236318389Z
-completed_at: null
+updated_at: 2026-12-30T20:57:59.671036105Z
+completed_at: 2026-12-30T20:57:59.671036105Z
 reopened_at: null
 deleted_at: null
 ---

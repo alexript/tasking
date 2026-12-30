@@ -4,6 +4,8 @@ Up and Down navigate trees and lists. In a closed drop-down, Up or Down opens th
 
 `?` also opens help from the regression screens (browser, plan viewer, run and summary, plan form, run history and run detail) whenever the focused control does not accept text input, and closing help returns to the screen it was opened from. While a regression screen is front, the status footer and help list its active bindings, and the run status bindings hide while a deleted plan keeps the run read-only.
 
+The main tree draws branches and entity titles on the left with no prefix columns, so expanding or collapsing branches never shifts the tree horizontally. Priority and status markers occupy fixed positions on the right: priority (`p20`), three-letter kind (`EPI`, `STO`, `TSK`, `SUB`, `BUG`) and three-letter state (`OPN`, `RDY`, `BLK`, `DON`, `DEL`, `UNK` for other values), for example `p20 TSK RDY`. The markers are always English, independent of the interface locale, keep their semantic kind/state colors, and never use Nerd Font icons. Horizontal scrolling with Left/Right moves only the title area, leaving the priority and markers in place; the selected-row highlight spans the full row up to the vertical scrollbar. When the panel narrows, markers degrade predictably from full (priority + kind + state) to compact (priority + kind) and then minimal (kind only), hiding extra columns when space runs out. In UX snapshots `main.entities` keeps `value` as the selected entity ID and `text` as the expanded node labels.
+
 Default actions on the main tree:
 
 | Key | Action |

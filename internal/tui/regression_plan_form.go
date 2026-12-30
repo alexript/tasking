@@ -55,7 +55,7 @@ func (a *App) newRegressionPlanForm(creating bool) *RegressionPlanForm {
 	form.addSaveCancelButtons(form.save, form.requestClose)
 	form.Cases.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionRegressions), l10n.Tr("tui.regression_cases")))
 	form.Cases.SetMainTextColor(a.ColorTheme.Styles.PrimaryTextColor).
-		SetSelectedTextColor(a.ColorTheme.Highlight).
+		SetSelectedTextColor(a.ColorTheme.Styles.PrimitiveBackgroundColor).
 		SetBackgroundColor(a.ColorTheme.Styles.PrimitiveBackgroundColor)
 	form.Cases.SetBorderColor(a.ColorTheme.Styles.BorderColor).SetTitleColor(a.ColorTheme.Styles.TitleColor)
 	form.Cases.SetSelectedFunc(func(index int, _, _ string, _ rune) {

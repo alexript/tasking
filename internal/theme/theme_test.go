@@ -1,7 +1,6 @@
 package theme
 
 import (
-	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -87,11 +86,12 @@ func TestBuiltinControlContrast(t *testing.T) {
 	for _, palette := range Builtins().List() {
 		t.Run(palette.Name, func(t *testing.T) {
 			styles := palette.Styles
-			pairs := []struct {
+			type pairCheck struct {
 				name       string
 				foreground tcell.Color
 				background tcell.Color
-			}{
+			}
+			pairs := []pairCheck{
 				{"label", palette.Muted, styles.PrimitiveBackgroundColor},
 				{"field/separator", palette.Muted, styles.PrimitiveBackgroundColor},
 				{"field/display", styles.PrimaryTextColor, styles.ContrastBackgroundColor},
@@ -107,6 +107,12 @@ func TestBuiltinControlContrast(t *testing.T) {
 				{"tree/selected", styles.PrimaryTextColor, styles.MoreContrastBackgroundColor},
 				{"status", palette.Highlight, styles.PrimitiveBackgroundColor},
 				{"error", palette.Error, styles.PrimitiveBackgroundColor},
+			}
+			for _, extra := range textContrastPairs(palette) {
+				switch extra.name {
+				case "text/plain", "text/secondary", "accent/data", "graphics/kind", "tertiary/text", "selection/row", "button/standalone-focus":
+					pairs = append(pairs, pairCheck{extra.name, extra.foreground, extra.background})
+				}
 			}
 			for _, pair := range pairs {
 				if ratio := contrastRatio(pair.foreground, pair.background); ratio < 4.5 {
@@ -232,24 +238,4 @@ func TestLoadCustomThemeErrors(t *testing.T) {
 			t.Fatalf("Load() error = %v", err)
 		}
 	})
-}
-
-func contrastRatio(foreground, background tcell.Color) float64 {
-	foregroundValue := foreground.Hex()
-	backgroundValue := background.Hex()
-	channel := func(value int32, shift uint) float64 {
-		component := float64((value>>shift)&0xff) / 255
-		if component <= 0.04045 {
-			return component / 12.92
-		}
-		return math.Pow((component+0.055)/1.055, 2.4)
-	}
-	luminance := func(value int32) float64 {
-		return 0.2126*channel(value, 16) + 0.7152*channel(value, 8) + 0.0722*channel(value, 0)
-	}
-	left, right := luminance(foregroundValue), luminance(backgroundValue)
-	if left < right {
-		left, right = right, left
-	}
-	return (left + 0.05) / (right + 0.05)
 }

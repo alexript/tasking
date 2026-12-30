@@ -128,10 +128,10 @@ func (t *TreeView) drawFixedColumns(screen tcell.Screen) {
 			tview.Print(screen, attributes, markersX, rowY, t.layout.attributes, tview.AlignRight, tcell.ColorDefault)
 		}
 		if node == t.GetCurrentNode() {
-			_, background, _ := node.GetSelectedTextStyle().Decompose()
+			foreground, background, _ := node.GetSelectedTextStyle().Decompose()
 			for column := 0; column < right-x; column++ {
 				primary, combining, style, _ := screen.GetContent(x+column, rowY)
-				screen.SetContent(x+column, rowY, primary, combining, style.Background(background))
+				screen.SetContent(x+column, rowY, primary, combining, style.Foreground(foreground).Background(background))
 			}
 		}
 	}

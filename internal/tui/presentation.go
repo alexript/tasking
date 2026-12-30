@@ -202,7 +202,7 @@ func (a *App) ApplyPreferences() {
 	if form := a.activeRegressionPlanForm; form != nil {
 		a.styleForm(form.Form)
 		form.Cases.SetMainTextColor(selected.Styles.PrimaryTextColor).
-			SetSelectedTextColor(selected.Highlight).
+			SetSelectedTextColor(selected.Styles.PrimitiveBackgroundColor).
 			SetBackgroundColor(selected.Styles.PrimitiveBackgroundColor)
 		form.Cases.SetBorderColor(selected.Styles.BorderColor).SetTitleColor(selected.Styles.TitleColor)
 	}

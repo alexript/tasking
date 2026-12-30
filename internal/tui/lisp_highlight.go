@@ -38,6 +38,11 @@ func (f *logicEditorField) highlightLisp(screen tcell.Screen) {
 	rowOffset, columnOffset := f.GetOffset()
 	line, column := 0, 0
 	tokenIndex, tokenStart := 0, 0
+	hasSelection := f.editor.Area.HasSelection()
+	fromRow, fromColumn, toRow, toColumn := 0, 0, 0, 0
+	if hasSelection {
+		fromRow, fromColumn, toRow, toColumn = f.editor.Area.GetCursor()
+	}
 	graphemes := uniseg.NewGraphemes(f.GetText())
 	for graphemes.Next() {
 		start, _ := graphemes.Positions()
@@ -60,9 +65,14 @@ func (f *logicEditorField) highlightLisp(screen tcell.Screen) {
 		}
 		if tokenIndex < len(tokens) && line >= rowOffset && column-columnOffset >= 0 && column+clusterWidth-columnOffset <= width && clusterWidth > 0 {
 			cellX, cellY := x+column-columnOffset, y+line-rowOffset
-			primary, combining, style, _ := screen.GetContent(cellX, cellY)
-			style = style.Foreground(lispTokenColor(tokens[tokenIndex].Type, f.editor.app.ColorTheme))
-			screen.SetContent(cellX, cellY, primary, combining, style)
+			beforeStart := line < fromRow || (line == fromRow && column < fromColumn)
+			beforeEnd := line < toRow || (line == toRow && column < toColumn)
+			inSelection := hasSelection && !beforeStart && beforeEnd
+			if !inSelection {
+				primary, combining, style, _ := screen.GetContent(cellX, cellY)
+				style = style.Foreground(lispTokenColor(tokens[tokenIndex].Type, f.editor.app.ColorTheme))
+				screen.SetContent(cellX, cellY, primary, combining, style)
+			}
 		}
 		column += clusterWidth
 	}

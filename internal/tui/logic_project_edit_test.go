@@ -155,8 +155,8 @@ func TestLogicEditorHighlightsLispWithTheme(t *testing.T) {
 	simulation = newDrawnSimulation(t, app, 120, 40)
 	_, _, style, _ := simulation.GetContent(x+8, y)
 	foreground, background, _ := style.Decompose()
-	if foreground != colors.Highlight || background != selectedBackground {
-		t.Fatalf("selected string style = foreground %v, background %v", foreground, background)
+	if foreground != colors.Styles.PrimaryTextColor || background != selectedBackground {
+		t.Fatalf("selected cells must keep selection style foreground/background, got foreground %v, background %v", foreground, background)
 	}
 }
 

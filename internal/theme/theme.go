@@ -15,6 +15,7 @@ const DefaultName = "default"
 var defaultStyles = func() tview.Theme {
 	styles := tview.Styles
 	styles.ContrastSecondaryTextColor = tcell.ColorSilver
+	styles.TertiaryTextColor = tcell.ColorGray
 	return styles
 }()
 
@@ -117,8 +118,9 @@ func Builtins() *Registry {
 	light.Styles.BorderColor = tcell.ColorBlue
 	light.Styles.TitleColor = tcell.ColorDarkBlue
 	light.Styles.PrimaryTextColor = tcell.ColorBlack
-	light.Styles.GraphicsColor = tcell.ColorDarkCyan
+	light.Styles.GraphicsColor = tcell.ColorTeal
 	light.Styles.SecondaryTextColor = tcell.ColorDimGray
+	light.Styles.TertiaryTextColor = tcell.ColorGreen
 	light.Styles.ContrastSecondaryTextColor = tcell.ColorDimGray
 	light.Styles.InverseTextColor = tcell.ColorWhite
 	light.Accent = tcell.ColorPurple
@@ -189,7 +191,7 @@ func catppuccinTheme(flavor catppuccin.Flavor) Theme {
 			GraphicsColor:               catppuccinColor(flavor.Sky()),
 			PrimaryTextColor:            catppuccinColor(flavor.Text()),
 			SecondaryTextColor:          catppuccinColor(flavor.Yellow()),
-			TertiaryTextColor:           catppuccinColor(flavor.Overlay1()),
+			TertiaryTextColor:           catppuccinColor(flavor.Overlay2()),
 			InverseTextColor:            catppuccinColor(flavor.Base()),
 			ContrastSecondaryTextColor:  catppuccinColor(flavor.Subtext1()),
 		},
@@ -197,11 +199,12 @@ func catppuccinTheme(flavor catppuccin.Flavor) Theme {
 		Highlight: catppuccinColor(flavor.Yellow()), Error: catppuccinColor(flavor.Red()),
 	}
 	if flavor == catppuccin.Latte {
-		result.Accent = catppuccinColor(flavor.Blue())
+		result.Accent = catppuccinColor(flavor.Mauve())
 		result.Highlight = tcell.GetColor("#b00020")
 		result.Muted = catppuccinColor(flavor.Subtext1())
+		result.Styles.TertiaryTextColor = catppuccinColor(flavor.Subtext1())
 		result.Styles.MoreContrastBackgroundColor = catppuccinColor(flavor.Mantle())
-		result.Styles.GraphicsColor = catppuccinColor(flavor.Blue())
+		result.Styles.GraphicsColor = catppuccinColor(flavor.Mauve())
 		result.Styles.SecondaryTextColor = catppuccinColor(flavor.Text())
 		result.Styles.ContrastSecondaryTextColor = catppuccinColor(flavor.Text())
 	}

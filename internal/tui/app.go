@@ -353,6 +353,7 @@ func (a *App) registerActions() {
 	a.Pages = newAppPages(a)
 	a.Pages.AddPage("main", a.layout, true, true)
 	a.Status.SetHintsProvider(a.hints)
+	a.Status.SetHelpKeyProvider(a.helpKeyActive)
 	footer := tview.NewFlex().
 		AddItem(a.Status, 0, 1, false).
 		AddItem(a.Spinner, 2, 0, false)

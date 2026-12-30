@@ -150,6 +150,35 @@ func (r *ActionRegistry) Handle(event *tcell.EventKey) bool {
 	return false
 }
 
+// ScreenKeyActive reports whether a ScreenBinding carrying the given key is
+// active on page right now. Available callbacks run outside the registry lock
+// and must only read widget state without taking tview draw locks.
+func (r *ActionRegistry) ScreenKeyActive(page string, key KeyBinding) bool {
+	r.mu.RLock()
+	var candidates []ScreenBinding
+	for _, binding := range r.screens {
+		if len(binding.Pages) > 0 && !bindingMatchesPage(binding, page) {
+			continue
+		}
+		if transientModePages[page] && len(binding.Pages) == 0 {
+			continue
+		}
+		for _, bindingKey := range binding.Keys {
+			if bindingKey == key {
+				candidates = append(candidates, binding)
+				break
+			}
+		}
+	}
+	r.mu.RUnlock()
+	for _, binding := range candidates {
+		if binding.Available == nil || binding.Available() {
+			return true
+		}
+	}
+	return false
+}
+
 func (r *ActionRegistry) Available(id ActionID) bool {
 	r.mu.RLock()
 	action, exists := r.actions[id]

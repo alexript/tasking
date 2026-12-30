@@ -1422,6 +1422,26 @@ func TestNonTransientPageHintsContract(t *testing.T) {
 					t.Fatalf("blank simulation render on %q", page)
 				}
 
+				// Overflow suffix of the drawn StatusView advertises `?` only
+				// where pressing `?` is a live help/modal key on this page.
+				helpActive := app.helpKeyActive()
+				narrow := tcell.NewSimulationScreen("UTF-8")
+				if err := narrow.Init(); err != nil {
+					t.Fatal(err)
+				}
+				narrow.SetSize(40, 1)
+				app.Status.SetRect(0, 0, 40, 1)
+				app.Status.Draw(narrow)
+				footerRow := strings.TrimSpace(simulationText(narrow, 40, 1))
+				narrow.Fini()
+				overflowed := tview.TaggedStringWidth(" "+app.hints()+" ") > 40
+				if !helpActive && strings.Contains(footerRow, "?") {
+					t.Fatalf("page %q overflow footer advertises ? while help key inactive: %q", page, footerRow)
+				}
+				if helpActive && overflowed && !strings.Contains(footerRow, "?") {
+					t.Fatalf("page %q overflow footer lost ? suffix although help key active: %q", page, footerRow)
+				}
+
 				hasEscHint := false
 				for _, part := range hintParts(app.Actions.HintsFor(page)) {
 					keyPart, _, _ := strings.Cut(part, " ")

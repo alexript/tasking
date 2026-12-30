@@ -85,6 +85,16 @@ func (a *App) hints() string {
 	return a.Actions.HintsFor(a.frontPage())
 }
 
+// helpKeyActive reports whether pressing `?` acts as a help key on the
+// current page. It uses widget/registry state without Application.GetFocus()
+// because StatusView.Draw runs under tview's application lock.
+func (a *App) helpKeyActive() bool {
+	if a.frontPage() == "main" {
+		return a.Actions.Available(ActionHelp)
+	}
+	return a.Actions.ScreenKeyActive(a.frontPage(), runeBinding('?'))
+}
+
 func (a *App) refreshHints() {
 	if a.Status.hints {
 		a.Status.SetHints(a.hints())

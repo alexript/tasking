@@ -8,9 +8,10 @@ import (
 
 type StatusView struct {
 	*tview.TextView
-	text          string
-	hints         bool
-	hintsProvider func() string
+	text            string
+	hints           bool
+	hintsProvider   func() string
+	helpKeyProvider func() bool
 }
 
 func NewStatusView() *StatusView {
@@ -35,25 +36,40 @@ func (s *StatusView) SetHintsProvider(provider func() string) {
 	s.SetHints(provider())
 }
 
+// SetHelpKeyProvider sets a draw-lock-safe predicate reporting whether the
+// `?` key is active on the current page. The narrow-width overflow suffix
+// mentions `?` only when that key really works in the current context.
+func (s *StatusView) SetHelpKeyProvider(provider func() bool) {
+	s.helpKeyProvider = provider
+}
+
 func (s *StatusView) Draw(screen tcell.Screen) {
 	if s.hints {
 		if s.hintsProvider != nil {
 			s.text = " " + s.hintsProvider() + " "
 		}
+		helpKey := s.helpKeyProvider == nil || s.helpKeyProvider()
 		_, _, width, _ := s.GetInnerRect()
-		s.TextView.SetText(fitHints(s.text, width))
+		s.TextView.SetText(fitHintsMode(s.text, width, helpKey))
 	}
 	s.TextView.Draw(screen)
 }
 
 func fitHints(text string, width int) string {
+	return fitHintsMode(text, width, true)
+}
+
+func fitHintsMode(text string, width int, helpKey bool) string {
 	if width <= 0 {
 		return ""
 	}
 	if tview.TaggedStringWidth(text) <= width {
 		return text
 	}
-	hint := l10n.Tr("tui.more_keys")
+	hint := " … "
+	if helpKey {
+		hint = l10n.Tr("tui.more_keys")
+	}
 	suffixWidth := tview.TaggedStringWidth(hint)
 	if suffixWidth >= width {
 		return truncateText(hint, width)

@@ -753,8 +753,8 @@ func contractPageOpenersRest() []nonTransientHintCase {
 		},
 		{
 			pattern: "regression-plan-form", escTo: "main",
-			want:   []string{"n add case", "Enter edit case", "Ctrl-P preview", "Tab/Backtab switch focus"},
-			absent: []string{"? help"},
+			want:   []string{"Ctrl-P preview", "Tab/Backtab switch focus"},
+			absent: []string{"? help", "n add case", "Enter edit case", "Ctrl-D duplicate case", "Delete delete case", "Ctrl+Up/Ctrl+Down reorder"},
 			open:   func(t *testing.T, app *App, taskID domain.ID) { app.ShowRegressionPlanCreate(taskID) },
 			verify: func(t *testing.T, app *App) {
 				form := app.activeRegressionPlanForm
@@ -764,8 +764,9 @@ func contractPageOpenersRest() []nonTransientHintCase {
 					t.Fatalf("typing ? into plan title = %q, front %q", form.title.GetText(), app.frontPage())
 				}
 				app.Application.SetFocus(form.Cases)
-				if hints := app.Actions.HintsFor(app.frontPage()); !hasHintPart(hints, "? "+l10n.Tr("action.help")) {
-					t.Fatalf("plan cases focus missing ? help hint: %q", hints)
+				if hints := app.Actions.HintsFor(app.frontPage()); !hasHintPart(hints, "? "+l10n.Tr("action.help")) ||
+					!hasHintPart(hints, "n add case") || !hasHintPart(hints, "Enter edit case") {
+					t.Fatalf("plan cases focus missing case/help hints: %q", hints)
 				}
 				before := len(form.cases)
 				routeRune(app, 'n')

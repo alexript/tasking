@@ -312,11 +312,14 @@ func TestRegressionPlanFormCaseListOperationsAndCreate(t *testing.T) {
 	}
 	defer simulation.Fini()
 	simulation.SetSize(120, 40)
-	if hints := app.Actions.HintsFor(app.frontPage()); !strings.Contains(hints, l10n.Tr("action.regression_case_add")) {
-		t.Fatalf("case shortcuts are missing from hints: %s", hints)
+	if hints := app.Actions.HintsFor(app.frontPage()); strings.Contains(hints, l10n.Tr("action.regression_case_add")) {
+		t.Fatalf("case shortcut hint shown on title field focus: %s", hints)
 	}
 
 	app.Application.SetFocus(form.Cases)
+	if hints := app.Actions.HintsFor(app.frontPage()); !strings.Contains(hints, l10n.Tr("action.regression_case_add")) {
+		t.Fatalf("case shortcuts are missing from case list hints: %s", hints)
+	}
 	form.Form.SetFocus(form.Form.GetFormItemCount() + form.Form.GetButtonCount() - 1)
 	app.Application.SetFocus(form.Form)
 	form.inputCapture(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
@@ -385,23 +388,50 @@ func TestRegressionPlanFormCaseListOperationsAndCreate(t *testing.T) {
 	}
 }
 
-func TestRegressionPlanFormCaseShortcutsWorkWithoutMouse(t *testing.T) {
+func TestRegressionPlanFormCaseShortcutsScopedToCaseList(t *testing.T) {
 	app, task := newTestApp(t)
 	form := app.ShowRegressionPlanCreate(task.ID)
 	form.title.SetText("Draft regression")
 
-	// n on the Cancel button adds a case without a mouse click: the always
-	// visible "n add" hint must not be a dead key outside text fields.
-	form.Form.SetFocus(form.Form.GetFormItemCount() + form.Form.GetButtonCount() - 1)
+	// n on the Cancel button must neither add a stray empty case nor be
+	// advertised as active; hints name the action only on the case list.
+	lastButton := form.Form.GetFormItemCount() + form.Form.GetButtonCount() - 1
+	form.Form.SetFocus(lastButton)
 	app.Application.SetFocus(form.Form)
-	if event := form.inputCapture(tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModNone)); event != nil {
-		t.Fatal("n on a form button was not consumed")
+	if event := form.inputCapture(tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModNone)); event == nil {
+		t.Fatal("n on a form button was consumed as a case shortcut")
 	}
-	if len(form.cases) != 1 {
-		t.Fatalf("n on a form button did not add a case: %#v", form.cases)
+	if len(form.cases) != 0 {
+		t.Fatalf("n on a form button created stray cases: %#v", form.cases)
+	}
+	if hints := app.Actions.HintsFor(app.frontPage()); strings.Contains(hints, l10n.Tr("action.regression_case_add")) {
+		t.Fatalf("case add hint shown on button focus: %s", hints)
+	}
+	for _, key := range []tcell.Key{tcell.KeyCtrlD, tcell.KeyDelete} {
+		if event := form.inputCapture(tcell.NewEventKey(key, 0, tcell.ModNone)); event == nil {
+			t.Fatalf("key %v on a form button was consumed as a case shortcut", key)
+		}
 	}
 
-	// Backtab from the Title field focuses the case list in one key.
+	// Tab from the last button moves focus to the case list, where shortcuts
+	// and their hints both apply.
+	if event := form.inputCapture(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone)); event != nil {
+		t.Fatal("Tab on last button was not consumed by focus navigation")
+	}
+	if app.Application.GetFocus() != form.Cases {
+		t.Fatalf("Tab from last button focused %T, want case list", app.Application.GetFocus())
+	}
+	if hints := app.Actions.HintsFor(app.frontPage()); !strings.Contains(hints, l10n.Tr("action.regression_case_add")) {
+		t.Fatalf("case list hints missing case add: %s", hints)
+	}
+	if event := form.inputCapture(tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModNone)); event != nil {
+		t.Fatal("n on the case list was not consumed")
+	}
+	if len(form.cases) != 1 {
+		t.Fatalf("n on the case list did not add a case: %#v", form.cases)
+	}
+
+	// Backtab from Title focuses the case list in one key.
 	form.Form.SetFocus(0)
 	app.Application.SetFocus(form.Form)
 	if event := form.inputCapture(tcell.NewEventKey(tcell.KeyBacktab, 0, tcell.ModNone)); event != nil {
@@ -409,12 +439,6 @@ func TestRegressionPlanFormCaseShortcutsWorkWithoutMouse(t *testing.T) {
 	}
 	if app.Application.GetFocus() != form.Cases {
 		t.Fatalf("Backtab from Title focused %T, want the case list", app.Application.GetFocus())
-	}
-	if event := form.inputCapture(tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModNone)); event != nil {
-		t.Fatal("n on the case list was not consumed")
-	}
-	if len(form.cases) != 2 {
-		t.Fatalf("n on the case list did not add a case: %#v", form.cases)
 	}
 
 	// Title and Description keep their runes for typing.

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 // CriterionComparison compares a baseline criterion with the replayed result.
@@ -50,6 +52,22 @@ func ReplayReportWithProgress(ctx context.Context, manager *SessionManager, proj
 		if found {
 			baseline = report
 			err = nil
+			// Baseline JSON embeds a slim action log without before snapshots.
+			// When the full source run is still in the local store, replay from
+			// it so click/tree rebinding and recorded size stay available.
+			sourceID := baseline.ID
+			if doc, loadErr := NewBaselineStore(projectRoot).Load(reportID); loadErr == nil && doc.SourceReportID != "" {
+				sourceID = doc.SourceReportID
+			}
+			if full, fullErr := store.Load(sourceID); fullErr == nil &&
+				full.ScenarioID == baseline.ScenarioID &&
+				full.ScenarioVersion == baseline.ScenarioVersion &&
+				full.FixtureVersion == baseline.FixtureVersion &&
+				full.RulesVersion == baseline.RulesVersion &&
+				len(full.Steps) == len(baseline.Steps) &&
+				full.ValidateForReplay() == nil {
+				baseline = full
+			}
 		}
 	}
 	if err != nil {
@@ -140,12 +158,15 @@ func ReplayReportWithProgress(ctx context.Context, manager *SessionManager, proj
 // executed position.
 func rebindRecordedAction(recorded Step, current UXSnapshot) Action {
 	action := recorded.Action.Canonical()
-	if action.Click == nil || recorded.Before == nil {
+	if action.Click == nil {
 		return action
 	}
 	click := *action.Click
 	var previous, target ControlSnapshot
 	if click.ControlID != "" {
+		if recorded.Before == nil {
+			return action
+		}
 		for _, control := range recorded.Before.Controls {
 			if control.ControlID == click.ControlID {
 				previous = control
@@ -172,25 +193,54 @@ func rebindRecordedAction(recorded Step, current UXSnapshot) Action {
 			return action
 		}
 	} else {
-		found, ok := ControlAtPoint(*recorded.Before, click.X, click.Y)
-		if !ok {
-			return action
-		}
-		previous = found
-		for _, control := range current.Controls {
-			if control.ControlID == previous.ControlID {
-				target = control
-				break
+		mapped := false
+		if recorded.Before != nil {
+			if found, ok := ControlAtPoint(*recorded.Before, click.X, click.Y); ok {
+				previous = found
+				for _, control := range current.Controls {
+					if control.ControlID == previous.ControlID {
+						target = control
+						break
+					}
+				}
+			}
+			// Old baselines could mark occluded main panels visible on form
+			// pages; never map a click through a target hidden in current.
+			if previous.ControlID != "" && target.Visible {
+				mapped = true
 			}
 		}
-		if target.ControlID == "" {
+		if mapped {
+			mappedClick := mapOffsetClick(click, previous, target)
+			action.Click = &mappedClick
 			return action
 		}
+		// Legacy coordinate clicks from baselines without Before snapshots
+		// (or whose hit resolved to an occluded main panel) can land outside
+		// the shifted control bounds. Anchor to the visible control named on
+		// the recorded screen line when such a label token matches.
+		if labelTarget, ok := labelTargetOnRecordedRow(recorded, click.X, click.Y, current); ok {
+			click.X = clampCoordinate(click.X, labelTarget.Bounds.X, labelTarget.Bounds.X+labelTarget.Bounds.Width-1)
+			click.Y = labelTarget.Bounds.Y
+			if labelTarget.Bounds.Height > 2 {
+				click.Y++
+			}
+			click.ControlID = ""
+			action.Click = &click
+		}
+		return action
 	}
+	mappedClick := mapOffsetClick(click, previous, target)
+	action.Click = &mappedClick
+	return action
+}
+
+func mapOffsetClick(click ClickAction, previous, target ControlSnapshot) ClickAction {
+	originalY := click.Y
 	click.X = target.Bounds.X + click.X - previous.Bounds.X
 	click.Y = target.Bounds.Y + click.Y - previous.Bounds.Y
 	if previous.Role == "tree" {
-		row := action.Click.Y - previous.Bounds.Y
+		row := originalY - previous.Bounds.Y
 		rows := strings.Split(previous.Text, "\n")
 		if row >= 0 && row < len(rows) {
 			targetRow := comparableControlText(rows[row])
@@ -203,8 +253,83 @@ func rebindRecordedAction(recorded Step, current UXSnapshot) Action {
 		}
 	}
 	click.ControlID = ""
-	action.Click = &click
-	return action
+	return click
+}
+
+func labelTargetOnRecordedRow(recorded Step, clickX, clickY int, current UXSnapshot) (ControlSnapshot, bool) {
+	anchor := recorded.Before
+	if anchor == nil {
+		anchor = recorded.After
+	}
+	if anchor == nil {
+		return ControlSnapshot{}, false
+	}
+	lines := strings.Split(anchor.Text, "\n")
+	if clickY < 0 || clickY >= len(lines) {
+		return ControlSnapshot{}, false
+	}
+	tokens := map[string]bool{}
+	for _, token := range strings.FieldsFunc(comparableControlText(lines[clickY]), func(r rune) bool {
+		return unicode.IsSpace(r) || strings.ContainsRune("─│┌┐└┘╭╮╰╯═║╔╗╚╝", r)
+	}) {
+		tokens[token] = true
+	}
+	if len(tokens) == 0 {
+		return ControlSnapshot{}, false
+	}
+
+	best := ControlSnapshot{}
+	bestFound := false
+	bestHDist, bestVDist := 0, 0
+	for _, control := range current.Controls {
+		if !control.Visible || !control.Enabled || control.Bounds.Width <= 0 || control.Bounds.Height <= 0 {
+			continue
+		}
+		label := strings.TrimSpace(control.Label)
+		words := strings.Fields(label)
+		if len(words) == 0 {
+			continue
+		}
+		// A nerd-font icon prefix or a trailing colon must not break token match.
+		matchLabel := label
+		if _, ok := tokens[matchLabel]; !ok {
+			matchLabel = strings.TrimSuffix(words[len(words)-1], ":")
+		}
+		if utf8.RuneCountInString(matchLabel) < 3 || !tokens[matchLabel] {
+			continue
+		}
+		bounds := control.Bounds
+		hDist := 0
+		switch {
+		case clickX < bounds.X:
+			hDist = bounds.X - clickX
+		case clickX >= bounds.X+bounds.Width:
+			hDist = clickX - (bounds.X + bounds.Width - 1)
+		}
+		vDist := 0
+		switch {
+		case clickY < bounds.Y:
+			vDist = bounds.Y - clickY
+		case clickY >= bounds.Y+bounds.Height:
+			vDist = clickY - (bounds.Y + bounds.Height - 1)
+		}
+		if !bestFound || hDist < bestHDist ||
+			(hDist == bestHDist && vDist < bestVDist) ||
+			(hDist == bestHDist && vDist == bestVDist && (control.ControlID < best.ControlID)) {
+			best, bestFound, bestHDist, bestVDist = control, true, hDist, vDist
+		}
+	}
+	return best, bestFound
+}
+
+func clampCoordinate(value, low, high int) int {
+	if value < low {
+		return low
+	}
+	if value > high {
+		return high
+	}
+	return value
 }
 
 func comparableControlText(text string) string {

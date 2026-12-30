@@ -374,7 +374,10 @@ func (f *RegressionPlanForm) inputCapture(event *tcell.EventKey) *tcell.EventKey
 		f.app.ShowHelp()
 		return nil
 	}
-	if !f.caseKeysApply(focus) {
+	// Case list shortcuts apply only on the case list; regressionScreenBindings
+	// advertises them under the same focus predicate so buttons never create
+	// stray empty cases from an advertised key.
+	if focus != f.Cases {
 		return event
 	}
 	switch {
@@ -399,30 +402,6 @@ func (f *RegressionPlanForm) inputCapture(event *tcell.EventKey) *tcell.EventKey
 		return nil
 	}
 	return event
-}
-
-// caseKeysApply reports whether the case shortcuts (n add, Ctrl+D duplicate,
-// Delete, Ctrl+Up/Down reorder) stay active for the current focus: on the
-// case list, on a form button, or on any control that does not accept rune
-// input. Title and Description keep their runes for typing.
-func (f *RegressionPlanForm) caseKeysApply(focus tview.Primitive) bool {
-	if focus == f.Cases {
-		return true
-	}
-	if focus == f.Form {
-		item, button := f.Form.GetFocusedItemIndex()
-		if button >= 0 {
-			return true
-		}
-		if item >= 0 {
-			switch f.Form.GetFormItem(item).(type) {
-			case *tview.InputField, *scrollableTextArea:
-				return false
-			}
-		}
-		return true
-	}
-	return !acceptsRuneInput(focus)
 }
 
 func (f *RegressionPlanForm) markTitleError(message string) error {

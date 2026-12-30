@@ -95,6 +95,9 @@ func regressionScreenBindings(a *App) []ScreenBinding {
 		return a.mode == "regression-run" && !a.regressionRunReadOnly() && a.activeRegressionRun != nil && a.activeRegressionRun.Cases.HasFocus()
 	}
 	form := func() bool { return a.mode == "regression-plan-form" }
+	caseList := func() bool {
+		return form() && a.activeRegressionPlanForm != nil && a.activeRegressionPlanForm.Cases.HasFocus()
+	}
 	helpAvailable := func() bool {
 		switch a.mode {
 		case "regression-plan-form":
@@ -126,11 +129,11 @@ func regressionScreenBindings(a *App) []ScreenBinding {
 		}},
 		{ID: ActionRegressionRunBack, Label: l10n.Tr("action.back"), Keys: []KeyBinding{{Key: tcell.KeyEscape}}, Pages: []string{"regression-run", "regression-run-summary"}, Available: always},
 		{ID: ActionRegressionRunRecord, Label: l10n.Tr("action.regression_run_record"), Keys: []KeyBinding{{Key: tcell.KeyCtrlS}}, Pages: []string{"regression-run-summary"}, Available: always},
-		{ID: ActionRegressionCaseAdd, Label: l10n.Tr("action.regression_case_add"), Keys: []KeyBinding{runeBinding('n')}, Pages: []string{"regression-plan-form"}, Available: form},
-		{ID: ActionRegressionCaseEdit, Label: l10n.Tr("action.regression_case_edit"), Keys: []KeyBinding{{Key: tcell.KeyEnter}}, Pages: []string{"regression-plan-form"}, Available: form},
-		{ID: ActionRegressionCaseDuplicate, Label: l10n.Tr("action.regression_case_duplicate"), Keys: []KeyBinding{{Key: tcell.KeyCtrlD}}, Pages: []string{"regression-plan-form"}, Available: form},
-		{ID: ActionRegressionCaseDelete, Label: l10n.Tr("action.regression_case_delete"), Keys: []KeyBinding{{Key: tcell.KeyDelete}}, Pages: []string{"regression-plan-form"}, Available: form},
-		{ID: ActionRegressionCaseReorder, Label: l10n.Tr("action.regression_case_reorder"), Keys: []KeyBinding{{Key: tcell.KeyUp, Mod: tcell.ModCtrl}, {Key: tcell.KeyDown, Mod: tcell.ModCtrl}}, Pages: []string{"regression-plan-form"}, Available: form},
+		{ID: ActionRegressionCaseAdd, Label: l10n.Tr("action.regression_case_add"), Keys: []KeyBinding{runeBinding('n')}, Pages: []string{"regression-plan-form"}, Available: caseList},
+		{ID: ActionRegressionCaseEdit, Label: l10n.Tr("action.regression_case_edit"), Keys: []KeyBinding{{Key: tcell.KeyEnter}}, Pages: []string{"regression-plan-form"}, Available: caseList},
+		{ID: ActionRegressionCaseDuplicate, Label: l10n.Tr("action.regression_case_duplicate"), Keys: []KeyBinding{{Key: tcell.KeyCtrlD}}, Pages: []string{"regression-plan-form"}, Available: caseList},
+		{ID: ActionRegressionCaseDelete, Label: l10n.Tr("action.regression_case_delete"), Keys: []KeyBinding{{Key: tcell.KeyDelete}}, Pages: []string{"regression-plan-form"}, Available: caseList},
+		{ID: ActionRegressionCaseReorder, Label: l10n.Tr("action.regression_case_reorder"), Keys: []KeyBinding{{Key: tcell.KeyUp, Mod: tcell.ModCtrl}, {Key: tcell.KeyDown, Mod: tcell.ModCtrl}}, Pages: []string{"regression-plan-form"}, Available: caseList},
 		{ID: ActionRegressionPlanPreview, Label: l10n.Tr("action.regression_plan_preview"), Keys: []KeyBinding{{Key: tcell.KeyCtrlP}}, Pages: []string{"regression-plan-form"}, Available: form},
 
 		{ID: ActionRegressionFocusToggle, Label: l10n.Tr("action.switch_focus"), Keys: []KeyBinding{{Key: tcell.KeyTab}, {Key: tcell.KeyBacktab}}, Pages: []string{"regressions", "regression-plan-form"}, Available: always},

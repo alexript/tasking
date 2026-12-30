@@ -54,8 +54,12 @@ func TestRegressionCaseFormEditAndSave(t *testing.T) {
 	if page, _ := app.Pages.GetFrontPage(); page != "regression-plan-form" {
 		t.Fatalf("front page = %s", page)
 	}
-	if !strings.Contains(app.Actions.HintsFor(app.mode), "Enter "+l10n.Tr("action.regression_case_edit")) {
-		t.Fatalf("hints miss the case edit binding: %q", app.Actions.HintsFor(app.mode))
+	if strings.Contains(app.Actions.HintsFor(app.frontPage()), "Enter "+l10n.Tr("action.regression_case_edit")) {
+		t.Fatalf("case edit hint shown while title field focused: %q", app.Actions.HintsFor(app.frontPage()))
+	}
+	app.Application.SetFocus(form.Cases)
+	if !strings.Contains(app.Actions.HintsFor(app.frontPage()), "Enter "+l10n.Tr("action.regression_case_edit")) {
+		t.Fatalf("case list hints miss the case edit binding: %q", app.Actions.HintsFor(app.frontPage()))
 	}
 
 	editor := openRegressionCaseEditor(t, form, 0)

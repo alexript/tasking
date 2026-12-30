@@ -396,7 +396,7 @@ func TestCustomThemeSelectionPersistsAcrossRuns(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	definition := "name: personal\nlabel: Personal [night]\nprimitive-background: '#010203'\naccent: '#a1b2c3'\nhighlight: '#112233'\n"
+	definition := "name: personal\nlabel: Personal [night]\nprimitive-background: '#010203'\naccent: '#a1b2c3'\nhighlight: '#f0c060'\n"
 	if err := os.WriteFile(path, []byte(definition), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -446,7 +446,7 @@ func TestCustomThemeSelectionPersistsAcrossRuns(t *testing.T) {
 	}
 	reopened := New(reopenedService)
 	cleanupTestApp(t, reopened)
-	if reopened.Config.String("theme") != "personal" || reopened.ColorTheme.Accent != tcell.GetColor("#a1b2c3") || reopened.ColorTheme.Highlight != tcell.GetColor("#112233") {
+	if reopened.Config.String("theme") != "personal" || reopened.ColorTheme.Accent != tcell.GetColor("#a1b2c3") || reopened.ColorTheme.Highlight != tcell.GetColor("#f0c060") {
 		t.Fatalf("reopened theme = %#v", reopened.ColorTheme)
 	}
 }

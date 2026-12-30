@@ -20,6 +20,10 @@ fixture:
         primary-text: '#e0f0ff'
         accent: '#40c0d0'
         highlight: '#f0c060'
+        muted: '#909090'
+        tertiary-text: '#909090'
+        more-contrast-background: '#283848'
+        error: '#ff6b6b'
 success_criteria:
   - id: default_theme
     description: Tasking Default is available in the theme selector.

@@ -301,7 +301,7 @@ func TestUXAppLoadsCustomThemeFixture(t *testing.T) {
 		Version:  ux.CurrentFixtureVersion,
 		Entities: []ux.FixtureEntity{{ID: "epic", Kind: "epic", Title: "Theme fixture"}},
 		Themes: []ux.FixtureTheme{{
-			ID: "ocean", Content: "name: ocean\nlabel: Ocean\nprimitive-background: \"#010203\"\naccent: \"#040506\"\n",
+			ID: "ocean", Content: "name: ocean\nlabel: Ocean\nprimitive-background: \"#010203\"\naccent: \"#66c0d0\"\n",
 		}},
 	}
 	app, err := NewUXApp(context.Background(), fixture, UXAppOptions{TempParent: t.TempDir()})

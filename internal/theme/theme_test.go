@@ -134,10 +134,10 @@ func TestLoadCustomThemesAndXDGPriority(t *testing.T) {
 	high := t.TempDir()
 	user := t.TempDir()
 	useThemeDirectories(t, user, high, low)
-	writeTheme(t, low, "shared.yaml", "name: shared\nlabel: Low\naccent: '#010203'\n")
+	writeTheme(t, low, "shared.yaml", "name: shared\nlabel: Low\naccent: '#80c0ff'\n")
 	writeTheme(t, low, "alpha.yml", "name: alpha\nlabel: Alpha\n")
-	writeTheme(t, high, "shared.yaml", "name: shared\nlabel: High\nprimary-text: '#112233'\n")
-	writeTheme(t, user, "shared.yaml", "name: shared\nlabel: User shared\nmuted: '#445566'\n")
+	writeTheme(t, high, "shared.yaml", "name: shared\nlabel: High\nprimary-text: '#f5f5f5'\n")
+	writeTheme(t, user, "shared.yaml", "name: shared\nlabel: User shared\nmuted: '#b0b0b0'\n")
 	writeTheme(t, user, "zeta.yaml", "name: zeta\nlabel: Zeta\n")
 	if err := os.WriteFile(filepath.Join(user, themesDirectory, "ignored.txt"), []byte("name: ignored"), 0o600); err != nil {
 		t.Fatal(err)
@@ -151,7 +151,7 @@ func TestLoadCustomThemesAndXDGPriority(t *testing.T) {
 		t.Fatalf("theme count = %d, want 10", len(registry.List()))
 	}
 	shared, ok := registry.Get("shared")
-	if !ok || shared.Label != "User shared" || shared.Muted != tcell.GetColor("#445566") {
+	if !ok || shared.Label != "User shared" || shared.Muted != tcell.GetColor("#b0b0b0") {
 		t.Fatalf("shared theme = %#v", shared)
 	}
 	if shared.Styles.PrimaryTextColor != Default().Styles.PrimaryTextColor {
@@ -167,8 +167,8 @@ func TestSystemThemePriorityFollowsXDGDirectoryOrder(t *testing.T) {
 	low := t.TempDir()
 	high := t.TempDir()
 	user := t.TempDir()
-	writeTheme(t, low, "shared.yaml", "name: shared\nlabel: Low\naccent: '#010203'\n")
-	writeTheme(t, high, "shared.yaml", "name: shared\nlabel: High\naccent: '#112233'\n")
+	writeTheme(t, low, "shared.yaml", "name: shared\nlabel: Low\naccent: '#80c0ff'\n")
+	writeTheme(t, high, "shared.yaml", "name: shared\nlabel: High\naccent: '#60b0ff'\n")
 
 	useThemeDirectories(t, user, high, low)
 	registry, err := Load()
@@ -176,7 +176,7 @@ func TestSystemThemePriorityFollowsXDGDirectoryOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	shared, _ := registry.Get("shared")
-	if shared.Label != "High" || shared.Accent != tcell.GetColor("#112233") {
+	if shared.Label != "High" || shared.Accent != tcell.GetColor("#60b0ff") {
 		t.Fatalf("high-priority theme = %#v", shared)
 	}
 
@@ -186,7 +186,7 @@ func TestSystemThemePriorityFollowsXDGDirectoryOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	shared, _ = registry.Get("shared")
-	if shared.Label != "Low" || shared.Accent != tcell.GetColor("#010203") {
+	if shared.Label != "Low" || shared.Accent != tcell.GetColor("#80c0ff") {
 		t.Fatalf("reordered theme = %#v", shared)
 	}
 }

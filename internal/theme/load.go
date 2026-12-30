@@ -115,6 +115,9 @@ func loadFile(path string) (Theme, error) {
 		}
 		*override.target = color
 	}
+	if failures := lowContrastFailures(custom); len(failures) > 0 {
+		return Theme{}, fmt.Errorf("theme %s (%s) low contrast text pairs: %s", custom.Name, path, strings.Join(failures, "; "))
+	}
 	return custom, nil
 }
 

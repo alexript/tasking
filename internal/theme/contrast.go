@@ -1,10 +1,13 @@
 package theme
 
 import (
+	"fmt"
 	"math"
 
 	"github.com/gdamore/tcell/v2"
 )
+
+const minTextContrastRatio = 4.5
 
 type textContrastPair struct {
 	name       string
@@ -32,6 +35,28 @@ func textContrastPairs(t Theme) []textContrastPair {
 		{"button/standalone-focus", s.InverseTextColor, s.PrimaryTextColor},
 		{"focus/marker", t.Highlight, s.ContrastBackgroundColor},
 	}
+}
+
+func lowContrastFailures(t Theme) []string {
+	seen := map[[2]int32]bool{}
+	var failures []string
+	for _, pair := range textContrastPairs(t) {
+		foregroundHex, backgroundHex := pair.foreground.Hex(), pair.background.Hex()
+		key := [2]int32{foregroundHex, backgroundHex}
+		if key[0] > key[1] {
+			key[0], key[1] = key[1], key[0]
+		}
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		ratio := contrastRatio(pair.foreground, pair.background)
+		if ratio < minTextContrastRatio {
+			failures = append(failures, fmt.Sprintf("%s: fg=#%06x on bg=#%06x ratio=%.2f (need >=4.5)",
+				pair.name, uint32(foregroundHex)&0xffffff, uint32(backgroundHex)&0xffffff, ratio))
+		}
+	}
+	return failures
 }
 
 func contrastRatio(foreground, background tcell.Color) float64 {

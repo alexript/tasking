@@ -19,6 +19,18 @@ scripts/check-coverage.sh coverage.out
 
 The required minimum total coverage is 60%, with a target of approximately 80%. Set `COVERAGE_MIN` to override the threshold for a local check. GitHub Actions runs tests, the race detector, vet, build, and coverage validation, then uploads `coverage.out` as a build artifact.
 
+## Main-screen caches and hot-path benchmarks
+
+Markdown files stay the source of truth; indexes and render caches are in-memory derivatives. `query.Index` keeps incremental per-entity `hidden`/`done` state caches refreshed only for affected subtrees, ancestor chains, and transitive dependents (`Apply`, `Remove`, `ApplyExternal`), with `Service` exposing cached state queries (`EntityState`, `IsDone`, `IsHidden`, `BlockedBy`) and point lookups (`Selection(id)`, `Refs(ids)`) so the TUI selection step does not clone the full entity map. The TUI additionally caches rendered Markdown (128-entry LRU keyed by theme signature, panel width, and content, backed by a mutex-guarded pool of 16 glamour renderers), the built tree (`treeCache` keyed by an entity/group/locale/theme fingerprint; `refresh` still runs `restoreSelection` so Details and Dependencies refresh on external edits), and action hints (`HintsFor` keyed by registry generation, icon mode, and availability). Cache and index results are required to match direct domain computation by equivalence tests; behavior-preserving changes do not touch UX baselines or tapes.
+
+Run the main-screen hot-path benchmarks on the fixture generator (`internal/tui/benchmark_test.go`) with:
+
+```bash
+go test ./internal/tui -run '^$' -bench '^(BenchmarkAppSelect|BenchmarkAppSelectScaling|BenchmarkAppRefresh|BenchmarkAppRefreshRebuild|BenchmarkRenderMarkdown|BenchmarkRenderMarkdownUncached)$' -benchtime 1s -count=3 -benchmem
+```
+
+`BenchmarkAppSelect` and `BenchmarkAppSelectScaling` measure a repeated selection (`Select`) with Markdown details; `BenchmarkAppRefresh` measures the cached `refresh` path while `BenchmarkAppRefreshRebuild` drops `treeCache` every iteration to measure a full tree rebuild; `BenchmarkRenderMarkdown` measures cache hits and `BenchmarkRenderMarkdownUncached` the renderer-pool miss path. When comparing before/after numbers, run both revisions on the same machine with identical `-benchtime` and `-count` and compare medians.
+
 ## Locale file tool
 
 The nine interface locale files under `internal/l10n/locales/<locale>/messages.yml` are edited with a dedicated helper so that key order, quoting, escaping, and file formatting stay stable:

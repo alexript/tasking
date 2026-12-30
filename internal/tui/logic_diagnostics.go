@@ -18,7 +18,6 @@ type LogicDiagnosticsScreen struct {
 	app         *App
 	Layout      *tview.Flex
 	Table       *tview.Table
-	Footer      *tview.TextView
 	diagnostics []service.LogicDiagnostic
 	rows        []service.LogicDiagnostic
 	layer       logic.Layer
@@ -34,11 +33,10 @@ func (a *App) showLogicDiagnostics(layer logic.Layer) *LogicDiagnosticsScreen {
 	}
 	screen := &LogicDiagnosticsScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		Table: tview.NewTable(), Footer: tview.NewTextView(), layer: layer,
+		Table: tview.NewTable(), layer: layer,
 	}
 	screen.Table.SetFixed(1, 0).SetSelectable(true, false)
-	screen.Footer.SetText(l10n.Tr("tui.logic_diagnostics_footer"))
-	screen.Layout.AddItem(screen.Table, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
+	screen.Layout.AddItem(screen.Table, 0, 1, true)
 	screen.Layout.SetInputCapture(screen.handleInput)
 	a.activeLogicDiagnostics = screen
 	screen.Refresh()

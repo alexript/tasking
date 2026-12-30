@@ -21,7 +21,6 @@ type RegressionRunHistoryScreen struct {
 	plan   *domain.RegressionPlan
 	Layout *tview.Flex
 	Table  *MouseTable
-	Footer *tview.TextView
 	runs   []*domain.RegressionRun
 	row    int
 }
@@ -35,14 +34,14 @@ func (a *App) ShowRegressionRunHistory(plan *domain.RegressionPlan) *RegressionR
 	screen := &RegressionRunHistoryScreen{
 		app: a, plan: plan.Clone(),
 		Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		Table:  NewMouseTable(), Footer: tview.NewTextView(),
+		Table:  NewMouseTable(),
 	}
 	screen.Table.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionRegressions), l10n.Tr("tui.regression_history")))
 	screen.Table.SetSelectable(true, true).SetFixed(1, 0)
 	screen.Table.SetSelectionChangedFunc(func(row, _ int) { screen.row = row })
 	screen.Table.SetSelectedFunc(func(row, _ int) { screen.OpenRun(row) })
 	screen.Table.SetMouseActivateFunc(func(row, _ int) { screen.OpenRun(row) })
-	screen.Layout.AddItem(screen.Table, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
+	screen.Layout.AddItem(screen.Table, 0, 1, true)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		switch event.Key() {
 		case tcell.KeyEscape:
@@ -71,7 +70,6 @@ func (s *RegressionRunHistoryScreen) Refresh() {
 	for _, run := range slices.Backward(runs) {
 		s.runs = append(s.runs, run)
 	}
-	s.Footer.SetText(l10n.Tr("tui.regression_history_hint"))
 	s.Table.Clear()
 	for column, title := range []string{
 		l10n.Tr("tui.regression_history_date"),

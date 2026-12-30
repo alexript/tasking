@@ -26,7 +26,6 @@ type UXResourcesScreen struct {
 	Filter  *tview.InputField
 	List    *tview.List
 	Preview *tview.TextView
-	Footer  *tview.TextView
 
 	summaries []service.UXResourceSummary
 	refs      *ux.References
@@ -40,12 +39,15 @@ func (a *App) registerUXResourcesAction() {
 	}); err != nil {
 		panic(err)
 	}
+	if err := a.Actions.RegisterScreenBindings(uxScreenBindings(a)); err != nil {
+		panic(err)
+	}
 }
 
 func (a *App) ShowUXResources() *UXResourcesScreen {
 	screen := &UXResourcesScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		Filter: tview.NewInputField(), List: tview.NewList(), Preview: tview.NewTextView(), Footer: tview.NewTextView(),
+		Filter: tview.NewInputField(), List: tview.NewList(), Preview: tview.NewTextView(),
 	}
 	screen.Filter.SetLabel(a.actionText(ActionUXResources, l10n.Tr("tui.fuzzy"))).SetChangedFunc(func(text string) {
 		screen.filter = text
@@ -57,9 +59,8 @@ func (a *App) ShowUXResources() *UXResourcesScreen {
 	screen.Preview.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionUXResources), l10n.Tr("tui.preview")))
 	screen.Preview.SetWrap(true)
 	screen.Preview.SetDynamicColors(true)
-	screen.Footer.SetText(l10n.Tr("tui.ux_resources_footer"))
 	body := tview.NewFlex().AddItem(screen.List, 0, 1, true).AddItem(screen.Preview, 0, 2, false)
-	screen.Layout.AddItem(screen.Filter, 1, 0, true).AddItem(body, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
+	screen.Layout.AddItem(screen.Filter, 1, 0, true).AddItem(body, 0, 1, true)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		switch {
 		case event.Key() == tcell.KeyInsert:

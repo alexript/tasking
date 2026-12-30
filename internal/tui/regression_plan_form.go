@@ -27,7 +27,6 @@ type RegressionPlanForm struct {
 	Cases            *tview.List
 	title            *tview.InputField
 	description      *scrollableTextArea
-	caseHint         *tview.TextView
 	previewFromCases bool
 
 	creating bool
@@ -46,7 +45,7 @@ func (a *App) newRegressionPlanForm(creating bool) *RegressionPlanForm {
 	form := &RegressionPlanForm{
 		resourceFormBase: newResourceFormBase(a),
 		Cases:            tview.NewList(), title: tview.NewInputField(), description: newScrollableTextArea(a),
-		caseHint: tview.NewTextView(), creating: creating, fromPage: "regressions",
+		creating: creating, fromPage: "regressions",
 		cases: []domain.RegressionCase{}, originalCases: []domain.RegressionCase{},
 	}
 	form.title.SetLabel(l10n.Tr("tui.title"))
@@ -62,10 +61,8 @@ func (a *App) newRegressionPlanForm(creating bool) *RegressionPlanForm {
 	form.Cases.SetSelectedFunc(func(index int, _, _ string, _ rune) {
 		form.editCase(index)
 	})
-	form.caseHint.SetText(l10n.Tr("tui.regression_case_list_hint")).SetTextColor(a.ColorTheme.Muted)
 	form.Layout.AddItem(form.Form, 0, 1, true).
-		AddItem(form.Cases, 8, 0, true).
-		AddItem(form.caseHint, 1, 0, false)
+		AddItem(form.Cases, 8, 0, true)
 	form.Layout.SetInputCapture(form.inputCapture)
 	return form
 }

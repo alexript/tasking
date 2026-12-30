@@ -57,8 +57,7 @@ func (s *LogicSourcesScreen) ShowLogicDiff() *logicDiffScreen {
 	}
 	screen.view = tview.NewTextView().SetDynamicColors(true).SetWrap(false)
 	screen.layout = tview.NewFlex().SetDirection(tview.FlexRow).
-		AddItem(screen.view, 0, 1, true).
-		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.logic_diff_footer")), 1, 0, false)
+		AddItem(screen.view, 0, 1, true)
 	screen.layout.SetInputCapture(screen.handleInput)
 	screen.render()
 	s.app.activeLogicDiff = screen

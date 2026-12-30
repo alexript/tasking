@@ -111,8 +111,8 @@ func TestRegressionPlanViewerDeleteReadOnlyAndRestore(t *testing.T) {
 	if title := viewer.GetTitle(); !strings.Contains(title, l10n.Tr("tui.regression_plan_deleted")) {
 		t.Fatalf("viewer title = %q", title)
 	}
-	if hint := screen.viewerHint.GetText(true); hint != l10n.Tr("tui.regression_plan_deleted_viewer_hint") {
-		t.Fatalf("viewer hint = %q", hint)
+	if hints := app.Actions.HintsFor("regression-plan"); !strings.Contains(hints, l10n.Tr("action.restore")) || strings.Contains(hints, l10n.Tr("action.edit")) {
+		t.Fatalf("deleted viewer hints = %q", hints)
 	}
 
 	if capture(tcell.NewEventKey(tcell.KeyRune, 'e', tcell.ModNone)) != nil {
@@ -147,8 +147,8 @@ func TestRegressionPlanViewerDeleteReadOnlyAndRestore(t *testing.T) {
 	if text := viewer.GetText(true); strings.Contains(text, l10n.Tr("tui.regression_plan_deleted_banner")) {
 		t.Fatalf("deletion notice survived the restore: %q", text)
 	}
-	if hint := screen.viewerHint.GetText(true); hint != l10n.Tr("tui.regression_plan_viewer_hint") {
-		t.Fatalf("viewer hint after restore = %q", hint)
+	if hints := app.Actions.HintsFor("regression-plan"); strings.Contains(hints, l10n.Tr("action.restore")) || !strings.Contains(hints, l10n.Tr("action.edit")) {
+		t.Fatalf("viewer hints after restore = %q", hints)
 	}
 	if len(screen.plans) != 1 {
 		t.Fatalf("restored plan is missing from the browser: %d", len(screen.plans))

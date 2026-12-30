@@ -25,7 +25,6 @@ type UXBaselineSaveScreen struct {
 	List       *tview.List
 	Preview    *tview.TextView
 	Form       *focusedForm
-	Footer     *tview.TextView
 	updateName string
 	previous   ux.Baseline
 
@@ -50,7 +49,7 @@ func (a *App) ShowUXBaselineUpdate(name string) *UXBaselineSaveScreen {
 func (a *App) showUXBaselineSave(updateName string) *UXBaselineSaveScreen {
 	screen := &UXBaselineSaveScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		Filter: tview.NewInputField(), List: tview.NewList(), Preview: tview.NewTextView(), Form: newFocusedForm(a), Footer: tview.NewTextView(),
+		Filter: tview.NewInputField(), List: tview.NewList(), Preview: tview.NewTextView(), Form: newFocusedForm(a),
 		updateName: updateName,
 	}
 	if screen.updating() {
@@ -97,13 +96,12 @@ func (a *App) showUXBaselineSave(updateName string) *UXBaselineSaveScreen {
 		AddButton(a.iconText(iconCancel, l10n.Tr("tui.cancel")), screen.Close)
 	screen.Form.SetButtonsAlign(tview.AlignCenter).SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionUXBaselineSave), formTitle))
 
-	screen.Footer.SetText(l10n.Tr("tui.ux_baseline_create_footer"))
 	body := tview.NewFlex().AddItem(screen.List, 0, 1, true).AddItem(screen.Preview, 0, 2, false)
 	formHeight := 6
 	if screen.updating() {
 		formHeight = 4
 	}
-	screen.Layout.AddItem(screen.Filter, 1, 0, true).AddItem(body, 0, 3, true).AddItem(screen.Form, formHeight, 0, false).AddItem(screen.Footer, 1, 0, false)
+	screen.Layout.AddItem(screen.Filter, 1, 0, true).AddItem(body, 0, 3, true).AddItem(screen.Form, formHeight, 0, false)
 	screen.Layout.SetInputCapture(screen.handleInput)
 	screen.refreshReports()
 	a.activeUXBaselineSave = screen

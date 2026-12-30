@@ -27,7 +27,6 @@ type ResourceEditorScreen struct {
 
 	Layout *tview.Flex
 	Editor *scrollableTextArea
-	Footer *tview.TextView
 	Issues *tview.List
 
 	issuesShown   bool
@@ -97,7 +96,7 @@ func (a *App) openResourceEditor(snapshot service.UXResourceSnapshot, creating b
 	kind, _ := ux.ResourceKindForPath(snapshot.Path)
 	screen := &ResourceEditorScreen{
 		app: a, path: snapshot.Path, kind: kind, creating: creating, version: snapshot.Version,
-		Editor: newScrollableTextArea(a), Footer: tview.NewTextView(),
+		Editor: newScrollableTextArea(a),
 	}
 	screen.Editor.SetText(string(snapshot.Content), false)
 	screen.saved = string(snapshot.Content)
@@ -125,11 +124,8 @@ func (a *App) openResourceEditor(snapshot service.UXResourceSnapshot, creating b
 		}
 		return event
 	})
-	screen.Footer.SetText(l10n.Tr("tui.resource_hint")).
-		SetDynamicColors(true).SetTextAlign(tview.AlignCenter)
 	screen.Layout = tview.NewFlex().SetDirection(tview.FlexRow).
-		AddItem(screen.Editor, 0, 1, true).
-		AddItem(screen.Footer, 1, 0, false)
+		AddItem(screen.Editor, 0, 1, true)
 	screen.Layout.SetBorder(true)
 	screen.Layout.SetInputCapture(screen.inputCapture)
 	a.activeResource = screen
@@ -307,9 +303,7 @@ func (s *ResourceEditorScreen) presentIssues(issues []ux.ResourceIssue, status s
 		s.Issues.AddItem(tview.Escape(label), "", 0, nil)
 	}
 	if !s.issuesShown {
-		s.Layout.RemoveItem(s.Footer)
 		s.Layout.AddItem(s.Issues, 4, 0, false)
-		s.Layout.AddItem(s.Footer, 1, 0, false)
 		s.issuesShown = true
 	}
 	s.app.Status.SetText(status)
@@ -353,7 +347,6 @@ func (s *ResourceEditorScreen) showConflict(conflict *storage.ResourceConflict) 
 	externalView.SetDynamicColors(true).SetWrap(true).SetText(tview.Escape(external))
 	localTitle := tview.NewTextView().SetText(l10n.Tr("tui.resource_conflict_local")).SetTextAlign(tview.AlignCenter)
 	externalTitle := tview.NewTextView().SetText(l10n.Tr("tui.resource_conflict_external")).SetTextAlign(tview.AlignCenter)
-	footer := tview.NewTextView().SetText(l10n.Tr("tui.resource_conflict_hint")).SetTextAlign(tview.AlignCenter)
 	panes := tview.NewFlex().
 		AddItem(tview.NewFlex().SetDirection(tview.FlexRow).
 			AddItem(localTitle, 1, 0, false).AddItem(localView, 0, 1, false), 0, 1, false).
@@ -361,8 +354,7 @@ func (s *ResourceEditorScreen) showConflict(conflict *storage.ResourceConflict) 
 			AddItem(externalTitle, 1, 0, false).AddItem(externalView, 0, 1, false), 0, 1, false)
 	s.diffPanes = tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.resource_conflict")).SetTextAlign(tview.AlignCenter), 1, 0, false).
-		AddItem(panes, 0, 1, false).
-		AddItem(footer, 1, 0, false)
+		AddItem(panes, 0, 1, false)
 	s.diffPanes.SetBorder(true)
 	s.diffPanes.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		switch event.Key() {
@@ -456,7 +448,6 @@ func (s *ResourceEditorScreen) showSaveConfirm() {
 	currentView.SetDynamicColors(true).SetWrap(true).SetText(tview.Escape(diff))
 	savedTitle := tview.NewTextView().SetText(l10n.Tr("tui.resource_saved_version")).SetTextAlign(tview.AlignCenter)
 	currentTitle := tview.NewTextView().SetText(l10n.Tr("tui.resource_current_version")).SetTextAlign(tview.AlignCenter)
-	footer := tview.NewTextView().SetText(l10n.Tr("tui.resource_save_hint")).SetTextAlign(tview.AlignCenter)
 	panes := tview.NewFlex().
 		AddItem(tview.NewFlex().SetDirection(tview.FlexRow).
 			AddItem(savedTitle, 1, 0, false).AddItem(savedView, 0, 1, false), 0, 1, false).
@@ -464,8 +455,7 @@ func (s *ResourceEditorScreen) showSaveConfirm() {
 			AddItem(currentTitle, 1, 0, false).AddItem(currentView, 0, 1, false), 0, 1, false)
 	s.confirmPanes = tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(tview.NewTextView().SetText(header).SetTextAlign(tview.AlignCenter), headerLines, 0, false).
-		AddItem(panes, 0, 1, false).
-		AddItem(footer, 1, 0, false)
+		AddItem(panes, 0, 1, false)
 	s.confirmPanes.SetBorder(true)
 	s.confirmPanes.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		switch event.Key() {

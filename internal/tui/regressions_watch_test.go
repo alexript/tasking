@@ -163,8 +163,8 @@ func TestExternalRegressionPlanWatcherUpdatesScreens(t *testing.T) {
 	if text := viewer.GetText(true); !strings.Contains(text, l10n.Tr("tui.regression_plan_deleted_banner")) {
 		t.Fatalf("viewer does not show the deletion notice: %q", text)
 	}
-	if screen.viewer != nil && screen.viewerHint.GetText(true) != l10n.Tr("tui.regression_plan_deleted_viewer_hint") {
-		t.Fatalf("viewer hint = %q", screen.viewerHint.GetText(true))
+	if hints := app.Actions.HintsFor("regression-plan"); !strings.Contains(hints, l10n.Tr("action.restore")) {
+		t.Fatalf("viewer hints = %q", hints)
 	}
 	if got := screen.plans[0].Title; got != externalTitle {
 		t.Fatalf("remaining plan title = %q", got)
@@ -322,9 +322,6 @@ func TestExternalRegressionPlanDeleteMarksRunScreenReadOnly(t *testing.T) {
 	run.setStatus(domain.RunStatusPass)
 	if got := run.results[plan.Cases[0].ID].Status; got != domain.RunStatusNotRun {
 		t.Fatalf("status changed while read-only: %s", got)
-	}
-	if footer := run.Footer.GetText(true); !strings.Contains(footer, l10n.Tr("tui.regression_plan_deleted_run_hint")) {
-		t.Fatalf("run footer = %q", footer)
 	}
 	if header := run.Header.GetText(true); !strings.Contains(header, l10n.Tr("tui.regression_plan_deleted")) {
 		t.Fatalf("run header = %q", header)

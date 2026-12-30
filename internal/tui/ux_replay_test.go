@@ -52,8 +52,8 @@ func TestUXBaselineReplayShowsOutcomeAndClosesSession(t *testing.T) {
 	selectBaselineEntry(t, browser, "checkout-baseline")
 	browser.OpenSelected()
 	baseline := app.activeUXBaseline
-	if !strings.Contains(baseline.Footer.GetText(true), "r replay") {
-		t.Fatalf("baseline footer = %q", baseline.Footer.GetText(true))
+	if hints := app.Actions.HintsFor("ux-baseline"); !strings.Contains(hints, "r replay") {
+		t.Fatalf("baseline hints = %q", hints)
 	}
 	baseline.handleInput(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModNone))
 
@@ -78,8 +78,8 @@ func TestUXBaselineReplayShowsOutcomeAndClosesSession(t *testing.T) {
 		t.Fatalf("new report ID missing:\n%s", newReportID)
 	}
 	drawn := drawResourceScreen(t, app)
-	if !strings.Contains(drawn, "Replay result") || !strings.Contains(drawn, "Esc close") {
-		t.Fatalf("replay screen =\n%s", drawn)
+	if !strings.Contains(drawn, "Replay result") || !strings.Contains(app.Actions.HintsFor(app.frontPage()), "Esc close") {
+		t.Fatalf("replay screen =\n%s\nhints = %s", drawn, app.Actions.HintsFor(app.frontPage()))
 	}
 
 	replay.handleInput(tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone))

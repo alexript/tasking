@@ -312,9 +312,8 @@ func TestRegressionPlanFormCaseListOperationsAndCreate(t *testing.T) {
 	}
 	defer simulation.Fini()
 	simulation.SetSize(120, 40)
-	content := drawRegressionScreen(app, simulation)
-	if !strings.Contains(content, l10n.Tr("tui.regression_case_list_hint")) {
-		t.Fatalf("case shortcuts are not rendered:\n%s", content)
+	if hints := app.Actions.HintsFor(app.frontPage()); !strings.Contains(hints, l10n.Tr("action.regression_case_add")) {
+		t.Fatalf("case shortcuts are missing from hints: %s", hints)
 	}
 
 	app.Application.SetFocus(form.Cases)

@@ -47,7 +47,9 @@ var transientModePages = map[string]bool{
 	"agent-permission":              true,
 	"confirm-delete":                true,
 	"group-delete":                  true,
+	"logic-external":                true,
 	"logic-rename-confirm":          true,
+	"logic-unsaved":                 true,
 	"persona-save-confirm":          true,
 	"regression-plan-delete":        true,
 	"regression-plan-form-confirm":  true,
@@ -203,7 +205,6 @@ func (a *App) ApplyPreferences() {
 			SetSelectedTextColor(selected.Highlight).
 			SetBackgroundColor(selected.Styles.PrimitiveBackgroundColor)
 		form.Cases.SetBorderColor(selected.Styles.BorderColor).SetTitleColor(selected.Styles.TitleColor)
-		form.caseHint.SetTextColor(selected.Muted)
 	}
 	if form := a.activeRegressionCaseForm; form != nil {
 		a.styleForm(form.Form)

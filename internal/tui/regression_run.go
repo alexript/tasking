@@ -25,7 +25,6 @@ type RegressionRunScreen struct {
 	Cases   *MouseTable
 	Details *detailsPanel
 	note    *tview.InputField
-	Footer  *tview.TextView
 
 	results       map[domain.RegressionCaseID]domain.RegressionCaseResult
 	row           int
@@ -70,9 +69,9 @@ func (a *App) ShowRegressionRun(plan *domain.RegressionPlan) *RegressionRunScree
 func (a *App) newRegressionRunScreen(plan *domain.RegressionPlan, version storage.Version) *RegressionRunScreen {
 	screen := &RegressionRunScreen{
 		app: a, plan: plan.Clone(),
-		Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		Header: tview.NewTextView().SetDynamicColors(true),
-		Cases:  NewMouseTable(), Footer: tview.NewTextView(),
+		Layout:  tview.NewFlex().SetDirection(tview.FlexRow),
+		Header:  tview.NewTextView().SetDynamicColors(true),
+		Cases:   NewMouseTable(),
 		results: map[domain.RegressionCaseID]domain.RegressionCaseResult{},
 		version: version, startedAt: time.Now().UTC(),
 	}
@@ -126,8 +125,8 @@ func (s *RegressionRunScreen) initNoteInput() {
 	})
 }
 
-// initLayout assembles the body (case table on the left, details and note on
-// the right) inside the header/footer frame.
+// initLayout assembles the header and body (case table on the left, details
+// and note on the right) inside the screen layout.
 func (s *RegressionRunScreen) initLayout() {
 	right := tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(s.Details, 0, 1, false).
@@ -135,10 +134,7 @@ func (s *RegressionRunScreen) initLayout() {
 	body := tview.NewFlex().
 		AddItem(s.Cases, 0, 1, true).
 		AddItem(right, 0, 1, false)
-	s.Layout.AddItem(s.Header, 1, 0, false).
-		AddItem(body, 0, 1, true).
-		AddItem(s.Footer, 1, 0, false)
-	s.Footer.SetText(l10n.Tr("tui.regression_run_hint"))
+	s.Layout.AddItem(s.Header, 1, 0, false).AddItem(body, 0, 1, true)
 }
 
 // inputCapture handles the run screen keys: Escape asks to close, Tab and
@@ -305,7 +301,6 @@ func (s *RegressionRunScreen) markDeleted() {
 	}
 	s.readOnly = true
 	s.note.SetDisabled(true)
-	s.Footer.SetText(l10n.Tr("tui.regression_plan_deleted_run_hint"))
 	s.refreshHeader()
 }
 
@@ -319,7 +314,6 @@ func (s *RegressionRunScreen) markEditable() {
 	if item := s.current(); item != nil {
 		s.note.SetDisabled(!item.Enabled)
 	}
-	s.Footer.SetText(l10n.Tr("tui.regression_run_hint"))
 	s.refreshHeader()
 }
 

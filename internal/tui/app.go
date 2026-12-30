@@ -64,6 +64,8 @@ type App struct {
 	activeLogicSources       *LogicSourcesScreen
 	activeLogicDiagnostics   *LogicDiagnosticsScreen
 	activeLogicReference     *LogicReferenceScreen
+	activeLogicQuickOpen     *logicQuickOpenScreen
+	activeLogicSearch        *LogicSearchScreen
 	activeLogicDiff          *logicDiffScreen
 	activeLogicFile          *detailsPanel
 	activeLogicEditor        *LogicEditorScreen
@@ -341,6 +343,9 @@ func (a *App) registerActions() {
 	a.registerUXResourcesAction()
 	a.registerReadyAction()
 	a.registerHelpAction()
+	if err := a.Actions.RegisterScreenBindings(coreScreenBindings(a)); err != nil {
+		panic(err)
+	}
 	a.defaultBindings = a.Actions.Bindings()
 	a.Status.SetHints(a.hints())
 	a.Application.SetInputCapture(a.handleKey)

@@ -29,8 +29,7 @@ func (s *LogicSourcesScreen) ShowLogicQuickOpen() *logicQuickOpenScreen {
 	screen.List.ShowSecondaryText(false)
 	screen.Layout = tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(screen.Input, 1, 0, true).
-		AddItem(screen.List, 0, 1, false).
-		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.logic_quick_open_footer")), 1, 0, false)
+		AddItem(screen.List, 0, 1, false)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			screen.close()
@@ -54,6 +53,7 @@ func (s *LogicSourcesScreen) ShowLogicQuickOpen() *logicQuickOpenScreen {
 		}
 	})
 	screen.filter("")
+	s.app.activeLogicQuickOpen = screen
 	s.app.Pages.AddAndSwitchToPage("logic-quick-open", screen.Layout, true)
 	s.app.Application.SetFocus(screen.Input)
 	return screen

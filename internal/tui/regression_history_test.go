@@ -127,8 +127,8 @@ func TestRegressionRunHistoryViewerAndScreens(t *testing.T) {
 	if got := history.Table.GetCell(2, 3).Text; got != "1" {
 		t.Fatalf("oldest fail count = %q", got)
 	}
-	if got := history.Footer.GetText(true); got != l10n.Tr("tui.regression_history_hint") {
-		t.Fatalf("history hint = %q", got)
+	if hints := app.Actions.HintsFor("regression-run-history"); !strings.Contains(hints, l10n.Tr("action.open")) {
+		t.Fatalf("history hints = %q", hints)
 	}
 
 	simulation := tcell.NewSimulationScreen("UTF-8")

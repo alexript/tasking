@@ -40,8 +40,9 @@ type Action struct {
 }
 
 // ScreenBinding describes keys owned by a screen. Pages optionally restricts
-// the binding by front page; Available can additionally inspect screen state
-// and focus. The owning screen handles the keys through its input capture.
+// the binding by front page (a trailing * matches a page prefix); Available
+// can additionally inspect screen state and focus without taking locks held
+// by tview draw. The owning screen handles keys through its input capture.
 type ScreenBinding struct {
 	ID        ActionID
 	Label     string
@@ -298,6 +299,9 @@ func equalAvailability(left, right []bool) bool {
 func bindingMatchesPage(binding ScreenBinding, page string) bool {
 	for _, candidate := range binding.Pages {
 		if candidate == page {
+			return true
+		}
+		if strings.HasSuffix(candidate, "*") && strings.HasPrefix(page, strings.TrimSuffix(candidate, "*")) {
 			return true
 		}
 	}

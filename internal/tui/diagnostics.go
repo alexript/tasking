@@ -37,8 +37,7 @@ func (a *App) ShowDiagnostics() *DiagnosticsScreen {
 	screen.Table.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionDiagnostics), l10n.Tr("tui.storage_diagnostics")))
 	screen.Table.SetFixed(1, 0).SetSelectable(true, false)
 	screen.Layout.AddItem(screen.Configuration, 9, 0, false).
-		AddItem(screen.Table, 0, 1, true).
-		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.diagnostics_footer")), 1, 0, false)
+		AddItem(screen.Table, 0, 1, true)
 	screen.Layout.SetInputCapture(screen.handleInput)
 	a.activeDiagnostics = screen
 	screen.Refresh()

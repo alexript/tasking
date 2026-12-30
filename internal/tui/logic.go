@@ -42,7 +42,6 @@ type LogicSourcesScreen struct {
 	app     *App
 	Layout  *tview.Flex
 	List    *tview.List
-	Footer  *tview.TextView
 	entries []logicSourceEntry
 
 	// buffers holds every open file; active is the buffer shown on the
@@ -94,120 +93,7 @@ func (a *App) registerLogicAction() {
 	}}); err != nil {
 		panic(err)
 	}
-	if err := a.Actions.RegisterScreenBindings([]ScreenBinding{{
-		ID:    ActionLogicClose,
-		Label: l10n.Tr("action.close"),
-		Keys:  []KeyBinding{{Key: tcell.KeyEscape}},
-		Available: func() bool {
-			return a.mode == "logic" || a.mode == "logic-file" || a.mode == "logic-editor"
-		},
-	}, {
-		ID:    ActionLogicSave,
-		Label: l10n.Tr("action.logic_save"),
-		Keys:  []KeyBinding{{Key: tcell.KeyCtrlS}},
-		Available: func() bool {
-			return a.mode == "logic-editor"
-		},
-	}, {
-		ID:    ActionLogicSaveAll,
-		Label: l10n.Tr("action.logic_save_all"),
-		Keys:  []KeyBinding{{Key: tcell.KeyCtrlS, Mod: tcell.ModShift}},
-		Available: func() bool {
-			return a.mode == "logic" || a.mode == "logic-file" || a.mode == "logic-editor"
-		},
-	}, {
-		ID:    ActionLogicCopy,
-		Label: l10n.Tr("action.logic_copy"),
-		Keys:  []KeyBinding{runeBinding('c')},
-		Available: func() bool {
-			return a.mode == "logic-file" || a.mode == "logic-diff"
-		},
-	}, {
-		ID:    ActionLogicCopyDefinition,
-		Label: l10n.Tr("action.logic_copy_definition"),
-		Keys:  []KeyBinding{runeBinding('C')},
-		Available: func() bool {
-			return a.mode == "logic-file" || a.mode == "logic-diff"
-		},
-	}, {
-		ID:    ActionLogicSwitchBuffer,
-		Label: l10n.Tr("action.logic_switch_buffer"),
-		Keys:  []KeyBinding{{Key: tcell.KeyTab}, {Key: tcell.KeyBacktab}},
-		Pages: []string{"logic-file", "logic-editor"},
-		Available: func() bool {
-			return a.mode == "logic-file" || a.mode == "logic-editor"
-		},
-	}, {
-		ID:    ActionLogicReload,
-		Label: l10n.Tr("action.logic_reload"),
-		Keys:  []KeyBinding{runeBinding('r')},
-		Available: func() bool {
-			return a.mode == "logic" || a.mode == "logic-file" || a.mode == "logic-editor"
-		},
-	}, {
-		ID:    ActionLogicOutline,
-		Label: l10n.Tr("action.logic_outline"),
-		Keys:  []KeyBinding{runeBinding('o')},
-		Available: func() bool {
-			return a.mode == "logic-file" || a.mode == "logic-editor"
-		},
-	}, {
-		ID:    ActionLogicNew,
-		Label: l10n.Tr("action.logic_new"),
-		Keys:  []KeyBinding{runeBinding('n')},
-		Available: func() bool {
-			return a.mode == "logic"
-		},
-	}, {
-		ID:    ActionLogicRename,
-		Label: l10n.Tr("action.logic_rename"),
-		Keys:  []KeyBinding{runeBinding('R')},
-		Available: func() bool {
-			return a.mode == "logic"
-		},
-	}, {
-		ID:    ActionLogicSearch,
-		Label: l10n.Tr("action.logic_search"),
-		Keys:  []KeyBinding{runeBinding('/')},
-		Available: func() bool {
-			return a.mode == "logic"
-		},
-	}, {
-		ID:    ActionLogicDiagnostics,
-		Label: l10n.Tr("action.logic_diagnostics"),
-		Keys:  []KeyBinding{runeBinding('d')},
-		Available: func() bool {
-			return a.mode == "logic"
-		},
-	}, {
-		ID:    ActionLogicReference,
-		Label: l10n.Tr("action.logic_reference"),
-		Keys:  []KeyBinding{runeBinding('p')},
-		Available: func() bool {
-			return a.mode == "logic" || a.mode == "logic-file" || a.mode == "logic-editor"
-		},
-	}, {
-		ID:    ActionLogicBack,
-		Label: l10n.Tr("action.logic_back"),
-		Keys:  []KeyBinding{{Key: tcell.KeyLeft, Mod: tcell.ModAlt}},
-		Available: func() bool {
-			return a.mode == "logic-file" || a.mode == "logic-editor" || a.mode == "logic-reference" || a.mode == "logic-diagnostics"
-		},
-	}, {
-		ID:    ActionLogicForward,
-		Label: l10n.Tr("action.logic_forward"),
-		Keys:  []KeyBinding{{Key: tcell.KeyRight, Mod: tcell.ModAlt}},
-		Available: func() bool {
-			return a.mode == "logic-file" || a.mode == "logic-editor" || a.mode == "logic-reference" || a.mode == "logic-diagnostics"
-		},
-	}, {
-		ID:    ActionLogicDiff,
-		Label: l10n.Tr("action.logic_diff"),
-		Keys:  []KeyBinding{runeBinding('x')},
-		Available: func() bool {
-			return a.mode == "logic" || a.mode == "logic-file" || a.mode == "logic-editor"
-		},
-	}}); err != nil {
+	if err := a.Actions.RegisterScreenBindings(logicScreenBindings(a)); err != nil {
 		panic(err)
 	}
 }
@@ -215,13 +101,12 @@ func (a *App) registerLogicAction() {
 func (a *App) ShowLogicSources() *LogicSourcesScreen {
 	screen := &LogicSourcesScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		List: tview.NewList(), Footer: tview.NewTextView(),
+		List:    tview.NewList(),
 		buffers: newLogicBufferSet(), navigation: newLogicNavigationHistory(defaultLogicNavigationLimit),
 	}
 	screen.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionLogic), l10n.Tr("tui.logic_sources")))
 	screen.List.ShowSecondaryText(false)
-	screen.Footer.SetText(l10n.Tr("tui.enter_open_esc_close"))
-	screen.Layout.AddItem(&logicList{List: screen.List, screen: screen}, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
+	screen.Layout.AddItem(&logicList{List: screen.List, screen: screen}, 0, 1, true)
 	screen.List.SetSelectedFunc(func(index int, _, _ string, _ rune) { screen.OpenEntry(index) })
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyCtrlS && event.Modifiers()&tcell.ModShift != 0 {

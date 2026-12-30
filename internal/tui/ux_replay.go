@@ -50,8 +50,7 @@ func (a *App) ShowUXReplay(outcome ux.ReplayOutcome) *UXReplayScreen {
 	screen.View.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionUXBaseline), l10n.Tr("tui.ux_replay_title")))
 	screen.View.SetWrap(true).SetScrollable(true).SetDynamicColors(true)
 	screen.View.SetText(uxReplayOutcomeText(outcome))
-	footer := tview.NewTextView().SetText(l10n.Tr("tui.ux_report_footer"))
-	screen.Layout.AddItem(screen.View, 0, 1, true).AddItem(footer, 1, 0, false)
+	screen.Layout.AddItem(screen.View, 0, 1, true)
 	screen.Layout.SetInputCapture(screen.handleInput)
 	a.Pages.RemovePage("ux-replay")
 	a.activeUXReplay = screen

@@ -129,7 +129,7 @@ func (f *FixtureForm) buildButtonRow() *tview.Flex {
 }
 
 // assembleLayout builds the list panel and the body, stacks the button row
-// and the hint/usage footer, and installs the input capture.
+// and the status/harness reference rows, and installs the input capture.
 func (f *FixtureForm) assembleLayout(buttonRow *tview.Flex) {
 	f.listPanel = newListPanel(f.List)
 	body := tview.NewFlex().

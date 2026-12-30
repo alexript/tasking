@@ -48,8 +48,8 @@ func TestUXBaselineCompareFiltersAndPreviewsWithoutWriting(t *testing.T) {
 	selectBaselineEntry(t, browser, "checkout-baseline")
 	browser.OpenSelected()
 	baseline := app.activeUXBaseline
-	if !strings.Contains(baseline.Footer.GetText(true), "c compare") {
-		t.Fatalf("baseline footer = %q", baseline.Footer.GetText(true))
+	if hints := app.Actions.HintsFor("ux-baseline"); !strings.Contains(hints, "c compare") {
+		t.Fatalf("baseline hints = %q", hints)
 	}
 	baseline.handleInput(tcell.NewEventKey(tcell.KeyRune, 'c', tcell.ModNone))
 	compare := app.activeUXCompare

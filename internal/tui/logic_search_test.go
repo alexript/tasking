@@ -158,7 +158,7 @@ func TestLogicSearchRendersLocalizedEmptyStateAtSupportedSizes(t *testing.T) {
 			for _, size := range [][2]int{{120, 40}, {80, 24}} {
 				simulation := newDrawnSimulation(t, app, size[0], size[1])
 				content := simulationText(simulation, size[0], size[1])
-				for _, wanted := range []string{test.title, test.empty, "Ctrl+D"} {
+				for _, wanted := range []string{test.title, test.empty, "Ctrl-D"} {
 					if !strings.Contains(content, wanted) {
 						t.Fatalf("search at %dx%d does not contain %q:\n%s", size[0], size[1], wanted, content)
 					}

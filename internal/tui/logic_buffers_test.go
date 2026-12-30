@@ -337,7 +337,7 @@ func assertTabStyle(t *testing.T, screen tcell.SimulationScreen, x, y int, foreg
 	}
 }
 
-func TestLogicBufferSwitchingAppearsInHintsHelpAndEditorFooter(t *testing.T) {
+func TestLogicBufferSwitchingAppearsInHintsAndHelp(t *testing.T) {
 	for _, mode := range []string{"viewer", "editor"} {
 		app, _ := newTestApp(t)
 		projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)
@@ -358,9 +358,6 @@ func TestLogicBufferSwitchingAppearsInHintsHelpAndEditorFooter(t *testing.T) {
 		help := app.ShowHelp().GetText(true)
 		if !strings.Contains(help, l10n.Tr("action.logic_switch_buffer")) {
 			t.Fatalf("help does not contain buffer switching: %q", help)
-		}
-		if mode == "editor" && !strings.Contains(sources.editor.Footer.GetText(true), "Tab/Backtab") {
-			t.Fatalf("editor footer = %q", sources.editor.Footer.GetText(true))
 		}
 	}
 }

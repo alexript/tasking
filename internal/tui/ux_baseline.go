@@ -19,7 +19,6 @@ type UXBaselineScreen struct {
 	app      *App
 	Layout   *tview.Flex
 	View     *tview.TextView
-	Footer   *tview.TextView
 	name     string
 	baseline ux.Baseline
 	related  []string
@@ -33,13 +32,12 @@ func (a *App) ShowUXBaseline(name string) (*UXBaselineScreen, error) {
 		return nil, err
 	}
 	screen := &UXBaselineScreen{
-		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), View: tview.NewTextView(), Footer: tview.NewTextView(),
+		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), View: tview.NewTextView(),
 		name: name, baseline: baseline,
 	}
 	screen.View.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionUXBaseline), l10n.Tr("tui.ux_group_baseline")+" "+name))
 	screen.View.SetWrap(true).SetScrollable(true).SetDynamicColors(true)
-	screen.Footer.SetText(l10n.Tr("tui.ux_baseline_footer"))
-	screen.Layout.AddItem(screen.View, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
+	screen.Layout.AddItem(screen.View, 0, 1, true)
 	screen.Layout.SetInputCapture(screen.handleInput)
 	screen.related = a.relatedBaselines(baseline)
 	screen.render()

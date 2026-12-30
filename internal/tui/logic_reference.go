@@ -57,8 +57,7 @@ func (a *App) showLogicReference(query string) *LogicReferenceScreen {
 	screen.List.ShowSecondaryText(true)
 	screen.Details.SetWrap(true).SetBorder(true).SetTitle(l10n.Tr("tui.logic_reference_details"))
 	body := tview.NewFlex().AddItem(screen.List, 0, 1, true).AddItem(screen.Details, 0, 2, false)
-	screen.Layout.AddItem(screen.Input, 1, 0, true).AddItem(body, 0, 1, false).
-		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.logic_reference_footer")), 1, 0, false)
+	screen.Layout.AddItem(screen.Input, 1, 0, true).AddItem(body, 0, 1, false)
 	screen.Layout.SetInputCapture(screen.handleInput)
 	screen.Input.SetChangedFunc(screen.filter)
 	screen.List.SetChangedFunc(func(index int, _, _ string, _ rune) { screen.showEntry(index) })

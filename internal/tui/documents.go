@@ -44,17 +44,16 @@ func (a *App) registerDocumentsAction() {
 }
 
 // documentsScreenBindings describes the keys of the linked-document screens.
-// Availability follows the front page mode; the hint bar is the single source
-// of key hints for these pages, so no per-screen footer duplicates it.
+// Bindings are scoped by front page; the hint bar is the single source of key
+// hints for these pages, so no per-screen footer duplicates it.
 func documentsScreenBindings(a *App) []ScreenBinding {
-	browser := func() bool { return a.mode == "documents" }
-	viewer := func() bool { return a.mode == "document" }
+	always := func() bool { return true }
 	return []ScreenBinding{
-		{ID: ActionDocumentsFocusPreview, Label: l10n.Tr("action.focus_preview"), Keys: []KeyBinding{{Key: tcell.KeyTab}}, Available: browser},
-		{ID: ActionDocumentsFocusList, Label: l10n.Tr("action.focus_list"), Keys: []KeyBinding{{Key: tcell.KeyBacktab}}, Available: browser},
-		{ID: ActionDocumentsOpen, Label: l10n.Tr("action.open"), Keys: []KeyBinding{{Key: tcell.KeyEnter}}, Available: browser},
-		{ID: ActionDocumentsScroll, Label: l10n.Tr("action.scroll"), Keys: []KeyBinding{{Key: tcell.KeyUp}, {Key: tcell.KeyDown}, {Key: tcell.KeyPgUp}, {Key: tcell.KeyPgDn}, {Key: tcell.KeyHome}, {Key: tcell.KeyEnd}}, Available: viewer},
-		{ID: ActionDocumentsClose, Label: l10n.Tr("action.close"), Keys: []KeyBinding{{Key: tcell.KeyEscape}}, Available: func() bool { return browser() || viewer() }},
+		{ID: ActionDocumentsFocusPreview, Label: l10n.Tr("action.focus_preview"), Keys: []KeyBinding{{Key: tcell.KeyTab}}, Pages: []string{"documents"}, Available: always},
+		{ID: ActionDocumentsFocusList, Label: l10n.Tr("action.focus_list"), Keys: []KeyBinding{{Key: tcell.KeyBacktab}}, Pages: []string{"documents"}, Available: always},
+		{ID: ActionDocumentsOpen, Label: l10n.Tr("action.open"), Keys: []KeyBinding{{Key: tcell.KeyEnter}}, Pages: []string{"documents"}, Available: always},
+		{ID: ActionDocumentsScroll, Label: l10n.Tr("action.scroll"), Keys: []KeyBinding{{Key: tcell.KeyUp}, {Key: tcell.KeyDown}, {Key: tcell.KeyPgUp}, {Key: tcell.KeyPgDn}, {Key: tcell.KeyHome}, {Key: tcell.KeyEnd}}, Pages: []string{"document"}, Available: always},
+		{ID: ActionDocumentsClose, Label: l10n.Tr("action.close"), Keys: []KeyBinding{{Key: tcell.KeyEscape}}, Pages: []string{"documents", "document"}, Available: always},
 	}
 }
 

@@ -60,8 +60,7 @@ func (a *App) ShowDependencies(id domain.ID) *DependencyEditor {
 	lists := tview.NewFlex().AddItem(editor.Candidates, 0, 1, false).AddItem(editor.Current, 0, 1, false)
 	editor.Layout.AddItem(editor.Search, 1, 0, true).
 		AddItem(lists, 0, 1, false).
-		AddItem(editor.Summary, 8, 0, false).
-		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.dependencies_footer")), 1, 0, false)
+		AddItem(editor.Summary, 8, 0, false)
 	editor.Candidates.SetSelectedFunc(func(index int, _, _ string, _ rune) { _ = editor.AddCandidateAt(index) })
 	editor.Current.SetSelectedFunc(func(index int, _, _ string, _ rune) { _ = editor.RemoveCurrentAt(index) })
 	editor.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {

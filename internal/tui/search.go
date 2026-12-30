@@ -153,8 +153,7 @@ func (s *SearchScreen) buildLayout() {
 		AddItem(s.Controls, 45, 0, true).
 		AddItem(s.Results, 0, 1, false).
 		AddItem(s.Preview, 0, 1, false)
-	s.Layout.AddItem(s.Query, 1, 0, true).AddItem(body, 0, 1, false).
-		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.enter_open_esc_close")), 1, 0, false)
+	s.Layout.AddItem(s.Query, 1, 0, true).AddItem(body, 0, 1, false)
 }
 
 // inputCapture moves the focus between the query, filters, and results, opens

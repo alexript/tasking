@@ -144,7 +144,7 @@ func (f *CriteriaForm) buildButtonRow() *tview.Flex {
 }
 
 // assembleLayout builds the list panel and the body, stacks the button row
-// and the hint/usage footer, and installs the input capture.
+// and the status/matcher reference rows, and installs the input capture.
 func (f *CriteriaForm) assembleLayout(buttonRow *tview.Flex) {
 	f.listPanel = newListPanel(f.List)
 	body := tview.NewFlex().

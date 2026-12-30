@@ -230,8 +230,7 @@ func (a *App) showAgentStart(start agentStart) *AgentScreen {
 			screen.Send()
 		}
 	})
-	screen.Layout.AddItem(screen.Output, 0, 1, false).AddItem(screen.Prompt, 1, 0, true).
-		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.agent_footer")), 1, 0, false)
+	screen.Layout.AddItem(screen.Output, 0, 1, false).AddItem(screen.Prompt, 1, 0, true)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			screen.Close()

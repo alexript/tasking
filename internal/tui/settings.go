@@ -131,7 +131,6 @@ type SettingsScreen struct {
 	Keys                 *scrollableTextArea
 	ResetKey             *tview.DropDown
 	Sources              *tview.TextView
-	Footer               *tview.TextView
 	saveButton           *tview.Button
 	applySessionButton   *tview.Button
 	resetButton          *tview.Button
@@ -316,7 +315,7 @@ func (s *SettingsScreen) buildSettingsButtons() {
 }
 
 // buildSettingsLayout arranges the form, the sources/template preview column,
-// the button bar, and the footer into the screen layout.
+// and the button bar into the screen layout.
 func (s *SettingsScreen) buildSettingsLayout() {
 	s.Form.SetBorder(true)
 	s.Form.SetTitle(s.app.symbolTitle(iconForAction(ActionSettings), l10n.Tr("tui.settings")))
@@ -326,8 +325,7 @@ func (s *SettingsScreen) buildSettingsLayout() {
 		AddItem(s.Sources, 0, 2, false).
 		AddItem(s.GitTemplatePreview, 0, 1, false)
 	body := tview.NewFlex().AddItem(s.formPanel, 0, 1, true).AddItem(right, 55, 0, false)
-	s.Footer = tview.NewTextView().SetText(l10n.Tr("tui.esc_cancel"))
-	s.Layout.AddItem(body, 0, 1, true).AddItem(s.ButtonBar, 1, 0, false).AddItem(s.Footer, 1, 0, false)
+	s.Layout.AddItem(body, 0, 1, true).AddItem(s.ButtonBar, 1, 0, false)
 }
 
 // inputCapture owns focus traversal between the form fields and the button
@@ -697,7 +695,6 @@ func (s *SettingsScreen) localize() {
 	s.previewButton.SetLabel(l10n.Tr("tui.preview"))
 	s.Form.SetTitle(s.app.symbolTitle(iconForAction(ActionSettings), l10n.Tr("tui.settings")))
 	s.Sources.SetTitle(l10n.Tr("tui.sources"))
-	s.Footer.SetText(l10n.Tr("tui.esc_cancel"))
 	s.refreshSources()
 }
 

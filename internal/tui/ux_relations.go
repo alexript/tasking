@@ -26,7 +26,6 @@ type UXRelationsScreen struct {
 	Layout  *tview.Flex
 	List    *tview.List
 	Preview *tview.TextView
-	Footer  *tview.TextView
 
 	summary service.UXResourceSummary
 	entries []uxRelationEntry
@@ -38,7 +37,7 @@ func (a *App) ShowUXRelations(summary service.UXResourceSummary) *UXRelationsScr
 	a.Pages.RemovePage("ux-relations")
 	screen := &UXRelationsScreen{
 		app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		List: tview.NewList(), Preview: tview.NewTextView(), Footer: tview.NewTextView(),
+		List: tview.NewList(), Preview: tview.NewTextView(),
 		summary: summary,
 	}
 	screen.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionUXResources), l10n.Tr("tui.ux_relations", uxResourceIDOrName(summary))))
@@ -46,10 +45,8 @@ func (a *App) ShowUXRelations(summary service.UXResourceSummary) *UXRelationsScr
 	screen.List.SetSelectedFunc(func(index int, _, _ string, _ rune) { screen.openAt(index) })
 	screen.Preview.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionUXResources), l10n.Tr("tui.preview")))
 	screen.Preview.SetWrap(true)
-	screen.Footer.SetText(l10n.Tr("tui.ux_relations_footer"))
 	screen.Layout.AddItem(tview.NewFlex().
-		AddItem(screen.List, 0, 1, true).AddItem(screen.Preview, 0, 1, false), 0, 1, true).
-		AddItem(screen.Footer, 1, 0, false)
+		AddItem(screen.List, 0, 1, true).AddItem(screen.Preview, 0, 1, false), 0, 1, true)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			screen.Close()
@@ -302,9 +299,7 @@ func (a *App) ShowUXReport(reportID string) (*UXReportScreen, error) {
 	}
 	screen.View.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionUXResources), uxRelationReport(reportID)))
 	screen.View.SetWrap(true).SetScrollable(true).SetDynamicColors(true)
-	footer := tview.NewTextView()
-	footer.SetText(l10n.Tr("tui.ux_report_footer"))
-	screen.Layout.AddItem(screen.View, 0, 1, true).AddItem(footer, 1, 0, false)
+	screen.Layout.AddItem(screen.View, 0, 1, true)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			screen.Close()

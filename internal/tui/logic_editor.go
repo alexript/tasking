@@ -18,7 +18,6 @@ type LogicEditorScreen struct {
 	app     *App
 	sources *LogicSourcesScreen
 	Area    *tview.TextArea
-	Footer  *tview.TextView
 	layout  *tview.Flex
 	row     *tview.Flex
 	tabs    *logicTabBar
@@ -70,14 +69,9 @@ func (s *LogicSourcesScreen) buildEditor() {
 		editor.buffer.dirty = content != editor.buffer.savedContent
 		editor.sources.renderTabs()
 	})
-	editor.Footer = tview.NewTextView()
-	editor.Footer.SetText(l10n.Tr("tui.logic_editor_footer"))
 	editor.outline = newLogicOutline("", l10n.Tr("tui.logic_outline_title"), l10n.Tr("tui.logic_no_definitions"), editor.jumpToLine)
 	editor.tabs = s.newTabBar()
-	column := tview.NewFlex().SetDirection(tview.FlexRow).
-		AddItem(&logicEditorField{TextArea: editor.Area, editor: editor}, 0, 1, true).
-		AddItem(editor.Footer, 1, 0, false)
-	editor.row = tview.NewFlex().AddItem(column, 0, 1, true)
+	editor.row = tview.NewFlex().AddItem(&logicEditorField{TextArea: editor.Area, editor: editor}, 0, 1, true)
 	editor.layout = tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(editor.tabs, 1, 0, false).
 		AddItem(editor.row, 0, 1, true)

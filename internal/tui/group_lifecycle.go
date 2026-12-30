@@ -63,8 +63,7 @@ func (a *App) closeDeleteGroup() {
 func (a *App) ShowDeletedGroups() *DeletedGroupsView {
 	view := &DeletedGroupsView{app: a, Layout: tview.NewFlex().SetDirection(tview.FlexRow), List: tview.NewList()}
 	view.List.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionTrash), l10n.Tr("tui.deleted_groups")))
-	view.Layout.AddItem(&clampingList{List: view.List}, 0, 1, true).
-		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.restore_footer")), 1, 0, false)
+	view.Layout.AddItem(&clampingList{List: view.List}, 0, 1, true)
 	// Queued for the same reason as the entity trash restore: the restore
 	// rebuilds the list and tview assigns currentItem after the callback.
 	view.List.SetSelectedFunc(func(index int, _, _ string, _ rune) { _ = view.RestoreAt(index) })

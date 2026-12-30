@@ -634,7 +634,7 @@ func (f *PersonaForm) showSmokePicker(scenarios []ux.Scenario) {
 
 func (f *PersonaForm) refreshSmokePickHint() {
 	if f.smokePick != nil && f.smokePick.hint != nil {
-		f.smokePick.hint.SetText(fmt.Sprintf("%d×%d · %s", f.smokePick.width, f.smokePick.height, l10n.Tr("tui.persona_smoke_hint")))
+		f.smokePick.hint.SetText(fmt.Sprintf("%d×%d", f.smokePick.width, f.smokePick.height))
 	}
 }
 
@@ -676,11 +676,9 @@ func (f *PersonaForm) showSmokeScreen(session ux.Session) {
 	view := tview.NewTextView().SetWrap(false).SetDynamicColors(true)
 	f.smoke.view = view
 	view.SetText(f.smokeStartedText(session))
-	footer := tview.NewTextView().SetText(l10n.Tr("tui.persona_smoke_finish_hint")).SetTextAlign(tview.AlignCenter)
 	panel := tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.persona_smoke", fmt.Sprintf("%d×%d", f.smoke.width, f.smoke.height))).SetTextAlign(tview.AlignCenter), 1, 0, false).
-		AddItem(view, 0, 1, false).
-		AddItem(footer, 1, 0, false)
+		AddItem(view, 0, 1, false)
 	panel.SetBorder(true)
 	panel.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		switch event.Key() {

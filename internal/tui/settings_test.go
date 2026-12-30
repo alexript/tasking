@@ -546,7 +546,7 @@ func TestSettingsItemsHaveNoVerticalPadding(t *testing.T) {
 			}
 			for _, button := range settings.buttons() {
 				_, y, _, height := button.GetRect()
-				if y != size.height-2 || height != 1 {
+				if y != size.height-1 || height != 1 {
 					t.Fatalf("fixed button %q rect y=%d h=%d", button.GetLabel(), y, height)
 				}
 			}
@@ -579,7 +579,7 @@ func TestSettingsButtonsStayVisible(t *testing.T) {
 			content := simulationText(screen, size.width, size.height)
 			for _, button := range []*tview.Button{settings.saveButton, settings.applySessionButton, settings.resetButton, settings.cancelButton, settings.previewButton} {
 				_, y, width, height := button.GetRect()
-				if width == 0 || height != 1 || y != size.height-2 {
+				if width == 0 || height != 1 || y != size.height-1 {
 					t.Fatalf("button %q rect = y %d, width %d, height %d", button.GetLabel(), y, width, height)
 				}
 				if !strings.Contains(content, button.GetLabel()) {

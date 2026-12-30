@@ -291,11 +291,8 @@ func TestAgentScreenReconnectsAfterDisconnect(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer simulation.Fini()
-	simulation.SetSize(120, 20)
-	screen.Layout.SetRect(0, 0, 120, 20)
-	screen.Layout.Draw(simulation)
-	if content := simulationText(simulation, 120, 20); !strings.Contains(content, "Ctrl-R reconnect") {
-		t.Fatalf("agent footer = %q", content)
+	if hints := app.Actions.HintsFor(app.frontPage()); !strings.Contains(hints, "Ctrl-R") {
+		t.Fatalf("agent hints = %q", hints)
 	}
 	close(first.updates)
 	waitForAgentOutput(t, screen, "Agent disconnected")

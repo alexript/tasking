@@ -41,8 +41,8 @@ func TestRegressionBrowserIncludeDeletedToggle(t *testing.T) {
 	if len(screen.plans) != 2 {
 		t.Fatalf("initial plans = %d", len(screen.plans))
 	}
-	if footer := screen.Footer.GetText(true); footer != l10n.Tr("tui.regression_plan_hint") {
-		t.Fatalf("initial footer = %q", footer)
+	if hints := app.Actions.HintsFor(app.frontPage()); !strings.Contains(hints, l10n.Tr("action.regression_plan_new")) {
+		t.Fatalf("initial hints = %q", hints)
 	}
 	capture := screen.Layout.GetInputCapture()
 
@@ -67,8 +67,8 @@ func TestRegressionBrowserIncludeDeletedToggle(t *testing.T) {
 	if text := screen.Table.GetCell(row+1, 0).Text; !strings.Contains(text, l10n.Tr("tui.regression_plan_deleted")) {
 		t.Fatalf("deleted row misses the marker: %q", text)
 	}
-	if footer := screen.Footer.GetText(true); footer != l10n.Tr("tui.regression_plan_hint_deleted") {
-		t.Fatalf("footer with deleted included = %q", footer)
+	if hints := app.Actions.HintsFor(app.frontPage()); !strings.Contains(hints, l10n.Tr("action.restore")) {
+		t.Fatalf("hints with deleted included = %q", hints)
 	}
 	simulation := tcell.NewSimulationScreen("UTF-8")
 	if err := simulation.Init(); err != nil {

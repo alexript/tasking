@@ -268,8 +268,8 @@ func TestRegressionRunScreenScrollsAndFocusCycle(t *testing.T) {
 	}
 	run.Details.TextView.InputHandler()(tcell.NewEventKey(tcell.KeyHome, 0, tcell.ModNone), nil)
 	content = drawRegressionAt(app, simulation, 120, 40)
-	if !strings.Contains(content, "Steps") || !strings.Contains(content, "Tab note") || !strings.Contains(content, "details") {
-		t.Fatalf("wide run layout misses the case header or footer hint:\n%s", content)
+	if !strings.Contains(content, "Steps") || !strings.Contains(content, "Tab "+l10n.Tr("action.switch_focus")) {
+		t.Fatalf("wide run layout misses the case header or focus hint:\n%s", content)
 	}
 	drawRegressionAt(app, simulation, 80, 24)
 	run.finishClose(true)

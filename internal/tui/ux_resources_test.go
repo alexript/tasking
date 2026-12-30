@@ -46,10 +46,15 @@ func TestUXResourcesBrowserGroupsPreviewAndFilter(t *testing.T) {
 		t.Fatalf("items = %d", screen.List.GetItemCount())
 	}
 	drawn := drawResourceScreen(t, app)
-	for _, wanted := range []string{"UX resources", "Personas", "Scenarios", "Skills", "Baselines", "Enter open"} {
+	for _, wanted := range []string{"UX resources", "Personas", "Scenarios", "Skills", "Baselines", "Insert create", "Esc close"} {
 		if !strings.Contains(drawn, wanted) {
 			t.Fatalf("browser screen does not contain %q:\n%s", wanted, drawn)
 		}
+	}
+	app.Application.SetFocus(screen.List)
+	drawn = drawResourceScreen(t, app)
+	if !strings.Contains(drawn, "Enter open") {
+		t.Fatalf("list focus hints do not contain Enter open:\n%s", drawn)
 	}
 	first, firstSecondary := screen.List.GetItemText(0)
 	if !strings.HasPrefix(first, "researcher") || !strings.Contains(firstSecondary, "Personas") || !strings.Contains(firstSecondary, ".tasking/ux/archive/personas/researcher.yaml") {

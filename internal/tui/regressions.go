@@ -38,6 +38,13 @@ const (
 	ActionRegressionCaseDuplicate ActionID = "regression.case.duplicate"
 	ActionRegressionCaseDelete    ActionID = "regression.case.delete"
 	ActionRegressionCaseReorder   ActionID = "regression.case.reorder"
+	ActionRegressionFocusToggle   ActionID = "regression.focus_toggle"
+	ActionRegressionTabFocus      ActionID = "regression.tab_focus"
+	ActionRegressionPrevCase      ActionID = "regression.prev_case"
+	ActionRegressionHelp          ActionID = "regression.help"
+	ActionRegressionHistoryOpen   ActionID = "regression.history_open"
+	ActionRegressionHistoryClose  ActionID = "regression.history_close"
+	ActionRegressionPreviewClose  ActionID = "regression.preview_close"
 )
 
 // regressionTitleMaxWidth caps plan and case title cells so narrow panels keep
@@ -50,12 +57,10 @@ type RegressionPlansScreen struct {
 	Layout         *tview.Flex
 	Table          *MouseTable
 	Preview        *detailsPanel
-	Footer         *tview.TextView
 	plans          []*domain.RegressionPlan
 	row            int
 	includeDeleted bool
 	viewer         *detailsPanel
-	viewerHint     *tview.TextView
 	viewerPlan     *domain.RegressionPlan
 }
 
@@ -79,46 +84,62 @@ func (a *App) registerRegressionsAction() {
 }
 
 // regressionScreenBindings describes the keys each regression screen owns.
-// Availability follows the front page, and the viewer and run bindings hide
-// themselves while the shown plan is soft-deleted, matching the footer hints
-// of those states.
+// Pages scopes every binding to its front page, and viewer bindings hide
+// themselves while the shown plan is soft-deleted.
 func regressionScreenBindings(a *App) []ScreenBinding {
-	browser := func() bool { return a.mode == "regressions" }
+	always := func() bool { return true }
 	viewer := func() bool { return a.mode == "regression-plan" && !a.regressionViewerDeleted() }
 	deletedViewer := func() bool { return a.mode == "regression-plan" && a.regressionViewerDeleted() }
-	historyViewer := func() bool { return a.mode == "regression-plan" }
-	run := func() bool { return a.mode == "regression-run" }
-	editableRun := func() bool { return a.mode == "regression-run" && !a.regressionRunReadOnly() }
-	summary := func() bool { return a.mode == "regression-run-summary" }
-	form := func() bool { return a.mode == "regression-plan-form" }
-	closeScreens := func() bool {
-		switch a.mode {
-		case "regressions", "regression-plan", "regression-plan-form":
-			return true
-		}
-		return false
+	browserOrViewer := func() bool { return a.mode == "regressions" || viewer() }
+	editableRun := func() bool {
+		return a.mode == "regression-run" && !a.regressionRunReadOnly() && a.activeRegressionRun != nil && a.activeRegressionRun.Cases.HasFocus()
 	}
-	backScreens := func() bool { return a.mode == "regression-run" || a.mode == "regression-run-summary" }
+	form := func() bool { return a.mode == "regression-plan-form" }
+	helpAvailable := func() bool {
+		switch a.mode {
+		case "regression-plan-form":
+			f := a.activeRegressionPlanForm
+			return f == nil || (!f.title.HasFocus() && !f.description.HasFocus() && !anyDropDownOpen(f.Form))
+		case "regression-case-form":
+			f := a.activeRegressionCaseForm
+			return f == nil || (!f.title.HasFocus() && !f.preconditions.HasFocus() && !f.steps.HasFocus() && !f.expected.HasFocus() && !f.priority.HasFocus())
+		case "regression-run":
+			return a.activeRegressionRun == nil || !a.activeRegressionRun.note.HasFocus()
+		}
+		return true
+	}
 	return []ScreenBinding{
-		{ID: ActionRegressionPlanNew, Label: l10n.Tr("action.regression_plan_new"), Keys: []KeyBinding{{Key: tcell.KeyInsert}}, Available: browser},
-		{ID: ActionRegressionPlanOpen, Label: l10n.Tr("action.open"), Keys: []KeyBinding{{Key: tcell.KeyEnter}}, Available: browser},
-		{ID: ActionRegressionIncludeDelete, Label: l10n.Tr("action.regression_include_deleted"), Keys: []KeyBinding{runeBinding('v')}, Available: browser},
-		{ID: ActionRegressionScreenClose, Label: l10n.Tr("action.close"), Keys: []KeyBinding{{Key: tcell.KeyEscape}}, Available: closeScreens},
-		{ID: ActionRegressionPlanDelete, Label: l10n.Tr("action.regression_plan_delete"), Keys: []KeyBinding{{Key: tcell.KeyDelete}}, Available: func() bool { return browser() || viewer() }},
-		{ID: ActionRegressionPlanRestore, Label: l10n.Tr("action.restore"), Keys: []KeyBinding{runeBinding('u')}, Available: func() bool { return browser() || deletedViewer() }},
-		{ID: ActionRegressionPlanEdit, Label: l10n.Tr("action.edit"), Keys: []KeyBinding{runeBinding('e')}, Available: viewer},
-		{ID: ActionRegressionPlanRun, Label: l10n.Tr("action.regression_run"), Keys: []KeyBinding{runeBinding('r')}, Available: viewer},
-		{ID: ActionRegressionPlanHistory, Label: l10n.Tr("action.regression_plan_history"), Keys: []KeyBinding{runeBinding('h')}, Available: historyViewer},
-		{ID: ActionRegressionRunStatus, Label: l10n.Tr("action.regression_run_status"), Keys: []KeyBinding{runeBinding('p'), runeBinding('f'), runeBinding('b'), runeBinding('s')}, Available: editableRun},
-		{ID: ActionRegressionRunNext, Label: l10n.Tr("action.regression_run_next"), Keys: []KeyBinding{runeBinding('n')}, Available: run},
-		{ID: ActionRegressionRunBack, Label: l10n.Tr("action.back"), Keys: []KeyBinding{{Key: tcell.KeyEscape}}, Available: backScreens},
-		{ID: ActionRegressionRunRecord, Label: l10n.Tr("action.regression_run_record"), Keys: []KeyBinding{{Key: tcell.KeyCtrlS}}, Available: summary},
-		{ID: ActionRegressionCaseAdd, Label: l10n.Tr("action.regression_case_add"), Keys: []KeyBinding{runeBinding('n')}, Available: form},
-		{ID: ActionRegressionCaseEdit, Label: l10n.Tr("action.regression_case_edit"), Keys: []KeyBinding{{Key: tcell.KeyEnter}}, Available: form},
-		{ID: ActionRegressionCaseDuplicate, Label: l10n.Tr("action.regression_case_duplicate"), Keys: []KeyBinding{{Key: tcell.KeyCtrlD}}, Available: form},
-		{ID: ActionRegressionCaseDelete, Label: l10n.Tr("action.regression_case_delete"), Keys: []KeyBinding{{Key: tcell.KeyDelete}}, Available: form},
-		{ID: ActionRegressionCaseReorder, Label: l10n.Tr("action.regression_case_reorder"), Keys: []KeyBinding{{Key: tcell.KeyUp, Mod: tcell.ModCtrl}, {Key: tcell.KeyDown, Mod: tcell.ModCtrl}}, Available: form},
-		{ID: ActionRegressionPlanPreview, Label: l10n.Tr("action.regression_plan_preview"), Keys: []KeyBinding{{Key: tcell.KeyCtrlP}}, Available: form},
+		{ID: ActionRegressionPlanNew, Label: l10n.Tr("action.regression_plan_new"), Keys: []KeyBinding{{Key: tcell.KeyInsert}}, Pages: []string{"regressions"}, Available: always},
+		{ID: ActionRegressionPlanOpen, Label: l10n.Tr("action.open"), Keys: []KeyBinding{{Key: tcell.KeyEnter}}, Pages: []string{"regressions"}, Available: func() bool {
+			return a.activeRegressions != nil && a.activeRegressions.Table.HasFocus()
+		}},
+		{ID: ActionRegressionIncludeDelete, Label: l10n.Tr("action.regression_include_deleted"), Keys: []KeyBinding{runeBinding('v')}, Pages: []string{"regressions"}, Available: always},
+		{ID: ActionRegressionScreenClose, Label: l10n.Tr("action.close"), Keys: []KeyBinding{{Key: tcell.KeyEscape}}, Pages: []string{"regressions", "regression-plan", "regression-plan-form"}, Available: always},
+		{ID: ActionRegressionPlanDelete, Label: l10n.Tr("action.regression_plan_delete"), Keys: []KeyBinding{{Key: tcell.KeyDelete}}, Pages: []string{"regressions", "regression-plan"}, Available: browserOrViewer},
+		{ID: ActionRegressionPlanRestore, Label: l10n.Tr("action.restore"), Keys: []KeyBinding{runeBinding('u')}, Pages: []string{"regressions", "regression-plan"}, Available: func() bool { return a.mode == "regressions" || deletedViewer() }},
+		{ID: ActionRegressionPlanEdit, Label: l10n.Tr("action.edit"), Keys: []KeyBinding{runeBinding('e')}, Pages: []string{"regression-plan"}, Available: viewer},
+		{ID: ActionRegressionPlanRun, Label: l10n.Tr("action.regression_run"), Keys: []KeyBinding{runeBinding('r')}, Pages: []string{"regression-plan"}, Available: viewer},
+		{ID: ActionRegressionPlanHistory, Label: l10n.Tr("action.regression_plan_history"), Keys: []KeyBinding{runeBinding('h')}, Pages: []string{"regression-plan"}, Available: always},
+		{ID: ActionRegressionRunStatus, Label: l10n.Tr("action.regression_run_status"), Keys: []KeyBinding{runeBinding('p'), runeBinding('f'), runeBinding('b'), runeBinding('s')}, Pages: []string{"regression-run"}, Available: editableRun},
+		{ID: ActionRegressionRunNext, Label: l10n.Tr("action.regression_run_next"), Keys: []KeyBinding{runeBinding('n')}, Pages: []string{"regression-run"}, Available: func() bool {
+			return a.mode == "regression-run" && a.activeRegressionRun != nil && a.activeRegressionRun.Cases.HasFocus()
+		}},
+		{ID: ActionRegressionRunBack, Label: l10n.Tr("action.back"), Keys: []KeyBinding{{Key: tcell.KeyEscape}}, Pages: []string{"regression-run", "regression-run-summary"}, Available: always},
+		{ID: ActionRegressionRunRecord, Label: l10n.Tr("action.regression_run_record"), Keys: []KeyBinding{{Key: tcell.KeyCtrlS}}, Pages: []string{"regression-run-summary"}, Available: always},
+		{ID: ActionRegressionCaseAdd, Label: l10n.Tr("action.regression_case_add"), Keys: []KeyBinding{runeBinding('n')}, Pages: []string{"regression-plan-form"}, Available: form},
+		{ID: ActionRegressionCaseEdit, Label: l10n.Tr("action.regression_case_edit"), Keys: []KeyBinding{{Key: tcell.KeyEnter}}, Pages: []string{"regression-plan-form"}, Available: form},
+		{ID: ActionRegressionCaseDuplicate, Label: l10n.Tr("action.regression_case_duplicate"), Keys: []KeyBinding{{Key: tcell.KeyCtrlD}}, Pages: []string{"regression-plan-form"}, Available: form},
+		{ID: ActionRegressionCaseDelete, Label: l10n.Tr("action.regression_case_delete"), Keys: []KeyBinding{{Key: tcell.KeyDelete}}, Pages: []string{"regression-plan-form"}, Available: form},
+		{ID: ActionRegressionCaseReorder, Label: l10n.Tr("action.regression_case_reorder"), Keys: []KeyBinding{{Key: tcell.KeyUp, Mod: tcell.ModCtrl}, {Key: tcell.KeyDown, Mod: tcell.ModCtrl}}, Pages: []string{"regression-plan-form"}, Available: form},
+		{ID: ActionRegressionPlanPreview, Label: l10n.Tr("action.regression_plan_preview"), Keys: []KeyBinding{{Key: tcell.KeyCtrlP}}, Pages: []string{"regression-plan-form"}, Available: form},
+
+		{ID: ActionRegressionFocusToggle, Label: l10n.Tr("action.switch_focus"), Keys: []KeyBinding{{Key: tcell.KeyTab}, {Key: tcell.KeyBacktab}}, Pages: []string{"regressions", "regression-plan-form"}, Available: always},
+		{ID: ActionRegressionTabFocus, Label: l10n.Tr("action.switch_focus"), Keys: []KeyBinding{{Key: tcell.KeyTab}}, Pages: []string{"regression-run"}, Available: always},
+		{ID: ActionRegressionPrevCase, Label: l10n.Tr("action.previous"), Keys: []KeyBinding{{Key: tcell.KeyBacktab}}, Pages: []string{"regression-run"}, Available: always},
+		{ID: ActionRegressionHelp, Label: l10n.Tr("action.help"), Keys: []KeyBinding{runeBinding('?')}, Pages: []string{"regressions", "regression-plan", "regression-plan-form", "regression-case-form", "regression-run", "regression-run-history", "regression-run-detail"}, Available: helpAvailable},
+		{ID: ActionRegressionHistoryOpen, Label: l10n.Tr("action.open"), Keys: []KeyBinding{{Key: tcell.KeyEnter}}, Pages: []string{"regression-run-history"}, Available: always},
+		{ID: ActionRegressionHistoryClose, Label: l10n.Tr("action.close"), Keys: []KeyBinding{{Key: tcell.KeyEscape}}, Pages: []string{"regression-run-history", "regression-run-detail"}, Available: always},
+		{ID: ActionRegressionPreviewClose, Label: l10n.Tr("action.close"), Keys: []KeyBinding{{Key: tcell.KeyEscape}, {Key: tcell.KeyCtrlP}}, Pages: []string{"regression-plan-form-preview"}, Available: always},
 	}
 }
 
@@ -129,7 +150,7 @@ func (a *App) ShowRegressionPlans(entityID domain.ID) *RegressionPlansScreen {
 	preview.SetBorder(true).SetTitle(a.symbolTitle(iconForAction(ActionRegressions), l10n.Tr("tui.preview")))
 	screen := &RegressionPlansScreen{
 		app: a, entityID: entityID, Layout: tview.NewFlex().SetDirection(tview.FlexRow),
-		Table: NewMouseTable(), Preview: &detailsPanel{TextView: preview}, Footer: tview.NewTextView(),
+		Table: NewMouseTable(), Preview: &detailsPanel{TextView: preview},
 	}
 	screen.Preview.onResize = func() {
 		if screen.row > 0 {
@@ -141,7 +162,7 @@ func (a *App) ShowRegressionPlans(entityID domain.ID) *RegressionPlansScreen {
 	screen.Table.SetSelectionChangedFunc(func(row, _ int) { screen.preview(row) })
 	screen.Table.SetSelectedFunc(func(row, _ int) { screen.OpenPlan(row) })
 	body := tview.NewFlex().AddItem(screen.Table, 0, 2, true).AddItem(screen.Preview, 0, 1, false)
-	screen.Layout.AddItem(body, 0, 1, true).AddItem(screen.Footer, 1, 0, false)
+	screen.Layout.AddItem(body, 0, 1, true)
 	screen.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		switch event.Key() {
 		case tcell.KeyEscape:
@@ -187,11 +208,6 @@ func (a *App) ShowRegressionPlans(entityID domain.ID) *RegressionPlansScreen {
 func (s *RegressionPlansScreen) Refresh() {
 	selected := s.selectedPlan()
 	s.plans = s.app.Service.ListRegressionPlans(s.entityID, s.includeDeleted)
-	hint := l10n.Tr("tui.regression_plan_hint")
-	if s.includeDeleted {
-		hint = l10n.Tr("tui.regression_plan_hint_deleted")
-	}
-	s.Footer.SetText(hint)
 	s.Table.Clear()
 	for column, title := range []string{l10n.Tr("tui.title"), l10n.Tr("tui.regression_cases"), l10n.Tr("tui.regression_outcome"), l10n.Tr("tui.regression_updated")} {
 		s.Table.SetCell(0, column, tview.NewTableCell(strings.TrimSpace(title)).SetTextColor(s.app.ColorTheme.Highlight).SetSelectable(false))
@@ -374,11 +390,9 @@ func (s *RegressionPlansScreen) OpenPlan(row int) *detailsPanel {
 		return event
 	})
 	s.viewer = panel
-	s.viewerHint = tview.NewTextView().SetText(l10n.Tr("tui.regression_plan_viewer_hint"))
 	s.viewerPlan = plan
 	s.app.activeRegression = panel
-	body := tview.NewFlex().SetDirection(tview.FlexRow).AddItem(panel, 0, 1, true).
-		AddItem(s.viewerHint, 1, 0, false)
+	body := tview.NewFlex().SetDirection(tview.FlexRow).AddItem(panel, 0, 1, true)
 	s.app.Pages.AddAndSwitchToPage("regression-plan", body, true)
 	s.app.Application.SetFocus(view)
 	return panel
@@ -508,7 +522,7 @@ func (a *App) regressionViewerHistory(plan *domain.RegressionPlan) string {
 	return history.String()
 }
 
-// applyRegressionViewerChrome aligns the viewer title, hint, and body with the
+// applyRegressionViewerChrome aligns the viewer title and body with the
 // deleted state of the shown plan.
 func (a *App) applyRegressionViewerChrome(screen *RegressionPlansScreen) {
 	if screen.viewer == nil || screen.viewerPlan == nil {
@@ -516,16 +530,11 @@ func (a *App) applyRegressionViewerChrome(screen *RegressionPlansScreen) {
 	}
 	plan := screen.viewerPlan
 	title := l10n.Tr("tui.regression_plan", tview.Escape(plan.Title))
-	hint := l10n.Tr("tui.regression_plan_viewer_hint")
 	if plan.DeletedAt != nil {
 		title = l10n.Tr("tui.regression_plan", tview.Escape(plan.Title)+" · "+l10n.Tr("tui.regression_plan_deleted"))
-		hint = l10n.Tr("tui.regression_plan_deleted_viewer_hint")
 	}
 	screen.viewer.SetTitle(a.symbolTitle(iconForAction(ActionRegressions), title))
 	screen.viewer.SetText(a.regressionViewerText(plan, textViewWidth(screen.viewer.TextView)))
-	if screen.viewerHint != nil {
-		screen.viewerHint.SetText(hint)
-	}
 }
 
 // requestDeletePlan opens the delete confirmation; the browser table and the

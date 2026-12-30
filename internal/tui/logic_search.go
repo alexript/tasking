@@ -36,8 +36,7 @@ func (s *LogicSourcesScreen) ShowLogicSearch() *LogicSearchScreen {
 	search.List.ShowSecondaryText(false)
 	search.Layout = tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(search.Input, 1, 0, true).
-		AddItem(search.List, 0, 1, false).
-		AddItem(tview.NewTextView().SetText(l10n.Tr("tui.logic_search_footer")), 1, 0, false)
+		AddItem(search.List, 0, 1, false)
 	search.Layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			search.Close()
@@ -61,6 +60,7 @@ func (s *LogicSourcesScreen) ShowLogicSearch() *LogicSearchScreen {
 		}
 		search.jump(search.matches[index])
 	})
+	s.app.activeLogicSearch = search
 	s.app.Pages.AddAndSwitchToPage("logic-search", search.Layout, true)
 	s.app.Application.SetFocus(search.Input)
 	return search

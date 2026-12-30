@@ -6,9 +6,10 @@ title: Replay клика с coarse control_id теряет записанную 
 priority: 40
 parent: TSK-01MB0V3HX253NQXB0NM7VRA72F
 related_to:
+    - BUG-01MB3KKRJKDKQ9M51Z4PCSMS0V
     - TSK-01MB0V3HX253NQXB0NM7VRA72F
 created_at: 2026-12-29T12:06:33.900984752Z
-updated_at: 2026-12-30T13:53:09.686769393Z
+updated_at: 2026-12-30T13:53:18.977231091Z
 completed_at: null
 reopened_at: null
 deleted_at: null

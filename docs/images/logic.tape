@@ -12,6 +12,7 @@ Set PlaybackSpeed 2
 
 Hide
 Type "export XDG_STATE_HOME=/tmp/tasking-logic-state XDG_CONFIG_HOME=/tmp/tasking-logic-config XDG_CONFIG_DIRS=/tmp/tasking-logic-config-system" Enter
+Type "unset NO_COLOR" Enter
 Type "rm -rf /tmp/tasking-logic /tmp/tasking-logic-state /tmp/tasking-logic-config /tmp/tasking-logic-config-system && mkdir -p /tmp/tasking-logic && tasking init --root /tmp/tasking-logic" Enter
 Type "printf 'schema_version: 1\ntheme: catppuccin-macchiato\n' > /tmp/tasking-logic/.tasking/config.yaml" Enter
 Type "mkdir -p /tmp/tasking-logic/.tasking/logic /tmp/tasking-logic-config/tasking/logic" Enter

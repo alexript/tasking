@@ -19,12 +19,53 @@ Type "mkdir -p /tmp/tasking-logic/.tasking/logic /tmp/tasking-logic-config/taski
 Type "printf '286465666e2072656164696e65737352756c65205b69645d202272656164792229202f2f206163746976652070726f6a65637420686f6f6b0a' | xxd -r -p > /tmp/tasking-logic/.tasking/logic/rules.lisp" Enter
 Type "printf '286465666e2062726f6b656e205b69645d0a' | xxd -r -p > /tmp/tasking-logic/.tasking/logic/broken.lisp" Enter
 Type "printf '286465666e2072656164696e65737352756c65205b69645d20226f70656e22290a' | xxd -r -p > /tmp/tasking-logic-config/tasking/logic/mine.lisp" Enter
+Type "printf '286465666e207363726174636852756c65205b69645d2022726561647922290a' | xxd -r -p > /tmp/tasking-logic-config/tasking/logic/scratch.lisp" Enter
 Type "clear" Enter
 Show
 
 Type "tasking --root /tmp/tasking-logic --locale en-US" Enter
 Sleep 12s
 
+Type "l"
+Sleep 2s
+
+Down
+Down
+Down
+Down
+Down
+Down
+Down
+Down
+Sleep 1s
+Type "R"
+Sleep 2s
+Ctrl+U
+Sleep 1s
+Type "renamed-rule"
+Sleep 1.5s
+Enter
+Sleep 1s
+Enter
+Sleep 2s
+Tab
+Sleep 1s
+Enter
+Sleep 3s
+
+Type "D"
+Sleep 2s
+Escape
+Sleep 1.5s
+Type "D"
+Sleep 2s
+Tab
+Sleep 1s
+Enter
+Sleep 3s
+
+Escape
+Sleep 1.5s
 Type "l"
 Sleep 2s
 Enter

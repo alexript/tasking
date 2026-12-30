@@ -1,5 +1,5 @@
 id: delete-confirm-cancel
-version: 1
+version: 2
 title: Confirm, cancel, and restore soft deletion
 goal: Select Delete task and press Delete to open its confirmation. Cancel once with the Cancel button and once with Esc, verifying that the task and its child remain active with unchanged Details. Confirm deletion and verify that the whole branch leaves the tree, a neighboring entity receives a valid selection, and Details updates accordingly. Open the trash with t and verify that Delete task and its child are retained as soft-deleted records. Attempt another deletion of the already deleted branch and confirm that it creates no duplicate or physical loss. Restore Delete task with Enter or r and verify its stable TSK- ID, child, and original parent in the main tree.
 max_steps: 90
@@ -48,9 +48,9 @@ success_criteria:
     expected: Delete child
     page: main
   - id: neighbor_selected_after_delete
-    description: Confirming deletion moves selection to a valid neighboring or parent entity.
+    description: Confirming deletion moves selection to the parent entity Deletion story after the deleted branch leaves the tree.
     control_id: main.details
-    expected: Neighbor task
+    expected: Deletion story
     page: main
   - id: trash_preserves_task
     description: Trash lists Delete task as a retained soft-deleted record.

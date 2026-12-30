@@ -343,6 +343,7 @@ func (f *EntityForm) updateParents() {
 	if kind == domain.KindEpic {
 		f.parentIDs = nil
 		f.parent.SetOptions([]string{l10n.Tr("tui.none")}, nil)
+		f.parent.SetCurrentOption(0)
 		f.parentID = ""
 		return
 	}

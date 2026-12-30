@@ -210,7 +210,7 @@ func (a *App) newSettingsScreen() *SettingsScreen {
 // configureGeneral wires the appearance widgets: save scope, locale, theme,
 // nerd font glyphs, and form scrollbars.
 func (s *SettingsScreen) configureGeneral(languageNames, themeLabels []string, currentLanguage, currentTheme int) {
-	s.Scope.SetLabel(l10n.Tr("tui.save_scope")).SetOptions([]string{l10n.Tr("tui.scope_user"), l10n.Tr("tui.scope_project")}, nil)
+	s.Scope.SetLabel(l10n.Tr("tui.save_scope")).SetOptions([]string{l10n.Tr("tui.scope_user"), l10n.Tr("tui.scope_project")}, nil).SetCurrentOption(0)
 	s.Locale.SetLabel(l10n.Tr("tui.language")).SetOptions(languageNames, nil).SetCurrentOption(currentLanguage)
 	s.Theme.SetLabel(l10n.Tr("tui.theme")).SetOptions(themeLabels, nil).SetCurrentOption(currentTheme)
 	s.NerdFont.SetLabel(l10n.Tr("tui.nerdfont")).SetOptions([]string{l10n.Tr("tui.nerdfont_auto"), l10n.Tr("tui.nerdfont_never"), l10n.Tr("tui.nerdfont_always")}, nil)
@@ -263,7 +263,7 @@ func (s *SettingsScreen) configureAgentsAndKeys() {
 	keys, _ := s.app.Config.Value("keys")
 	keyData, _ := yaml.Marshal(keys)
 	s.Keys.SetLabel(l10n.Tr("tui.key_bindings")).SetText(string(keyData), false)
-	s.ResetKey.SetLabel(l10n.Tr("tui.project_reset_key")).SetOptions(settingsResetKeys, nil)
+	s.ResetKey.SetLabel(l10n.Tr("tui.project_reset_key")).SetOptions(settingsResetKeys, nil).SetCurrentOption(0)
 }
 
 // buildSettingsForm assembles the scrollable settings form in display order:

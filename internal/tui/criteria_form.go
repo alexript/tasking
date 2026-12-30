@@ -165,6 +165,8 @@ func (f *CriteriaForm) assembleLayout(buttonRow *tview.Flex) {
 // localized labels.
 func (f *CriteriaForm) setTriStateOptions(dropdown *tview.DropDown, labels []string) {
 	dropdown.SetOptions(labels, nil)
+	index, _ := dropdown.GetCurrentOption()
+	dropdown.SetCurrentOption(max(index, 0))
 }
 
 func (f *CriteriaForm) selectedIndex() int {

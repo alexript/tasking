@@ -80,6 +80,8 @@ func (f *FixtureForm) configureEntityFields() {
 			f.refreshParentOptions("")
 		}
 	})
+	kindOption, _ := f.kind.GetCurrentOption()
+	f.kind.SetCurrentOption(max(kindOption, 0))
 	f.id.SetLabel(l10n.Tr("tui.fixture_id")).SetFieldWidth(24)
 	f.title.SetLabel(l10n.Tr("tui.title")).SetFieldWidth(24)
 	f.parent.SetLabel(selectorLabel(l10n.Tr("tui.fixture_parent")))
@@ -156,6 +158,8 @@ func (f *FixtureForm) stateOptions() {
 		options[index] = l10n.Tr("state." + value)
 	}
 	f.state.SetOptions(options, nil)
+	index, _ := f.state.GetCurrentOption()
+	f.state.SetCurrentOption(max(index, 0))
 }
 
 func (f *FixtureForm) currentKind() domain.Kind {

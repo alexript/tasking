@@ -117,6 +117,9 @@ func (s *SearchScreen) configureFilters() {
 	s.sort.SetLabel(l10n.Tr("tui.sort")).SetOptions(localizedSortOptions(), refresh)
 	s.group.SetCurrentOption(max(indexOf([]string{"none", "parent", "kind", "state", "priority"}, s.app.Config.String("search.group")), 0))
 	s.sort.SetCurrentOption(max(indexOf([]string{"relevance", "priority", "title", "id", "created", "updated", "dependencies"}, s.app.Config.String("search.sort")), 0))
+	s.kind.SetCurrentOption(0)
+	s.state.SetCurrentOption(0)
+	s.hasChildren.SetCurrentOption(0)
 	s.descending.SetLabel(l10n.Tr("tui.descending")).SetChangedFunc(func(bool) { s.Refresh() })
 	s.includeDeleted.SetLabel(l10n.Tr("tui.include_deleted")).SetChangedFunc(func(bool) { s.Refresh() })
 	for _, item := range []tview.FormItem{

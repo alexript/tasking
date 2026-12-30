@@ -6,18 +6,25 @@ title: Прогоны тестов перезаписывают theme в реа�
 priority: 200
 parent: TSK-01MA0K1A4W4DZPCJ6ZJ590BMVG
 result: |-
-    Причина установлена и воспроизведена (коммит 1bef3c3, состояние done).
+    Исправлено в коммите 0ba0202 (план обновлён серверным коммитом 91dec1a). Прежнее описание NO_COLOR-рендера в result относилось к другому дефекту (коммит 1bef3c3); здесь закрыта именно перезапись файла пользовательского конфига из тестов.
 
-    Причина: NO_COLOR в окружении запуска. tcell v2.13.10 при непустом NO_COLOR возвращает Colors()=0 (tscreen.go:915/929) и не выводит цветовые SGR — интерфейс рендерится в терминальных цветах по умолчанию, что на светлом фоне терминала выглядит как «Light». Значение темы в конфиге не теряется; пересборка бинарника случайна — важна среда оболочки, из которой запущен tasking (механизм ранее подтверждён для vhs-записей в TSK-01MAXYQKF9SZD19RGG8MFC4V7S). Воспроизведение под контролируемым окружением (pty 120×40, фикс. env, проект с theme: catppuccin-macchiato): NO_COLOR=1 → 0 truecolor-SGR; env -u NO_COLOR → 99 truecolor-SGR (палитра macchiato). При одинаковом env (кроме NO_COLOR) резолв конфига идентичен: сбрасывается только рендер, пользовательский слой настроек не теряется (Sources не затронуты пересборкой).
+    Что сделано:
+    1. Изоляция в `newTestService` (internal/service/service_test.go): вызывает новый общий помощник `testutil.IsolateConfigEnvironment(t)`, который перенаправляет `HOME`, `USERPROFILE`, `XDG_CONFIG_HOME`, `XDG_CONFIG_DIRS` и `XDG_STATE_HOME` во временные каталоги (не трогая locale и без изменения поведения продукта). `TestProjectConfigCommitKeysResetAndDisable` и все остальные тесты `internal/service` через `newTestService` теперь пишут `ScopeUser` только во временный каталог.
+    2. Общий помощник `testutil.IsolateConfigEnvironment` вынесен в `internal/testutil/environment.go`; `IsolateCLIEnvironment` переиспользует его и добавляет закрепление локали, как раньше. `preserveGoCaches` кэширует значения `go env GOCACHE/GOMODCACHE` через `sync.Once` на процесс тестов (не плодит сотни `go env` подпроцессов при вызове из каждого `newTestService`), сохраняя кэши при смене `HOME`.
+    3. Регрессионный барьер от всего класса ошибок (`internal/config/user_write_guard.go` + вызов в `config.SaveResource` ветке `ScopeUser`, через который идут `config.Save` и `Service.SaveConfiguration`):
+       - Пути реального пользовательского конфига (`initialUserConfigDir` и `<initialHomeDir>/.config`) фиксируются при инициализации пакета `config` — до того как любой тест вызовет `t.Setenv`.
+       - В тестовом процессе (`os.Args[0]` оканчивается на `.test` с учётом `.exe`) любая запись `ScopeUser` внутрь этих реальных каталогов отклоняется ДО чтения/записи/создания каталогов с явной ошибкой `refusing to write real user configuration ... isolate XDG_CONFIG_HOME and HOME (use testutil.IsolateConfigEnvironment)` — тест падает на `t.Fatal(err)` вместо тихого повреждения данных. В обычном бинарнике `tasking` (`isTestProcess() == false`) guard никогда не срабатывает, поведение продукта не изменено.
+    4. Операторская тема `theme: catppuccin-macchiato` в `~/.config/tasking/config.yaml` восстановлена (тесты за время сессии успели перезаписать её обратно на `light` до фикса). После восстановления полные прогоны `go test ./... -count=1`, `go test -race ./... -count=1` и coverage запускались с контролем sha256 файла `~/.config/tasking/config.yaml`: контрольная сумма осталась неизменной (`sha256sum -c: OK`) во всех прогонах — файл больше не перезаписывается тестами.
+    5. Документация: `docs/development.md` и продуктовый план `DOC-01MAC8TJ9VF5KXW9BJE899823Z` фиксируют обязательность `IsolateConfigEnvironment`/`IsolateCLIEnvironment` и наличие guard.
 
-    Сделано — диагностика вместо тихой смены вида:
-    - Предупреждение в статусной строке при старте (по образу показа configErr): «Warning: …» когда цвета недоступны. Триггеры: NO_COLOR обнаружен при конструировании App; и контроль screen.Colors()==0 на первой отрисовке (SetBeforeDrawFunc в Run, sync.Once — покрывает TERM без цветовой поддержки). Текст называет настроенную тему и причину (NO_COLOR / терминал без поддержки цветов).
-    - Новые ключи l10n через localetl в 9 локалях: tui.warning, tui.colors_disabled_no_color, tui.colors_disabled_terminal; localetl validate — OK (854 ключа).
-    - Fallback неизвестной темы сохранён: error.unknown_theme + тема Default (регрессионный тест).
+    Новые тесты:
+    - `internal/config/user_write_guard_test.go`: `isTestProcess()` истинно под `go test`; guard блокирует реальные пути и пропускает временные; `Save(ScopeUser, ...)` при `XDG_CONFIG_HOME = initialUserConfigDir` возвращает ошибку отказа и оставляет реальный файл побайтово неизменным, а в изолированном `XDG_CONFIG_HOME` пишет штатно.
+    - `internal/service/test_env_isolation_test.go` (`TestNewTestServiceIsolatesUserConfigWrites`): `newTestService` меняет `XDG_CONFIG_HOME` на изолированный, а `SaveConfiguration(ScopeUser, {"theme": "light"})` (ровно вызов из `TestProjectConfigCommitKeysResetAndDisable`) пишет внутрь изолированного каталога и не меняет реальный файл.
+    - `internal/testutil/environment_test.go`: проверяет перенаправление `HOME`/`USERPROFILE`/XDG переменных и сохранение `GOCACHE`/`GOMODCACHE`.
 
-    Проверки: новые тесты internal/tui/theme_warning_test.go (предупреждение на экране без цветов, отсутствие предупреждения при цветах, однократность, NO_COLOR при старте, ошибка неизвестной темы); go test ./... (rc=0); go test -race ./internal/tui ./internal/config — ok; go vet, go build, gofmt — чисто; покрытие internal/tui 85.4%, l10n 76.1% (порог 60%). UX baselines не затронуты: предупреждение появляется только в прогонах без цветов, сценарии выполняются с цветами. docs/configuration.md дополнен (раздел Color themes).
+    Проверки: gofmt, go vet ./..., go test ./... -count=1, go test -race ./... -count=1 (rc=0, без DATA RACE), go build . и coverage (86.2%, порог 60%) прошли; `tasking_validate` valid=true. Дерево git чистое.
 created_at: 2026-12-28T15:34:30.187663983Z
-updated_at: 2026-12-30T22:06:50.731941114Z
+updated_at: 2026-12-30T22:06:59.745329493Z
 completed_at: 2026-12-30T22:06:50.731941114Z
 reopened_at: 2026-12-29T10:25:15.011016145Z
 deleted_at: null

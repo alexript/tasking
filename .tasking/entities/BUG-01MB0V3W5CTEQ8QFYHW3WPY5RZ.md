@@ -5,8 +5,10 @@ kind: bug
 title: Replay клика с coarse control_id теряет записанную точку (привязка к центру примитива + SetFocus)
 priority: 40
 parent: TSK-01MB0V3HX253NQXB0NM7VRA72F
+related_to:
+    - TSK-01MB0V3HX253NQXB0NM7VRA72F
 created_at: 2026-12-29T12:06:33.900984752Z
-updated_at: 2026-12-29T12:06:33.900984752Z
+updated_at: 2026-12-30T13:53:09.686769393Z
 completed_at: null
 reopened_at: null
 deleted_at: null

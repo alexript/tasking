@@ -5,8 +5,10 @@ kind: bug
 title: 'UX-сессии протекают: пользовательские epic-группы из XDG state попадают в изолированный проект'
 priority: 200
 parent: TSK-01MA25V5VEJF1H2D0DWD39M9BS
+related_to:
+    - BUG-01MB3KKRJKDKQ9M51Z4PCSMS0V
 created_at: 2026-12-29T07:45:11.484274161Z
-updated_at: 2026-12-29T07:45:11.484274161Z
+updated_at: 2026-12-30T13:53:58.40311205Z
 completed_at: null
 reopened_at: null
 deleted_at: null

@@ -48,6 +48,7 @@ var transientModePages = map[string]bool{
 	"confirm-delete":                true,
 	"group-delete":                  true,
 	"logic-external":                true,
+	"logic-delete-confirm":          true,
 	"logic-rename-confirm":          true,
 	"logic-unsaved":                 true,
 	"persona-save-confirm":          true,

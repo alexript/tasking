@@ -25,6 +25,7 @@ const (
 	ActionLogicOutline        ActionID = "logic.outline"
 	ActionLogicNew            ActionID = "logic.new"
 	ActionLogicRename         ActionID = "logic.rename"
+	ActionLogicDelete         ActionID = "logic.delete"
 	ActionLogicSearch         ActionID = "logic.search"
 	ActionLogicDiff           ActionID = "logic.diff"
 	ActionLogicBack           ActionID = "logic.back"
@@ -127,6 +128,10 @@ func (a *App) ShowLogicSources() *LogicSourcesScreen {
 		}
 		if event.Key() == tcell.KeyRune && event.Rune() == 'R' {
 			screen.ShowRenameForm()
+			return nil
+		}
+		if event.Key() == tcell.KeyRune && event.Rune() == 'D' {
+			screen.ShowDeleteConfirm()
 			return nil
 		}
 		if event.Key() == tcell.KeyRune && event.Rune() == '/' {

@@ -34,6 +34,7 @@ func logicScreenBindings(a *App) []ScreenBinding {
 		{ID: ActionLogicOutline, Label: l10n.Tr("action.logic_outline"), Keys: []KeyBinding{runeBinding('o')}, Pages: []string{"logic-file", "logic-editor"}, Available: always},
 		{ID: ActionLogicNew, Label: l10n.Tr("action.logic_new"), Keys: []KeyBinding{runeBinding('n')}, Pages: []string{"logic"}, Available: always},
 		{ID: ActionLogicRename, Label: l10n.Tr("action.logic_rename"), Keys: []KeyBinding{runeBinding('R')}, Pages: []string{"logic"}, Available: always},
+		{ID: ActionLogicDelete, Label: l10n.Tr("action.logic_delete"), Keys: []KeyBinding{runeBinding('D')}, Pages: []string{"logic"}, Available: always},
 		{ID: ActionLogicSearch, Label: l10n.Tr("action.logic_search"), Keys: []KeyBinding{runeBinding('/')}, Pages: []string{"logic"}, Available: always},
 		{ID: ActionLogicDiagnostics, Label: l10n.Tr("action.logic_diagnostics"), Keys: []KeyBinding{runeBinding('d')}, Pages: []string{"logic"}, Available: always},
 		{ID: ActionLogicReference, Label: l10n.Tr("action.logic_reference"), Keys: []KeyBinding{runeBinding('p')}, Pages: []string{"logic", "logic-file", "logic-editor"}, Available: always},

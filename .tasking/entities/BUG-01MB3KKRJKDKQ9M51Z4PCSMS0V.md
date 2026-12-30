@@ -8,9 +8,22 @@ parent: TSK-01MB0V3HX253NQXB0NM7VRA72F
 related_to:
     - BUG-01MB3NHY4K4D4VC84Z2WN9ESVR
     - SUB-01MAXZYD96Q9YG7542J2H76SW3
+result: |-
+    Исправлено тем же изменением, что и смежный баг кликов с coarse control_id (`BUG-01MB0V3W5CTEQ8QFYHW3WPY5RZ`), коммит `8449aca` (`fix(ux): keep coarse click points and control_id-only targets during replay`). Закрываю здесь, так как все проверки этого бага выполнены и зелёные, чтобы задача не оставалась в очереди как уже решённая. MCP пересобран и перезапущен на `8449aca` (`server_stale=false`).
+
+    ## Что исправлено
+    1. `rebindRecordedAction` (`internal/ux/replay.go`): относительный сдвиг координат теперь применяется ТОЛЬКО когда `click.ControlID` задан И записанная точка действительно внутри `previous.Bounds` (и отлична от `(0,0)` — согласованное с `injectClick` соглашение «0,0 = не записано»). Для coordinate-less кликов `{ControlID: ..., X:0, Y:0}` (и точек вне `previous.Bounds`) функция возвращает исходный `action` с сохранённым `ControlID` и исходными координатами — клик больше не превращается в смещение от нуля и не попадает в `(0,0)`. Ветка `ControlID == ""` (чисто координатные клики) не менялась.
+    2. `controlClickPoint` (`internal/tui/ux_input.go`, замена `controlCenter`) для coordinate-less `ControlID` (`X=0,Y=0` вне Bounds контрола) возвращает центр текущих Bounds целевого контрола — при неизменившемся и сдвинутом layout клик попадает в нужный контрол. Для fine-контролов (кнопки `entity-form.save`, поля `priority` и т.п.) также сохранён `SetFocus` (нужен, т.к. центр строки-Rect широкого `InputField` может лежать вне его узкой `textArea`); для coarse `role == "form"` `SetFocus` на контейнер не вызывается.
+
+    ## Проверки (все зелёные)
+    - Юнит-тесты `rebindRecordedAction` (`internal/ux/replay_click_rebind_test.go`, `TestRebindRecordedActionKeepsCoordinateLessControlClick`): клик `{ControlID: "entity-form.save"}` с `X=0,Y=0` при неизменённых и сдвинутых `Bounds` сохраняет `ControlID` и нулевые координаты (исполняется в центр актуального контрола через `controlClickPoint`); клик с точкой вне `previous.Bounds` тоже сохраняет `ControlID` без богусного смещения; клик с точкой внутри маппится в относительный offset в текущих Bounds и очищает `ControlID`. Пакет `internal/ux` под `-race` прошёл целиком.
+    - Реальный `tasking_ux_replay` на нестейлом MCP (`server_stale=false`, server_commit `8449aca`):
+      - **baseline `create-first-task` (`RPT-01MB12Q1Z5CC68J0DY874JY1H7`)**: replay `RPT-01MB3PKY9QSB0B3CEXWR4TCS7C` → `goal_achieved=true` (как `source_goal_achieved=true`), ВСЕ 13 критериев `achieved=true` и `same=true` (до фикса было 10 из 13 расхождений и клик в `(0,0)` на шаге `entity-form.save`). `tasking_ux_compare(baseline="create-first-task", current="RPT-01MB3PKY9QSB0B3CEXWR4TCS7C")`: `new=[]`, `regressed=[]`, `fixed=[]`, `incompatibilities=[]`, `delta.goal_changed=false`, все `delta` по метрикам = 0. Baseline перезаписывать не потребовалось — исходный baseline реплеится чисто.
+      - **baseline `find-and-edit-task` (`RPT-01MB12QKJ8G596ZWWBBC1W2PD9`)**: replay `RPT-01MB3PKZVXKMVH6QQQTQQGRC4X` → больше НЕ застревает на `entity-form` (`completed_task` current_achieved=true, `edited_title` `main`), все 11 критериев `same=true` с baseline. Итоговый `goal_achieved=false` равен `source_goal_achieved=false` (в самом baseline изначально был `goal=False` из-за одного критерия `preview_follows_result`, который и в baseline, и в replay `achieved=false` → `same=true`). `tasking_ux_compare(baseline="find-and-edit-task", current="RPT-01MB3PKZVXKMVH6QQQTQQGRC4X")` полностью чист: `regressed=[]`, `new=[]`, `delta` по всем метрикам = 0, `goal_changed=false`. Baseline не менялся.
+    - Стандартные проверки: `gofmt`, `go test ./...`, `go test -race ./...`, `go vet ./...`, `go build .` — все прошли.
 created_at: 2026-12-30T13:53:09.203329199Z
-updated_at: 2026-12-30T14:27:28.464555777Z
-completed_at: null
+updated_at: 2026-12-30T14:47:08.202626375Z
+completed_at: 2026-12-30T14:47:08.202626375Z
 reopened_at: null
 deleted_at: null
 ---

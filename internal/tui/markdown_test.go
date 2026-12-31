@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/alexript/tasking/internal/service"
+	"github.com/alexript/tasking/internal/state"
 	"github.com/alexript/tasking/internal/theme"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
@@ -162,7 +163,7 @@ func TestMarkdownDetailsResizeRerendersAndPreservesScroll(t *testing.T) {
 		t.Fatalf("scroll after resize = %d,%d, want 3,0", row, column)
 	}
 
-	app.Session.DependencyProportion = 2
+	app.updateSession(func(s *state.Session) { s.DependencyProportion = 2 })
 	app.detailPanels.ResizeItem(app.Dependencies, 0, 2)
 	app.Layout().Draw(screen)
 	if reflowed := app.Details.GetText(false); reflowed == narrow {

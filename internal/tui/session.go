@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/alexript/tasking/internal/domain"
+	"github.com/alexript/tasking/internal/state"
 	"github.com/rivo/tview"
 )
 
@@ -15,6 +16,8 @@ func (a *App) isExpanded(id domain.ID) bool {
 // isExpandedID resolves the expansion state for any tree branch identifier:
 // entity IDs, group IDs, or the permanent ungrouped section key.
 func (a *App) isExpandedID(id string) bool {
+	a.sessionMu.Lock()
+	defer a.sessionMu.Unlock()
 	for _, expanded := range a.Session.Expanded {
 		if expanded == id {
 			return true
@@ -83,6 +86,18 @@ func (a *App) expandAncestors(id domain.ID) {
 	}
 	a.Session.Expanded = sortedIDs(expandedIDs)
 	a.Session.Collapsed = sortedIDs(collapsedIDs)
+}
+
+func (a *App) updateSession(update func(*state.Session)) {
+	a.sessionMu.Lock()
+	defer a.sessionMu.Unlock()
+	update(&a.Session)
+}
+
+func (a *App) sessionSnapshot() state.Session {
+	a.sessionMu.Lock()
+	defer a.sessionMu.Unlock()
+	return a.Session
 }
 
 const sessionSaveDelay = 350 * time.Millisecond

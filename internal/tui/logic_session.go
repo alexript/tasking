@@ -38,8 +38,9 @@ func (s *LogicSourcesScreen) rememberSession() {
 }
 
 func (s *LogicSourcesScreen) restoreSession() {
-	active := s.app.Session.ActiveLogicBuffer
-	for _, saved := range s.app.Session.LogicBuffers {
+	sessionState := s.app.sessionSnapshot()
+	active := sessionState.ActiveLogicBuffer
+	for _, saved := range sessionState.LogicBuffers {
 		layer, ok := logicLayerFromState(saved.Layer)
 		if !ok {
 			continue

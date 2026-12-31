@@ -296,8 +296,10 @@ func TestTreeBranchKeyboardMouseAndSession(t *testing.T) {
 func TestTreePartialExpansionKeepsUnlistedBranchesExpanded(t *testing.T) {
 	app, task := newTestApp(t)
 	storyID := task.ParentID
-	app.Session.Expanded = []string{string(storyID)}
-	app.Session.Collapsed = []string{}
+	app.updateSession(func(s *state.Session) {
+		s.Expanded = []string{string(storyID)}
+		s.Collapsed = []string{}
+	})
 	if !app.isExpanded(task.ID) {
 		t.Fatal("an unlisted branch collapsed in a partial session")
 	}

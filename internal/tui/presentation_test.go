@@ -209,7 +209,7 @@ func TestDetailsAndDependenciesHorizontalAtSupportedSizes(t *testing.T) {
 
 func TestDependencyProportionPersistsAcrossRuns(t *testing.T) {
 	app, _ := newTestApp(t)
-	app.Session.DependencyProportion = 2
+	app.updateSession(func(s *state.Session) { s.DependencyProportion = 2 })
 	app.detailPanels.ResizeItem(app.Dependencies, 0, 2)
 	app.flushSession()
 	loaded, err := state.Load(app.Service.Root())
@@ -243,9 +243,11 @@ func TestDependencyProportionPersistsAcrossRuns(t *testing.T) {
 func TestSessionRestoresWithoutChangingProjectMarkdown(t *testing.T) {
 	app, task := newTestApp(t)
 	app.Select(task.ID)
-	app.Session.TreeProportion = 3
-	app.Session.DetailProportion = 4
-	if err := state.Save(app.Service.Root(), app.Session); err != nil {
+	app.updateSession(func(s *state.Session) {
+		s.TreeProportion = 3
+		s.DetailProportion = 4
+	})
+	if err := state.Save(app.Service.Root(), app.sessionSnapshot()); err != nil {
 		t.Fatal(err)
 	}
 	path := storage.EntityPath(app.Service.Root(), task.ID)

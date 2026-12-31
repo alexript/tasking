@@ -50,7 +50,9 @@ func TestRefreshSelectsDeterministicRootAndRepairsStaleSelection(t *testing.T) {
 	}
 	for range 20 {
 		app.selected = "TSK-stale"
+		app.sessionMu.Lock()
 		app.Session.Selected = "TSK-stale"
+		app.sessionMu.Unlock()
 		app.Refresh()
 		if app.selected != want || !strings.Contains(app.Details.GetText(true), string(want)) {
 			t.Fatalf("selected = %s, details = %q, want %s", app.selected, app.Details.GetText(true), want)

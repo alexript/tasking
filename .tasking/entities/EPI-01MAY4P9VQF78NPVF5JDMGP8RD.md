@@ -5,8 +5,8 @@ kind: epic
 title: Внедрение редактора gomacs как внутреннего пакета
 priority: 4000
 created_at: 2026-12-28T10:56:11.639982744Z
-updated_at: 2026-12-29T13:08:49.19871687Z
-completed_at: null
+updated_at: 2026-12-31T07:10:30.755857601Z
+completed_at: 2026-12-31T07:10:30.755857601Z
 reopened_at: null
 deleted_at: null
 ---

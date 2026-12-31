@@ -4,7 +4,7 @@ id: DOC-01MAC8TJ9VF5KXW9BJE899823Z
 title: План продукта и реализации (PLAN)
 entity_id: EPI-01MAC8TJ3DM3SRTC08BMSQBVAG
 created_at: 2026-12-21T12:22:05.883519754Z
-updated_at: 2026-12-31T05:06:23.590334238Z
+updated_at: 2026-12-31T05:30:02.170363096Z
 deleted_at: null
 ---
 
@@ -893,6 +893,10 @@ go build .
 
 - Выбрана миграция на `github.com/glycerine/zygomys/v9/zygo` v9.6.4 (вместо вырезания скриптинга): интерпретатор уже используется бизнес-логикой Tasking в `internal/logic`, поэтому проект живёт на одной версии zygomys без второй ветки v5.1.2 в `go.mod`. Командный `env *glisp.Zlisp` в сигнатурах `CommandFunc` и хуков сохранён — переписывание сотен команд не потребовалось, все используемые типы (`Zlisp`, `Sexp*`, `MakeList`, `WrongNargs`, `ZlispUserFunction`) и методы (`NewZlisp`, `AddFunction`, `Apply`, `EvalString`) совместимы с v9. Парсер-горутина интерпретатора закрывается через `env.Close()` в `runStandalone`; ошибки `LoadDefaultConfig` уходят в `AddErrorMessage` (не в stdout), ошибки исполнения Lisp-хуков — тоже; `ExecHooksForMode` защищён от `nil` env.
 - Особенность v9, учтённая при миграции: `Apply` на пользовательской функции не восстанавливает `pc` к `mainfunc`, а `LoadExpressions`/`EvalString` при этом продолжает с устаревшего `pc` и молча пропускает новые формы. Поэтому перед верхнеуровневой загрузкой скриптов используется `evalLispString` (`env.Clear()` перед `EvalString` — официальный паттерн v9, сохраняющий глобальную область и определения), а вызовы функций/хуков из Go идут через `env.Apply` как в `internal/logic`.
+
+### Синхронизация мостов при discard и тесты курсорной модели (TSK-01MAY4QP33WDTA25PTFN6EQZ01)
+
+- Simulation-тесты восьми сценариев `LogicEditorScreen` (открытие/закрытие, dirty-статус, Ctrl-S точного текста, конфликт внешних изменений с выбором reload/overwrite/cancel, outline-переходы, session restore, таб-переключение Tab/Shift-Tab, длинные имена вкладок и переполнение строки вкладок) проверяют одновременно состояние `Area`, `logicBuffer.view` и gomacs `EditorBuffer`/`BufferBridge` (`CursorPosition`, `TextContent`, `Dirty`, `ActiveKey`, ключи менеджера). В `confirmDiscard` после `buffers.drop` добавлен вызов `reconcileGomacsTabs`, чтобы закрываемый буфер удалялся и из `BufferManager` gomacs (`ReconcileOrder`), а не оставался в менеджере открытого редактора.
 
 ### Подсветка Lisp в рендере gomacs (TSK-01MAY4QG9YG92YDN4Z591YYQH0)
 

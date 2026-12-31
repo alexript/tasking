@@ -6,8 +6,8 @@ title: Перезаписать устаревшие baseline search-entity-filt
 priority: 40
 parent: STO-01MAP2PKZFNPBYYS74VSK9Q2MV
 created_at: 2026-12-29T12:06:23.394287416Z
-updated_at: 2026-12-30T22:43:58.728879147Z
-completed_at: null
+updated_at: 2026-12-31T00:37:07.210630546Z
+completed_at: 2026-12-31T00:37:07.210630546Z
 reopened_at: 2026-12-30T22:43:58.728879147Z
 deleted_at: null
 ---

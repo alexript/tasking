@@ -5,9 +5,26 @@ kind: bug
 title: 'Гонка данных на App.Session: чтение под sessionMu в flushSession против незащищённых записей полей'
 priority: 80
 parent: TSK-01MB0V3HX253NQXB0NM7VRA72F
+result: |-
+    Исправлено в коммите 567f407 (инвариант синхронизации зафиксирован в плане DOC-01MAC8TJ9VF5KXW9BJE899823Z).
+
+    Ревизия доступа к `App.Session` и синхронизация:
+    - Выявлено, что большинство продакшен-записей (`navigation.go` пропорции, `tree_cache.go` сброс `Selected`, `session.go` `rememberSelection`/`setBranchExpandedID`/`expandAncestors`, `logic_session.go` сохранение буферов, `ux_app.go` `restartUXSession`) уже держат `sessionMu`. Незащищёнными оставались чтения и прямые тестовые записи, которые гонялись с копированием `session := a.Session` в `flushSession` на горутине таймера (при `!app.running` `app.queueUpdate` в `app.go:282` исполняет колбэк сразу на горутине таймера, без перехода в event loop — именно поэтому гонка ловилась тестом).
+    - Исправления:
+      1. `internal/tui/session.go`: `isExpandedID` теперь берёт `sessionMu` (проверены все вызовы `isExpanded`/`isExpandedID` — вложенных локов нет). Добавлены общие методы `updateSession(func(*state.Session))` и `sessionSnapshot() state.Session` под `sessionMu`.
+      2. `internal/tui/logic_session.go` (`restoreSession`): чтение `ActiveLogicBuffer` и `LogicBuffers` переведено на локальный снимок через `sessionSnapshot()` вместо чтения полей без лока.
+      3. Прямые тестовые записи полей `App.Session` обёрнуты в `sessionMu`/`updateSession`: `app_test.go` (`Selected`), `markdown_test.go:165` (`DependencyProportion`), `presentation_test.go` (`DependencyProportion`, `TreeProportion`+`DetailProportion`, а чтение для `state.Save` переведено на `sessionSnapshot()`), `tree_test.go` (`Expanded`/`Collapsed`).
+    - Новый регрессионный тест `internal/tui/session_race_test.go` (`TestAppSessionConcurrentAccessHasNoDataRace`): 6 горутин × 200 итераций конкурентно выполняют `updateSession` пропорций, `rememberSelection` (таймер с колбэком `flushSession`), `flushSession` напрямую, `isExpandedID`, `setBranchExpandedID` и `sessionSnapshot` — проверяет отсутствие гонок и валидность итогового снимка.
+
+    Проверки:
+    - Целевой набор `go test -race ./internal/tui/ -run 'TestAppSessionConcurrentAccessHasNoDataRace|TestMarkdownDetailsResizeRerendersAndPreservesScroll|TestSession|TestTree|TestPresentation|TestGroup|TestLogic' -count=2` — OK (rc=0, 0 DATA RACE).
+    - `go vet ./...`, полный `go test ./... -count=1`, `go build .` — прошли; coverage 86.2% (порог 60%) и `tasking_validate` valid=true.
+    - Полный `go test -race -p 1 -timeout 20m ./... -count=1`: ни одного `DATA RACE` в логе (mcpserver 436s, service 46s, logic 19s — зелёные). В этом прогоне из-за фоновой загрузки хоста упали 3 известных временневых/клинап флейка без гонок детектора: `TestProjectLockAcrossProcesses` (таймаут handshake подпроцесса), `TestCompleteSubtaskAfterEditingResultRealEventLoop` (дедлайн ожидания фокуса Save), `TestNonTransientPageHintsContract/logic-editor` (TempDir RemoveAll против фонового писателя). Все три отдельно перепроверены изолированно под `-race` с повторами (`-count=3` для каждого) — все прошли (0 падений, 0 DATA RACE).
+
+    Изменения не затрагивают пользовательский TUI-поток, раскладку или baselines. Бинарник MCP не пересобирался (изменение касается синхронизации внутренних полей; при следующем UX-задании бинарник будет пересобран). Дерево git чистое.
 created_at: 2026-12-30T22:43:58.68462454Z
-updated_at: 2026-12-30T22:43:58.68462454Z
-completed_at: null
+updated_at: 2026-12-31T00:37:07.210571045Z
+completed_at: 2026-12-31T00:37:07.210571045Z
 reopened_at: null
 deleted_at: null
 ---

@@ -19,11 +19,23 @@ scripts/check-coverage.sh coverage.out
 
 The required minimum total coverage is 60%, with a target of approximately 80%. Set `COVERAGE_MIN` to override the threshold for a local check. GitHub Actions runs tests, the race detector, vet, build, and coverage validation, then uploads `coverage.out` as a build artifact.
 
-Tests that load or save configuration or XDG state must isolate the filesystem environment: call `testutil.IsolateConfigEnvironment(t)` (redirects `HOME`, `USERPROFILE`, `XDG_CONFIG_HOME`, `XDG_CONFIG_DIRS`, and `XDG_STATE_HOME` to temporary directories while preserving Go build/module caches; `newTestService` in `internal/service` already calls it) or `testutil.IsolateCLIEnvironment(t)` (the same isolation plus pinned `en-US` locale). As a backstop, `config.Save`/`config.SaveResource` refuses any `ScopeUser` write that resolves into the real user configuration directory of the test process and fails the test with an explicit error.
+Tests that load or save configuration or XDG state must isolate the filesystem environment, with a backstop against real user configuration writes.
+
+- **Config isolation**: Call `testutil.IsolateConfigEnvironment(t)` to redirect `HOME`, `USERPROFILE`, `XDG_CONFIG_HOME`, `XDG_CONFIG_DIRS`, and `XDG_STATE_HOME` to temporary directories while preserving Go build/module caches; `newTestService` in `internal/service` already calls it.
+- **CLI isolation**: Call `testutil.IsolateCLIEnvironment(t)` for the same isolation plus pinned `en-US` locale.
+- **Write backstop**: `config.Save`/`config.SaveResource` refuses any `ScopeUser` write that resolves into the real user configuration directory of the test process and fails the test with an explicit error.
 
 ## Main-screen caches and hot-path benchmarks
 
-Markdown files stay the source of truth; indexes and render caches are in-memory derivatives. `query.Index` keeps incremental per-entity `hidden`/`done` state caches refreshed only for affected subtrees, ancestor chains, and transitive dependents (`Apply`, `Remove`, `ApplyExternal`), with `Service` exposing cached state queries (`EntityState`, `IsDone`, `IsHidden`, `BlockedBy`) and point lookups (`Selection(id)`, `Refs(ids)`) so the TUI selection step does not clone the full entity map. The TUI additionally caches rendered Markdown (128-entry LRU keyed by theme signature, panel width, and content, backed by a mutex-guarded pool of 16 glamour renderers), the built tree (`treeCache` keyed by an entity/group/locale/theme fingerprint; `refresh` still runs `restoreSelection` so Details and Dependencies refresh on external edits), and action hints (`HintsFor` keyed by registry generation, icon mode, and availability). Cache and index results are required to match direct domain computation by equivalence tests; behavior-preserving changes do not touch UX baselines or tapes.
+Markdown files stay the source of truth; indexes and render caches are in-memory derivatives.
+
+- **Index state caches**: `query.Index` keeps incremental per-entity `hidden`/`done` state caches refreshed only for affected subtrees, ancestor chains, and transitive dependents (`Apply`, `Remove`, `ApplyExternal`).
+- **Service queries**: `Service` exposes cached state queries (`EntityState`, `IsDone`, `IsHidden`, `BlockedBy`) and point lookups (`Selection(id)`, `Refs(ids)`) so the TUI selection step does not clone the full entity map.
+- **Rendered Markdown cache**: The TUI caches rendered Markdown in a 128-entry LRU keyed by theme signature, panel width, and content, backed by a mutex-guarded pool of 16 glamour renderers.
+- **Built tree cache**: The TUI caches the built tree in `treeCache` keyed by an entity/group/locale/theme fingerprint, and `refresh` still runs `restoreSelection` so Details and Dependencies refresh on external edits.
+- **Action hints cache**: Action hints use `HintsFor` keyed by registry generation, icon mode, and availability.
+
+Cache and index results are required to match direct domain computation by equivalence tests; behavior-preserving changes do not touch UX baselines or tapes.
 
 Run the main-screen hot-path benchmarks on the fixture generator (`internal/tui/benchmark_test.go`) with:
 
@@ -56,7 +68,11 @@ See the product plan (`../.tasking/documents/DOC-01MAC8TJ9VF5KXW9BJE899823Z.md`,
 
 Domain rules can be expressed in lisp sources executed by the embedded zygomys interpreter. Go code stays the host: it registers primitives, loads the layered sources, calls hook functions, and falls back to the built-in Go rule when a hook is not defined. The full rationale and interpreter choice live in section 11 of the product plan.
 
-Sources load in three layers with deterministic merge rules (later layers override earlier definitions by name): built-in sources embedded in the binary (`internal/logic/builtin/*.lisp`), the personal layer in `$XDG_CONFIG_HOME/tasking/logic`, and the project layer in `.tasking/logic`. `logic.LoadWithDiagnostics` skips broken sources and reports `LoadIssue{Layer, File, Position, Message}` so a broken upper layer never breaks lower layers on the initial load. `logic.Reloader` serializes reloads and atomically publishes a clean build; a failed later build refreshes only the issues and keeps the previous engine and loaded sources active until a fixed source reload succeeds.
+Sources load in three layers with deterministic merge rules, where later layers override earlier definitions by name.
+
+- **Layers**: Built-in sources are embedded in the binary (`internal/logic/builtin/*.lisp`), the personal layer lives in `$XDG_CONFIG_HOME/tasking/logic`, and the project layer lives in `.tasking/logic`.
+- **Initial load diagnostics**: `logic.LoadWithDiagnostics` skips broken sources and reports `LoadIssue{Layer, File, Position, Message}` so a broken upper layer never breaks lower layers on the initial load.
+- **Reloads**: `logic.Reloader` serializes reloads and atomically publishes a clean build; a failed later build refreshes only the issues and keeps the previous engine and loaded sources active until a fixed source reload succeeds.
 
 Host contract (stable API):
 

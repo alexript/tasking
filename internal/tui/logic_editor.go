@@ -80,7 +80,7 @@ func (s *LogicSourcesScreen) buildEditor() {
 		AddItem(editor.tabs, 1, 0, false).
 		AddItem(editor.row, 0, 1, true)
 	editor.layout.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
-		if event.Key() == tcell.KeyCtrlS && event.Modifiers()&tcell.ModShift != 0 {
+		if (event.Key() == tcell.KeyCtrlS || (event.Key() == tcell.KeyRune && event.Rune() == 'S' && event.Modifiers()&tcell.ModCtrl != 0)) && event.Modifiers()&tcell.ModShift != 0 {
 			s.SaveAll()
 			return nil
 		}
@@ -143,7 +143,8 @@ func (s *LogicSourcesScreen) buildEditor() {
 				s.ShowLogicDiff()
 				return nil
 			case 'g':
-				row, _, _, column := editor.Area.GetCursor()
+				editor.pullGomacsContentFromBuffer()
+				row, column := editor.cursorLineAndRuneColumn()
 				s.goToDefinition(row, column)
 				return nil
 			}
@@ -205,6 +206,8 @@ func (s *LogicEditorScreen) Save() {
 	if s.buffer == nil {
 		return
 	}
+	s.pullGomacsContentFromBuffer()
+	s.stashBuffer()
 	version, err := s.persist(nil)
 	if err != nil {
 		var conflict *storage.ResourceConflict
@@ -219,6 +222,9 @@ func (s *LogicEditorScreen) Save() {
 }
 
 func (s *LogicSourcesScreen) SaveAll() {
+	if s.editor != nil {
+		s.editor.pullAllGomacsContentFromBridges()
+	}
 	s.stashActive()
 	defer s.rememberSession()
 	saved := 0
@@ -247,6 +253,9 @@ func (s *LogicSourcesScreen) SaveAll() {
 		buffer.savedContent = buffer.content
 		buffer.dirty = false
 		buffer.externalReload = false
+		if s.editor != nil {
+			s.editor.syncSavedGomacsBridge(buffer)
+		}
 		if s.editor != nil && s.editor.buffer == buffer {
 			s.editor.version = version
 		}
@@ -402,10 +411,18 @@ func (s *LogicEditorScreen) ToggleOutline() {
 // editor. The pending restore keeps the position when the page has not
 // been drawn yet: the text area lays out its lines only while drawing.
 func (s *LogicEditorScreen) jumpToLine(line int) {
+	if line < 1 {
+		line = 1
+	}
 	offset := byteOffsetOfLine(s.Area.GetText(), line)
 	s.Area.Select(offset, offset)
 	s.pendingCursor = offset
 	s.stashBuffer()
+	if s.buffer != nil {
+		s.buffer.view.cursorLine = line - 1
+		s.buffer.view.cursorColumn = 0
+		s.syncGomacsFromHost()
+	}
 	s.app.Application.SetFocus(s.Area)
 }
 

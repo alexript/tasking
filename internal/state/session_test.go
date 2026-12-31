@@ -39,7 +39,7 @@ func TestSessionLogicBuffersRoundTripOutsideProject(t *testing.T) {
 	project := filepath.Join(root, "project")
 	session := DefaultSession()
 	session.LogicBuffers = []LogicBufferState{
-		{Layer: "personal", Name: "mine.lisp", Content: "(defn mine [] 2)\n", SavedContent: "(defn mine [] 1)\n", Dirty: true, CursorLine: 1},
+		{Layer: "personal", Name: "mine.lisp", Content: "(defn mine [] 2)\n", SavedContent: "(defn mine [] 1)\n", Dirty: true, CursorLine: 1, CursorColumn: 2},
 		{Layer: "builtin", Name: "base.lisp", Content: "base", SavedContent: "base", ScrollRow: 4},
 	}
 	session.ActiveLogicBuffer = "personal/mine.lisp"

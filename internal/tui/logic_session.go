@@ -16,7 +16,7 @@ func (s *LogicSourcesScreen) rememberSession() {
 		item := state.LogicBufferState{
 			Layer: buffer.layer.String(), Name: buffer.name,
 			Content: buffer.content, SavedContent: buffer.savedContent, Dirty: buffer.dirty,
-			ScrollRow: buffer.view.scrollRow, CursorLine: buffer.view.cursorLine,
+			ScrollRow: buffer.view.scrollRow, CursorLine: buffer.view.cursorLine, CursorColumn: buffer.view.cursorColumn,
 		}
 		if buffer == s.active {
 			active = logicBufferKey(buffer.layer, buffer.name)
@@ -24,7 +24,9 @@ func (s *LogicSourcesScreen) rememberSession() {
 				item.ScrollRow, _ = s.viewer.view.GetScrollOffset()
 			}
 			if s.editor != nil && s.app.activeLogicEditor != nil {
-				item.CursorLine, _, _, _ = s.editor.Area.GetCursor()
+				row, byteCol := s.editor.areaCursorLineAndByteColumn()
+				item.CursorLine, item.CursorColumn = row, byteCol
+				buffer.view.cursorLine, buffer.view.cursorColumn = row, byteCol
 			}
 		}
 		buffers = append(buffers, item)
@@ -68,6 +70,7 @@ func (s *LogicSourcesScreen) restoreSession() {
 			}
 			buffer.view.scrollRow = saved.ScrollRow
 			buffer.view.cursorLine = saved.CursorLine
+			buffer.view.cursorColumn = saved.CursorColumn
 			buffer.history.reset(buffer.content)
 			break
 		}

@@ -193,3 +193,48 @@ func clampLineByteColumn(line string, col int) int {
 	}
 	return col
 }
+
+func (s *LogicEditorScreen) syncSavedGomacsBridge(b *logicBuffer) {
+	if s == nil || b == nil || s.gomacsMgr == nil {
+		return
+	}
+	if br := s.gomacsMgr.Bridge(logicGomacsBufferKey(b)); br != nil {
+		br.SyncFromTarget()
+		br.SetSavedBaseline(b.savedContent)
+	}
+}
+
+func (s *LogicEditorScreen) pullGomacsContentFromBuffer() {
+	if s == nil || s.buffer == nil {
+		return
+	}
+	if br := s.GomacsBridge(); br != nil {
+		br.SyncContentFromBuffer()
+	}
+}
+
+func (s *LogicEditorScreen) pullAllGomacsContentFromBridges() {
+	if s == nil || s.gomacsMgr == nil {
+		return
+	}
+	for _, br := range s.gomacsMgr.Bridges() {
+		br.SyncContentFromBuffer()
+	}
+}
+
+// cursorLineAndRuneColumn returns (zero-based line, rune column) for symbol
+// lookup helpers like goToDefinition, and records it in the model view.
+func (s *LogicEditorScreen) cursorLineAndRuneColumn() (int, int) {
+	line, byteCol := s.areaCursorLineAndByteColumn()
+	if s.Area == nil {
+		return line, 0
+	}
+	lineStr := logicLineTextAt(s.Area.GetText(), line)
+	col := clampLineByteColumn(lineStr, byteCol)
+	runeCol := utf8.RuneCountInString(lineStr[:col])
+	if s.buffer != nil {
+		s.buffer.view.cursorLine = line
+		s.buffer.view.cursorColumn = col
+	}
+	return line, runeCol
+}

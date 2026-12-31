@@ -29,6 +29,7 @@ type LogicBufferState struct {
 	Dirty        bool   `yaml:"dirty,omitempty"`
 	ScrollRow    int    `yaml:"scroll_row,omitempty"`
 	CursorLine   int    `yaml:"cursor_line,omitempty"`
+	CursorColumn int    `yaml:"cursor_column,omitempty"`
 }
 
 func DefaultSession() Session {

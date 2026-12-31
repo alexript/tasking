@@ -217,21 +217,27 @@ func (b *BufferBridge) SyncFromTarget() {
 	b.buf.Dirty = b.dirty
 }
 
-// SyncFromBuffer pushes gomacs EditorBuffer content and cursor to host hooks
-// and propagates the resulting dirty flag through SetDirty.
-func (b *BufferBridge) SyncFromBuffer() {
+// SyncContentFromBuffer pushes only EditorBuffer text (and dirty flag) to
+// host hooks without touching host cursor position.
+func (b *BufferBridge) SyncContentFromBuffer() {
 	content := b.buf.TextContent()
 	if b.hooks.SetContent != nil {
 		b.hooks.SetContent(content)
-	}
-	line, col := b.buf.CursorPosition()
-	if b.hooks.SetCursor != nil {
-		b.hooks.SetCursor(line, col)
 	}
 	b.dirty = b.buf.TextContent() != b.baseline()
 	b.buf.Dirty = b.dirty
 	if b.hooks.SetDirty != nil {
 		b.hooks.SetDirty(b.dirty)
+	}
+}
+
+// SyncFromBuffer pushes gomacs EditorBuffer content and cursor to host hooks
+// and propagates the resulting dirty flag through SetDirty.
+func (b *BufferBridge) SyncFromBuffer() {
+	b.SyncContentFromBuffer()
+	line, col := b.buf.CursorPosition()
+	if b.hooks.SetCursor != nil {
+		b.hooks.SetCursor(line, col)
 	}
 }
 
@@ -312,6 +318,16 @@ func (m *BufferManager) Len() int {
 		return 0
 	}
 	return len(m.order)
+}
+
+// Bridges returns bridges in current open order (a fresh slice).
+func (m *BufferManager) Bridges() []*BufferBridge {
+	if m == nil {
+		return nil
+	}
+	out := make([]*BufferBridge, len(m.order))
+	copy(out, m.order)
+	return out
 }
 
 // ReconcileOrder drops bridges whose keys are absent from keys and reorders

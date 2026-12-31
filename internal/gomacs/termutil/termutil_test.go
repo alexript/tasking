@@ -75,44 +75,4 @@ func TestPrintHelpersOnLocalTermBuffer(t *testing.T) {
 	if mem.CellAt(0, 0).Ch != ' ' || mem.CellAt(1, 0).Ch != ' ' {
 		t.Fatal("ClearLine did not blank cells")
 	}
-	if s, off := trimString("abcd", 2); s != "cd" || off != 2 {
-		t.Fatalf("trimString = %q, %d", s, off)
-	}
-	if s, _ := trimString("abcd", 10); s != "" {
-		t.Fatalf("trimString overflow = %q", s)
-	}
-}
-
-func TestPromptsConsumeQueuedEvents(t *testing.T) {
-	mem := term.NewMemoryScreen(80, 24)
-	SetScreen(mem)
-	t.Cleanup(func() { SetScreen(nil) })
-	term.PostEvent(term.Event{Type: term.EventKey, Ch: 'y'})
-	if !YesNo("Continue?", nil) {
-		t.Fatal("YesNo with y returned false")
-	}
-
-	term.PostEvent(term.Event{Type: term.EventKey, Key: 7})
-	if _, err := YesNoCancel("Cancel?", nil); err == nil {
-		t.Fatal("YesNoCancel with C-g expected error")
-	}
-
-	term.PostEvent(term.Event{Type: term.EventKey, Ch: 'n'})
-	term.PostEvent(term.Event{Type: term.EventKey, Ch: 'x'})
-	if got := PressKey("Pick", nil, "x"); got != "x" {
-		t.Fatalf("PressKey = %q, want x", got)
-	}
-
-	term.PostEvent(term.Event{Type: term.EventKey, Key: term.KeyArrowDown})
-	term.PostEvent(term.Event{Type: term.EventKey, Key: term.KeyEnter})
-	if idx := ChoiceIndex("Pick", []string{"one", "two", "three"}, 0); idx != 1 {
-		t.Fatalf("ChoiceIndex = %d, want 1", idx)
-	}
-
-	term.PostEvent(term.Event{Type: term.EventKey, Ch: 'Z'})
-	if got := GetRawChar(nil); got != "Z" {
-		t.Fatalf("GetRawChar = %q, want Z", got)
-	}
-	term.PostEvent(term.Event{Type: term.EventKey, Ch: 'q'})
-	DisplayScreenMessage("hello\nworld")
 }

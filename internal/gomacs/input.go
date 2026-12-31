@@ -10,265 +10,38 @@ import (
 )
 
 func InitTerm() {
-	err := term.Init()
-	if err != nil {
+	if err := term.Init(); err != nil {
 		panic(err)
 	}
 	term.SetInputMode(term.InputAlt | term.InputMouse)
 }
 
 func editorGetKey() string {
-	for {
-		ev := term.PollEvent()
-		if ev.Type == term.EventResize {
-			editorRefreshScreen()
-		} else if ev.Type == term.EventKey {
-			return ParseTermboxEvent(ev)
-		} else if ev.Type == term.EventMouse {
-			return ParseMouseEvent(ev)
-		}
-	}
+	return DefaultInputMachine().PromptKeySync("", nil, false, false)
 }
 
 func editorGetKeyNoRefresh() string {
-	for {
-		ev := term.PollEvent()
-		if ev.Type == term.EventKey {
-			return ParseTermboxEvent(ev)
-		}
-	}
+	return DefaultInputMachine().PromptKeySync("", nil, false, true)
 }
 
-func recalcBuffer(result string) (string, int, int, int) {
-	rlen := len(result)
-	return result, rlen, rlen, termutil.RunewidthStr(result)
-}
-
-func backwordWordIndex(buffer string, bufpos int) int {
-	r, rs := utf8.DecodeLastRuneInString(buffer[:bufpos])
-	ret := bufpos - rs
-	r, rs = utf8.DecodeLastRuneInString(buffer[:ret])
-	for ret > 0 && termutil.WordCharacter(r) {
-		ret -= rs
-		r, rs = utf8.DecodeLastRuneInString(buffer[:ret])
-	}
-	return ret
-}
-
-func forwardWordIndex(buffer string, bufpos int) int {
-	r, rs := utf8.DecodeRuneInString(buffer[bufpos:])
-	ret := bufpos + rs
-	r, rs = utf8.DecodeRuneInString(buffer[ret:])
-	for ret < len(buffer) && termutil.WordCharacter(r) {
-		ret += rs
-		r, rs = utf8.DecodeRuneInString(buffer[ret:])
-	}
-	return ret
-}
-
-// As prompt, but calls a function after every keystroke.
+// PromptWithCallback prompts the user on the minibuffer, calling callback on
+// each editing key. Driven through the non-blocking input state machine.
 func PromptWithCallback(prompt string, refresh func(int, int), callback func(string, string)) string {
 	if callback == nil {
 		return DynamicPromptWithCallback(prompt, refresh, nil)
-	} else {
-		return DynamicPromptWithCallback(prompt, refresh, func(a, b string) string {
-			callback(a, b)
-			return a
-		})
 	}
+	return DynamicPromptWithCallback(prompt, refresh, func(a, b string) string {
+		callback(a, b)
+		return a
+	})
 }
 
-// As prompt, but calls a function after every keystroke that can modify the query.
 func DynamicPromptWithCallback(prompt string, refresh func(int, int), callback func(string, string) string) string {
 	return EditDynamicWithCallback("", prompt, refresh, callback)
 }
 
-// EditDynamicWithCallback takes a default value, prompt, refresh
-// function, and callback. It allows the user to edit the default
-// value. It returns what the user entered.
 func EditDynamicWithCallback(defval, prompt string, refresh func(int, int), callback func(string, string) string) string {
-	var buffer string
-	var bufpos, cursor, offset int
-	if defval == "" {
-		buffer = ""
-		bufpos = 0
-		cursor = 0
-		offset = 0
-	} else {
-		x, _ := CurrentScreen().Size()
-		buffer = defval
-		bufpos = len(buffer)
-		if termutil.RunewidthStr(buffer) > x {
-			cursor = x - 1
-			offset = len(buffer) + 1 - x
-		} else {
-			offset = 0
-			cursor = termutil.RunewidthStr(buffer)
-		}
-	}
-	iw := termutil.RunewidthStr(prompt + ": ")
-	for {
-		buflen := len(buffer)
-		x, y := CurrentScreen().Size()
-		if refresh != nil {
-			refresh(x, y)
-		}
-		termutil.ClearLine(x, y-1)
-		for iw+cursor >= x {
-			offset++
-			cursor--
-		}
-		for iw+cursor < iw {
-			offset--
-			cursor++
-		}
-		t, _ := trimString(buffer, offset)
-		termutil.Printstring(prompt+": "+t, 0, y-1)
-		CurrentScreen().SetCursor(iw+cursor, y-1)
-		CurrentScreen().Flush()
-		ev := term.PollEvent()
-		if ev.Type != term.EventKey {
-			continue
-		}
-		key := ParseTermboxEvent(ev)
-		switch key {
-		case "LEFT", "C-b":
-			if bufpos > 0 {
-				r, rs := utf8.DecodeLastRuneInString(buffer[:bufpos])
-				bufpos -= rs
-				cursor -= termutil.Runewidth(r)
-			}
-		case "RIGHT", "C-f":
-			if bufpos < buflen {
-				r, rs := utf8.DecodeRuneInString(buffer[bufpos:])
-				bufpos += rs
-				cursor += termutil.Runewidth(r)
-			}
-		case "C-a":
-			fallthrough
-		case "Home":
-			bufpos = 0
-			cursor = 0
-			offset = 0
-		case "C-e":
-			fallthrough
-		case "End":
-			bufpos = buflen
-			if termutil.RunewidthStr(buffer) > x {
-				cursor = x - 1
-				offset = buflen + 1 - x
-			} else {
-				offset = 0
-				cursor = termutil.RunewidthStr(buffer)
-			}
-		case "C-y":
-			bp := bufpos
-			buffer, buflen, bufpos, cursor = recalcBuffer(
-				buffer[:bufpos] + Global.Clipboard + buffer[bufpos:])
-			bufpos = bp + len(Global.Clipboard)
-			cursor = termutil.RunewidthStr(buffer[:bufpos])
-		case "C-c":
-			fallthrough
-		case "C-g":
-			if callback != nil {
-				result := callback(buffer, key)
-				if result != buffer {
-					offset = 0
-					buffer, buflen, bufpos, cursor = recalcBuffer(result)
-				}
-			}
-			return defval
-		case "RET":
-			if callback != nil {
-				result := callback(buffer, key)
-				if result != buffer {
-					offset = 0
-					buffer, buflen, bufpos, cursor = recalcBuffer(result)
-				}
-			}
-			return buffer
-		case "C-d":
-			fallthrough
-		case "deletechar":
-			if bufpos < buflen {
-				r, rs := utf8.DecodeRuneInString(buffer[bufpos:])
-				bufpos += rs
-				cursor += termutil.Runewidth(r)
-			} else {
-				if callback != nil {
-					result := callback(buffer, key)
-					if result != buffer {
-						offset = 0
-						buffer, buflen, bufpos, cursor = recalcBuffer(result)
-					}
-				}
-				continue
-			}
-			fallthrough
-		case "DEL", "C-h":
-			if buflen > 0 {
-				if bufpos == buflen {
-					r, rs := utf8.DecodeLastRuneInString(buffer)
-					buffer = buffer[0 : buflen-rs]
-					bufpos -= rs
-					cursor -= termutil.Runewidth(r)
-				} else if bufpos > 0 {
-					r, rs := utf8.DecodeLastRuneInString(buffer[:bufpos])
-					buffer = buffer[:bufpos-rs] + buffer[bufpos:]
-					bufpos -= rs
-					cursor -= termutil.Runewidth(r)
-				}
-			}
-		case "C-u":
-			buffer = ""
-			buflen = 0
-			bufpos = 0
-			cursor = 0
-			offset = 0
-		case "M-DEL":
-			if buflen > 0 && bufpos > 0 {
-				delto := backwordWordIndex(buffer, bufpos)
-				buffer = buffer[:delto] + buffer[bufpos:]
-				buflen = len(buffer)
-				bufpos = delto
-				cursor = termutil.RunewidthStr(buffer[:bufpos])
-			}
-		case "M-d":
-			if buflen > 0 && bufpos < buflen {
-				delto := forwardWordIndex(buffer, bufpos)
-				buffer = buffer[:bufpos] + buffer[delto:]
-				buflen = len(buffer)
-			}
-		case "M-b":
-			if buflen > 0 && bufpos > 0 {
-				bufpos = backwordWordIndex(buffer, bufpos)
-				cursor = termutil.RunewidthStr(buffer[:bufpos])
-			}
-		case "M-f":
-			if buflen > 0 && bufpos < buflen {
-				bufpos = forwardWordIndex(buffer, bufpos)
-				cursor = termutil.RunewidthStr(buffer[:bufpos])
-			}
-		case "C-i", "TAB":
-			buffer = buffer[:bufpos] + "\t" + buffer[bufpos:]
-			bufpos++
-			cursor++
-		default:
-			if utf8.RuneCountInString(key) == 1 {
-				r, _ := utf8.DecodeLastRuneInString(buffer)
-				buffer = buffer[:bufpos] + key + buffer[bufpos:]
-				bufpos += len(key)
-				cursor += termutil.Runewidth(r)
-			}
-		}
-		if callback != nil {
-			result := callback(buffer, key)
-			if result != buffer {
-				offset = 0
-				buffer, buflen, bufpos, cursor = recalcBuffer(result)
-			}
-		}
-	}
+	return DefaultInputMachine().PromptMinibufferSync(defval, prompt, refresh, callback)
 }
 
 func editorPrompt(prompt string, callback func(string, string)) string {
@@ -278,63 +51,47 @@ func editorPrompt(prompt string, callback func(string, string)) string {
 }
 
 func tabCompletedEditorPrompt(prompt string, getCandidates func(string) []string) string {
-	ret := DynamicPromptWithCallback(prompt, func(int, int) { editorRefreshScreen() }, func(query, key string) string {
+	var lastQuery string
+	var candidates []string
+	choice := -1
+	callback := func(query, key string) string {
 		if key == "TAB" || key == "C-i" {
-			// HACK: Remove tabs from query
 			query = strings.ReplaceAll(query, "\t", "")
 			if getCandidates == nil {
 				return query
 			}
-			candidates := getCandidates(query)
-			if candidates == nil {
-				return query
-			} else if len(candidates) == 1 {
-				return candidates[0]
-			} else if 0 < len(candidates) {
-				choice := 0
-				undecided := true
-				editorSetPrompt("Multiple choices")
-				defer editorSetPrompt("")
-				cachedinput := Global.Input
-				for undecided {
-					Global.Input = candidates[choice]
-					editorRefreshScreen()
-					key := editorGetKey()
-					if key == "TAB" || key == "C-i" || key == "RIGHT" || key == "C-f" {
-						choice++
-						if choice == len(candidates) {
-							choice = 0
-						}
-					} else if key == "LEFT" || key == "C-b" {
-						choice--
-						if choice == -1 {
-							choice = len(candidates) - 1
-						}
-					} else if key == "C-c" || key == "C-g" {
-						return query
-					} else {
-						undecided = false
-					}
-				}
-				Global.Input = cachedinput
-				return candidates[choice]
-			} else {
-				return query
+			if query != lastQuery || len(candidates) == 0 {
+				candidates = getCandidates(query)
+				choice = -1
 			}
-		} else {
-			return query
+			switch len(candidates) {
+			case 0:
+				lastQuery = query
+				return query
+			case 1:
+				choice = 0
+				lastQuery = candidates[0]
+				return candidates[0]
+			default:
+				choice = (choice + 1) % len(candidates)
+				lastQuery = candidates[choice]
+				return candidates[choice]
+			}
 		}
-	})
-	return ret
+		lastQuery = ""
+		candidates = nil
+		choice = -1
+		return query
+	}
+	return DynamicPromptWithCallback(prompt, func(int, int) { editorRefreshScreen() }, callback)
 }
 
 func editorChoiceIndex(title string, choices []string, def int) int {
-	return termutil.ChoiceIndex(title, choices, def)
+	return DefaultInputMachine().PromptChoiceSync(title, choices, def)
 }
 
 func showMessages(mesgs ...string) {
-	CurrentScreen().HideCursor()
-	termutil.DisplayScreenMessage(mesgs...)
+	DefaultInputMachine().ShowMessagesSync(mesgs...)
 }
 
 func ParseTermboxEvent(ev term.Event) string {
@@ -361,25 +118,15 @@ func ParseMouseEvent(ev term.Event) string {
 }
 
 func editorYesNoPrompt(p string, noallowcancel bool) (bool, error) {
-	if noallowcancel {
-		return termutil.YesNo(p, func(int, int) { editorRefreshScreen() }), nil
-	} else {
-		r, err := termutil.YesNoCancel(p, func(int, int) { editorRefreshScreen() })
-		if err != nil {
-			Global.Input = "Cancelled."
-		}
-		return r, err
-	}
+	return DefaultInputMachine().PromptYesNoSync(p, !noallowcancel)
 }
 
 func editorPressKey(p string, keys ...string) string {
-	return termutil.PressKey(p, func(int, int) { editorRefreshScreen() }, keys...)
+	return DefaultInputMachine().PromptKeySync(p, keys, false, false)
 }
 
 func GetRawChar() string {
-	return termutil.GetRawChar(func(int, int) {
-		editorRefreshScreen()
-	})
+	return DefaultInputMachine().PromptKeySync("", nil, true, true)
 }
 
 func InsertRaw() {

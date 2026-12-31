@@ -3,6 +3,7 @@ package tui
 import (
 	"errors"
 
+	"github.com/alexript/tasking/internal/gomacs"
 	"github.com/alexript/tasking/internal/l10n"
 	"github.com/alexript/tasking/internal/storage"
 	"github.com/gdamore/tcell/v2"
@@ -15,13 +16,14 @@ import (
 // the buffer content into the same text area, keeping every buffer's
 // cursor position and dirty state.
 type LogicEditorScreen struct {
-	app     *App
-	sources *LogicSourcesScreen
-	Area    *tview.TextArea
-	layout  *tview.Flex
-	row     *tview.Flex
-	tabs    *logicTabBar
-	outline *logicOutline
+	app       *App
+	sources   *LogicSourcesScreen
+	Area      *tview.TextArea
+	layout    *tview.Flex
+	row       *tview.Flex
+	tabs      *logicTabBar
+	outline   *logicOutline
+	gomacsMgr *gomacs.BufferManager
 
 	outlineOpen   bool
 	loading       bool
@@ -62,11 +64,13 @@ func (s *LogicSourcesScreen) buildEditor() {
 			return
 		}
 		content := editor.Area.GetText()
-		row, _, _, _ := editor.Area.GetCursor()
 		editor.buffer.content = content
+		row, byteCol := editor.areaCursorLineAndByteColumn()
 		editor.buffer.view.cursorLine = row
+		editor.buffer.view.cursorColumn = byteCol
 		editor.buffer.history.record(content, row)
 		editor.buffer.dirty = content != editor.buffer.savedContent
+		editor.syncGomacsFromHost()
 		editor.sources.renderTabs()
 	})
 	editor.outline = newLogicOutline(s.app, "", l10n.Tr("tui.logic_outline_title"), l10n.Tr("tui.logic_no_definitions"), editor.jumpToLine)
@@ -165,13 +169,19 @@ func (s *LogicEditorScreen) loadBuffer(buffer *logicBuffer) {
 	s.loading = true
 	s.Area.SetText(buffer.content, false)
 	s.loading = false
-	if buffer.view.cursorLine > 0 {
-		s.pendingCursor = byteOffsetOfLine(buffer.content, buffer.view.cursorLine+1)
-	} else {
-		s.pendingCursor = -1
-	}
+	lineStr := logicLineTextAt(buffer.content, buffer.view.cursorLine)
+	byteCol := clampLineByteColumn(lineStr, buffer.view.cursorColumn)
+	buffer.view.cursorColumn = byteCol
+	offset := byteOffsetOfLine(buffer.content, buffer.view.cursorLine+1) + byteCol
+	s.Area.Select(offset, offset)
+	s.pendingCursor = offset
 	s.Area.SetTitle(s.sources.bufferTitle(buffer))
 	s.outline.reload(buffer.content, s.sources.annotationsFor(buffer))
+	s.reconcileGomacsTabs()
+	if s.gomacsMgr != nil && s.buffer != nil {
+		s.gomacsMgr.Activate(logicGomacsBufferKey(s.buffer))
+	}
+	s.syncGomacsFromHost()
 }
 
 // stashBuffer stores the edited content and the cursor position of the
@@ -182,9 +192,11 @@ func (s *LogicEditorScreen) stashBuffer() {
 		return
 	}
 	s.buffer.content = s.Area.GetText()
-	row, _, _, _ := s.Area.GetCursor()
+	row, byteCol := s.areaCursorLineAndByteColumn()
 	s.buffer.view.cursorLine = row
+	s.buffer.view.cursorColumn = byteCol
 	s.buffer.history.record(s.buffer.content, row)
+	s.syncGomacsFromHost()
 }
 
 // Save writes the buffer through the service write API. An external change
@@ -263,6 +275,7 @@ func (s *LogicEditorScreen) finishSave(version storage.Version) {
 	s.buffer.savedContent = s.buffer.content
 	s.buffer.dirty = false
 	s.buffer.externalReload = false
+	s.syncGomacsBaselineAndReload()
 	s.sources.renderTabs()
 	s.app.Status.SetText(l10n.Tr("tui.logic_saved", s.buffer.name))
 	s.sources.rememberSession()
@@ -323,10 +336,12 @@ func (s *LogicEditorScreen) reloadExternal(conflict *storage.ResourceConflict) {
 	s.buffer.dirty = false
 	s.buffer.externalReload = true
 	s.buffer.history.reset(content)
+	s.buffer.view.cursorLine, s.buffer.view.cursorColumn = 0, 0
 	s.loading = true
 	s.Area.SetText(content, false)
 	s.loading = false
 	s.pendingCursor = 0
+	s.syncGomacsBaselineAndReload()
 	s.outline.reload(content, s.sources.annotationsFor(s.buffer))
 	s.sources.renderTabs()
 	s.app.Status.SetText(l10n.Tr("tui.logic_external_reloaded", s.buffer.name))
@@ -361,7 +376,9 @@ func (s *LogicEditorScreen) applyHistoryState(state logicEditState) {
 	s.pendingCursor = offset
 	s.buffer.content = state.content
 	s.buffer.view.cursorLine = state.cursorLine
+	s.buffer.view.cursorColumn = 0
 	s.buffer.dirty = state.content != s.buffer.savedContent
+	s.syncGomacsFromHost()
 	s.outline.reload(state.content, s.sources.annotationsFor(s.buffer))
 	s.sources.renderTabs()
 }

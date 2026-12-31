@@ -27,12 +27,13 @@ type logicBuffer struct {
 	externalReload bool
 }
 
-// logicBufferView is the remembered position of one buffer: either the
-// viewer scroll row or the editor cursor line, depending on which page last
-// showed the buffer.
+// logicBufferView is the remembered position of one buffer: the viewer
+// scroll row and/or the editor cursor line and byte column within the line,
+// depending on which page last showed the buffer.
 type logicBufferView struct {
-	scrollRow  int
-	cursorLine int
+	scrollRow    int
+	cursorLine   int
+	cursorColumn int
 }
 
 type logicEditState struct {

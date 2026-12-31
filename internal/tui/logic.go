@@ -650,6 +650,7 @@ func (s *LogicSourcesScreen) newTabBar() *logicTabBar {
 }
 
 func (s *LogicSourcesScreen) renderTabs() {
+	s.reconcileGomacsTabs()
 	for _, bar := range s.tabBars() {
 		_, _, width, _ := bar.GetInnerRect()
 		bar.SetText(s.logicTabsText(width))

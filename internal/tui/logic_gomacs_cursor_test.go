@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -316,5 +317,68 @@ func TestLogicGomacsCursorSessionRestoreAfterRestart(t *testing.T) {
 	betaBuf := restored.buffers.byKey[logicBufferKey(logic.LayerPersonal, "beta.lisp")]
 	if betaBuf == nil || betaBuf.view.cursorLine != 2 || betaBuf.view.cursorColumn != 5 {
 		t.Fatalf("restored background beta buffer = %+v, want cursor (2,5)", betaBuf)
+	}
+}
+
+func TestLogicEditorLongTabNamesGomacsBridgesAndSwitching(t *testing.T) {
+	app, _ := newTestApp(t)
+	projectDir := filepath.Join(app.Service.Root(), storage.ProjectDirName, storage.LogicDirName)
+	names := []string{
+		"alpha-extremely-long-policy-name.lisp",
+		"beta-extremely-long-policy-name.lisp",
+		"gamma-extremely-long-policy-name.lisp",
+		"delta-extremely-long-policy-name.lisp",
+	}
+	for i, name := range names {
+		content := fmt.Sprintf("(defn rule%d-a [] 1)\n(defn rule%d-b [] %d)\n", i, i, i+10)
+		writeTUILogicFile(t, projectDir, name, content)
+	}
+
+	sources := app.ShowLogicSources()
+	var editor *LogicEditorScreen
+	for _, name := range names {
+		editor = sources.OpenEditorAt(projectIndexOf(t, sources, name))
+	}
+	editor = sources.OpenEditorAt(projectIndexOf(t, sources, names[0]))
+	simulation := newDrawnSimulation(t, app, 80, 24)
+	content := simulationText(simulation, 80, 24)
+	if strings.Contains(content, "[project/"+names[3]+"]") {
+		t.Fatalf("80-col tab bar rendered unabridged long tab name:\n%s", content)
+	}
+
+	wantKeys := make([]string, 0, len(names))
+	for _, name := range names {
+		wantKeys = append(wantKeys, logicBufferKey(logic.LayerProject, name))
+	}
+	mgr := editor.GomacsManager()
+	if gotKeys := mgr.Keys(); strings.Join(gotKeys, "|") != strings.Join(wantKeys, "|") {
+		t.Fatalf("gomacs manager keys = %v, want open order %v", gotKeys, wantKeys)
+	}
+
+	// One full Tab cycle visiting every buffer, setting a distinct cursor via gomacs.
+	for i, name := range names {
+		if sources.active == nil || sources.active.name != name {
+			t.Fatalf("cycle step %d active buffer = %+v, want %s", i, sources.active, name)
+		}
+		editor.GomacsBridge().Buffer().SetCursorPosition(i%2, 1)
+		editor.SyncFromGomacs()
+		pressKey(t, editor.layout, tcell.KeyTab, 0)
+		newDrawnSimulation(t, app, 80, 24)
+	}
+
+	// Second full Tab cycle back at names[0]: active key and cursor restored per tab.
+	for i, name := range names {
+		wantKey := logicBufferKey(logic.LayerProject, name)
+		if mgr.ActiveKey() != wantKey || sources.active.name != name {
+			t.Fatalf("verify step %d active gomacs key = %q (buffer %v), want %q", i, mgr.ActiveKey(), sources.active.name, wantKey)
+		}
+		if line, col := editor.GomacsBridge().Buffer().CursorPosition(); line != i%2 || col != 1 {
+			t.Fatalf("tab %s gomacs cursor = (%d,%d), want (%d,1)", name, line, col, i%2)
+		}
+		pressKey(t, editor.layout, tcell.KeyTab, 0)
+		newDrawnSimulation(t, app, 80, 24)
+	}
+	if mgr.ActiveKey() != wantKeys[0] {
+		t.Fatalf("final wrap active gomacs key = %q, want %q", mgr.ActiveKey(), wantKeys[0])
 	}
 }

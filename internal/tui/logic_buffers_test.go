@@ -69,11 +69,22 @@ func TestLogicBufferSwitchingKeepsPositions(t *testing.T) {
 	newDrawnSimulation(t, app, 120, 40)                                                                        // lay out the text area
 	editor.Area.Select(byteOffsetOfLine(editor.Area.GetText(), 5), byteOffsetOfLine(editor.Area.GetText(), 5)) // line 5
 	editor.stashBuffer()
+	personalKey := logicBufferKey(logic.LayerPersonal, "mine.lisp")
+	projectKey := logicBufferKey(logic.LayerProject, "rules.lisp")
+	if line, _ := editor.GomacsManager().Bridge(personalKey).Buffer().CursorPosition(); line != 4 {
+		t.Fatalf("personal gomacs cursor after stash = line %d, want 4", line)
+	}
 
 	// Tab from the editor cycles to the project buffer, also in the editor.
 	pressKey(t, screen.editor.layout, tcell.KeyTab, 0)
 	if app.mode != "logic-editor" || screen.active.name != "rules.lisp" {
 		t.Fatalf("after Tab: mode = %q, active = %q", app.mode, screen.active.name)
+	}
+	if editor.GomacsManager().ActiveKey() != projectKey {
+		t.Fatalf("active gomacs key after Tab = %q, want %q", editor.GomacsManager().ActiveKey(), projectKey)
+	}
+	if line, _ := editor.GomacsManager().Bridge(personalKey).Buffer().CursorPosition(); line != 4 {
+		t.Fatalf("background personal gomacs cursor lost line 4: got %d", line)
 	}
 
 	// Tab again wraps back to the personal buffer, cursor restored at line 5
@@ -87,11 +98,17 @@ func TestLogicBufferSwitchingKeepsPositions(t *testing.T) {
 	if row != 4 {
 		t.Fatalf("cursor row = %d, want 4 (line 5)", row)
 	}
+	if line, _ := editor.GomacsManager().Bridge(personalKey).Buffer().CursorPosition(); line != 4 {
+		t.Fatalf("restored personal gomacs cursor line = %d, want 4", line)
+	}
 
 	// Shift-Tab cycles backwards to the project buffer.
 	pressKey(t, screen.editor.layout, tcell.KeyBacktab, 0)
 	if app.mode != "logic-editor" || screen.active.name != "rules.lisp" {
 		t.Fatalf("after Backtab: mode = %q, active = %q", app.mode, screen.active.name)
+	}
+	if editor.GomacsManager().ActiveKey() != projectKey {
+		t.Fatalf("active gomacs key after Backtab = %q, want %q", editor.GomacsManager().ActiveKey(), projectKey)
 	}
 }
 
@@ -109,6 +126,9 @@ func TestLogicBufferDirtyIndicatorClearsOnSave(t *testing.T) {
 	if !screen.active.dirty {
 		t.Fatal("buffer not marked dirty after an edit")
 	}
+	if br := editor.GomacsBridge(); !br.Dirty() || !br.Buffer().Dirty || br.Buffer().TextContent() != "(defn mine [] 2)\n" {
+		t.Fatalf("gomacs bridge dirty state after edit = %v/%v", br.Dirty(), br.Buffer().Dirty)
+	}
 	simulation := newDrawnSimulation(t, app, 120, 40)
 	if content := simulationText(simulation, 120, 40); !strings.Contains(content, "personal/mine.lisp*") {
 		t.Fatalf("dirty tab missing:\n%s", content)
@@ -116,6 +136,9 @@ func TestLogicBufferDirtyIndicatorClearsOnSave(t *testing.T) {
 	editor.Save()
 	if screen.active.dirty {
 		t.Fatal("buffer still dirty after save")
+	}
+	if br := editor.GomacsBridge(); br.Dirty() || br.Buffer().Dirty {
+		t.Fatal("gomacs bridge still dirty after save")
 	}
 	simulation = newDrawnSimulation(t, app, 120, 40)
 	if content := simulationText(simulation, 120, 40); strings.Contains(content, "personal/mine.lisp*") {

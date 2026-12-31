@@ -53,6 +53,11 @@ func TestLogicSessionRestoresDirtyBuffersAndCursorAfterRestart(t *testing.T) {
 	if row, _, _, _ := reopened.activeLogicEditor.Area.GetCursor(); row != wantRow {
 		t.Fatalf("restored cursor row = %d, want original row %d", row, wantRow)
 	}
+	if br := reopened.activeLogicEditor.GomacsBridge(); br == nil || br.Buffer().TextContent() != local || !br.Dirty() {
+		t.Fatalf("restored gomacs bridge dirty/text mismatch: %+v", br)
+	} else if line, _ := br.Buffer().CursorPosition(); line != wantRow {
+		t.Fatalf("restored gomacs cursor line = %d, want %d", line, wantRow)
+	}
 	if _, ok := restored.buffers.byKey[logicBufferKey(logic.LayerBuiltin, "base.lisp")]; !ok {
 		t.Fatal("clean built-in buffer was not restored")
 	}

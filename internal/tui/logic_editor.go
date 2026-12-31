@@ -454,6 +454,7 @@ func (s *LogicEditorScreen) confirmDiscard() {
 		s.app.Pages.RemovePage("logic-unsaved")
 		if buttonIndex == 0 {
 			s.sources.buffers.drop(s.buffer)
+			s.sources.reconcileGomacsTabs()
 			s.buffer = nil
 			s.Close()
 			return

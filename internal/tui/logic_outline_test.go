@@ -114,6 +114,12 @@ func TestLogicEditorOutlineJumpMovesCursor(t *testing.T) {
 	if row != 2 {
 		t.Fatalf("cursor row = %d, want 2 (line 3)", row)
 	}
+	if line, col := editor.GomacsBridge().Buffer().CursorPosition(); line != 2 || col != 0 {
+		t.Fatalf("outline jump gomacs cursor = (%d,%d), want (2,0)", line, col)
+	}
+	if editor.buffer.view.cursorLine != 2 {
+		t.Fatalf("outline jump view cursorLine = %d, want 2", editor.buffer.view.cursorLine)
+	}
 
 	// Esc closes the outline first, then the editor.
 	pressKey(t, editor.layout, tcell.KeyEscape, 0)

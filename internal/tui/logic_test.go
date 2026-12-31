@@ -203,8 +203,17 @@ func TestLogicEditorOpensAndSavesPersonalFile(t *testing.T) {
 	if app.mode != "logic-editor" {
 		t.Fatalf("mode = %q, want logic-editor", app.mode)
 	}
+	if br := editor.GomacsBridge(); br == nil || br.Buffer().TextContent() != "(defn mine [] 1)\n" || editor.GomacsManager().ActiveKey() != logicBufferKey(editor.buffer.layer, editor.buffer.name) {
+		t.Fatalf("open bridge not synchronized: %+v", br)
+	}
 	editor.Area.SetText("(defn mine [] 2)\n", false)
+	if !editor.GomacsBridge().Dirty() {
+		t.Fatal("gomacs bridge not dirty after Area edit")
+	}
 	editor.Save()
+	if editor.GomacsBridge().Dirty() || editor.GomacsBridge().Buffer().TextContent() != "(defn mine [] 2)\n" {
+		t.Fatalf("gomacs bridge dirty/text mismatch after Save: %v", editor.GomacsBridge().Dirty())
+	}
 	data, err := os.ReadFile(filepath.Join(personalDir, "mine.lisp"))
 	if err != nil {
 		t.Fatal(err)
@@ -227,8 +236,14 @@ func TestLogicEditorCtrlSPreservesExactText(t *testing.T) {
 	editor := screen.OpenEditorAt(personalLogicEntryIndex(t, screen, "mine.lisp"))
 	content := "(defn mine []\n  (let [value 1]  \n\n    (+ value 2)))"
 	editor.Area.SetText(content, false)
+	br := editor.GomacsBridge()
+	if br == nil || br.Buffer().TextContent() != content {
+		t.Fatalf("gomacs model text = %q, want exact %q", br.Buffer().TextContent(), content)
+	}
 	pressKey(t, editor.layout, tcell.KeyCtrlS, 0)
-
+	if br.Dirty() || br.Buffer().Dirty || editor.buffer.dirty {
+		t.Fatal("bridge or model still dirty after Ctrl-S")
+	}
 	data, err := os.ReadFile(filepath.Join(personalDir, "mine.lisp"))
 	if err != nil {
 		t.Fatal(err)
@@ -318,6 +333,13 @@ func TestLogicEditorExternalChangeChoices(t *testing.T) {
 			}
 			if screen.active.dirty != test.wantDirty {
 				t.Fatalf("dirty = %v, want %v", screen.active.dirty, test.wantDirty)
+			}
+			br := editor.GomacsBridge()
+			if br == nil || br.Buffer().TextContent() != test.wantInEditor {
+				t.Fatalf("gomacs model content after %s = %q, want %q", test.name, br.Buffer().TextContent(), test.wantInEditor)
+			}
+			if br.Dirty() != test.wantDirty || br.Buffer().Dirty != test.wantDirty {
+				t.Fatalf("gomacs bridge dirty after %s = %v/%v, want %v", test.name, br.Dirty(), br.Buffer().Dirty, test.wantDirty)
 			}
 			if app.Pages.HasPage("logic-external") {
 				t.Fatal("external confirmation remained open")

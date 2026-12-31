@@ -169,6 +169,9 @@ func TestLogicEditorCloseConfirmsUnsavedChanges(t *testing.T) {
 	editor := screen.OpenEditorAt(personalLogicEntryIndex(t, screen, "mine.lisp"))
 	newDrawnSimulation(t, app, 120, 40)
 	editor.Area.Replace(0, editor.Area.GetTextLength(), "(defn mine [] 2)\n")
+	if br := editor.GomacsBridge(); br == nil || !br.Dirty() || br.Buffer().TextContent() != "(defn mine [] 2)\n" {
+		t.Fatal("gomacs bridge missing dirty edit before close confirmation")
+	}
 
 	// Esc with unsaved edits asks first; Escape on the modal keeps the
 	// editor open.
@@ -194,6 +197,9 @@ func TestLogicEditorCloseConfirmsUnsavedChanges(t *testing.T) {
 	if got := len(screen.buffers.list()); got != 0 {
 		t.Fatalf("buffers after discard = %d, want 0 (dropped)", got)
 	}
+	if got := editor.GomacsManager().Len(); got != 0 {
+		t.Fatalf("gomacs manager still holds %d bridges after discard", got)
+	}
 	data, err := os.ReadFile(filepath.Join(personalDir, "mine.lisp"))
 	if err != nil {
 		t.Fatal(err)
@@ -206,6 +212,9 @@ func TestLogicEditorCloseConfirmsUnsavedChanges(t *testing.T) {
 	screen.OpenEditorAt(personalLogicEntryIndex(t, screen, "mine.lisp"))
 	if got := screen.editor.Area.GetText(); got != "(defn mine [] 1)\n" {
 		t.Fatalf("reopened content = %q", got)
+	}
+	if br := screen.editor.GomacsBridge(); br == nil || br.Buffer().TextContent() != "(defn mine [] 1)\n" || br.Dirty() {
+		t.Fatalf("reopened gomacs bridge not clean/synced: dirty=%v", br.Dirty())
 	}
 }
 

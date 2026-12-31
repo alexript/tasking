@@ -6,8 +6,8 @@ title: Интеграция с экраном бизнес-логики
 priority: 4000
 parent: EPI-01MAY4P9VQF78NPVF5JDMGP8RD
 created_at: 2026-12-28T10:56:22.645690425Z
-updated_at: 2026-12-28T10:56:22.645690425Z
-completed_at: null
+updated_at: 2026-12-31T04:56:56.831861907Z
+completed_at: 2026-12-31T04:56:56.831861907Z
 reopened_at: null
 deleted_at: null
 ---

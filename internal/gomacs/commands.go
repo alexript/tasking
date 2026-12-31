@@ -74,22 +74,8 @@ func (c *CommandList) PutCommand(key string, command *CommandFunc) {
 	}
 }
 
-func getMousek(key string) string {
-	var mousek string
-	var x, y int
-	_, err := fmt.Sscanf(key, "<%s %d %d>", &mousek, &x, &y)
-	if err == nil {
-		Global.MouseX = x
-		Global.MouseY = y
-		return mousek
-	} else {
-		return key
-	}
-}
-
 func GetCommand(key string, tree *CommandList, majorMode *CommandList) (*CommandFunc, error) {
 	Global.Input += key + " "
-	key = getMousek(key)
 	editorRefreshScreen()
 
 	var mChild, child *CommandList
@@ -616,30 +602,6 @@ Current key bindings:
 	DefineCommand(&CommandFunc{"keyboard-quit",
 		func(*glisp.Zlisp) {
 			keyboardQuit()
-		}, false})
-	DefineCommand(&CommandFunc{"mouse-set-point",
-		func(*glisp.Zlisp) {
-			JumpToMousePoint()
-		}, false})
-	DefineCommand(&CommandFunc{"mouse-drag-region",
-		func(*glisp.Zlisp) {
-			MouseDragRegion()
-		}, false})
-	DefineCommand(&CommandFunc{"mwheel-scroll-up",
-		func(*glisp.Zlisp) {
-			MouseScrollUp()
-		}, false})
-	DefineCommand(&CommandFunc{"mwheel-scroll-down",
-		func(*glisp.Zlisp) {
-			MouseScrollDown()
-		}, false})
-	DefineCommand(&CommandFunc{"mouse-release",
-		func(*glisp.Zlisp) {
-			MouseRelease()
-		}, false})
-	DefineCommand(&CommandFunc{"mouse-yank-primary",
-		func(*glisp.Zlisp) {
-			MouseYankXsel()
 		}, false})
 	DefineCommand(&CommandFunc{"insert-space-maybe-fill",
 		func(*glisp.Zlisp) {

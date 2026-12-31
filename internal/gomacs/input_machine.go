@@ -616,8 +616,9 @@ func (m *InputMachine) SetRenderHook(fn func()) {
 	m.onRender = fn
 }
 
-// HandleEvent consumes a single input event (key, mouse, or resize) and never
-// blocks on further input.
+// HandleEvent consumes a single input event (key or resize) and never blocks
+// on further input. Normal-mode mouse events are not editor commands and are
+// left unhandled (returns false) for the host widget to process.
 func (m *InputMachine) HandleEvent(ev term.Event) bool {
 	m.mu.Lock()
 	sess := m.session
@@ -641,14 +642,11 @@ func (m *InputMachine) HandleEvent(ev term.Event) bool {
 		m.handleSessionKey(sess, key)
 		return true
 	}
-	if ev.Type == term.EventKey || ev.Type == term.EventMouse {
-		var key string
-		if ev.Type == term.EventKey {
-			key = ParseTermboxEvent(ev)
-		} else {
-			key = ParseMouseEvent(ev)
-		}
-		m.HandleKey(key)
+	if ev.Type == term.EventMouse {
+		return false
+	}
+	if ev.Type == term.EventKey {
+		m.HandleKey(ParseTermboxEvent(ev))
 		return true
 	}
 	return false

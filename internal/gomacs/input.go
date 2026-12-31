@@ -1,7 +1,6 @@
 package gomacs
 
 import (
-	"fmt"
 	"strings"
 	"unicode/utf8"
 
@@ -96,25 +95,6 @@ func showMessages(mesgs ...string) {
 
 func ParseTermboxEvent(ev term.Event) string {
 	return termutil.ParseTermboxEvent(ev)
-}
-
-func ParseMouseEvent(ev term.Event) string {
-	var mousestr string
-	switch ev.Key {
-	case term.MouseLeft:
-		mousestr = "mouse1"
-	case term.MouseMiddle:
-		mousestr = "mouse2"
-	case term.MouseRight:
-		mousestr = "mouse3"
-	case term.MouseRelease:
-		mousestr = "up-mouse"
-	case term.MouseWheelUp:
-		mousestr = "mouse4"
-	case term.MouseWheelDown:
-		mousestr = "mouse5"
-	}
-	return fmt.Sprintf("<%s %d %d>", mousestr, ev.MouseX, ev.MouseY)
 }
 
 func editorYesNoPrompt(p string, noallowcancel bool) (bool, error) {

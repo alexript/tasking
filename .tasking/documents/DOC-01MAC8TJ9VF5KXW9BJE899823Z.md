@@ -4,7 +4,7 @@ id: DOC-01MAC8TJ9VF5KXW9BJE899823Z
 title: План продукта и реализации (PLAN)
 entity_id: EPI-01MAC8TJ3DM3SRTC08BMSQBVAG
 created_at: 2026-12-21T12:22:05.883519754Z
-updated_at: 2026-12-31T06:48:10.39818992Z
+updated_at: 2026-12-31T07:17:29.859389782Z
 deleted_at: null
 ---
 
@@ -110,7 +110,13 @@ depends_on: [TSK-..., SUB-..., BUG-...]
 
 Для task, subtask и bug поддерживается ненаправленная связь `related_to`, обозначающая смысловую или рабочую связь без блокировки. Она отличается от `depends_on`: не меняет readiness, completion, PickWork, родителя или порядок иерархии и не создаёт цикловых ограничений. Самоссылки, связи epic/story и создание связей с неизвестными или удалёнными сущностями отклоняются; существующая связь с позднее удалённой сущностью остаётся доступной для аудита с фактическим состоянием `deleted`.
 
-Пара хранится один раз в canonical Markdown сущности с лексикографически меньшим ID (holder), а обратная связь вычисляется по индексу. `related_to` сортируется и дедуплицируется; `null` в старом файле обратно совместимо, а процессы, понимающие capability `entity.related_to`, проверяют его при строгом чтении. ID сохраняются при переименовании и перемещении. Link в любом направлении идемпотентен и возвращает `created=false` для существующей пары; Unlink удаляет хранимое представление в любом направлении, а для отсутствующей пары возвращает `removed=false`. Мутации проходят общий service под project lock, принимают `expected_version` исходной сущности и при конфликте не перезаписывают Markdown; обе стороны возвращаются с актуальными версиями. Watcher применяет внешние изменения по digest, поэтому прямой и обратный списки `Related` после reload совпадают.
+Связи между сущностями хранятся и изменяются по следующим правилам:
+
+- **Хранение пары:** пара хранится один раз в canonical Markdown сущности с лексикографически меньшим ID (holder), а обратная связь вычисляется по индексу. ID сохраняются при переименовании и перемещении.
+- **Поле связей:** `related_to` сортируется и дедуплицируется. Значение `null` в старом файле обратно совместимо, а процессы, понимающие capability `entity.related_to`, проверяют его при строгом чтении.
+- **Link и Unlink:** Link в любом направлении идемпотентен и возвращает `created=false` для существующей пары. Unlink удаляет хранимое представление в любом направлении, а для отсутствующей пары возвращает `removed=false`.
+- **Мутации и версии:** мутации проходят общий service под project lock и принимают `expected_version` исходной сущности. При конфликте Markdown не перезаписывается, а обе стороны возвращаются с актуальными версиями.
+- **Внешние изменения:** watcher применяет внешние изменения по digest, поэтому прямой и обратный списки `Related` после reload совпадают.
 
 ### 2.5. Завершение и готовность
 
@@ -215,9 +221,19 @@ deleted_at: null
 - обнаруживать повторяющиеся ID, неверные типы, битые ссылки и циклы;
 - поддерживать миграции схемы через отдельный интерфейс мигратора.
 
-Для предотвращения одновременной записи несколькими процессами используется межпроцессная блокировка `.tasking`. Внешние изменения файлов обнаруживаются watcher’ом с debounce и повторной загрузкой затронутых сущностей. События разрешаются по digest файла (`storage.Version`), а не по `UpdatedAt`: при равенстве digest с отслеживаемой версией событие игнорируется, при расхождении применяется содержимое с диска — debounced-снимок события может отставать, поэтому перед применением digest сверяется с актуальным файлом, и повторное чтение гарантирует, что индекс и версии соответствуют последней версии на диске независимо от порядка и дублирования событий. Removed-событие применяется только к отслеживаемой сущности; если файл на диске существует и совпадает с отслеживаемой версией, удаление считается устаревшим. TUI обновляет свой поисковый индекс из состояния сервиса, а не из сырого события. Перед записью дополнительно проверяется версия исходного файла, чтобы не затереть изменение, появившееся после открытия формы.
+Защита от гонок и синхронизация внешних изменений файлов устроены следующим образом:
 
-Модель конкурентности для нескольких процессов: единица сериализации — project flock на `.tasking/.lock`, который каждая запись удерживает вместе с service-мьютексом; порядок захвата service mutex → project flock → git flock исключает дедлоки. Ожидание flock ограничено `lock.project_wait_seconds` и возвращает `lock_busy`. Записи атомарны (temporary file + rename) и защищены optimistic-версией: агент читает `version` сущности, передаёт `expected_version` и на `version_conflict` перечитывает сущность и повторяет; последний writer без `expected_version` побеждает. MCP-чтения выполняют `Reload` с диска перед ответом, поэтому свежесть чтений не зависит от watcher’а; watcher обновляет индекс по digest-модели. Сквозной тест двух реальных stdio MCP-процессов покрывает смешанные create/update/search/tree/complete, optimistic-обновления одной сущности с ретраями `version_conflict` и согласованность дерева, валидации и диска после завершения.
+- **Межпроцессная блокировка:** для предотвращения одновременной записи несколькими процессами используется межпроцессная блокировка `.tasking`. Перед записью дополнительно проверяется версия исходного файла, чтобы не затереть изменение, появившееся после открытия формы.
+- **Watcher и digest:** внешние изменения файлов обнаруживаются watcher’ом с debounce и повторной загрузкой затронутых сущностей. События разрешаются по digest файла (`storage.Version`), а не по `UpdatedAt`.
+- **Сравнение digest:** при равенстве digest с отслеживаемой версией событие игнорируется, а при расхождении применяется содержимое с диска. Debounced-снимок события может отставать, поэтому перед применением digest сверяется с актуальным файлом. Повторное чтение гарантирует, что индекс и версии соответствуют последней версии на диске независимо от порядка и дублирования событий.
+- **Removed-события и индекс TUI:** Removed-событие применяется только к отслеживаемой сущности. Если файл на диске существует и совпадает с отслеживаемой версией, удаление считается устаревшим. TUI обновляет свой поисковый индекс из состояния сервиса, а не из сырого события.
+
+Модель конкурентности для нескольких процессов опирается на блокировки, атомарную запись и контроль версий:
+
+- **Блокировки и дедлоки:** единица сериализации — project flock на `.tasking/.lock`, который каждая запись удерживает вместе с service-мьютексом. Порядок захвата service mutex → project flock → git flock исключает дедлоки. Ожидание flock ограничено `lock.project_wait_seconds` и возвращает `lock_busy`.
+- **Атомарность и optimistic-версии:** записи атомарны (temporary file + rename) и защищены optimistic-версией. Агент читает `version` сущности, передаёт `expected_version` и на `version_conflict` перечитывает сущность и повторяет попытку. Последний writer без `expected_version` побеждает.
+- **Свежесть чтений:** MCP-чтения выполняют `Reload` с диска перед ответом, поэтому свежесть чтений не зависит от watcher’а. Watcher обновляет индекс по digest-модели.
+- **Сквозной тест:** тест двух реальных stdio MCP-процессов покрывает смешанные create/update/search/tree/complete, optimistic-обновления одной сущности с ретраями `version_conflict` и согласованность дерева, валидации и диска после завершения.
 
 ### 3.2. Связанные документы
 
@@ -225,11 +241,28 @@ deleted_at: null
 
 Связь использует стабильный ID сущности и сохраняется при её переименовании или перемещении. Документы не имеют kind, state, priority, parent, dependencies или completed_at; они не входят в entity index, дерево, обычный поиск, PickWork, readiness и вычисление завершения. Общий сервис предоставляет `CreateDocument`, `ListDocuments`, `GetDocument`, `UpdateDocument` и `DeleteDocument`; watcher передаёт отдельные document-события.
 
-Регрессионные планы хранятся в `.tasking/regressions/plans/<RPL-ID>.md`, а запуски — в `.tasking/regressions/runs/<RRN-ID>.md`. Общий service предоставляет `CreateRegressionPlan`, `ListRegressionPlans`, `GetRegressionPlan`, `UpdateRegressionPlan`, `DeleteRegressionPlan`, `RestoreRegressionPlan` и `RegressionPlanVersion`. Допустимые target — существующие неудалённые task/subtask/bug. При создании пустые case IDs получают стабильные RLC-ID; полный Update сохраняет переданные IDs и порядок, а metadata и cases применяются атомарно с expected_version. No-op не меняет Markdown, `updated_at` или версию. Delete только устанавливает `deleted_at`, Restore сохраняет cases и run history; повторные Delete/Restore возвращают `changed=false`. List фильтрует `entity_id`/`include_deleted` и сортирует created_at/ID. Watcher наблюдает plans/runs и публикует отдельные типизированные `RegressionPlan`/`RegressionRun` события; Service синхронизирует regression maps и derived indexes без изменения entity readiness/completion.
+Хранение и сервисная обработка регрессионных планов устроены следующим образом:
 
-Оба ресурса используют `schema: 1` и строгое детерминированное YAML front matter. План содержит `id` (RPL), `entity_id`, `title`, упорядоченные `cases`, `created_at`, `updated_at`, `deleted_at`; описание хранится Markdown-телом. Case содержит стабильный `id` (RLC), `title`, `preconditions`, `steps`, `expected`, `priority`, `enabled`. Запуск содержит `id` (RRN), `plan_id`, `entity_id`, `plan_digest`, упорядоченные `results` (`case_id`, `status`, optional `note`), `started_at`, `finished_at`, `created_at`, а summary — Markdown-телом. Неизвестные поля, несколько YAML-документов, неподдерживаемая schema и отсутствующие обязательные timestamps отклоняются; сериализация нормализует UTC и тело, а повторный marshal того же содержимого даёт те же bytes. Эти ресурсы не входят в entity index и не меняют дерево или readiness.
+- **Пути хранения:** регрессионные планы хранятся в `.tasking/regressions/plans/<RPL-ID>.md`, а запуски — в `.tasking/regressions/runs/<RRN-ID>.md`.
+- **Методы общего service:** общий service предоставляет `CreateRegressionPlan`, `ListRegressionPlans`, `GetRegressionPlan`, `UpdateRegressionPlan`, `DeleteRegressionPlan`, `RestoreRegressionPlan` и `RegressionPlanVersion`. Допустимые target — существующие неудалённые task/subtask/bug.
+- **Создание и Update:** при создании пустые case IDs получают стабильные RLC-ID. Полный Update сохраняет переданные IDs и порядок, а metadata и cases применяются атомарно с expected_version. No-op не меняет Markdown, `updated_at` или версию.
+- **Delete, Restore и List:** Delete только устанавливает `deleted_at`, а Restore сохраняет cases и run history. Повторные Delete/Restore возвращают `changed=false`. List фильтрует `entity_id`/`include_deleted` и сортирует created_at/ID.
+- **Watcher и индексы:** watcher наблюдает plans/runs и публикует отдельные типизированные `RegressionPlan`/`RegressionRun` события. Service синхронизирует regression maps и derived indexes без изменения entity readiness/completion.
 
-`service.RecordRegressionRun` выполняет append-only запись run для существующей неудалённой версии плана с expected_version. `PlanDigest` — SHA-256 canonical Markdown плана. Каждый enabled case должен иметь ровно один результат; unknown, duplicate и missing IDs отклоняют весь run. Disabled cases по умолчанию сохраняются как `skipped`, но допускают явный `not_run`; остальные статусы для них запрещены. Результаты сериализуются в порядке cases плана вместе со started_at/finished_at, created_at и Markdown summary. Service возвращает pass/fail/blocked/skipped/not_run counts и overall status: fail → blocked → not_run → pass при наличии pass → skipped. `ListRegressionRuns` сортирует историю по created_at/ID, `LatestRegressionRun` выбирает последний элемент того же порядка. Новая версия плана получает новый digest для следующего run и не переписывает прежние запуски.
+Оба ресурса регрессионного контура используют `schema: 1` и строгое детерминированное YAML front matter.
+
+- **Схема плана:** план содержит `id` (RPL), `entity_id`, `title`, упорядоченные `cases`, `created_at`, `updated_at`, `deleted_at`, а описание хранится Markdown-телом.
+- **Схема case:** case содержит стабильный `id` (RLC), `title`, `preconditions`, `steps`, `expected`, `priority` и `enabled`.
+- **Схема запуска:** запуск содержит `id` (RRN), `plan_id`, `entity_id`, `plan_digest`, упорядоченные `results` (`case_id`, `status`, optional `note`), `started_at`, `finished_at`, `created_at`, а summary хранится Markdown-телом.
+- **Валидация и сериализация:** неизвестные поля, несколько YAML-документов, неподдерживаемая schema и отсутствующие обязательные timestamps отклоняются. Сериализация нормализует UTC и тело, а повторный marshal того же содержимого даёт те же bytes.
+- **Изоляция от дерева:** эти ресурсы не входят в entity index и не меняют дерево или readiness.
+
+Запись и чтение результатов регрессионных запусков выполняются по следующим правилам:
+
+- **Append-only запись и digest:** `service.RecordRegressionRun` выполняет append-only запись run для существующей неудалённой версии плана с expected_version. `PlanDigest` представляет собой SHA-256 canonical Markdown плана.
+- **Проверка результатов:** каждый enabled case должен иметь ровно один результат; unknown, duplicate и missing IDs отклоняют весь run. Disabled cases по умолчанию сохраняются как `skipped`, но допускают явный `not_run`; остальные статусы для них запрещены.
+- **Сериализация и статус:** результаты сериализуются в порядке cases плана вместе со started_at/finished_at, created_at и Markdown summary. Service возвращает pass/fail/blocked/skipped/not_run counts и overall status в порядке приоритета: fail → blocked → not_run → pass при наличии pass → skipped.
+- **История запусков:** `ListRegressionRuns` сортирует историю по created_at/ID, а `LatestRegressionRun` выбирает последний элемент того же порядка. Новая версия плана получает новый digest для следующего run и не переписывает прежние запуски.
 
 ### 3.3. Определение корня проекта
 
@@ -258,7 +291,12 @@ deleted_at: null
 
 CLI-флаги применяются к текущему запуску и не перезаписывают конфигурационные файлы. TUI, MCP и ACP получают одинаковую эффективную конфигурацию через общий загрузчик.
 
-Язык интерфейса задаётся ключом `locale` и флагом `--locale` с обычными приоритетами слоёв. При отсутствии явного значения используются `LC_ALL`, `LC_MESSAGES`, `LANG` и затем `en-US`. Поддерживаются `en-US`, `ru-RU`, `fr-FR`, `de-DE`, `it-IT`, `es-ES`, `ja-JP`, `zh-TW` и `ko-KR`; региональные варианты и суффиксы кодировки нормализуются. Неподдерживаемая системная локаль даёт fallback на английский, а явно заданная в конфигурации или CLI — ошибку. Каталоги встраиваются из `internal/l10n/locales/<locale>/messages.yml` через `embed.FS`; отсутствующий ключ использует английский текст. Машинные идентификаторы и коды ошибок не локализуются.
+Локализация интерфейса управляется конфигурацией и переменными окружения:
+
+- **Выбор локали:** язык интерфейса задаётся ключом `locale` и флагом `--locale` с обычными приоритетами слоёв. При отсутствии явного значения используются `LC_ALL`, `LC_MESSAGES`, `LANG` и затем `en-US`.
+- **Поддерживаемые языки:** поддерживаются `en-US`, `ru-RU`, `fr-FR`, `de-DE`, `it-IT`, `es-ES`, `ja-JP`, `zh-TW` и `ko-KR`; региональные варианты и суффиксы кодировки нормализуются.
+- **Fallback и ошибки:** неподдерживаемая системная локаль даёт fallback на английский, а явно заданная в конфигурации или CLI — ошибку.
+- **Каталоги и идентификаторы:** каталоги встраиваются из `internal/l10n/locales/<locale>/messages.yml` через `embed.FS`; отсутствующий ключ использует английский текст. Машинные идентификаторы и коды ошибок не локализуются.
 
 Секреты и токены не сохраняются в проектной конфигурации. Для них используются ссылки на переменные окружения или возможности пользовательского секрет-хранилища.
 
@@ -274,9 +312,18 @@ CLI-флаги применяются к текущему запуску и не
 
 ### 4.1. Пользовательские группы эпиков
 
-Пользовательская группа имеет стабильный `GRP-<ULID>`, нормализованное уникальное среди активных групп имя (без учёта регистра), позицию и created/updated/deleted timestamps. Определения групп общие для всех проектов пользователя и хранятся в `$XDG_STATE_HOME/tasking/groups/groups/<GRP-ID>.json` (по умолчанию `$HOME/.local/state/tasking/groups/groups/<GRP-ID>.json`). Membership каждого эпика хранится отдельно по проекту в `$XDG_STATE_HOME/tasking/groups/memberships/<SHA-256-project-root>.json`; записи содержат project hash, EPI-ID, GRP-ID и optional deleted_at, сортируются по EPI-ID и сохраняют tombstone-историю перемещений.
+Пользовательские группы эпиков хранятся в XDG state отдельно от проектных файлов:
 
-Новый эпик по умолчанию находится в вычисляемой секции `Ungrouped`. `CreateGroup`, `RenameGroup`, `DeleteGroup`, `RestoreGroup`, `AssignEpic`, `MoveEpic` и `UnassignEpic` проходят общий service, но меняют только XDG user state: project `.tasking`, entity Markdown, версии сущностей и Git history не затрагиваются, проектные коммиты не создаются. Assign не разрешает вторую активную группу, Move заменяет её с сохранением истории, Unassign возвращает эпик в Ungrouped. Удаление группы является мягким и не переписывает memberships: интерфейс временно показывает её эпики в Ungrouped, а Restore возвращает прежние назначения. Пустые и удалённые группы различаются; duplicate/empty names отклоняются до записи.
+- **Атрибуты группы:** пользовательская группа имеет стабильный `GRP-<ULID>`, нормализованное уникальное среди активных групп имя (без учёта регистра), позицию и created/updated/deleted timestamps.
+- **Пути определений:** определения групп общие для всех проектов пользователя и хранятся в `$XDG_STATE_HOME/tasking/groups/groups/<GRP-ID>.json` (по умолчанию `$HOME/.local/state/tasking/groups/groups/<GRP-ID>.json`).
+- **Membership по проектам:** membership каждого эпика хранится отдельно по проекту в `$XDG_STATE_HOME/tasking/groups/memberships/<SHA-256-project-root>.json`. Записи содержат project hash, EPI-ID, GRP-ID и optional deleted_at, сортируются по EPI-ID и сохраняют tombstone-историю перемещений.
+
+Управление группами эпиков затрагивает только пользовательское состояние, а не файлы проекта:
+
+- **Секция по умолчанию и методы:** новый эпик по умолчанию находится в вычисляемой секции `Ungrouped`. Методы `CreateGroup`, `RenameGroup`, `DeleteGroup`, `RestoreGroup`, `AssignEpic`, `MoveEpic` и `UnassignEpic` проходят общий service.
+- **Изоляция от проекта:** операции меняют только XDG user state — project `.tasking`, entity Markdown, версии сущностей и Git history не затрагиваются, проектные коммиты не создаются.
+- **Assign, Move и Unassign:** Assign не разрешает вторую активную группу, Move заменяет её с сохранением истории, а Unassign возвращает эпик в Ungrouped.
+- **Удаление и восстановление:** удаление группы является мягким и не переписывает memberships. Интерфейс временно показывает её эпики в Ungrouped, а Restore возвращает прежние назначения. Пустые и удалённые группы различаются; duplicate/empty names отклоняются до записи.
 
 `state.GroupStore` использует отдельный user-state lock, атомарную запись и optimistic StateVersion для групп и memberships, поэтому параллельные writers не теряют эпиков. События create/rename/delete/restore/assign/move/unassign обновляют открытое дерево, а restart восстанавливает группы, memberships, выбранную ветвь и expanded/collapsed состояние из XDG. Эта персональная группировка не входит в проектную иерархию, dependencies, readiness или PickWork.
 
@@ -317,27 +364,84 @@ DeleteDocument
 
 Сервис выполняет валидацию, пересчёт связей и запись. TUI и MCP не обращаются к файлам напрямую.
 
-Похожесть сущностей считается локально, без сети и LLM: тексты нормализуются (NFC, нижний регистр, отбрасывание небольшого списка стоп-слов ru/en), токены — последовательности букв и цифр. Скор — взвешенная сумма факторов в диапазоне [0, 1] с зафиксированными весами: title 0.40, description 0.25, result 0.15, kind 0.10, parent 0.05, related 0.05. Прямой `ScoreSimilarity` использует коэффициент Dice по множествам токенов поля (пустое поле даёт 0, а не 1). Indexed `SimilarCandidates` дополнительно применяет к title/description взвешенный Dice с IDF `log((1+N)/(1+df))+1`; document frequencies пересчитываются инкрементально при Rebuild/Apply/Remove, а суммирование идёт по отсортированным токенам. Factors содержит matched `terms` и `distinctive_terms`, отсортированные по убыванию IDF и затем лексикографически. Kind — бинарное равенство; parent-фактор учитывает равенство direct parent или корневого epic; related — Dice по множествам related_to, но вклад вычисляется только при не менее чем двух distinct связях с каждой стороны; один общий сосед сохраняется в terms как evidence, но даёт score 0 и не создаёт каскад автосвязывания. Результат перечисляет факторы с весом, вкладом и терминами в детерминированном порядке; идентичные документы дают 1.0, полностью различные — 0. Подбор похожих кандидатов выполняется в query и service по одному индексу: по умолчанию кандидаты — task/subtask/bug с состоянием не done и не удалённые, исходная сущность исключена, уже связанные помечены; `limit` (по умолчанию 10), `min_score` (0), `kinds` (пересечение с допустимыми для связей), `ancestor_id` (потомки указанной сущности; неизвестный ID даёт пустой список), `include_done` и `include_deleted` (по умолчанию false). Сортировка: score по убыванию, затем меньший numeric priority, затем более ранний created_at, затем ID; повторный запрос на неизменных данных возвращает тот же список и причины. Практический рецепт: `min_score` около 0.45 использовать только для candidate generation, вручную отбирать смысловые пары по reasons/distinctive_terms и повторять поиск после каждого связывания, поскольку related-фактор изменяет последующие scores.
+Похожесть сущностей считается локально, без сети и LLM, по нормализованным текстам: нормализация включает NFC, нижний регистр и отбрасывание небольшого списка стоп-слов ru/en, а токены — это последовательности букв и цифр.
 
-`query.TaskComplexity` и общий service-метод `TaskComplexity` реализуют локальную версию `complexity-v1` без сети, LLM и записи. Score описания активной task находится в [0,1] и не является прогнозом времени или доменной ошибкой. Сигналы и веса: independent_results 0.20 (два и более самостоятельных результата, насыщение на 3), work_list 0.15 (два и более Markdown list item, насыщение на 4), multiple_components 0.15 (два и более различимых компонента или пути, насыщение на 3), cross_dependencies 0.15 (зависимости с другим parent, насыщение на 2), unclear_acceptance 0.15 (содержательное описание без маркеров acceptance/критерии/проверки/tests/expected), context_volume 0.20. Объём контекста учитывается от 200 runes, 30 слов или двух структурных связей и смешивает размер текста, слова и dependency/related/children counts. Каждый matched signal содержит value, weight, contribution и конкретные evidence с field/text; длинный Unicode-текст сокращается по границам runes. Done/deleted и сущности других kind возвращают `applicable=false` с причиной, unknown ID — обычную domain-ошибку. `query.FindComplexTasks` и общий service-метод `FindComplexTasks` ранжируют активные task по complexity score без записи: optional `ancestor_id` (потомки указанной сущности; неизвестный ID даёт пустой список), `min_score` (0) и `limit` (10); deleted исключаются всегда, done — по умолчанию, `include_done` разрешает явно включить их с `applicable=false` и причиной. Кандидат возвращает entity, вычисленное состояние readiness/blocked, assessment со signals и context, отсортированные активные subtask/bug children и незавершённые зависимости; сортировка — score по убыванию, меньший priority, более ранний created_at, ID; повторный запрос на неизменных данных воспроизводит результат.
+- **Веса скора:** скор — взвешенная сумма факторов в диапазоне [0, 1] с зафиксированными весами: title 0.40, description 0.25, result 0.15, kind 0.10, parent 0.05, related 0.05.
+- **Прямой и индексный расчёт:** прямой `ScoreSimilarity` использует коэффициент Dice по множествам токенов поля (пустое поле даёт 0, а не 1). Indexed `SimilarCandidates` дополнительно применяет к title/description взвешенный Dice с IDF `log((1+N)/(1+df))+1`. Document frequencies пересчитываются инкрементально при Rebuild/Apply/Remove, а суммирование идёт по отсортированным токенам.
+- **Factors и фактор kind/parent:** Factors содержит matched `terms` и `distinctive_terms`, отсортированные по убыванию IDF и затем лексикографически. Kind — бинарное равенство; parent-фактор учитывает равенство direct parent или корневого epic.
+- **Related-фактор:** related считается как Dice по множествам related_to, но вклад вычисляется только при не менее чем двух distinct связях с каждой стороны. Один общий сосед сохраняется в terms как evidence, но даёт score 0 и не создаёт каскад автосвязывания.
+- **Результат и кандидаты по умолчанию:** результат перечисляет факторы с весом, вкладом и терминами в детерминированном порядке; идентичные документы дают 1.0, полностью различные — 0. Подбор похожих кандидатов выполняется в query и service по одному индексу: по умолчанию кандидаты — task/subtask/bug с состоянием не done и не удалённые, исходная сущность исключена, а уже связанные помечены.
+- **Параметры подбора:** поддерживаются `limit` (по умолчанию 10), `min_score` (0), `kinds` (пересечение с допустимыми для связей), `ancestor_id` (потомки указанной сущности; неизвестный ID даёт пустой список), а также `include_done` и `include_deleted` (по умолчанию false).
+- **Сортировка и практический рецепт:** сортировка идёт по score по убыванию, затем меньший numeric priority, затем более ранний created_at, затем ID; повторный запрос на неизменных данных возвращает тот же список и причины. `min_score` около 0.45 стоит использовать только для candidate generation: вручную отбирайте смысловые пары по reasons/distinctive_terms и повторяйте поиск после каждого связывания, поскольку related-фактор изменяет последующие scores.
 
-Атомарные storage-записи возвращают точный `ChangeSet`: операцию, идентификаторы сущностей/документов, added/modified/removed ресурсы, slash-relative пути, canonical bytes и режимы файлов. Общий `service.WriteDecorator` выполняется после успешной записи ресурсов и передаёт весь набор одному вызову `domain.Committer`. Пустой набор и read-only/no-op операции не вызывают Git. Ошибки записи сохраняют исходную классификацию; ошибки подготовки или выполнения коммита оборачиваются в `GitCommitError` и возвращаются вместе с уже записанным результатом без отката ресурса. Блокировки всегда приобретаются в порядке project lock → repository lock; repository flock сериализует Tasking-записи разных процессов, а compare-and-swap ref update проверяет прежний HEAD и запрещает force-update при внешнем конфликте. Ожидание project flock ограничено `lock.project_wait_seconds` (по умолчанию 5 секунд; 0 — ждать до отмены контекста; флаг `--project-lock-wait` задаёт значение на вызов): по истечении запись отклоняется структурированным `ErrLockBusy` (код MCP `lock_busy`) с подсказкой о повторе, а отмена контекста сохраняет исходную ошибку вызывающего. Service-мьютекс захватывается до project flock, а repository lock — внутри его удержания, поэтому дедлоки по построению невозможны; порядок захвата фиксируется тестом.
+`query.TaskComplexity` и общий service-метод `TaskComplexity` реализуют локальную версию `complexity-v1` без сети, LLM и записи. Score описания активной task находится в [0,1] и не является прогнозом времени или доменной ошибкой.
 
-Git-коммит строится без чтения или изменения пользовательских index и worktree на уровне generic `Committer`. `Committer` рекурсивно создаёт новое дерево от дерева текущего HEAD, заменяя только blobs и режимы из `ChangeSet`; нетронутые subtree переиспользуются по hash. Перед созданием коммита `verifyChanges` сравнивает base/result tree, запрещает любые изменения вне разрешённых путей и сверяет наличие, тип, режим и canonical bytes каждого запрошенного ресурса. Совпадение итогового и base tree является no-op. После записи commit object выполняется повторная проверка HEAD и compare-and-swap ref update; при внешнем смещении HEAD возвращается `ErrHeadConflict` без force-update.
+Сигналы и их веса:
 
-`WorktreeCommitter` приобретает native Git `index.lock` до commit и удерживает его вместе с repository lock до завершения синхронизации. Pre-existing lock или неподдерживаемый index возвращают `ErrIndexUpdate` без создания commit. После успешного созданного коммита обновляются только stage-0 пути, чей index entry совпадает со старым HEAD, а worktree content совпадает с canonical blob нового HEAD; для новых ресурсов index entry должен отсутствовать. Staged same-file изменения, unmerged записи, другие staged/unstaged/untracked пути и main index linked worktree сохраняются. Запись `.git/index` сериализована между процессами repository flock и `index.lock`, а новый index строится от актуального индекса на диске: при несовпадении версии между чтением и записью перезагрузка и обновление повторяются ограниченное число раз, поэтому записи, добавленные другими процессами между устаревшим снимком и записью, не теряются и индекс никогда не противоречит HEAD и worktree; это фиксирует конкурентный тест двух реальных процессов.
+- **independent_results:** вес 0.20 (два и более самостоятельных результата, насыщение на 3).
+- **work_list:** вес 0.15 (два и более Markdown list item, насыщение на 4).
+- **multiple_components:** вес 0.15 (два и более различимых компонента или пути, насыщение на 3).
+- **cross_dependencies:** вес 0.15 (зависимости с другим parent, насыщение на 2).
+- **unclear_acceptance:** вес 0.15 (содержательное описание без маркеров acceptance/критерии/проверки/tests/expected).
+- **context_volume:** вес сигнала составляет 0.20. Объём контекста учитывается от 200 runes, 30 слов или двух структурных связей и смешивает размер текста, слова и dependency/related/children counts.
 
-Lossless rewrite поддерживается только для raw index v2/v3 без assume-valid/extended flags и без extensions, кроме intentionally invalidated `TREE`/`EOIE`; v4, resolve-undo, untracked-cache, FSMonitor и другие неподдерживаемые возможности оставляют index byte-identical и возвращают typed error. Новый index записывается атомарно с compare-and-swap версией исходного файла и полной platform stat metadata. Tree no-op не использует parent для угадывания stale state: если requested paths уже синхронизированы, операция успешна; если index содержит другую staged версию или stale state после post-commit I/O сбоя, возвращается `ErrIndexUpdate` без перезаписи пользовательского staged content и без нового commit. Ошибка после уже созданного commit возвращается вместе с `CommitResult` без отката ресурса или HEAD.
+Остальные правила расчёта и ранжирования:
 
-При сбое Git `gitcommit.Journal` сохраняет ChangeSet, rendered request, operation ID, SHA-256 resource digest и base HEAD в XDG state вне коммитимых ресурсов. `ErrHeadConflict` получает статус `conflict`, остальные сбои — `pending`, успешный retry — `committed`; все статусы персистентны. Повторная регистрация того же resource digest и сообщения обновляет существующую активную запись вместо создания дубликата. Явный retry и retry всех pending при следующей записи/запуске используют актуальный HEAD и повторно вызывают только `domain.Committer`, не повторяя resource mutation. Повтор committed-записи является no-op, а успешные записи остаются мягкой историей без физического purge. Diagnostics показывает активные pending/conflict записи с digest.
+- **Evidence и применимость:** каждый matched signal содержит value, weight, contribution и конкретные evidence с field/text; длинный Unicode-текст сокращается по границам runes. Done/deleted и сущности других kind возвращают `applicable=false` с причиной, а unknown ID — обычную domain-ошибку.
+- **Ранжирование сложных задач:** `query.FindComplexTasks` и общий service-метод `FindComplexTasks` ранжируют активные task по complexity score без записи. Параметры: optional `ancestor_id` (потомки указанной сущности; неизвестный ID даёт пустой список), `min_score` (0) и `limit` (10). Deleted исключаются всегда, done — по умолчанию, а `include_done` разрешает явно включить их с `applicable=false` и причиной.
+- **Структура кандидата и сортировка:** кандидат возвращает entity, вычисленное состояние readiness/blocked, assessment со signals и context, отсортированные активные subtask/bug children и незавершённые зависимости. Сортировка: score по убыванию, меньший priority, более ранний created_at, ID. Повторный запрос на неизменных данных воспроизводит результат.
+
+Атомарные storage-записи возвращают точный `ChangeSet` с операцией, идентификаторами сущностей/документов, added/modified/removed ресурсами, slash-relative путями, canonical bytes и режимами файлов.
+
+- **Декоратор записи:** общий `service.WriteDecorator` выполняется после успешной записи ресурсов и передаёт весь набор одному вызову `domain.Committer`. Пустой набор и read-only/no-op операции не вызывают Git.
+- **Ошибки записи и коммита:** ошибки записи сохраняют исходную классификацию. Ошибки подготовки или выполнения коммита оборачиваются в `GitCommitError` и возвращаются вместе с уже записанным результатом без отката ресурса.
+- **Порядок блокировок:** блокировки всегда приобретаются в порядке project lock → repository lock. Repository flock сериализует Tasking-записи разных процессов, а compare-and-swap ref update проверяет прежний HEAD и запрещает force-update при внешнем конфликте. Service-мьютекс захватывается до project flock, а repository lock — внутри его удержания, поэтому дедлоки по построению невозможны; порядок захвата фиксируется тестом.
+- **Ожидание project flock:** ожидание ограничено `lock.project_wait_seconds` (по умолчанию 5 секунд; 0 — ждать до отмены контекста; флаг `--project-lock-wait` задаёт значение на вызов). По истечении ожидания запись отклоняется структурированным `ErrLockBusy` (код MCP `lock_busy`) с подсказкой о повторе, а отмена контекста сохраняет исходную ошибку вызывающего.
+
+На уровне generic `Committer` Git-коммит строится без чтения или изменения пользовательских index и worktree.
+
+- **Построение дерева:** `Committer` рекурсивно создаёт новое дерево от дерева текущего HEAD, заменяя только blobs и режимы из `ChangeSet`; нетронутые subtree переиспользуются по hash.
+- **Проверка дерева:** перед созданием коммита `verifyChanges` сравнивает base/result tree, запрещает любые изменения вне разрешённых путей и сверяет наличие, тип, режим и canonical bytes каждого запрошенного ресурса. Совпадение итогового и base tree является no-op.
+- **Compare-and-swap обновление ref:** после записи commit object выполняется повторная проверка HEAD и compare-and-swap ref update. При внешнем смещении HEAD возвращается `ErrHeadConflict` без force-update.
+
+Синхронизация пользовательского index с созданным коммитом выполняется под защитой блокировок.
+
+- **Блокировка index:** `WorktreeCommitter` приобретает native Git `index.lock` до commit и удерживает его вместе с repository lock до завершения синхронизации. Pre-existing lock или неподдерживаемый index возвращают `ErrIndexUpdate` без создания commit.
+- **Обновляемые пути:** после успешного созданного коммита обновляются только stage-0 пути, чей index entry совпадает со старым HEAD, а worktree content совпадает с canonical blob нового HEAD; для новых ресурсов index entry должен отсутствовать.
+- **Сохраняемое состояние:** staged same-file изменения, unmerged записи, другие staged/unstaged/untracked пути и main index linked worktree сохраняются.
+- **Конкурентная запись `.git/index`:** запись сериализована между процессами repository flock и `index.lock`, а новый index строится от актуального индекса на диске. При несовпадении версии между чтением и записью перезагрузка и обновление повторяются ограниченное число раз: записи, добавленные другими процессами между устаревшим снимком и записью, не теряются, и индекс никогда не противоречит HEAD и worktree. Это фиксирует конкурентный тест двух реальных процессов.
+
+Lossless rewrite индекса поддерживается с ограничениями по формату и состоянию:
+
+- **Поддерживаемый формат:** lossless rewrite поддерживается только для raw index v2/v3 без assume-valid/extended flags и без extensions, кроме intentionally invalidated `TREE`/`EOIE`. V4, resolve-undo, untracked-cache, FSMonitor и другие неподдерживаемые возможности оставляют index byte-identical и возвращают typed error.
+- **Атомарная запись:** новый index записывается атомарно с compare-and-swap версией исходного файла и полной platform stat metadata.
+- **Tree no-op и stale state:** tree no-op не использует parent для угадывания stale state. Если requested paths уже синхронизированы, операция успешна; если index содержит другую staged версию или stale state после post-commit I/O сбоя, возвращается `ErrIndexUpdate` без перезаписи пользовательского staged content и без нового commit.
+- **Ошибка после коммита:** ошибка после уже созданного commit возвращается вместе с `CommitResult` без отката ресурса или HEAD.
+
+При сбое Git `gitcommit.Journal` обеспечивает персистентную фиксацию и повтор коммита:
+
+- **Содержимое журнала:** журнал сохраняет ChangeSet, rendered request, operation ID, SHA-256 resource digest и base HEAD в XDG state вне коммитимых ресурсов.
+- **Статусы записей:** `ErrHeadConflict` получает статус `conflict`, остальные сбои — `pending`, успешный retry — `committed`; все статусы персистентны. Повторная регистрация того же resource digest и сообщения обновляет существующую активную запись вместо создания дубликата.
+- **Retry:** явный retry и retry всех pending при следующей записи/запуске используют актуальный HEAD и повторно вызывают только `domain.Committer`, не повторяя resource mutation. Повтор committed-записи является no-op, а успешные записи остаются мягкой историей без физического purge.
+- **Diagnostics:** diagnostics показывает активные pending/conflict записи с digest.
 
 Сообщения строятся из typed `MessageContext` и встроенных per-operation defaults. Пользовательские `git.auto_commit.templates` используют безопасный Go `text/template` без пользовательских функций и с `missingkey=error`; синтаксис, неизвестные поля, пустой результат и subject длиннее 72 Unicode-символов проверяются до Save и при загрузке слоёв. Preview в Settings показывает пример выбранной операции и источник default/layer/editor. Ошибка rendering классифицируется как Git commit failure, не откатывает resource write и может сохраняться в pending journal.
 
 Подписи новых коммитов разрешаются в порядке request → Tasking author/committer overrides → Git author/committer и user.name/user.email. Время поступает из injectable clock, одно значение используется для author и committer. Отсутствие обязательных полей возвращает `ErrAuthorNotConfigured` и сохраняется как pending; no-op не требует подписи. Изменение overrides не затрагивает существующие commit objects, а Result содержит commit/tree hashes, message и committed paths.
 
-CLI открывает общий Service с `domain.Committer`, если `git.auto_commit.enabled` и найден Git worktree; TUI, MCP и ACP используют этот Service. Create/update/move/dependencies/complete/reopen/delete/restore формируют один ChangeSet и один коммит на вызов. Автоматическое parent completion входит в тот же набор, а идемпотентные no-op и read-only операции не вызывают Git. WorktreeCommitter переводит project-relative пути в worktree-relative и применяет ignored/conflict политику. При Git failure Create возвращает уже сохранённую сущность вместе с `GitCommitError`, а последующие Get/Reload читают записанные данные. Встроенный длинный subject детерминированно усекается до 72 Unicode-символов; пользовательский длинный subject отклоняется.
+Автоматические Git-коммиты идут через общий Service при включённой настройке автокоммита и найденном Git worktree:
 
-Document create/update/delete используют тот же декоратор и canonical Markdown; ChangeSet содержит DOC-ID, entity_id и один документ на вызов. Project config Save/Reset выполняется через Service с project lock и operation `config`: Resources содержит только изменённые ключи, а сообщение не раскрывает значения. User XDG config, CLI/session и XDG state не коммитятся. Service.ApplyConfig обновляет effective templates/signatures/enabled после Save; отключающее project-изменение коммитится по прежнему значению, а последующие операции уже не вызывают Git. Изменение шаблона применяется к следующему сообщению, Reset даёт минимальный deterministic diff и отдельный config-коммит.
+- **Где работает автокоммит:** CLI открывает общий Service с `domain.Committer`, если включён `git.auto_commit.enabled` и найден Git worktree; TUI, MCP и ACP используют этот Service.
+- **Гранулярность коммита:** Create/update/move/dependencies/complete/reopen/delete/restore формируют один ChangeSet и один коммит на вызов. Автоматическое parent completion входит в тот же набор, а идемпотентные no-op и read-only операции не вызывают Git.
+- **Пути и политика worktree:** WorktreeCommitter переводит project-relative пути в worktree-relative и применяет ignored/conflict политику.
+- **Ошибка Git и длина subject:** при Git failure Create возвращает уже сохранённую сущность вместе с `GitCommitError`, а последующие Get/Reload читают записанные данные. Встроенный длинный subject детерминированно усекается до 72 Unicode-символов; пользовательский длинный subject отклоняется.
+
+Документы и конфигурация проекта коммитятся через те же механизмы с собственными правилами:
+
+- **Документы:** document create/update/delete используют тот же декоратор и canonical Markdown; ChangeSet содержит DOC-ID, entity_id и один документ на вызов.
+- **Конфигурация проекта:** project config Save/Reset выполняется через Service с project lock и operation `config`. Resources содержит только изменённые ключи, а сообщение не раскрывает значения. User XDG config, CLI/session и XDG state не коммитятся.
+- **Применение конфигурации:** Service.ApplyConfig обновляет effective templates/signatures/enabled после Save. Отключающее project-изменение коммитится по прежнему значению, а последующие операции уже не вызывают Git.
+- **Шаблоны и Reset:** изменение шаблона применяется к следующему сообщению, а Reset даёт минимальный deterministic diff и отдельный config-коммит.
 
 ### 5.1. Индексация
 
@@ -352,7 +456,12 @@ Document create/update/delete используют тот же декорато�
 
 После изменения обновляются только затронутые индексы. Постоянная поисковая база данных не требуется.
 
-В `query.Index` кэши производных состояний (`hidden` и `done` по сущностям, а из них — `StateIDs`/`ByState` и готовое состояние) пересчитываются инкрементально при `Apply`/`Remove`/`ApplyExternal` только для затронутого множества: изменённая сущность, её поддерево потомков, цепочки предков старого и нового родителя и транзитивные зависимые по реверс-графу зависимостей (обход явной очередью; ключи не добавляются мутированием map во время `range`). Порядок пересчёта — по глубине (`done` снизу вверх от глубоких потомков, `hidden` сверху вниз от предков); отсутствующие сущности удаляются из кэшей, циклы зависимостей защищены флагом посещения. Кэши реализуют ту же семантику, что `domain.IsHidden`/`IsDone`/`EntityState` (включая правило `ReopenedAt` и игнорирование скрытых зависимостей при блокировке), и проверены тестами эквивалентности с прямым доменным вычислением. `Service` предоставляет точечные чтения из этих кэшей и реверс-графа без клонирования всей карты сущностей: `EntityState`, `IsDone`, `IsHidden`, `BlockedBy`, а также `Selection(id)` (клон выбранной сущности, кэшированное состояние, ссылки зависимостей с признаком `Missing` для висячих ID и отсортированные ссылки блокирующих) и `Refs(ids)`. Публичный API сервиса только расширяется — прежние `Entities`/`Snapshot` сохраняются для MCP, ACP и CLI.
+В `query.Index` кэши производных состояний (`hidden` и `done` по сущностям, а из них — `StateIDs`/`ByState` и готовое состояние) пересчитываются инкрементально при `Apply`/`Remove`/`ApplyExternal` только для затронутого множества.
+
+- **Затронутое множество:** в него входят изменённая сущность, её поддерево потомков, цепочки предков старого и нового родителя и транзитивные зависимые по реверс-графу зависимостей. Обход идёт явной очередью; ключи не добавляются мутированием map во время `range`.
+- **Порядок пересчёта:** порядок определяется глубиной — `done` пересчитывается снизу вверх от глубоких потомков, а `hidden` сверху вниз от предков. Отсутствующие сущности удаляются из кэшей, а циклы зависимостей защищены флагом посещения.
+- **Эквивалентность домену:** кэши реализуют ту же семантику, что `domain.IsHidden`/`IsDone`/`EntityState` (включая правило `ReopenedAt` и игнорирование скрытых зависимостей при блокировке), и проверены тестами эквивалентности с прямым доменным вычислением.
+- **Точечные чтения сервиса:** `Service` предоставляет точечные чтения из этих кэшей и реверс-графа без клонирования всей карты сущностей: `EntityState`, `IsDone`, `IsHidden`, `BlockedBy`, а также `Selection(id)` (клон выбранной сущности, кэшированное состояние, ссылки зависимостей с признаком `Missing` для висячих ID и отсортированные ссылки блокирующих) и `Refs(ids)`. Публичный API сервиса только расширяется — прежние `Entities`/`Snapshot` сохраняются для MCP, ACP и CLI.
 
 ### 5.2. Fuzzy-поиск
 
@@ -432,19 +541,87 @@ Fuzzy-поиск выполняется по ID, названию и Markdown-о
 
 Операция только рекомендует работу и не изменяет сущность. Возвращаются основной кандидат, альтернативы и объяснение выбора: приоритет, отсутствие блокирующих зависимостей, число разблокируемых сущностей и применённые фильтры. Если кандидатов нет, отдельно возвращаются ближайшие заблокированные сущности и список причин, чтобы агент мог выбрать работу по снятию блокировки.
 
-`work.selection_mode` поддерживает `default` (компаратор выше без изменений) и `bugs-first` (сначала все допустимые bug, затем task/subtask общей группой, с прежними tie-breakers внутри групп). Режим применяется к одному набору кандидатов и не меняет фильтры, readiness или сущности. Значение проходит все слои конфигурации и CLI `--work-selection-mode`; Settings показывает effective value/source, Apply session и Save, отклоняя unknown mode. Query возвращает `selection_mode` и `selection_group` (`all`, `bug`, `task_subtask`) в WorkReason; MCP `tasking_pick_work`, TUI ReadyWork и ACP `W` используют один service comparator. Изменение режима обновляет открытый ReadyWork без перезапуска и не записывает Markdown.
+Настройка режима выбора работы задаёт правило упорядочивания кандидатов:
+
+- **Значения режима:** `work.selection_mode` поддерживает `default` (компаратор выше без изменений) и `bugs-first` (сначала все допустимые bug, затем task/subtask общей группой, с прежними tie-breakers внутри групп).
+- **Область действия:** режим применяется к одному набору кандидатов и не меняет фильтры, readiness или сущности.
+- **Конфигурация и Settings:** значение проходит все слои конфигурации и CLI `--work-selection-mode`. Settings показывает effective value/source, Apply session и Save, отклоняя unknown mode.
+- **Интерфейсы и обновление UI:** Query возвращает `selection_mode` и `selection_group` (`all`, `bug`, `task_subtask`) в WorkReason; MCP `tasking_pick_work`, TUI ReadyWork и ACP `W` используют один service comparator. Изменение режима обновляет открытый ReadyWork без перезапуска и не записывает Markdown.
 
 `ReadyWork` возвращает полный ранжированный список только готовых листовых task/subtask/bug через тот же алгоритм `PickWork`, без отдельного TUI-компаратора. Родительские сущности с активными детьми не выводятся, но их готовые листовые субтаски входят в список наравне с task и bug. TUI показывает этот список с деталями, навигацией, мышью, переходом в дерево, пустым состоянием и обновлением после локальных и внешних изменений.
 
-`query.EntityPriorityMetrics` и общий service-метод `PriorityMetrics` вычисляют контекст сущности без записи: текущий priority, состояние `domain.EntityState`, глубину от корневого epic, direct/transitive unblock impact и однобазовые позиции среди siblings, ветви корневого epic, проекта и кандидатов `PickWork`. Относительные priority-позиции сортируются по возрастанию priority и затем по ID; `PickWork` использует тот же query-компаратор и подсчёт impact, что и выбор работы. По умолчанию done и deleted исключаются из relative positions, а `include_done`/`include_deleted` разрешают явно включить их. Позиция `PickWork` отсутствует для неподходящего кандидата. Глубина epic равна 0; при отсутствующем родителе или цикле `depth_known=false`, `depth=-1`, а причина перечисляется в `issues`.
+`query.EntityPriorityMetrics` и общий service-метод `PriorityMetrics` вычисляют контекст сущности без записи:
 
-`query.PriorityRecommendations` и общий service-метод `PriorityRecommendations` реализуют версию `priority-recommendations-v1` без записи и без новых доменных инвариантов. Правило `parent_child_mismatch` предлагает родителю наименьший priority активных детей; `sibling_mismatch` — priority более приоритетного sibling, если текущая сущность имеет больший transitive impact; `unblock_impact` — наименьший priority затронутых сущностей при direct impact не менее 2 или transitive impact не менее 2; `ready_order` — priority более раннего ready-кандидата с меньшим impact. Score находится в [0,1] и состоит из явно возвращаемых нормированных факторов: priority gap насыщается на разнице 100, impact — на 3 сущностях, direct impact — на 2, позиция нормируется по размеру списка. Stable ID имеет вид `PR1:<rule>:<entity-id>`. Результат сортируется по score, текущему priority, entity ID и rule; одинаковые входные данные дают одинаковые рекомендации и причины. Рекомендации являются советами и не утверждают, было ли текущее значение установлено вручную. Во всех эвристиках меньшее числовое значение priority означает более высокий приоритет; предлагаемое смещение всегда уменьшает число, а не наоборот.
+- **Состав метрик:** текущий priority, состояние `domain.EntityState`, глубина от корневого epic, direct/transitive unblock impact и однобазовые позиции среди siblings, ветви корневого epic, проекта и кандидатов `PickWork`.
+- **Сортировка и сравнение:** относительные priority-позиции сортируются по возрастанию priority и затем по ID. `PickWork` использует тот же query-компаратор и подсчёт impact, что и выбор работы.
+- **Фильтры позиций:** по умолчанию done и deleted исключаются из relative positions, а `include_done`/`include_deleted` разрешают явно включить их. Позиция `PickWork` отсутствует для неподходящего кандидата.
+- **Глубина и ошибки дерева:** глубина epic равна 0; при отсутствующем родителе или цикле возвращаются `depth_known=false` и `depth=-1`, а причина перечисляется в `issues`.
 
-`query.AnalyzePriorities` и одноимённый service-метод образуют read-only обёртку над общим индексом для одной сущности (`id`), её потомков (`ancestor_id`) или всего проекта. По умолчанию разрешены все пять kind, done/deleted исключаются, `min_score=0`, `limit=10`; unknown ID и неверные диапазоны возвращают доменную ошибку без записи. Ответ содержит `priority-recommendations-v1`, фактический scope и число сущностей, observations об аномалиях иерархии/зависимостей со стабильными ID и severity, а также рекомендации из `PriorityRecommendations`, отфильтрованные по `min_score` и ограниченные по `limit` после детерминированной сортировки. Каждая рекомендация сохраняет stable ID, rule, current/suggested priority, score, текстовые reasons и нормированные factors; повторный анализ неизменного snapshot воспроизводит ответ.
+`query.PriorityRecommendations` и общий service-метод `PriorityRecommendations` реализуют версию `priority-recommendations-v1` без записи и без новых доменных инвариантов.
 
-`service.PlanPriorityChanges` строит read-only `PriorityChangePlan` либо из явных `{id, priority, expected_version}`, либо из recommendation IDs; оба способа в одном batch запрещены. Нормализация проверяет обязательный целочисленный nonnegative priority, duplicate entity/recommendation ID, unknown и deleted entity, expected version и совпадение `current_priority` рекомендации с сущностью. Несколько рекомендаций для одной сущности отклоняются как неоднозначные. Каждый элемент получает фактическую текущую версию для последующего optimistic apply. Реальные изменения и no-op разделяются и сортируются по entity ID; no-op не меняет `updated_at`, версию или Markdown. Любая ошибка отклоняет весь план без частичной записи. `service.ApplyPriorityChanges` выполняет тот же batch транзакционно под project lock: план нормализуется и staging'уется заново под замком (stale version или invalid item отклоняют всю операцию до первой записи), затем меняются только фактически изменённые сущности — priority и updated_at — с записью отсортированных по entity ID файлов через persistChangedEntities и одним git-коммитом, так что watcher получает детерминированный набор событий после commit; повторный Apply идемпотентен (все элементы становятся no-op, запись и коммит не выполняются), а результат разделяет applied/no_ops с previous_priority, новым priority, версией и recommendation_id. MCP tool `tasking_adjust_priorities` регистрирует typed вход со списком changes или recommendation IDs и `dry_run` (по умолчанию true; `dry_run: false` — явное подтверждение применения): output разделяет preview/applied/no_ops с per-entity before/after метриками, представлениями сущностей с версиями и recommendation_id и возвращает ranking impact по sibling/branch/ready_work/pick_work; любой stale version или invalid item отклоняет всю операцию без частичных записей, повторный apply идемпотентен.
+Правила формирования рекомендаций:
 
-`service.PreviewPriorityChanges` нормализует тот же batch и передаёт его в `query.PreviewPriorityChanges`, который применяет priority только к глубокой копии snapshot. Для каждого выбранного ID возвращаются полные before/after `PriorityMetrics` и признак no-op. Отдельные детерминированные списки sibling, branch, ReadyWork и PickWork содержат все кандидаты со сдвинутой позицией, включая сущности без собственного изменения priority, с before/after position и причиной сдвига. При новом равенстве priority sibling/branch показывают ID tie-breaker, а ReadyWork/PickWork — transitive/direct impact, created_at и ID с направлениями сортировки. Preview не меняет readiness, dependencies, completion, timestamps, исходный index или Markdown.
+- **Правило `parent_child_mismatch`:** предлагает родителю наименьший priority активных детей.
+- **Правило `sibling_mismatch`:** priority более приоритетного sibling, если текущая сущность имеет больший transitive impact.
+- **Правило `unblock_impact`:** наименьший priority затронутых сущностей (при direct impact не менее 2 или transitive impact не менее 2).
+- **Правило `ready_order`:** priority более раннего ready-кандидата с меньшим impact.
+
+Score и идентификаторы:
+
+- Score находится в [0,1] и состоит из явно возвращаемых нормированных факторов: priority gap насыщается на разнице 100, impact — на 3 сущностях, direct impact — на 2, позиция нормируется по размеру списка.
+- Stable ID имеет вид `PR1:<rule>:<entity-id>`.
+
+Результат сортируется по score, текущему priority, entity ID и rule; одинаковые входные данные дают одинаковые рекомендации и причины. Рекомендации являются советами и не утверждают, было ли текущее значение установлено вручную.
+
+Во всех эвристиках меньшее числовое значение priority означает более высокий приоритет: предлагаемое смещение всегда уменьшает число, а не наоборот.
+
+`query.AnalyzePriorities` и одноимённый service-метод образуют read-only обёртку над общим индексом для одной сущности (`id`), её потомков (`ancestor_id`) или всего проекта.
+
+Параметры и ограничения:
+
+- По умолчанию разрешены все пять kind, а done и deleted исключаются.
+- Значения по умолчанию: `min_score=0` и `limit=10`.
+- Unknown ID и неверные диапазоны возвращают доменную ошибку без записи.
+
+Содержимое ответа:
+
+- Версия `priority-recommendations-v1`, фактический scope и число сущностей.
+- Observations об аномалиях иерархии и зависимостей со стабильными ID и severity.
+- Рекомендации из `PriorityRecommendations`, отфильтрованные по `min_score` и ограниченные по `limit` после детерминированной сортировки.
+
+Каждая рекомендация сохраняет stable ID, rule, current/suggested priority, score, текстовые reasons и нормированные factors. Повторный анализ неизменного snapshot воспроизводит ответ.
+
+`service.PlanPriorityChanges` строит read-only `PriorityChangePlan` либо из явных `{id, priority, expected_version}`, либо из recommendation IDs; оба способа в одном batch запрещены.
+
+Нормализация и проверки плана:
+
+- **Проверяемые условия:** обязательный целочисленный nonnegative priority, duplicate entity/recommendation ID, unknown и deleted entity, expected version и совпадение `current_priority` рекомендации с сущностью.
+- **Неоднозначность:** несколько рекомендаций для одной сущности отклоняются как неоднозначные.
+- **Версии и разделение:** каждый элемент получает фактическую текущую версию для последующего optimistic apply; реальные изменения и no-op разделяются и сортируются по entity ID.
+- **No-op:** не меняет `updated_at`, версию или Markdown.
+- **Атомарность:** любая ошибка отклоняет весь план без частичной записи.
+
+`service.ApplyPriorityChanges` выполняет тот же batch транзакционно под project lock:
+
+- **Повторная нормализация:** план нормализуется и staging'уется заново под замком; stale version или invalid item отклоняют всю операцию до первой записи.
+- **Запись:** меняются только фактически изменённые сущности — priority и updated_at — с записью отсортированных по entity ID файлов через persistChangedEntities и одним git-коммитом, так что watcher получает детерминированный набор событий после commit.
+- **Идемпотентность и результат:** повторный Apply идемпотентен (все элементы становятся no-op, запись и коммит не выполняются), а результат разделяет applied/no_ops с previous_priority, новым priority, версией и recommendation_id.
+
+MCP tool `tasking_adjust_priorities`:
+
+- **Вход:** typed вход со списком changes или recommendation IDs и `dry_run` (по умолчанию true; `dry_run: false` — явное подтверждение применения).
+- **Output:** разделяет preview/applied/no_ops с per-entity before/after метриками и представлениями сущностей с версиями и recommendation_id, а также возвращает ranking impact по sibling/branch/ready_work/pick_work.
+- **Гарантии:** любой stale version или invalid item отклоняет всю операцию без частичных записей; повторный apply идемпотентен.
+
+`service.PreviewPriorityChanges` нормализует тот же batch и передаёт его в `query.PreviewPriorityChanges`, который применяет priority только к глубокой копии snapshot.
+
+Результат и правила сравнения:
+
+- **Метрики:** для каждого выбранного ID возвращаются полные before/after `PriorityMetrics` и признак no-op.
+- **Списки кандидатов:** отдельные детерминированные списки sibling, branch, ReadyWork и PickWork содержат все кандидаты со сдвинутой позицией, включая сущности без собственного изменения priority, с before/after position и причиной сдвига.
+- **Разрешение равенства:** при новом равенстве priority sibling/branch показывают ID tie-breaker, а ReadyWork/PickWork — transitive/direct impact, created_at и ID с направлениями сортировки.
+
+Preview не меняет readiness, dependencies, completion, timestamps, исходный index или Markdown.
 
 ## 6. TUI
 
@@ -458,7 +635,21 @@ Fuzzy-поиск выполняется по ID, названию и Markdown-о
 - список входных и исходящих зависимостей;
 - строка подсказок по активным клавишам.
 
-Markdown описаний и связанных документов рендерится через `glamour`, блоки кода подсвечиваются Chroma. Стиль использует семантические цвета выбранной темы, а ANSI вывод преобразуется в tview-теги с сохранением цветов и атрибутов. Палитра синтаксиса блоков кода (`markdownChromaPalette` в `internal/tui/markdown_chroma.go`) строится из семантических цветов темы вместо внешних `monokai`/`pygments` (решение по `TSK-01MB3DB2MMGMFF3MG7J1CSBEK7`): для каждой роли токена (keyword/builtin — Accent/Highlight, строки — Highlight, числа — SecondaryTextColor/Highlight, комментарии — Muted курсивом, Error — Error/Highlight, операторы — GraphicsColor) выбирается первый кандидат с контрастом WCAG `theme.ContrastRatio` >= 4.5 на фоне `ContrastBackgroundColor`, а последним гарантированным фолбэком служит `PrimaryTextColor` (пара `field/display` валидируется >= 4.5). Стиль регистрируется в chroma `styles.Registry` под уникальным именем `tasking-md-<sha256>` от содержимого записей стиля (при каждой теме свой стиль, без ловушки глобального одноразового стиля `charm` в `glamour`). Используется собственный форматтер `tasking-truecolor-bg`, зарегистрированный однократно через `sync.Once`: он сохраняет и foreground, и background токенов (стандартный `terminal16m` в chroma вызывает `clearBackground`, из-за чего фон `ContrastBackgroundColor` терялся), а реестр стилей пополняется под мьютексом `markdown.mu`, который также удерживается при `Render`. Ширина переноса вычисляется по внутренней области панели, прокрутка выполняется по отрендеренному тексту.
+Markdown описаний и связанных документов рендерится через `glamour`, блоки кода подсвечиваются Chroma. Стиль использует семантические цвета выбранной темы, а ANSI-вывод преобразуется в tview-теги с сохранением цветов и атрибутов.
+
+Палитра синтаксиса и контраст:
+
+- **Палитра:** строится функцией `markdownChromaPalette` в `internal/tui/markdown_chroma.go` из семантических цветов темы вместо внешних `monokai`/`pygments` (решение по `TSK-01MB3DB2MMGMFF3MG7J1CSBEK7`).
+- **Роли токенов:** keyword/builtin — Accent/Highlight, строки — Highlight, числа — SecondaryTextColor/Highlight, комментарии — Muted курсивом, Error — Error/Highlight, операторы — GraphicsColor.
+- **Отбор цветов:** для каждой роли выбирается первый кандидат с контрастом WCAG `theme.ContrastRatio` >= 4.5 на фоне `ContrastBackgroundColor`, а последним гарантированным фолбэком служит `PrimaryTextColor` (пара `field/display` валидируется >= 4.5).
+
+Регистрация стиля и рендеринг:
+
+- **Реестр стилей:** стиль регистрируется в chroma `styles.Registry` под уникальным именем `tasking-md-<sha256>` от содержимого записей стиля (при каждой теме свой стиль, без ловушки глобального одноразового стиля `charm` в `glamour`).
+- **Форматтер:** используется собственный форматтер `tasking-truecolor-bg`, зарегистрированный однократно через `sync.Once`. Он сохраняет и foreground, и background токенов, тогда как стандартный `terminal16m` в chroma вызывает `clearBackground`, из-за чего фон `ContrastBackgroundColor` терялся.
+- **Синхронизация:** реестр стилей пополняется под мьютексом `markdown.mu`, который также удерживается при `Render`.
+
+Ширина переноса вычисляется по внутренней области панели, прокрутка выполняется по отрендеренному тексту.
 
 Шаг выделения сущности в главном окне (`App.Select`) использует точечный `Service.Selection(id)` вместо `Service.Entities()` (клонирование полной карты сущностей на каждый шаг навигации исключено, дублирующий и не читавшийся индекс TUI удалён), а навигационные переходы по зависимостям (`d`/`b`) читают кэшированные `Service.IsDone`/`IsHidden`/`BlockedBy`. Производные кэши TUI живут только в памяти (файлы `.tasking` не добавляются) и не меняют наблюдаемый рендер:
 
@@ -515,19 +706,127 @@ Markdown описаний и связанных документов ренде�
 - параметры поиска;
 - настройки ACP-агентов.
 
-Пользовательские YAML-темы из `tasking/themes/*.yaml` и `*.yml` в XDG config (каталоги и их приоритет — `customFiles`) наследуются от `Default()` и проверяются на контраст текста в `loadFile` **после применения всех переопределений** (уточнение 2026-12-30, решение из отчёта `DOC-01MB3DCTYJCRZX8CSJFS0H71P2`, `SUB-01MB3CJDB1NKZ7B04TK9BCHRSY`). Порог WCAG 2.1 — **4.5:1** (`minTextContrastRatio` в `internal/theme/contrast.go`), общий со встроенными темами и `TestBuiltinControlContrast`. Проверяются 16 фактических текст-на-фоне пар из общей функции `textContrastPairs(t Theme)`: логические нерисуемые пары `selector`/`selector/options` и стилевые не-ratio инварианты `ButtonBackground != ContrastBackgroundColor` / `ButtonText != ButtonDisabledText` к пользовательским темам не применяются; сторонние chroma-токены Markdown CodeBlock не входят в эти 16 пары — их палитра строится из семантических цветов темы с отбором >= 4.5 на `ContrastBackgroundColor` (`TSK-01MB3DB2MMGMFF3MG7J1CSBEK7` реализован, проверяется guard-тестами `markdown_code_contrast_test.go` по всем 7 встроенным и пользовательским темам). Перед замером дубликаты по неупорядоченной hex-паре цветов (min/max от `Color.Hex()`) схлопываются, чтобы одинаковая пара fg/bg в разных ролях не выводилась дважды. При одном или нескольких провалах файл темы **отклоняется ошибкой загрузки** `theme <name> (<path>) low contrast text pairs: ...`, перечисляющей **все** проваленные пары через `; ` в формате `<pair>: fg=#rrggbb on bg=#rrggbb ratio=X.XX (need >=4.5)` (имя темы, имя пары, hex fg/bg и ratio с двумя знаками). Приложение при этом стартует: `NewWithOptions` берёт `theme.Builtins()`, применяет встроенный `Default()` и выводит `themeErr` через `app.setError` в статусную строку; UX-харнесс возвращает ошибку `load UX fixture themes: ...` из `NewUXApp`. Встроенные темы и фикстурные пользовательские темы обязаны проходить те же 16 пар.
+Пользовательские YAML-темы из `tasking/themes/*.yaml` и `*.yml` в XDG config (каталоги и их приоритет — `customFiles`) наследуются от `Default()` и проверяются на контраст текста в `loadFile` **после применения всех переопределений** (уточнение 2026-12-30, решение из отчёта `DOC-01MB3DCTYJCRZX8CSJFS0H71P2`, `SUB-01MB3CJDB1NKZ7B04TK9BCHRSY`).
+
+Порог и набор проверяемых пар:
+
+- **Порог WCAG 2.1:** **4.5:1** (`minTextContrastRatio` в `internal/theme/contrast.go`), общий со встроенными темами и `TestBuiltinControlContrast`.
+- **Пары:** проверяются 16 фактических текст-на-фоне пар из общей функции `textContrastPairs(t Theme)`.
+- **Исключения:** логические нерисуемые пары `selector`/`selector/options` и стилевые не-ratio инварианты `ButtonBackground != ContrastBackgroundColor` / `ButtonText != ButtonDisabledText` к пользовательским темам не применяются.
+- **Chroma-токены:** сторонние chroma-токены Markdown CodeBlock не входят в эти 16 пары — их палитра строится из семантических цветов темы с отбором >= 4.5 на `ContrastBackgroundColor` (`TSK-01MB3DB2MMGMFF3MG7J1CSBEK7` реализован, проверяется guard-тестами `markdown_code_contrast_test.go` по всем 7 встроенным и пользовательским темам).
+- **Дубликаты:** перед замером дубликаты по неупорядоченной hex-паре цветов (min/max от `Color.Hex()`) схлопываются, чтобы одинаковая пара fg/bg в разных ролях не выводилась дважды.
+
+Поведение при провале контраста:
+
+- **Отклонение темы:** файл темы **отклоняется ошибкой загрузки** `theme <name> (<path>) low contrast text pairs: ...`, перечисляющей **все** проваленные пары через `; ` в формате `<pair>: fg=#rrggbb on bg=#rrggbb ratio=X.XX (need >=4.5)` (имя темы, имя пары, hex fg/bg и ratio с двумя знаками).
+- **Старт приложения:** приложение при этом стартует — `NewWithOptions` берёт `theme.Builtins()`, применяет встроенный `Default()` и выводит `themeErr` через `app.setError` в статусную строку.
+- **UX-харнесс:** возвращает ошибку `load UX fixture themes: ...` из `NewUXApp`.
+- **Обязательность:** встроенные темы и фикстурные пользовательские темы обязаны проходить те же 16 пар.
 
 ### 6.5. Браузер UX-ресурсов
 
-Клавиша `U` открывает единый экран списка управляемых UX-ресурсов: personas и scenarios из `.tasking/ux`, research skills из `.agents/skills/ux-researcher` и сохранённые baselines из `.tasking/ux/baselines`. Список группируется по типу в фиксированном порядке (personas, scenarios, skills, baselines), внутри группы сохраняется детерминированный порядок по пути, архивные ресурсы помечаются состоянием `archived`. Fuzzy-фильтр (sahilm/fuzzy) ищет по типу, имени и пути и сохраняет групповой порядок; предпросмотр показывает ID, digest версии файла, путь, краткий фрагмент содержимого и реестр связей `internal/ux.References`, который сервис собирает из сохранённых baselines и истории отчётов XDG runs: для persona и scenario — каждый baseline и каждый отчёт с закреплёнными версиями (`scenario@N · fixture N · rules N`) и ссылкой на replay, для baseline — persona, scenario с версиями, исходный отчёт и повторы прогона этого отчёта. Клавиша `v` (кроме поля фильтра) открывает экран связей выбранного persona/scenario/baseline: список записей с версиями и replay-of, Enter открывает связанный ресурс — baseline в read-only просмотре, persona/scenario в структурированной форме (архивная копия открывается по архивному пути и помечена `archived`, отсутствующий ресурс помечен `missing` и даёт понятную ошибку), отчёт — в read-only просмотрщике отчётов. Просмотрщик отчёта и переходы к baseline возвращают контекст: Esc возвращает к списку связей или в браузер с исходным выбранным ресурсом. Enter открывает выбранный ресурс: persona — в структурированной форме персоны, остальные типы — в редакторе ресурсов; Insert открывает создание ресурса того типа, что у выбранной группы (persona — через форму создания персоны, scenarios и skills — через редактор ресурсов с шаблоном). Esc возвращает из редактора в браузер и из браузера в дерево; Up/Down и клик работают одинаково для всех типов.
+Клавиша `U` открывает единый экран списка управляемых UX-ресурсов: personas и scenarios из `.tasking/ux`, research skills из `.agents/skills/ux-researcher` и сохранённые baselines из `.tasking/ux/baselines`.
 
-Форма персоны (`tui.PersonaForm`) редактирует поля схемы persona: id, version, name, description и experience. В режиме редактирования id неизменяем (ID стабилен после создания), version всегда поддерживаемая схема версия и отображается read-only; описание поддерживает профессиональную роль и ожидания как свободный текст. Создание с нуля генерирует стабильный ID, имя файла соответствует ID, конфликт существующего файла отклоняется; Ctrl+D дублирует текущие поля в форму создания с новым ID и теми же goals, исходная персона не меняется до сохранения копии. Ctrl+T запускает smoke-проверку персоны: сначала проверяется готовность — уникальный допустимый ID, положительная поддерживаемая version, обязательные непустые name, description и experience и хотя бы одна содержательная goal (проблемы показываются отдельным экраном и блокируют запуск), затем выбирается сценарий из проекта и размер 120×40 или 80×24; запуск выполняется той же изолированной механикой, что и tasking_ux_start (временный проект из fixture сущностей сценария), ошибки загрузчика сессии показываются как ошибки, а Enter или Esc завершает smoke через общий finish — отчёт сохраняется в XDG-хранилище запусков, исходный проект, его сущности и конфигурация не изменяются. Ctrl+P показывает итоговую персону как Markdown без YAML-шума: имя, описание, опыт и список целей. Форма сценария (`tui.ScenarioForm`) редактирует основные параметры сценария: id, version, title, goal и max_steps. В режиме редактирования id неизменяем, version и max_steps редактируемы; Create генерирует стабильный ID из шаблона сценария (fixture-пример и один критерий), Ctrl+D дублирует параметры вместе с fixture и критериями под новым ID. Проверяются положительная версия, целевой лимит шагов (1..1000) и непустая цель; предпросмотр (Ctrl+P) показывает цель, сводку fixture (число сущностей и версию) и число критериев и предупреждает, когда лимита шагов может не хватить для сущностей и критериев. Сохранение существующего сценария выполняется хирургически: переписываются только строки верхнего уровня version, title, goal и max_steps (многострочная цель — литеральным блоком, значения экранируются), а блоки fixture и success_criteria сохраняются байт-в-байт без перестановок и переформатирования; несовместимые изменения (удаление или правка существующих сущностей и критериев без повышения версии) по-прежнему отклоняются service-слоем. Ctrl+K открывает структурированный редактор success criteria: упорядоченный список критериев с формами id, description, control_id и expected, а также необязательных ожиданий к снимкам экрана — page (имя страницы), focus (фокусный control), cursor_visible (видимость курсора), состояние приложения (state_selected, state_dirty, state_busy, state_min_entities) и строка статуса (status_level info|error, status_contains); добавление, правка, дублирование, удаление и переупорядочивание доступны с клавиатуры и мыши, список показывает сводку ожиданий каждого критерия, а подсказка повторяет валидацию сценария: критерий без единого наблюдаемого ожидания или с пустым (пробельным) значением условия отклоняется с тем же сообщением, что и при валидации сценария, правки, требующие повышения версии, помечаются заранее и подсказка обновляется при вводе версии. Сохранение существующего сценария переписывает только изменённые блоки: верхнеуровневые поля, fixture и success_criteria заменяются целиком только при изменении, остальные блоки остаются байт-в-байт. Ctrl+T запускает изолированную smoke-проверку сохранённого сценария: сначала проверяется сам сохранённый файл (блокирующие проблемы загрузчика и валидации показываются отдельным списком и возвращают в редактор), затем выбирается персона и размер 120×40 или 80×24, запуск выполняется той же изолированной механикой, что и tasking_ux_start, экран показывает цель, критерии со сводкой их ожиданий и первый снимок, а Enter или Esc завершает smoke через общий finish с сохранением отчёта в XDG-хранилище запусков; ошибки запуска возвращаются в редактор, а исходный проект, его сущности и конфигурация и состояние сеанса не изменяются; закрытие формы сценария освобождает активную smoke-сессию.
+Список и предпросмотр:
 
-Goals редактируются в панели целей формы: упорядоченный список с созданием (n или кнопка), редактированием (Enter или клик по пункту загружает текст в поле ввода), дублированием (Ctrl+D или кнопка), удалением (Del или кнопка) и переупорядочиванием (Ctrl+Up/Down или кнопки) — все операции доступны и с клавиатуры, и мышью; поддерживаются многострочные Unicode-цели (в списке показывается первая строка с многоточием). Если цель упоминает горячие клавиши или предполагает заранее заданный результат, панель показывает предупреждение и не меняет авторский текст автоматически. Цели сохраняются через общий service write с версионным CAS в порядке списка; пустые поля не добавляют YAML-шум (omitempty).
+- **Группировка:** по типу в фиксированном порядке (personas, scenarios, skills, baselines), внутри группы сохраняется детерминированный порядок по пути, архивные ресурсы помечаются состоянием `archived`.
+- **Fuzzy-фильтр:** sahilm/fuzzy ищет по типу, имени и пути и сохраняет групповой порядок.
+- **Предпросмотр:** показывает ID, digest версии файла, путь и краткий фрагмент содержимого.
 
-Редактор ресурсов (`tui.ResourceEditorScreen`) сохраняет содержимое как есть без автоматической переписи инструкций и поддерживает Ctrl+P предпросмотр Markdown (отрендеренный текст текущего содержимого, Esc/Ctrl+P возвращает к редактированию), Ctrl+D дублирование и Ctrl+X архивирование. Ctrl+S при несохранённых изменениях сначала показывает подтверждение: две панели (сохранённая версия и diff текущих изменений) с hint `Ctrl+S save · Esc revert changes`; заголовок подтверждения перечисляет предупреждения целостности связей, если они есть, и подтверждение сохраняет через общий service write с версионным контролем, отмена возвращает исходный текст в редактор и сбрасывает dirty. Конфликт внешнего изменения показывает существующие diff-панели с Ctrl+R перезагрузкой и Ctrl+O перезаписью.
+Предпросмотр также выводит реестр связей `internal/ux.References`, который сервис собирает из сохранённых baselines и истории отчётов XDG runs:
 
-Перед записью persona и scenario целостность связей проверяется по реестру ссылок: переименование ресурса, на который ещё указывают baselines или отчёты, и сохранение scenario с версией сценария или fixture, расходящейся с закреплённой в ссылках, показывают подтверждение «Сохранение может нарушить существующие связи» со сводкой затронутых ссылок (baselines и отчёты, до четырёх имён в каждой группе); Save продолжает запись, Cancel и Esc оставляют форму и файл нетронутыми. Ресурс без ссылок сохраняется без лишнего шага. Архивирование persona/scenario с входящими ссылками расширяет подтверждение архивации перечислением последствий: baselines и отчёты продолжают читать архивную копию, а перед новыми прогонами ресурс нужно восстановить.
+- **Для persona и scenario:** каждый baseline и каждый отчёт с закреплёнными версиями (`scenario@N · fixture N · rules N`) и ссылкой на replay.
+- **Для baseline:** persona, scenario с версиями, исходный отчёт и повторы прогона этого отчёта.
+
+Навигация по связям и ресурсам:
+
+- **Клавиша `v` (кроме поля фильтра):** открывает экран связей выбранного persona/scenario/baseline — список записей с версиями и replay-of.
+- **Enter на связи:** открывает связанный ресурс — baseline в read-only просмотре, persona/scenario в структурированной форме (архивная копия открывается по архивному пути и помечена `archived`, отсутствующий ресурс помечен `missing` и даёт понятную ошибку), отчёт — в read-only просмотрщике отчётов.
+- **Возврат по Esc:** просмотрщик отчёта и переходы к baseline возвращают контекст — Esc возвращает к списку связей или в браузер с исходным выбранным ресурсом.
+- **Enter в списке:** открывает выбранный ресурс — persona в структурированной форме персоны, остальные типы в редакторе ресурсов.
+- **Insert:** открывает создание ресурса того типа, что у выбранной группы (persona — через форму создания персоны, scenarios и skills — через редактор ресурсов с шаблоном).
+- **Esc из браузера:** возвращает из редактора в браузер и из браузера в дерево; Up/Down и клик работают одинаково для всех типов.
+
+Форма персоны (`tui.PersonaForm`) редактирует поля схемы persona: id, version, name, description и experience.
+
+Редактирование и создание персоны:
+
+- **Поля:** в режиме редактирования id неизменяем (ID стабилен после создания), version всегда поддерживаемая схема версия и отображается read-only; описание поддерживает профессиональную роль и ожидания как свободный текст.
+- **Создание с нуля:** генерирует стабильный ID, имя файла соответствует ID, конфликт существующего файла отклоняется.
+- **Дублирование (Ctrl+D):** копирует текущие поля в форму создания с новым ID и теми же goals; исходная персона не меняется до сохранения копии.
+- **Предпросмотр (Ctrl+P):** показывает итоговую персону как Markdown без YAML-шума — имя, описание, опыт и список целей.
+
+Smoke-проверка персоны запускается клавишей Ctrl+T:
+
+- **Проверка готовности:** уникальный допустимый ID, положительная поддерживаемая version, обязательные непустые name, description и experience и хотя бы одна содержательная goal (проблемы показываются отдельным экраном и блокируют запуск).
+- **Параметры запуска:** затем выбираются сценарий из проекта и размер (120×40 или 80×24).
+- **Механика:** запуск выполняется той же изолированной механикой, что и tasking_ux_start (временный проект из fixture сущностей сценария); ошибки загрузчика сессии показываются как ошибки.
+- **Завершение:** Enter или Esc завершает smoke через общий finish — отчёт сохраняется в XDG-хранилище запусков, исходный проект, его сущности и конфигурация не изменяются.
+
+Форма сценария (`tui.ScenarioForm`) редактирует основные параметры сценария: id, version, title, goal и max_steps.
+
+Правила редактирования и сохранения сценария:
+
+- **Режим редактирования:** id неизменяем, version и max_steps редактируемы.
+- **Создание и дублирование:** Create генерирует стабильный ID из шаблона сценария (fixture-пример и один критерий); Ctrl+D дублирует параметры вместе с fixture и критериями под новым ID.
+- **Валидация:** проверяются положительная версия, целевой лимит шагов (1..1000) и непустая цель.
+- **Предпросмотр (Ctrl+P):** показывает цель, сводку fixture (число сущностей и версию) и число критериев и предупреждает, когда лимита шагов может не хватить для сущностей и критериев.
+- **Хирургическое сохранение:** переписываются только строки верхнего уровня version, title, goal и max_steps (многострочная цель — литеральным блоком, значения экранируются), а блоки fixture и success_criteria сохраняются байт-в-байт без перестановок и переформатирования.
+- **Отклонение несовместимых изменений:** удаление или правка существующих сущностей и критериев без повышения версии по-прежнему отклоняются service-слоем.
+- **Перезапись изменённых блоков:** верхнеуровневые поля, fixture и success_criteria заменяются целиком только при изменении, остальные блоки остаются байт-в-байт.
+
+Редактор success criteria открывается клавишей Ctrl+K:
+
+- **Структура:** упорядоченный список критериев с формами id, description, control_id и expected, а также необязательных ожиданий к снимкам экрана — page (имя страницы), focus (фокусный control), cursor_visible (видимость курсора), состояние приложения (state_selected, state_dirty, state_busy, state_min_entities) и строка статуса (status_level info|error, status_contains).
+- **Операции:** добавление, правка, дублирование, удаление и переупорядочивание доступны с клавиатуры и мыши; список показывает сводку ожиданий каждого критерия.
+- **Подсказка и валидация:** критерий без единого наблюдаемого ожидания или с пустым (пробельным) значением условия отклоняется с тем же сообщением, что и при валидации сценария; правки, требующие повышения версии, помечаются заранее, и подсказка обновляется при вводе версии.
+
+Smoke-проверка сохранённого сценария запускается клавишей Ctrl+T:
+
+- **Проверка файла:** сначала проверяется сам сохранённый файл (блокирующие проблемы загрузчика и валидации показываются отдельным списком и возвращают в редактор), затем выбираются персона и размер (120×40 или 80×24).
+- **Запуск и экран:** выполняется той же изолированной механикой, что и tasking_ux_start; экран показывает цель, критерии со сводкой их ожиданий и первый снимок.
+- **Завершение и изоляция:** Enter или Esc завершает smoke через общий finish с сохранением отчёта в XDG-хранилище запусков; ошибки запуска возвращаются в редактор, а исходный проект, его сущности и конфигурация и состояние сеанса не изменяются.
+- **Освобождение сессии:** закрытие формы сценария освобождает активную smoke-сессию.
+
+Goals редактируются в панели целей формы — упорядоченном списке, где все операции доступны и с клавиатуры, и мышью:
+
+- **Создание:** n или кнопка.
+- **Редактирование:** Enter или клик по пункту загружает текст в поле ввода.
+- **Дублирование:** Ctrl+D или кнопка.
+- **Удаление:** Del или кнопка.
+- **Переупорядочивание:** Ctrl+Up/Down или кнопки.
+
+Дополнительные правила работы с целями:
+
+- **Многострочность и Unicode:** поддерживаются многострочные Unicode-цели, в списке показывается первая строка с многоточием.
+- **Предупреждения:** если цель упоминает горячие клавиши или предполагает заранее заданный результат, панель показывает предупреждение и не меняет авторский текст автоматически.
+- **Сохранение:** цели сохраняются через общий service write с версионным CAS в порядке списка; пустые поля не добавляют YAML-шум (omitempty).
+
+Редактор ресурсов (`tui.ResourceEditorScreen`) сохраняет содержимое как есть без автоматической переписи инструкций.
+
+Горячие клавиши редактора:
+
+- **Ctrl+P:** предпросмотр Markdown — отрендеренный текст текущего содержимого; Esc/Ctrl+P возвращает к редактированию.
+- **Ctrl+D:** дублирование.
+- **Ctrl+X:** архивирование.
+
+Сохранение, подтверждение и внешние конфликты:
+
+- **Подтверждение при несохранённых изменениях:** Ctrl+S сначала показывает две панели (сохранённая версия и diff текущих изменений) с hint `Ctrl+S save · Esc revert changes`.
+- **Заголовок и запись:** заголовок подтверждения перечисляет предупреждения целостности связей, если они есть; подтверждение сохраняет через общий service write с версионным контролем.
+- **Отмена:** возвращает исходный текст в редактор и сбрасывает dirty.
+- **Конфликт внешнего изменения:** показывает существующие diff-панели с Ctrl+R перезагрузкой и Ctrl+O перезаписью.
+
+Перед записью persona и scenario целостность связей проверяется по реестру ссылок.
+
+Условия показа подтверждения и его поведение:
+
+- **Когда показывается:** переименование ресурса, на который ещё указывают baselines или отчёты, и сохранение scenario с версией сценария или fixture, расходящейся с закреплённой в ссылках.
+- **Содержимое диалога:** подтверждение «Сохранение может нарушить существующие связи» со сводкой затронутых ссылок (baselines и отчёты, до четырёх имён в каждой группе).
+- **Кнопки и отмена:** Save продолжает запись, Cancel и Esc оставляют форму и файл нетронутыми.
+- **Ресурс без ссылок:** сохраняется без лишнего шага.
+
+Архивирование persona/scenario с входящими ссылками расширяет подтверждение архивации перечислением последствий: baselines и отчёты продолжают читать архивную копию, а перед новыми прогонами ресурс нужно восстановить.
 
 ## 7. MCP-сервер
 
@@ -609,7 +908,15 @@ blocked_candidates: [
 
 Перед strict YAML decode storage выполняет capability handshake по front matter keys. Текущие optional capabilities включают `entity.result` и `entity.reopened_at`; nullable поле со значением `null` обратно совместимо и может игнорироваться старым процессом, а присутствующее значение требует соответствующей capability. Неизвестное ненулевое поле или неподдерживаемая версия schema формируют `storage.CompatibilityError`, а не обычный parse issue. Проект агрегирует required capabilities всех несовместимых файлов в один объект без дублирования paths и вторичных missing-parent ошибок.
 
-Все writes через Service блокируются `ErrStorageIncompatible` до перезапуска совместимого процесса и не изменяют ресурсы. MCP `tasking_validate`, CLI doctor и TUI Diagnostics показывают компактную причину. Structured tool error имеет код `storage_incompatible`, `storage_schema`, `supported_schema`, `required_capabilities`, `supported_capabilities`, `server_version` и `action` с инструкцией restart/update MCP; список violations содержит одну запись без файловых путей. Protocol-тест использует ограниченный capability set как старый decoder, проверяет отсутствие записи и успешное повторное подключение текущего сервера.
+Все writes через Service блокируются `ErrStorageIncompatible` до перезапуска совместимого процесса и не изменяют ресурсы.
+
+Представление ошибки в интерфейсах:
+
+- **Интерфейсы:** MCP `tasking_validate`, CLI doctor и TUI Diagnostics показывают компактную причину.
+- **Structured tool error:** имеет код `storage_incompatible` и поля `storage_schema`, `supported_schema`, `required_capabilities`, `supported_capabilities`, `server_version` и `action` с инструкцией restart/update MCP.
+- **Список violations:** содержит одну запись без файловых путей.
+
+Protocol-тест использует ограниченный capability set как старый decoder, проверяет отсутствие записи и успешное повторное подключение текущего сервера.
 
 MCP read-tools и resources (`get`, `tree`, `search`, `ready`, `pick_work`, document list/get и `tasking://...`) перед чтением выполняют полный `Service.Reload` с диска. Это гарантирует немедленный read-after-write между независимыми процессами без ожидания fsnotify debounce; watcher продолжает поддерживать in-memory индекс между запросами, а `validate` использует существующую перезагрузку.
 
@@ -619,27 +926,146 @@ MCP запускается отдельным процессом без иниц
 
 Версионируемые персоны и сценарии хранятся в `.tasking/ux/personas` и `.tasking/ux/scenarios`. Проект содержит `newcomer`, `experienced`, `create-first-task`, `find-and-edit-task` и `change-theme`; fixtures материализуются через `service.Service`, а критерии проверяются по наблюдаемым snapshots. Базовые определения запускаются в 120×40 и 80×24.
 
-Каждый UX-сеанс создаёт временный проект и удаляет его при Close. Базовая конфигурация любого UX-сеанса (start, replay и smoke-прогоны из TUI) детерминирована: `config.Default()` с закреплёнными `nerdfont: never` (текстовые маркеры и прямоугольные рамки, независимо от `NERDFONT` и серверного окружения) и `locale` сеанса; живой `s.Config` сервера, пользовательские и проектные XDG-конфиги хоста в сеанс не передаются (`UXAppOptions` не принимает конфиг). Поверх этой базы применяются только слои `fixture.configuration` (user и project) и явные изменения настроек внутри сеанса; сценарию, которому нужна стартовая тема или иконки Nerd Font, требуется задать их через `fixture.configuration` или действиями сценария. Пользовательская конфигурация доступна только для чтения; запись разрешена в проектный слой временного проекта. Хранилище epic-групп и членств UX-сеанса тоже изолировано: `Service.SetGroupStore` подменяет дефолтный XDG `GroupStore` на `state.NewGroupStoreAt(<временный корень>/.ux-groups)` (`groupStoreOrDefault()` во всех методах групп сервиса), поэтому группы и членства пользователя из XDG state ни читаются, ни изменяются и не появляются фантомными секциями в дереве UX; группы, созданные внутри UX-сеанса, переживают действие `restart` внутри этого стора и удаляются вместе с временным корнем при закрытии, при котором также удаляется файл session state временного проекта. Исходные сущности не изменяются. Отчёты хранятся в `$XDG_STATE_HOME/tasking/projects/<project-hash>/ux/runs/<report-id>.zip` — детерминированном ZIP-архиве (`archive/zip` + `compress/flate` стандартной библиотеки Go, BSD-лицензия, без cgo и внешних процессов) с отсортированными записями `report.json`, `report.md`, `steps.jsonl`, `events.jsonl`, `screens/*.json` и `manifest.json` (схема 1: относительные пути, размеры и SHA-256 каждого файла; фиксированные timestamps, mode 0644). Архив пишется во временный файл, проверяется повторным чтением и сверкой manifest и публикуется атомарным rename; повреждённый или неполный архив не заменяет исходный результат, а повторное сохранение неизменённого отчёта не перезаписывает архив. Reader работает и с ZIP, и с несжатыми каталогами `ux/runs/<report-id>` прежних версий: отклоняются абсолютные пути, `..`, backslash, directory- и symlink-записи (zip-slip), ограничиваются число записей, размер записи и суммарный размер; неизвестная схема manifest и несовпадение хешей дают структурированные ошибки (`ux report archive is corrupt`, `... is unsafe`, `... exceeds limits`), а не частичные данные. Evidence использует относительные пути и SHA-256. Baselines хранятся отдельно в версионируемом `.tasking/ux/baselines`.
+Каждый UX-сеанс создаёт временный проект и удаляет его при Close.
 
-`internal/ux.SessionManager` связывает сценарий и персону с драйвером через `SessionDriver` (`Snapshot`, `Perform`, `Close`). Менеджер допускает один активный сеанс, выдаёт `UXS-<ULID>`, ограничивает число шагов с учётом override `max_steps`, ведёт журнал `Step` и сбрасывает idle timer после каждого действия и наблюдения (по умолчанию пять минут; MCP `tasking_ux_start` принимает и возвращает effective `idle_timeout_seconds`). Завершение, отмена контекста и остановка `mcpserver.Server.Run` освобождают драйвер и временный проект. После idle-таймаута `action` и `observe` отклоняются с `end_reason` и детерминированным `report_id`; повторный `finish` сохраняет и возвращает этот отчёт, а позднее наблюдение не добавляется.
+Детерминированная базовая конфигурация любого UX-сеанса (start, replay и smoke-прогоны из TUI):
+
+- **База:** `config.Default()` с закреплёнными `nerdfont: never` (текстовые маркеры и прямоугольные рамки, независимо от `NERDFONT` и серверного окружения) и `locale` сеанса.
+- **Исключение конфигов хоста:** живой `s.Config` сервера, пользовательские и проектные XDG-конфиги хоста в сеанс не передаются (`UXAppOptions` не принимает конфиг).
+- **Дополнительные слои:** поверх базы применяются только слои `fixture.configuration` (user и project) и явные изменения настроек внутри сеанса.
+- **Стартовая тема и иконки:** сценарию, которому они нужны, требуется задать их через `fixture.configuration` или действиями сценария.
+- **Права записи конфигурации:** пользовательская конфигурация доступна только для чтения; запись разрешена в проектный слой временного проекта.
+
+Изоляция хранилища epic-групп и членств:
+
+- **Подмена стора:** `Service.SetGroupStore` подменяет дефолтный XDG `GroupStore` на `state.NewGroupStoreAt(<временный корень>/.ux-groups)` (`groupStoreOrDefault()` во всех методах групп сервиса).
+- **Неприкосновенность пользовательских групп:** группы и членства пользователя из XDG state ни читаются, ни изменяются и не появляются фантомными секциями в дереве UX.
+- **Жизненный цикл групп сеанса:** группы, созданные внутри UX-сеанса, переживают действие `restart` внутри этого стора и удаляются вместе с временным корнем при закрытии, при котором также удаляется файл session state временного проекта.
+- **Исходные сущности:** не изменяются.
+
+Хранение отчётов и формат архива:
+
+- **Путь:** `$XDG_STATE_HOME/tasking/projects/<project-hash>/ux/runs/<report-id>.zip`.
+- **Формат:** детерминированный ZIP-архив (`archive/zip` + `compress/flate` стандартной библиотеки Go, BSD-лицензия, без cgo и внешних процессов) с отсортированными записями `report.json`, `report.md`, `steps.jsonl`, `events.jsonl`, `screens/*.json` и `manifest.json`.
+- **Manifest (схема 1):** относительные пути, размеры и SHA-256 каждого файла; (фиксированные timestamps, mode 0644).
+- **Атомарная публикация:** архив пишется во временный файл, проверяется повторным чтением и сверкой manifest и публикуется атомарным rename; повреждённый или неполный архив не заменяет исходный результат, а повторное сохранение неизменённого отчёта не перезаписывает архив.
+
+Чтение архивов, совместимость и baselines:
+
+- **Форматы чтения:** reader работает и с ZIP, и с несжатыми каталогами `ux/runs/<report-id>` прежних версий.
+- **Безопасность:** отклоняются абсолютные пути, `..`, backslash, directory- и symlink-записи (zip-slip); ограничиваются число записей, размер записи и суммарный размер.
+- **Ошибки чтения:** неизвестная схема manifest и несовпадение хешей дают структурированные ошибки (`ux report archive is corrupt`, `... is unsafe`, `... exceeds limits`), а не частичные данные.
+- **Evidence:** использует относительные пути и SHA-256.
+- **Baselines:** хранятся отдельно в версионируемом `.tasking/ux/baselines`.
+
+`internal/ux.SessionManager` связывает сценарий и персону с драйвером через `SessionDriver` (`Snapshot`, `Perform`, `Close`).
+
+Правила управления сеансом:
+
+- **Единственность и идентификатор:** менеджер допускает один активный сеанс и выдаёт `UXS-<ULID>`.
+- **Шаги и журнал:** ограничивает число шагов с учётом override `max_steps` и ведёт журнал `Step`.
+- **Idle timer:** сбрасывается после каждого действия и наблюдения (по умолчанию пять минут; MCP `tasking_ux_start` принимает и возвращает effective `idle_timeout_seconds`).
+- **Освобождение ресурсов:** завершение, отмена контекста и остановка `mcpserver.Server.Run` освобождают драйвер и временный проект.
+
+После idle-таймаута `action` и `observe` отклоняются с `end_reason` и детерминированным `report_id`; повторный `finish` сохраняет и возвращает этот отчёт, а позднее наблюдение не добавляется.
 
 Ошибки сохраняют структурированные коды `unknown_session`, `session_active`, `session_finished`, `step_limit`, `invalid_action` и `tui_failure`; MCP классификатор возвращает их вместе с `session_id`, а для завершённого сеанса добавляет `end_reason`, `report_id` и действие вызвать `tasking_ux_finish`. Повторные действия после завершения отклоняются, а повторный finish не закрывает драйвер повторно.
 
 `tasking_ux_start` принимает `persona_id`, `scenario_id`, `width`, `height`, `max_steps`, `idle_timeout_seconds` и возвращает ID, цель, критерии успеха, effective лимит неактивности и первый снимок. `tasking_ux_action` принимает `session_id`, обязательное `expectation` и ровно одно из `key`, `text`, `click`, `resize`; ответ содержит номер шага, новый снимок, детерминированные `state_changes` и `limit_reached`. Сеанс живёт в контексте MCP-сервера между отдельными вызовами tools.
 
-`tasking_ux_observe` требует expected/actual/impact и добавляет к находке текущий экран, action log и последние действия. `tasking_ux_finish` принимает summary и goal_achieved как заявление агента, вычисляет критерии по финальному снимку и истории before/after snapshots для transient-состояний, применяет детерминированные правила и сохраняет отчёт через `ux.Store` в XDG state. `goal_achieved` в сохранённом отчёте и в ответе всегда вычисляется из критериев (непустой набор и все `achieved=true`, общая функция `ux.CriteriaGoalAchieved` в `BuildReport`), а не берётся из входа — поэтому интерактивное завершение и `tasking_ux_replay` одного маршрута дают одинаковый `goal_achieved`. При расхождении входного `goal_achieved` с вычисленным отчёт всё равно сохраняется с вычисленным флагом, а ответ дополнительно содержит `warning` с описанием расхождения и числом failed критериев. За счёт этого `source_goal_achieved` в новых baselines всегда означает достижение всех критериев (дополнительно проверяется политикой `save_baseline`). Ответ содержит `report_id`, пути JSON/Markdown/JSONL, findings и счётчики шагов, находок и невыполненных критериев. Повторный finish возвращает тот же отчёт без повторного закрытия драйвера и без изменения неизменённых файлов.
+`tasking_ux_observe` требует expected/actual/impact и добавляет к находке текущий экран, action log и последние действия.
 
-`tasking_ux_create_tasks` принимает `report_id`, обязательный `parent_id`, `min_severity`, `dry_run` (по умолчанию true) и необязательный `priority`. Он загружает отчёт из UX Store, возвращает planned, duplicates, created, skipped и conflicts, а создание выполняет только через `service.Create` с `default_priority.bug`. Создание бага в завершённой task переоткрывает её с завершёнными story и эпиком, а ответ перечисляет их представления в `reopened`. Dry run не изменяет хранилище. Fingerprint-маркер предотвращает повторное создание; завершённые и удалённые дубликаты требуют явного reopen/restore. Ошибки отдельных созданий возвращаются в conflicts без удаления отчёта или уже созданных сущностей.
+Завершение сеанса через `tasking_ux_finish`:
 
-`tasking_ux_replay` загружает сохранённый report, проверяет версии scenario/fixture/rules и повторяет compact key/text/click/resize действия в новом изолированном сеансе с исходным размером терминала. Replay перепривязывает не только клики: шаги `storage_write` при записи в новый сеанс с новыми ULID сущностей/документов перепривязывают целевой путь (`<текущий ID>.md`), `id` и устаревший `parent` (на актуальный `ParentID` сущности текущего сеанса) по паре `(kind, title)` фикстуры при единственном совпадении (для документов — по `(title, сущность фикстуры)` и перепривязке `entity_id`), а также ссылки `depends_on`/`related_to` (ID, уже существующие в текущем сеансе, сохраняются; устаревшие ID сопоставляются оставшимся ожидаемым зависимостям/связям текущей сущности, лишние несопоставимые старые ID отбрасываются). Интерактивные локальные записи с ID текущего сеанса и непарсящийся контент (намеренные повреждения диагностики) пишутся побайтово без изменений по исходному пути; при неоднозначном совпадении заголовков перепривязка не выполняется. Новый отчёт содержит `replay_of_report_id`; ответ сравнивает критерии и goal с baseline. Неизвестные или повреждённые действия отклоняются без изменения исходного проекта или baseline.
+- **Вход и расчёт критериев:** принимает summary и goal_achieved как заявление агента, вычисляет критерии по финальному снимку и истории before/after snapshots для transient-состояний и применяет детерминированные правила.
+- **Сохранение:** сохраняет отчёт через `ux.Store` в XDG state.
+- **Вычисление `goal_achieved`:** в сохранённом отчёте и в ответе всегда вычисляется из критериев (непустой набор и все `achieved=true`, общая функция `ux.CriteriaGoalAchieved` в `BuildReport`), а не берётся из входа — поэтому интерактивное завершение и `tasking_ux_replay` одного маршрута дают одинаковый `goal_achieved`.
+- **Расхождение с входом:** при расхождении входного `goal_achieved` с вычисленным отчёт всё равно сохраняется с вычисленным флагом, а ответ дополнительно содержит `warning` с описанием расхождения и числом failed критериев.
+- **Baselines:** за счёт этого `source_goal_achieved` в новых baselines всегда означает достижение всех критериев (дополнительно проверяется политикой `save_baseline`).
+
+Ответ содержит `report_id`, пути JSON/Markdown/JSONL, findings и счётчики шагов, находок и невыполненных критериев. Повторный finish возвращает тот же отчёт без повторного закрытия драйвера и без изменения неизменённых файлов.
+
+`tasking_ux_create_tasks` принимает `report_id`, обязательный `parent_id`, `min_severity`, `dry_run` (по умолчанию true) и необязательный `priority`.
+
+Правила создания задач из отчёта:
+
+- **Источник и результат:** загружает отчёт из UX Store, возвращает planned, duplicates, created, skipped и conflicts, а создание выполняет только через `service.Create` с `default_priority.bug`.
+- **Переоткрытие:** создание бага в завершённой task переоткрывает её с завершёнными story и эпиком, а ответ перечисляет их представления в `reopened`.
+- **Dry run:** не изменяет хранилище.
+- **Дубликаты:** fingerprint-маркер предотвращает повторное создание; завершённые и удалённые дубликаты требуют явного reopen/restore.
+- **Частичные ошибки:** ошибки отдельных созданий возвращаются в conflicts без удаления отчёта или уже созданных сущностей.
+
+`tasking_ux_replay` загружает сохранённый report, проверяет версии scenario/fixture/rules и повторяет compact key/text/click/resize действия в новом изолированном сеансе с исходным размером терминала.
+
+Replay перепривязывает не только клики:
+
+- **Шаги `storage_write`:** при записи в новый сеанс с новыми ULID сущностей/документов перепривязывают целевой путь (`<текущий ID>.md`), `id` и устаревший `parent` (на актуальный `ParentID` сущности текущего сеанса).
+- **Сопоставление по фикстуре:** перепривязка выполняется по паре `(kind, title)` фикстуры при единственном совпадении (для документов — по `(title, сущность фикстуры)` и перепривязке `entity_id`).
+- **Ссылки `depends_on`/`related_to`:** ID, уже существующие в текущем сеансе, сохраняются; устаревшие ID сопоставляются оставшимся ожидаемым зависимостям/связям текущей сущности, лишние несопоставимые старые ID отбрасываются.
+- **Локальные записи и повреждения:** интерактивные локальные записи с ID текущего сеанса и непарсящийся контент (намеренные повреждения диагностики) пишутся побайтово без изменений по исходному пути.
+- **Неоднозначность:** при неоднозначном совпадении заголовков перепривязка не выполняется.
+
+Новый отчёт содержит `replay_of_report_id`; ответ сравнивает критерии и goal с baseline. Неизвестные или повреждённые действия отклоняются без изменения исходного проекта или baseline.
 
 `tasking_ux_compare` принимает baseline_report_id и current_report_id, сопоставляет findings по fingerprint и возвращает fixed, new, regressed и unchanged в детерминированном порядке. Возврат ранее исчезнувшей находки определяется по replay history. Сравниваются goal, действия, возвраты, тупики и rule findings; несовместимые сценарии и версии правил перечисляются явно. Агрегированный UXScore не вычисляется.
 
-`tasking_ux_save_baseline` сохраняет выбранный отчёт под стабильным именем в `.tasking/ux/baselines` как детерминированные JSON и Markdown с атомарной записью. Baseline содержит источник, версии, findings, criteria и метрики; snapshots копируются только при `copy_snapshots=true`. BaselineStore загружает такие файлы для compare после очистки XDG state. Повторное сохранение без изменений не меняет файлы. Сохранение выполняется через общий Service выбранного пользовательского проекта: JSON, Markdown и вложенные snapshots одного baseline входят в один `ux.save_baseline` ChangeSet и один Git-коммит с проверкой project/worktree root. Записи управляемых `.tasking/ux/personas`, `.tasking/ux/scenarios`, `.tasking/ux/baselines` и `.agents/skills/ux-researcher` также проходят через Service; UX start/action/observe/finish используют isolated temp project и XDG runs без коммитов в исходный репозиторий. Источник baseline проверяется в общем Service (`SaveUXBaseline`, `CreateUXBaseline`, `UpdateUXBaseline`, `PreviewUXBaselineUpdate` — единая политика для MCP, TUI и CLI): отчёт должен завершиться с `end_reason=finished`, иметь `goal_achieved=true` и все success criteria в состоянии `achieved=true`. Неудовлетворительные отчёты отклоняются типизированной ошибкой (на MCP — структурированный `invalid_argument` с `report_id`, перечнем failed критериев в `message` и подсказкой `action`) без изменения существующего baseline. Отчёты повторов (`replay_of_report_id` непустой) по умолчанию также отклоняются против цепочек replay-of-replay и накопления перепривязанных координат кликов; явное согласие на запись отчёта повтора задаётся опцией `allow_replay_report=true` в MCP или `service.AllowUXBaselineReplayReport()` в Go. В TUI экран сохранения/обновления baseline показывает эти причины локализованными сообщениями в предпросмотре diff и строке статуса.
+`tasking_ux_save_baseline` сохраняет выбранный отчёт под стабильным именем в `.tasking/ux/baselines` как детерминированные JSON и Markdown с атомарной записью.
 
-Связанные файлы каталога skill читаются и записываются только внутри project root: путь проверяется на traversal и symlink-escape и при записи, и при чтении, а листинг ресурсов пропускает записи-ссылки. Содержимое классифицируется как текст или бинарные данные; бинарная запись требует явного обозначения binary, а текстовый редактор отклоняет бинарное содержимое. Значения, похожие на секреты (ключи облаков, приватные ключи, токены, JWT, присваивания credential), выдаются как предупреждения валидации ресурса и не блокируют сохранение; пустой SKILL.md и бинарное содержимое являются блокирующими проблемами. Перед сохранением skill-ресурса редактор проверяет структуру каталога skill и применение skill проектным загрузчиком: SKILL.md должен существовать в каталоге (иначе выдаётся предупреждение), SKILL.md должен быть читаемым текстом с корректным YAML front matter (сломанный front matter в сохраняемом SKILL.md блокирует запись, отсутствующие name/description — предупреждения), а относительные ссылки Markdown в действующем SKILL.md разрешаются относительно каталога skill; ссылка на отсутствующий файл или ссылка, выходящая за пределы каталога skill, выдаёт предупреждение, при этом цель, совпадающая с сохраняемым файлом, считается разрешённой. Эти же блокирующие проверки выполняет service-слой для записи SKILL.md через любой интерфейс. После успешного сохранения skill-ресурса редактор выполняет smoke-проверку загрузчиком: читает SKILL.md каталога и разбирает front matter, сбой загрузки показывается как ошибка, успех — статусом «Saved; project skill loads: <name>». Diff и откат сохраняются через версии файлов: сохранение пишет новую версию с CAS по expected_version, подтверждение сохранения показывает diff сохранённой и текущей версии, откат возвращает сохранённый текст. Активный UX-сеанс продолжается с уже загруженными инструкциями исследователя, а новый исследовательский запуск читает обновлённый SKILL.md; правки skill-файлов во время сеанса не затрагивают активный сеанс.
+Содержимое и хранение baseline:
 
-Версия сценария и fixture — pin-ревизия содержимого: загрузка принимает положительные версии не ниже поддерживаемого минимума, а отчёты закрепляют фактически использованные версии. Service отклоняет несовместимые изменения fixture (удаление или модификация существующих сущностей) и success criteria (удаление или модификация существующих критериев), а также понижение версий, пока версия сценария не повышена; ошибка перечисляет причины и затронутые baselines и отчёты (историю запусков сценария). `ux.LoadPersona` и `ux.LoadScenario` разрешают ресурс по ID сначала в активном каталоге, а при отсутствии — в `.tasking/ux/archive`, поэтому replay старого baseline и создание baseline из старого отчёта работают и после архивации ресурса: активная копия имеет приоритет, архивная обязана пройти ту же валидацию с теми же проверками версий, листинги для новых прогонов продолжают показывать только активные ресурсы, а ошибка чтения архива возвращается вместо «ресурс не найден». Неизвестные поля и неположительные версии отклоняются при чтении и записи без перезаписи файла. Явная миграция `MigrateUXScenario` повышает версию сценария минимальной текстовой правкой строки `version` под project lock и CAS, возвращая старое и новое содержимое для diff; добавление сущностей и критериев, правки goal, title и max_steps совместимы без повышения версии. Существующие сценарии `create-first-task`, `find-and-edit-task` и `change-theme` остаются воспроизводимыми. Активный сеанс закрепляет загруженные persona/scenario/skill/baseline на весь свой жизненный цикл: правки определений во время сеанса не влияют на активный сеанс (его отчёт хранит исходные версии и критерии), а новые start/replay используют сохранённые версии; конфликт единственного сеанса возвращает `session_active` с ID активного сеанса, а timeout, finish, отмена и остановка сервера освобождают драйвер и временный проект без записи в исходный репозиторий и без повреждения несохранённых форм.
+- **Состав:** источник, версии, findings, criteria и метрики; snapshots копируются только при `copy_snapshots=true`.
+- **Чтение после очистки:** BaselineStore загружает такие файлы для compare после очистки XDG state.
+- **Повторное сохранение:** без изменений не меняет файлы.
+- **Транзакция и коммит:** сохранение выполняется через общий Service выбранного пользовательского проекта — JSON, Markdown и вложенные snapshots одного baseline входят в один `ux.save_baseline` ChangeSet и один Git-коммит с проверкой project/worktree root.
+- **Управляемые каталоги:** записи `.tasking/ux/personas`, `.tasking/ux/scenarios`, `.tasking/ux/baselines` и `.agents/skills/ux-researcher` также проходят через Service; UX start/action/observe/finish используют isolated temp project и XDG runs без коммитов в исходный репозиторий.
+
+Проверка источника baseline выполняется в общем Service (`SaveUXBaseline`, `CreateUXBaseline`, `UpdateUXBaseline`, `PreviewUXBaselineUpdate` — единая политика для MCP, TUI и CLI):
+
+- **Требования к отчёту:** должен завершиться с `end_reason=finished`, иметь `goal_achieved=true` и все success criteria в состоянии `achieved=true`.
+- **Отклонение:** неудовлетворительные отчёты отклоняются типизированной ошибкой (на MCP — структурированный `invalid_argument` с `report_id`, перечнем failed критериев в `message` и подсказкой `action`) без изменения существующего baseline.
+- **Отчёты повторов:** отчёты с непустым `replay_of_report_id` по умолчанию также отклоняются против цепочек replay-of-replay и накопления перепривязанных координат кликов; явное согласие задаётся опцией `allow_replay_report=true` в MCP или `service.AllowUXBaselineReplayReport()` в Go.
+- **TUI:** экран сохранения/обновления baseline показывает эти причины локализованными сообщениями в предпросмотре diff и строке статуса.
+
+Связанные файлы каталога skill читаются и записываются только внутри project root.
+
+Безопасность путей и типов содержимого:
+
+- **Проверка путей:** путь проверяется на traversal и symlink-escape и при записи, и при чтении, а листинг ресурсов пропускает записи-ссылки.
+- **Текст и бинарные данные:** содержимое классифицируется как текст или бинарные данные; бинарная запись требует явного обозначения binary, а текстовый редактор отклоняет бинарное содержимое.
+- **Похожие на секреты значения:** ключи облаков, приватные ключи, токены, JWT и присваивания credential выдаются как предупреждения валидации ресурса и не блокируют сохранение.
+- **Блокирующие проблемы:** пустой SKILL.md и бинарное содержимое являются блокирующими проблемами.
+
+Перед сохранением skill-ресурса редактор проверяет структуру каталога skill и применение skill проектным загрузчиком:
+
+- **Наличие файла:** SKILL.md должен существовать в каталоге, иначе выдаётся предупреждение.
+- **Front matter:** SKILL.md должен быть читаемым текстом с корректным YAML front matter — сломанный front matter в сохраняемом SKILL.md блокирует запись, отсутствующие name/description дают предупреждения.
+- **Относительные ссылки Markdown:** в действующем SKILL.md разрешаются относительно каталога skill; ссылка на отсутствующий файл или ссылка, выходящая за пределы каталога skill, выдаёт предупреждение, при этом цель, совпадающая с сохраняемым файлом, считается разрешённой.
+- **Service-слой:** эти же блокирующие проверки выполняет для записи SKILL.md через любой интерфейс.
+
+Постобработка, версии и жизненный цикл сеанса:
+
+- **Smoke-проверка после сохранения:** редактор читает SKILL.md каталога загрузчиком и разбирает front matter; сбой загрузки показывается как ошибка, успех — статусом «Saved; project skill loads: <name>».
+- **Diff и откат:** сохранение пишет новую версию с CAS по expected_version, подтверждение сохранения показывает diff сохранённой и текущей версии, откат возвращает сохранённый текст.
+- **Активный и новый сеансы:** активный UX-сеанс продолжается с уже загруженными инструкциями исследователя, а новый исследовательский запуск читает обновлённый SKILL.md; правки skill-файлов во время сеанса не затрагивают активный сеанс.
+
+Версия сценария и fixture — pin-ревизия содержимого.
+
+Версионирование и совместимость изменений:
+
+- **Загрузка:** принимает положительные версии не ниже поддерживаемого минимума, а отчёты закрепляют фактически использованные версии.
+- **Отклонение несовместимых изменений:** Service отклоняет изменения fixture (удаление или модификацию существующих сущностей) и success criteria (удаление или модификацию существующих критериев), а также понижение версий, пока версия сценария не повышена; ошибка перечисляет причины и затронутые baselines и отчёты (историю запусков сценария).
+- **Совместимые правки:** добавление сущностей и критериев, правки goal, title и max_steps совместимы без повышения версии.
+- **Миграция:** явная миграция `MigrateUXScenario` повышает версию сценария минимальной текстовой правкой строки `version` под project lock и CAS, возвращая старое и новое содержимое для diff.
+- **Встроенные сценарии:** существующие сценарии `create-first-task`, `find-and-edit-task` и `change-theme` остаются воспроизводимыми.
+
+Чтение ресурсов и валидация при записи:
+
+- **Поиск по ID:** `ux.LoadPersona` и `ux.LoadScenario` разрешают ресурс сначала в активном каталоге, а при отсутствии — в `.tasking/ux/archive`.
+- **Работа с архивом:** replay старого baseline и создание baseline из старого отчёта работают и после архивации ресурса; активная копия имеет приоритет, а архивная обязана пройти ту же валидацию с теми же проверками версий.
+- **Листинги и ошибки архива:** листинги для новых прогонов продолжают показывать только активные ресурсы, а ошибка чтения архива возвращается вместо «ресурс не найден».
+- **Некорректные данные:** неизвестные поля и неположительные версии отклоняются при чтении и записи без перезаписи файла.
+
+Активный сеанс закрепляет загруженные persona/scenario/skill/baseline на весь свой жизненный цикл: правки определений во время сеанса не влияют на активный сеанс (его отчёт хранит исходные версии и критерии), а новые start/replay используют сохранённые версии. Конфликт единственного сеанса возвращает `session_active` с ID активного сеанса, а timeout, finish, отмена и остановка сервера освобождают драйвер и временный проект без записи в исходный репозиторий и без повреждения несохранённых форм.
 
 Fingerprint находки вычисляется по нормализованным category/rule, scenario, screen, control_id, expected и actual. Unicode приводится к NFC, последовательности whitespace — к одному пробелу. ID отчёта, timestamp, пути, evidence и косметическое форматирование не участвуют. Agent и rule findings используют один алгоритм.
 
@@ -790,7 +1216,13 @@ go vet ./...
 go build .
 ```
 
-Тесты, которые читают или записывают конфигурацию или XDG state, обязаны изолировать файловое окружение через `testutil.IsolateConfigEnvironment(t)` (или `testutil.IsolateCLIEnvironment(t)` с закреплённой локалью): `HOME`, `USERPROFILE`, `XDG_CONFIG_HOME`, `XDG_CONFIG_DIRS` и `XDG_STATE_HOME` перенаправляются во временные каталоги при сохранении Go-кэшей сборки/модулей (`newTestService` в `internal/service` делает это автоматически). Защитный барьер в общем слое `config.Save`/`config.SaveResource` отклоняет любую запись `ScopeUser`, попадающую в реальный каталог пользовательского конфига тестового процесса (пути фиксируются при инициализации пакета до `t.Setenv`), возвращая явную ошибку — тесты не могут молча перезаписать реальный `~/.config/tasking/config.yaml`.
+Тесты, которые читают или записывают конфигурацию или XDG state, обязаны изолировать файловое окружение через `testutil.IsolateConfigEnvironment(t)` (или `testutil.IsolateCLIEnvironment(t)` с закреплённой локалью).
+
+Правила изоляции и защиты реальных данных:
+
+- **Перенаправление каталогов:** `HOME`, `USERPROFILE`, `XDG_CONFIG_HOME`, `XDG_CONFIG_DIRS` и `XDG_STATE_HOME` перенаправляются во временные каталоги при сохранении Go-кэшей сборки/модулей.
+- **Автоматическая изоляция:** `newTestService` в `internal/service` делает это автоматически.
+- **Защитный барьер:** в общем слое `config.Save`/`config.SaveResource` отклоняет любую запись `ScopeUser`, попадающую в реальный каталог пользовательского конфига тестового процесса (пути фиксируются при инициализации пакета до `t.Setenv`), возвращая явную ошибку — тесты не могут молча перезаписать реальный `~/.config/tasking/config.yaml`.
 
 Итоговый сквозной сценарий: инициализация Git-проекта → проектное переопределение пользовательской настройки → создание иерархии → настройка зависимостей → fuzzy-поиск → подбор следующей работы через MCP → завершение блокирующих сущностей → мягкое удаление и восстановление → повторение операций через MCP → работа ACP-агента с выбранной задачей.
 

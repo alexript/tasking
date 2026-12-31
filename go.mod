@@ -11,7 +11,6 @@ require (
 	github.com/coder/acp-go-sdk v0.20.0
 	github.com/fsnotify/fsnotify v1.9.0
 	github.com/gdamore/tcell/v2 v2.13.10
-	github.com/glycerine/zygomys v5.1.2+incompatible
 	github.com/glycerine/zygomys/v9 v9.6.4
 	github.com/go-git/go-billy/v5 v5.8.0
 	github.com/go-git/go-git/v5 v5.18.0

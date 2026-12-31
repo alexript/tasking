@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	glisp "github.com/glycerine/zygomys/zygo"
+	glisp "github.com/glycerine/zygomys/v9/zygo"
 )
 
 type RegisterType uint8

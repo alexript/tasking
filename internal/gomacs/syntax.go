@@ -9,7 +9,7 @@ import (
 	"github.com/alexript/tasking/internal/gomacs/term"
 	termutil "github.com/alexript/tasking/internal/gomacs/termutil"
 	"github.com/gdamore/tcell/v2"
-	glisp "github.com/glycerine/zygomys/zygo"
+	glisp "github.com/glycerine/zygomys/v9/zygo"
 )
 
 type hlState = *int

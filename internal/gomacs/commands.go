@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	glisp "github.com/glycerine/zygomys/zygo"
+	glisp "github.com/glycerine/zygomys/v9/zygo"
 )
 
 type CommandList struct {

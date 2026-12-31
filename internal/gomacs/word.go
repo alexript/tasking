@@ -6,7 +6,7 @@ import (
 	"unicode/utf8"
 
 	termutil "github.com/alexript/tasking/internal/gomacs/termutil"
-	glisp "github.com/glycerine/zygomys/zygo"
+	glisp "github.com/glycerine/zygomys/v9/zygo"
 )
 
 func indexEndOfBackwardWord() (int, int) {

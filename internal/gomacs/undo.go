@@ -3,7 +3,7 @@ package gomacs
 import (
 	"strings"
 
-	glisp "github.com/glycerine/zygomys/zygo"
+	glisp "github.com/glycerine/zygomys/v9/zygo"
 )
 
 type EditorUndo struct {

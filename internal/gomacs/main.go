@@ -16,7 +16,7 @@ import (
 
 	"github.com/alexript/tasking/internal/gomacs/term"
 	termutil "github.com/alexript/tasking/internal/gomacs/termutil"
-	glisp "github.com/glycerine/zygomys/zygo"
+	glisp "github.com/glycerine/zygomys/v9/zygo"
 )
 
 type EditorRow struct {
@@ -731,6 +731,7 @@ func runStandalone() {
 	LoadSyntaxDefs()
 	args := fs.Args()
 	env := NewLispInterp(!dumptreequit)
+	defer env.Close()
 	if dumptreequit {
 		fmt.Println(WalkCommandTree(Emacs, ""))
 		return

@@ -1,6 +1,6 @@
 package gomacs
 
-import glisp "github.com/glycerine/zygomys/zygo"
+import glisp "github.com/glycerine/zygomys/v9/zygo"
 
 type EditorAction struct {
 	HasUniversal bool

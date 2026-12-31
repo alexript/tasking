@@ -3,7 +3,7 @@ package gomacs
 import (
 	"fmt"
 
-	glisp "github.com/glycerine/zygomys/zygo"
+	glisp "github.com/glycerine/zygomys/v9/zygo"
 )
 
 // Minor Modes
@@ -105,8 +105,12 @@ func ExecHooksForMode(env *glisp.Zlisp, mode string) {
 		for _, hook := range hooks.GoHooks {
 			hook()
 		}
-		for _, hook := range hooks.LispHooks {
-			env.Apply(&hook, []glisp.Sexp{})
+		if env != nil {
+			for _, hook := range hooks.LispHooks {
+				if _, err := env.Apply(&hook, []glisp.Sexp{}); err != nil {
+					AddErrorMessage(err.Error())
+				}
+			}
 		}
 	}
 }

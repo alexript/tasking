@@ -2,7 +2,7 @@ package gomacs
 
 import (
 	"github.com/alexript/tasking/internal/gomacs/term"
-	glisp "github.com/glycerine/zygomys/zygo"
+	glisp "github.com/glycerine/zygomys/v9/zygo"
 )
 
 type winTree struct {

@@ -2,9 +2,8 @@ package gomacs
 
 import (
 	"errors"
-	"fmt"
 
-	glisp "github.com/glycerine/zygomys/zygo"
+	glisp "github.com/glycerine/zygomys/v9/zygo"
 )
 
 func lispGetKey(env *glisp.Zlisp, name string, args []glisp.Sexp) (glisp.Sexp, error) {
@@ -557,8 +556,16 @@ func LoadUserConfig(env *glisp.Zlisp) {
 	// User rc.zy loading is disabled for the embedded editor integration.
 }
 
+// evalLispString resets the VM cursor before loading top-level expressions:
+// in zygomys v9 LoadExpressions keeps the previous pc, which Apply leaves
+// inside a sub-function, so a subsequent EvalString would skip new code.
+func evalLispString(env *glisp.Zlisp, code string) (glisp.Sexp, error) {
+	env.Clear()
+	return env.EvalString(code)
+}
+
 func LoadDefaultConfig(env *glisp.Zlisp) {
-	_, err := env.EvalString(`
+	_, err := evalLispString(env, `
 (defmode "aggressive-fill-mode")
 (defmode "auto-fill-mode")
 (defmode "column-bytes-mode")
@@ -688,6 +695,6 @@ func LoadDefaultConfig(env *glisp.Zlisp) {
 (emacsbindkey "M-^" "delete-indentation")
 `)
 	if err != nil {
-		fmt.Println(err.Error())
+		AddErrorMessage(err.Error())
 	}
 }

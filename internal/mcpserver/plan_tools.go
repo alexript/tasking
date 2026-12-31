@@ -10,7 +10,7 @@ import (
 
 type PlanDecompositionInput struct {
 	ID         domain.ID `json:"id" jsonschema:"active task, childless subtask, or bug ID"`
-	Refinement string    `json:"refinement,omitempty" jsonschema:"agent clarification: newline- or semicolon-separated independent outcomes replacing ambiguous prose"`
+	Refinement string    `json:"refinement,omitempty" jsonschema:"agent clarification: newline-separated independent outcomes (each line is one draft; internal semicolons stay in the item), or single-line semicolon-separated outcomes where non-outcome continuations are merged into the preceding item"`
 }
 
 type SubtaskDraftView struct {

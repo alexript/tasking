@@ -100,7 +100,7 @@ func PlanDecomposition(index *Index, id domain.ID, options DecompositionOptions)
 	}
 
 	items := decompositionItems(entity, options.Refinement)
-	refined := len(splitDecompositionItems(options.Refinement)) > 0
+	refined := strings.TrimSpace(options.Refinement) != ""
 	switch {
 	case len(items) >= 2:
 		plan.Drafts = decompositionDrafts(entity, items)
@@ -126,7 +126,7 @@ func PlanDecomposition(index *Index, id domain.ID, options DecompositionOptions)
 }
 
 func decompositionItems(entity *domain.Entity, refinement string) []string {
-	if items := splitDecompositionItems(refinement); len(items) > 0 {
+	if items := splitRefinementItems(refinement); len(items) > 0 {
 		return items
 	}
 	fields := []ComplexityEvidence{
@@ -141,21 +141,104 @@ func decompositionItems(entity *domain.Entity, refinement string) []string {
 	return texts
 }
 
-func splitDecompositionItems(refinement string) []string {
+// splitRefinementItems builds outcome items from agent refinement. When the
+// caller supplies multiple newline-separated lines, newline is the explicit
+// outcome delimiter and each line stays one item (internal semicolons never
+// split a line). A single-line refinement may separate outcomes with
+// semicolons, but segments after ";" that do not look like standalone outcomes
+// (continuation conjunction/subordinator or no leading action verb/label)
+// are merged back into the preceding item instead of fragment drafts.
+func splitRefinementItems(refinement string) []string {
 	if strings.TrimSpace(refinement) == "" {
 		return nil
 	}
-	var items []string
+	var lines []string
 	for _, line := range strings.Split(refinement, "\n") {
-		for _, part := range complexityOutcomeSeparator.Split(line, -1) {
-			part = strings.TrimSpace(part)
-			if part == "" {
-				continue
-			}
-			items = append(items, part)
+		if trimmed := strings.TrimSpace(line); trimmed != "" {
+			lines = append(lines, trimmed)
 		}
 	}
+	if len(lines) != 1 {
+		return lines
+	}
+	var items []string
+	for _, part := range strings.Split(lines[0], ";") {
+		segment := strings.TrimSpace(part)
+		if segment == "" {
+			continue
+		}
+		if len(items) == 0 || !isRefinementFragment(segment) {
+			items = append(items, segment)
+			continue
+		}
+		items[len(items)-1] += "; " + segment
+	}
 	return items
+}
+
+var refinementContinuationPrefixes = []string{
+	"и ", "а ", "но ", "что ", "чтобы ", "потому что", "так как", "поэтому ", "при этом ",
+	"вместо ", "для этого ", "после чего", "где ", "который ", "которая ", "которое ", "которые ",
+	"and ", "but ", "so that ", "which ", "where ", "while ",
+}
+
+var refinementActionPrefixes = []string{
+	"добав", "обнов", "исправ", "удал", "созда", "реализу", "перепиш", "замен", "провер", "напиш",
+	"покр", "выдел", "раздел", "вынес", "исключ", "сдела", "сделай", "доработ", "допиш", "перенес",
+	"устран", "восстанов", "огранич", "расшир", "упрост", "ускор", "оптимиз", "стабилиз", "изолир",
+	"унифиц", "внедр", "документир", "зафикс", "сохрани", "сохранить", "обеспеч", "собер", "убер",
+	"введи", "приведи", "использу", "опиш", "уточн", "поддержи", "перевед", "выполн", "закры",
+}
+
+var refinementEnglishVerbs = []string{
+	"add", "update", "create", "remove", "delete", "fix", "implement", "refactor", "rewrite",
+	"migrate", "split", "extract", "cover", "write", "test", "verify", "check", "ensure",
+	"replace", "move", "rename", "document", "introduce", "build", "wire", "expose", "support",
+	"keep", "avoid", "exclude", "optimize", "simplify", "unify", "separate", "isolate",
+	"stabilize", "prevent", "guard", "validate", "handle", "complete", "extend", "improve",
+	"clean", "align", "merge", "deduplicate", "decouple", "consolidate", "set", "use", "adopt",
+	"switch", "integrate", "define", "clarify", "specify", "make",
+}
+
+func isRefinementFragment(segment string) bool {
+	lower := strings.ToLower(strings.TrimSpace(segment))
+	for _, bullet := range []string{"- ", "* ", "+ "} {
+		if strings.HasPrefix(lower, bullet) {
+			lower = strings.TrimSpace(strings.TrimPrefix(lower, bullet))
+		}
+	}
+	if lower == "" {
+		return true
+	}
+	for _, prefix := range refinementContinuationPrefixes {
+		if strings.HasPrefix(lower, prefix) {
+			return true
+		}
+	}
+	if colon := strings.IndexByte(lower, ':'); colon > 0 && colon < 40 {
+		return false
+	}
+	fields := strings.Fields(lower)
+	if len(fields) == 0 {
+		return true
+	}
+	first := strings.Trim(fields[0], ".,()\"'`")
+	for _, suffix := range []string{"ть", "ться"} {
+		if first != "путь" && strings.HasSuffix(first, suffix) {
+			return false
+		}
+	}
+	for _, prefix := range refinementActionPrefixes {
+		if strings.HasPrefix(first, prefix) {
+			return false
+		}
+	}
+	for _, verb := range refinementEnglishVerbs {
+		if first == verb || first == verb+"ing" || (strings.HasSuffix(verb, "e") && first == strings.TrimSuffix(verb, "e")+"ing") {
+			return false
+		}
+	}
+	return true
 }
 
 func decompositionDrafts(entity *domain.Entity, items []string) []SubtaskDraft {
@@ -173,6 +256,9 @@ func decompositionDrafts(entity *domain.Entity, items []string) []SubtaskDraft {
 }
 
 func decompositionTitle(item string) string {
+	if semi := strings.Index(item, ";"); semi > 0 {
+		item = item[:semi]
+	}
 	title := strings.Join(strings.Fields(item), " ")
 	if utf8.RuneCountInString(title) <= decompositionTitleRunes {
 		return title

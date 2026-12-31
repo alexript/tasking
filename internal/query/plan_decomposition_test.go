@@ -201,6 +201,80 @@ func TestPlanDecompositionAmbiguityAndRefinement(t *testing.T) {
 	}
 }
 
+func TestPlanDecompositionRefinementKeepsMultilineItemsWhole(t *testing.T) {
+	now := time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC)
+	entities := map[domain.ID]*domain.Entity{}
+	task := decompositionTask(t, entities, "Ускорить граф зависимостей", strings.Repeat("Длинное описание задачи для планировщика. ", 8), now)
+	index := NewIndex(entities)
+
+	refinement := strings.Join([]string{
+		"Построить обратный индекс зависимостей для быстрых проверок",
+		"Упростить расчёт блокировок для цепочек задач; реверс-граф зависимостей вместо domain.Blocks",
+		"Переписать проверку готовности на индексный проход; тесты эквивалентности прямому вычислению (циклы, удалённые, reopen, внешние изменения).",
+		"Кэшировать выборку зависимостей на время запроса; исключить cloneEntities и полный Snapshot внутри одного предложения",
+		"Задокументировать схему индекса в docs/data-model.md",
+	}, "\n")
+	plan, err := PlanDecomposition(index, task.ID, DecompositionOptions{Refinement: refinement})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.NeedsClarification || len(plan.Questions) != 0 {
+		t.Fatalf("unexpected clarification: %+v", plan)
+	}
+	if len(plan.Drafts) != 5 {
+		t.Fatalf("drafts = %d, want 5 (no semicolon fragment drafts): %+v", len(plan.Drafts), plan.Drafts)
+	}
+	if !strings.Contains(plan.Drafts[1].Description, "реверс-граф зависимостей вместо domain.Blocks") ||
+		!strings.Contains(plan.Drafts[2].Description, "тесты эквивалентности прямому вычислению") ||
+		!strings.Contains(plan.Drafts[3].Description, "исключить cloneEntities и полный Snapshot") {
+		t.Fatalf("semicolons lost inside line descriptions: %+v", plan.Drafts)
+	}
+	if strings.Contains(plan.Drafts[1].Title, "реверс-граф") || strings.HasPrefix(plan.Drafts[3].Title, "исключить cloneEntities") {
+		t.Fatalf("draft title built from semicolon fragment instead of line start: %+v", plan.Drafts)
+	}
+}
+
+func TestPlanDecompositionSingleLineRefinementMergesFragments(t *testing.T) {
+	now := time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC)
+	entities := map[domain.ID]*domain.Entity{}
+	task := decompositionTask(t, entities, "Optimize dependency graph", strings.Repeat("Long task description for planner. ", 10), now)
+	index := NewIndex(entities)
+
+	plan, err := PlanDecomposition(index, task.ID, DecompositionOptions{
+		Refinement: "Упростить подсчёт блокировок; реверс-граф вместо domain.Blocks; чтобы не клонировать граф; и без лишних копий; Добавить тесты циклов; а также проверить граничные случаи",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.Drafts) != 2 {
+		t.Fatalf("drafts = %d, want 2 merged outcomes: %+v", len(plan.Drafts), plan.Drafts)
+	}
+	if plan.Drafts[0].Title != "Упростить подсчёт блокировок" {
+		t.Fatalf("first draft title = %q", plan.Drafts[0].Title)
+	}
+	if !strings.Contains(plan.Drafts[0].Description, "реверс-граф вместо domain.Blocks") ||
+		!strings.Contains(plan.Drafts[0].Description, "чтобы не клонировать граф") ||
+		!strings.Contains(plan.Drafts[0].Description, "и без лишних копий") {
+		t.Fatalf("fragments not merged into first draft: %q", plan.Drafts[0].Description)
+	}
+	if plan.Drafts[1].Title != "Добавить тесты циклов" || !strings.Contains(plan.Drafts[1].Description, "а также проверить") {
+		t.Fatalf("second draft wrong: %+v", plan.Drafts[1])
+	}
+
+	en, err := PlanDecomposition(index, task.ID, DecompositionOptions{
+		Refinement: "Add reverse dependency index; Cover callers with benchmarks; so that picks stay fast; Remove legacy graph scans",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(en.Drafts) != 3 {
+		t.Fatalf("English action outcomes after semicolons must stay separate while continuation merges: %+v", en.Drafts)
+	}
+	if en.Drafts[1].Title != "Cover callers with benchmarks" || !strings.Contains(en.Drafts[1].Description, "so that picks stay fast") {
+		t.Fatalf("English continuation merge wrong: %+v", en.Drafts[1])
+	}
+}
+
 func TestPlanDecompositionValidation(t *testing.T) {
 	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
 	entities := map[domain.ID]*domain.Entity{}

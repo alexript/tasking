@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io/ioutil"
 	"os"
-	"path"
 	"path/filepath"
 	"runtime/pprof"
 	"strconv"
@@ -428,14 +427,7 @@ func AbsPath(filename string) (string, error) {
 	if perr != nil {
 		return filename, perr
 	}
-	if len(hdpath) > 0 && hdpath[0] == '/' {
-		return hdpath, nil
-	}
-	cwd, cerr := os.Getwd()
-	if cerr != nil {
-		return filename, cerr
-	}
-	return path.Join(cwd, hdpath), nil
+	return filepath.Abs(hdpath)
 }
 
 func expandHome(filename string) (string, error) {

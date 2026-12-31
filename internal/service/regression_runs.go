@@ -93,7 +93,7 @@ func (s *Service) RecordRegressionRun(ctx context.Context, planID domain.Regress
 	if err := changes.Add(resource); err != nil {
 		return RecordedRegressionRun{}, err
 	}
-	stored, err := s.storeRegressionRun(run.ID)
+	stored, err := s.storeRegressionRun(resource)
 	if err != nil {
 		return RecordedRegressionRun{}, err
 	}
@@ -209,18 +209,13 @@ func recordedRegressionRun(run *domain.RegressionRun) RecordedRegressionRun {
 	return RecordedRegressionRun{Run: run.Clone(), Counts: counts, OverallStatus: status}
 }
 
-func (s *Service) storeRegressionRun(id domain.RegressionRunID) (*domain.RegressionRun, error) {
-	path := storage.RegressionRunPath(s.root, id)
-	run, err := storage.ReadRegressionRunFile(path)
+func (s *Service) storeRegressionRun(resource storage.ResourceChange) (*domain.RegressionRun, error) {
+	run, err := storage.ParseRegressionRun(resource.Content)
 	if err != nil {
 		return nil, err
 	}
-	version, err := storage.FileVersion(path)
-	if err != nil {
-		return nil, err
-	}
-	s.project.Runs[id] = run
-	s.project.RunVersions[id] = version
+	s.project.Runs[run.ID] = run
+	s.project.RunVersions[run.ID] = storage.VersionOfData(resource.Content)
 	s.project.RebuildRegressionIndexes()
 	return run, nil
 }

@@ -249,16 +249,12 @@ func (s *Service) CreateWithReopen(ctx context.Context, input CreateInput) (*Cre
 	if err := changes.Add(resource); err != nil {
 		return nil, err
 	}
-	stored, err := storage.ReadEntityFile(storage.EntityPath(s.root, entity.ID))
-	if err != nil {
-		return nil, err
-	}
-	version, err := storage.FileVersion(storage.EntityPath(s.root, entity.ID))
+	stored, err := storage.ParseEntityWithCapabilities(resource.Content, s.capabilities)
 	if err != nil {
 		return nil, err
 	}
 	s.project.Entities[entity.ID] = stored
-	s.project.Versions[entity.ID] = version
+	s.project.Versions[entity.ID] = storage.VersionOfData(resource.Content)
 	s.index.Apply(stored)
 	entities := cloneEntities(s.project.Entities)
 	var reopened []domain.ID
@@ -680,18 +676,13 @@ func (s *Service) persistChangedEntities(original, entities map[domain.ID]*domai
 			return changes, err
 		}
 		changes.Entities = append(changes.Entities, id)
-		stored, err := storage.ReadEntityFile(storage.EntityPath(s.root, id))
-		if err != nil {
-			_ = s.reloadLocked()
-			return changes, err
-		}
-		newVersion, err := storage.FileVersion(storage.EntityPath(s.root, id))
+		stored, err := storage.ParseEntityWithCapabilities(resource.Content, s.capabilities)
 		if err != nil {
 			_ = s.reloadLocked()
 			return changes, err
 		}
 		entities[id] = stored
-		s.project.Versions[id] = newVersion
+		s.project.Versions[id] = storage.VersionOfData(resource.Content)
 	}
 	s.project.Entities = entities
 	for _, id := range ids {

@@ -177,11 +177,30 @@ func ReadEntityFileWithCapabilities(path string, capabilities []string) (*domain
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", l10n.Tr("storage.read_entity", path), err)
 	}
+	return parseEntityFileData(path, data, capabilities)
+}
+
+func parseEntityFileData(path string, data []byte, capabilities []string) (*domain.Entity, error) {
 	entity, err := ParseEntityWithCapabilities(data, capabilities)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", l10n.Tr("storage.parse_entity", path), err)
 	}
 	return entity, nil
+}
+
+func readEntityFileVersion(path string, capabilities []string) (*domain.Entity, Version, error) {
+	version, data, err := ReadResourceFile(path)
+	if err != nil {
+		return nil, Version{}, fmt.Errorf("%s: %w", l10n.Tr("storage.read_entity", path), err)
+	}
+	if !version.Exists {
+		return nil, Version{}, fmt.Errorf("%s: %w", l10n.Tr("storage.read_entity", path), os.ErrNotExist)
+	}
+	entity, err := parseEntityFileData(path, data, capabilities)
+	if err != nil {
+		return nil, Version{}, err
+	}
+	return entity, version, nil
 }
 
 func EntityPath(projectRoot string, id domain.ID) string {

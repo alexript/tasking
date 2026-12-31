@@ -53,16 +53,12 @@ func (s *Service) CreateDocument(ctx context.Context, input DocumentCreateInput)
 	if err := changes.Add(resource); err != nil {
 		return nil, err
 	}
-	stored, err := storage.ReadDocumentFile(storage.DocumentPath(s.root, document.ID))
-	if err != nil {
-		return nil, err
-	}
-	version, err := storage.FileVersion(storage.DocumentPath(s.root, document.ID))
+	stored, err := storage.ParseDocument(resource.Content)
 	if err != nil {
 		return nil, err
 	}
 	s.project.Documents[stored.ID] = stored
-	s.project.DocumentVersions[stored.ID] = version
+	s.project.DocumentVersions[stored.ID] = storage.VersionOfData(resource.Content)
 	if _, err := s.writes.Commit(ctx, changes); err != nil {
 		return stored.Clone(), err
 	}
@@ -181,14 +177,11 @@ func (s *Service) mutateDocument(ctx context.Context, operation string, id domai
 	if err := changes.Add(resource); err != nil {
 		return nil, err
 	}
-	stored, err := storage.ReadDocumentFile(storage.DocumentPath(s.root, id))
+	stored, err := storage.ParseDocument(resource.Content)
 	if err != nil {
 		return nil, err
 	}
-	newVersion, err := storage.FileVersion(storage.DocumentPath(s.root, id))
-	if err != nil {
-		return nil, err
-	}
+	newVersion := storage.VersionOfData(resource.Content)
 	s.project.Documents[id] = stored
 	s.project.DocumentVersions[id] = newVersion
 	if _, err := s.writes.Commit(ctx, changes); err != nil {

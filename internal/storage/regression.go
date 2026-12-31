@@ -237,6 +237,36 @@ func ReadRegressionRunFile(path string) (*domain.RegressionRun, error) {
 	return ParseRegressionRun(data)
 }
 
+func readRegressionPlanFileVersion(path string) (*domain.RegressionPlan, Version, error) {
+	version, data, err := ReadResourceFile(path)
+	if err != nil {
+		return nil, Version{}, fmt.Errorf("read regression plan %s: %w", path, err)
+	}
+	if !version.Exists {
+		return nil, Version{}, fmt.Errorf("read regression plan %s: %w", path, os.ErrNotExist)
+	}
+	plan, err := ParseRegressionPlan(data)
+	if err != nil {
+		return nil, Version{}, err
+	}
+	return plan, version, nil
+}
+
+func readRegressionRunFileVersion(path string) (*domain.RegressionRun, Version, error) {
+	version, data, err := ReadResourceFile(path)
+	if err != nil {
+		return nil, Version{}, fmt.Errorf("read regression run %s: %w", path, err)
+	}
+	if !version.Exists {
+		return nil, Version{}, fmt.Errorf("read regression run %s: %w", path, os.ErrNotExist)
+	}
+	run, err := ParseRegressionRun(data)
+	if err != nil {
+		return nil, Version{}, err
+	}
+	return run, version, nil
+}
+
 func WriteRegressionPlanAtomic(projectRoot string, plan *domain.RegressionPlan, expected *Version) (bool, error) {
 	_, written, err := WriteRegressionPlanResourceAtomic(projectRoot, plan, expected)
 	return written, err
@@ -278,7 +308,7 @@ func (p *Project) loadRegressionPlans() ([]Issue, error) {
 			continue
 		}
 		path := filepath.Join(directory, entry.Name())
-		plan, err := ReadRegressionPlanFile(path)
+		plan, version, err := readRegressionPlanFileVersion(path)
 		if err != nil {
 			issues = append(issues, Issue{Code: "parse", Path: path, Message: err.Error()})
 			continue
@@ -290,10 +320,6 @@ func (p *Project) loadRegressionPlans() ([]Issue, error) {
 		if _, exists := p.Plans[plan.ID]; exists {
 			issues = append(issues, Issue{Code: "duplicate_id", Path: path, EntityID: string(plan.EntityID), Message: fmt.Sprintf("duplicate regression plan ID %s", plan.ID)})
 			continue
-		}
-		version, err := FileVersion(path)
-		if err != nil {
-			return nil, err
 		}
 		p.Plans[plan.ID] = plan
 		p.PlanVersions[plan.ID] = version
@@ -316,7 +342,7 @@ func (p *Project) loadRegressionRuns() ([]Issue, error) {
 			continue
 		}
 		path := filepath.Join(directory, entry.Name())
-		run, err := ReadRegressionRunFile(path)
+		run, version, err := readRegressionRunFileVersion(path)
 		if err != nil {
 			issues = append(issues, Issue{Code: "parse", Path: path, Message: err.Error()})
 			continue
@@ -328,10 +354,6 @@ func (p *Project) loadRegressionRuns() ([]Issue, error) {
 		if _, exists := p.Runs[run.ID]; exists {
 			issues = append(issues, Issue{Code: "duplicate_id", Path: path, EntityID: string(run.EntityID), Message: fmt.Sprintf("duplicate regression run ID %s", run.ID)})
 			continue
-		}
-		version, err := FileVersion(path)
-		if err != nil {
-			return nil, err
 		}
 		p.Runs[run.ID] = run
 		p.RunVersions[run.ID] = version

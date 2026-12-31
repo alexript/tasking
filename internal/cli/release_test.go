@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -179,17 +180,43 @@ func TestReleaseEndToEnd(t *testing.T) {
 	}
 }
 
+var sharedReleaseBinaries = struct {
+	sync.Mutex
+	paths map[string]string
+	dirs  []string
+}{paths: make(map[string]string)}
+
+func TestMain(m *testing.M) {
+	code := m.Run()
+	for _, dir := range sharedReleaseBinaries.dirs {
+		_ = os.RemoveAll(dir)
+	}
+	os.Exit(code)
+}
+
 func buildReleaseBinary(t *testing.T, moduleRoot, name, packagePath string) string {
 	t.Helper()
+	sharedReleaseBinaries.Lock()
+	defer sharedReleaseBinaries.Unlock()
+	if binary, ok := sharedReleaseBinaries.paths[packagePath]; ok {
+		return binary
+	}
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}
-	binary := filepath.Join(t.TempDir(), name)
+	dir, err := os.MkdirTemp("", "tasking-cli-test-bin-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	binary := filepath.Join(dir, name)
 	command := exec.Command("go", "build", "-o", binary, packagePath)
 	command.Dir = moduleRoot
 	if output, err := command.CombinedOutput(); err != nil {
+		_ = os.RemoveAll(dir)
 		t.Fatalf("build %s: %v\n%s", packagePath, err, output)
 	}
+	sharedReleaseBinaries.paths[packagePath] = binary
+	sharedReleaseBinaries.dirs = append(sharedReleaseBinaries.dirs, dir)
 	return binary
 }
 

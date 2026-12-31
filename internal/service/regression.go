@@ -62,7 +62,7 @@ func (s *Service) CreateRegressionPlan(ctx context.Context, input CreateRegressi
 	if err := changes.Add(resource); err != nil {
 		return nil, err
 	}
-	stored, err := s.storeRegressionPlan(plan.ID)
+	stored, err := s.storeRegressionPlan(resource)
 	if err != nil {
 		return nil, err
 	}
@@ -201,7 +201,7 @@ func (s *Service) mutateRegressionPlan(ctx context.Context, operation string, id
 	if err := changes.Add(resource); err != nil {
 		return false, err
 	}
-	if _, err := s.storeRegressionPlan(id); err != nil {
+	if _, err := s.storeRegressionPlan(resource); err != nil {
 		return false, err
 	}
 	if _, err := s.writes.Commit(ctx, changes); err != nil {
@@ -210,18 +210,13 @@ func (s *Service) mutateRegressionPlan(ctx context.Context, operation string, id
 	return true, nil
 }
 
-func (s *Service) storeRegressionPlan(id domain.RegressionPlanID) (*domain.RegressionPlan, error) {
-	path := storage.RegressionPlanPath(s.root, id)
-	plan, err := storage.ReadRegressionPlanFile(path)
+func (s *Service) storeRegressionPlan(resource storage.ResourceChange) (*domain.RegressionPlan, error) {
+	plan, err := storage.ParseRegressionPlan(resource.Content)
 	if err != nil {
 		return nil, err
 	}
-	version, err := storage.FileVersion(path)
-	if err != nil {
-		return nil, err
-	}
-	s.project.Plans[id] = plan
-	s.project.PlanVersions[id] = version
+	s.project.Plans[plan.ID] = plan
+	s.project.PlanVersions[plan.ID] = storage.VersionOfData(resource.Content)
 	s.project.RebuildRegressionIndexes()
 	return plan, nil
 }

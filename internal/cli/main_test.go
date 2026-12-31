@@ -259,9 +259,23 @@ func TestDoctorUninitializedIsStructured(t *testing.T) {
 	}
 }
 
+func chdirStableEmptyDir(t *testing.T, name string) string {
+	t.Helper()
+	dir := filepath.Join(os.TempDir(), "tasking-cli-test-cwd", name)
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	t.Chdir(dir)
+	return dir
+}
+
 func TestRunRejectsUnknownCommandBeforeRootDiscovery(t *testing.T) {
 	isolateCLIConfig(t)
-	t.Chdir(t.TempDir())
+	chdirStableEmptyDir(t, "unknown-command")
 	err := run([]string{"unknown"}, &bytes.Buffer{})
 	if err == nil || !strings.Contains(err.Error(), "unknown command") || strings.Contains(err.Error(), "project root") {
 		t.Fatalf("unexpected error: %v", err)
@@ -302,15 +316,7 @@ func TestInitCreatesMissingRootDirectory(t *testing.T) {
 
 func TestInitWithoutRootFallsBackToWorkingDirectory(t *testing.T) {
 	isolateCLIConfig(t)
-	fresh := t.TempDir()
-	previous, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.Chdir(previous) })
-	if err := os.Chdir(fresh); err != nil {
-		t.Fatal(err)
-	}
+	fresh := chdirStableEmptyDir(t, "init-cwd")
 	var output, stderr bytes.Buffer
 	if code := execute([]string{"init"}, &output, &stderr); code != 0 {
 		t.Fatalf("init code = %d, stderr = %s", code, stderr.String())

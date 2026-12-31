@@ -2,9 +2,12 @@ package acpclient
 
 import (
 	"context"
+	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"sync"
 	"testing"
 	"time"
 
@@ -63,19 +66,49 @@ func TestAgentConfigOverrideAndProcessLifecycle(t *testing.T) {
 	}
 }
 
+var sharedTestAgent struct {
+	once sync.Once
+	dir  string
+	path string
+	err  error
+}
+
+func TestMain(m *testing.M) {
+	code := m.Run()
+	if sharedTestAgent.dir != "" {
+		_ = os.RemoveAll(sharedTestAgent.dir)
+	}
+	os.Exit(code)
+}
+
 func buildTestAgent(t *testing.T) string {
 	t.Helper()
-	moduleRoot, err := filepath.Abs(filepath.Join("..", ".."))
-	if err != nil {
-		t.Fatal(err)
+	sharedTestAgent.once.Do(func() {
+		moduleRoot, err := filepath.Abs(filepath.Join("..", ".."))
+		if err != nil {
+			sharedTestAgent.err = err
+			return
+		}
+		dir, err := os.MkdirTemp("", "acp-test-agent-")
+		if err != nil {
+			sharedTestAgent.err = err
+			return
+		}
+		binary := filepath.Join(dir, testExecutableName("acp-test-agent"))
+		command := exec.Command("go", "build", "-o", binary, "./internal/acpclient/testdata/agent")
+		command.Dir = moduleRoot
+		if output, err := command.CombinedOutput(); err != nil {
+			_ = os.RemoveAll(dir)
+			sharedTestAgent.err = fmt.Errorf("build test agent: %v\n%s", err, output)
+			return
+		}
+		sharedTestAgent.dir = dir
+		sharedTestAgent.path = binary
+	})
+	if sharedTestAgent.err != nil {
+		t.Fatal(sharedTestAgent.err)
 	}
-	binary := filepath.Join(t.TempDir(), testExecutableName("acp-test-agent"))
-	command := exec.Command("go", "build", "-o", binary, "./internal/acpclient/testdata/agent")
-	command.Dir = moduleRoot
-	if output, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("build test agent: %v\n%s", err, output)
-	}
-	return binary
+	return sharedTestAgent.path
 }
 
 func testExecutableName(name string) string {

@@ -16,19 +16,49 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+var sharedTaskingBinary struct {
+	once sync.Once
+	dir  string
+	path string
+	err  error
+}
+
+func TestMain(m *testing.M) {
+	code := m.Run()
+	if sharedTaskingBinary.dir != "" {
+		_ = os.RemoveAll(sharedTaskingBinary.dir)
+	}
+	os.Exit(code)
+}
+
 func buildTaskingBinary(t *testing.T) string {
 	t.Helper()
-	moduleRoot, err := filepath.Abs(filepath.Join("..", ".."))
-	if err != nil {
-		t.Fatal(err)
+	sharedTaskingBinary.once.Do(func() {
+		moduleRoot, err := filepath.Abs(filepath.Join("..", ".."))
+		if err != nil {
+			sharedTaskingBinary.err = err
+			return
+		}
+		dir, err := os.MkdirTemp("", "tasking-mcp-test-bin-")
+		if err != nil {
+			sharedTaskingBinary.err = err
+			return
+		}
+		binary := filepath.Join(dir, testExecutableName("tasking"))
+		build := exec.Command("go", "build", "-o", binary, ".")
+		build.Dir = moduleRoot
+		if output, err := build.CombinedOutput(); err != nil {
+			_ = os.RemoveAll(dir)
+			sharedTaskingBinary.err = fmt.Errorf("build: %v\n%s", err, output)
+			return
+		}
+		sharedTaskingBinary.dir = dir
+		sharedTaskingBinary.path = binary
+	})
+	if sharedTaskingBinary.err != nil {
+		t.Fatal(sharedTaskingBinary.err)
 	}
-	binary := filepath.Join(t.TempDir(), testExecutableName("tasking"))
-	build := exec.Command("go", "build", "-o", binary, ".")
-	build.Dir = moduleRoot
-	if output, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("build: %v\n%s", err, output)
-	}
-	return binary
+	return sharedTaskingBinary.path
 }
 
 func connectStdioProcess(t *testing.T, binary, root string) *mcp.ClientSession {

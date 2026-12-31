@@ -110,7 +110,7 @@ func (p *Project) loadEntityFiles(directory string, entries []os.DirEntry, capab
 			continue
 		}
 		path := filepath.Join(directory, entry.Name())
-		entity, err := ReadEntityFileWithCapabilities(path, capabilities)
+		entity, version, err := readEntityFileVersion(path, capabilities)
 		if err != nil {
 			var compatibility *CompatibilityError
 			if errors.As(err, &compatibility) {
@@ -133,10 +133,6 @@ func (p *Project) loadEntityFiles(directory string, entries []os.DirEntry, capab
 				Message: fmt.Sprintf("duplicate entity ID %s", entity.ID),
 			})
 			continue
-		}
-		version, err := FileVersion(path)
-		if err != nil {
-			return err
 		}
 		p.Entities[entity.ID] = entity
 		p.Versions[entity.ID] = version

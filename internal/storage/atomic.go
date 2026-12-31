@@ -49,8 +49,12 @@ func ReadResourceFile(path string) (Version, []byte, error) {
 	if err != nil {
 		return Version{}, nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	hash := sha256.Sum256(content)
-	return Version{Digest: hex.EncodeToString(hash[:]), Exists: true}, content, nil
+	return VersionOfData(content), content, nil
+}
+
+func VersionOfData(data []byte) Version {
+	hash := sha256.Sum256(data)
+	return Version{Digest: hex.EncodeToString(hash[:]), Exists: true}
 }
 
 type ResourceConflict struct {
@@ -83,71 +87,70 @@ func newResourceConflict(path string, expected Version) *ResourceConflict {
 }
 
 func WriteFileAtomic(path string, data []byte, expected *Version) (bool, error) {
-	current, err := FileVersion(path)
+	written, _, _, err := writeFileAtomic(path, data, expected)
+	return written, err
+}
+
+func writeFileAtomic(path string, data []byte, expected *Version) (bool, bool, os.FileMode, error) {
+	current, existing, err := ReadResourceFile(path)
 	if err != nil {
-		return false, err
+		return false, current.Exists, 0, err
 	}
 	if expected != nil && current != *expected {
-		return false, newResourceConflict(path, *expected)
+		return false, current.Exists, 0, newResourceConflict(path, *expected)
 	}
-	if current.Exists {
-		existing, err := os.ReadFile(path)
-		if err != nil {
-			return false, err
-		}
-		if bytes.Equal(existing, data) {
-			return false, nil
-		}
+	if current.Exists && bytes.Equal(existing, data) {
+		return false, true, 0, nil
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return false, fmt.Errorf("create parent directory: %w", err)
+		return false, current.Exists, 0, fmt.Errorf("create parent directory: %w", err)
 	}
 
 	mode := os.FileMode(0o644)
 	if current.Exists {
 		info, err := os.Stat(path)
 		if err != nil {
-			return false, err
+			return false, current.Exists, 0, err
 		}
 		mode = info.Mode().Perm()
 	}
 	temporary, err := os.CreateTemp(filepath.Dir(path), ".tasking-*.tmp")
 	if err != nil {
-		return false, fmt.Errorf("create temporary file: %w", err)
+		return false, current.Exists, 0, fmt.Errorf("create temporary file: %w", err)
 	}
 	temporaryPath := temporary.Name()
 	defer os.Remove(temporaryPath)
 	if err := temporary.Chmod(mode); err != nil {
 		temporary.Close()
-		return false, err
+		return false, current.Exists, 0, err
 	}
 	if _, err := temporary.Write(data); err != nil {
 		temporary.Close()
-		return false, fmt.Errorf("write temporary file: %w", err)
+		return false, current.Exists, 0, fmt.Errorf("write temporary file: %w", err)
 	}
 	if err := temporary.Sync(); err != nil {
 		temporary.Close()
-		return false, fmt.Errorf("sync temporary file: %w", err)
+		return false, current.Exists, 0, fmt.Errorf("sync temporary file: %w", err)
 	}
 	if err := temporary.Close(); err != nil {
-		return false, fmt.Errorf("close temporary file: %w", err)
+		return false, current.Exists, 0, fmt.Errorf("close temporary file: %w", err)
 	}
 	if err := renameWithRetry(temporaryPath, path, runtime.GOOS == "windows", os.Rename, time.Sleep); err != nil {
-		return false, fmt.Errorf("replace %s: %w", path, err)
+		return false, current.Exists, 0, fmt.Errorf("replace %s: %w", path, err)
 	}
 	if runtime.GOOS != "windows" {
 		if directory, err := os.Open(filepath.Dir(path)); err == nil {
 			err = directory.Sync()
 			closeErr := directory.Close()
 			if err != nil {
-				return false, fmt.Errorf("sync parent directory: %w", err)
+				return false, current.Exists, 0, fmt.Errorf("sync parent directory: %w", err)
 			}
 			if closeErr != nil {
-				return false, closeErr
+				return false, current.Exists, 0, closeErr
 			}
 		}
 	}
-	return true, nil
+	return true, current.Exists, mode, nil
 }
 
 func renameWithRetry(source, target string, windows bool, rename func(string, string) error, sleep func(time.Duration)) error {
@@ -180,28 +183,20 @@ func WriteEntityResourceAtomic(projectRoot string, entity *domain.Entity, expect
 }
 
 func WriteResourceAtomic(projectRoot, path string, data []byte, expected *Version) (ResourceChange, bool, error) {
-	current, err := FileVersion(path)
-	if err != nil {
-		return ResourceChange{}, false, err
-	}
 	relative, err := filepath.Rel(projectRoot, path)
 	if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
 		return ResourceChange{}, false, fmt.Errorf("resource path %s is outside project %s", path, projectRoot)
 	}
-	written, err := WriteFileAtomic(path, data, expected)
+	written, existed, fileMode, err := writeFileAtomic(path, data, expected)
 	if err != nil || !written {
 		return ResourceChange{}, written, err
 	}
 	mode := domain.CommitFileModeRegular
-	info, err := os.Stat(path)
-	if err != nil {
-		return ResourceChange{}, false, err
-	}
-	if info.Mode().Perm()&0o100 != 0 {
+	if fileMode.Perm()&0o100 != 0 {
 		mode = domain.CommitFileModeExecutable
 	}
 	kind := ChangeModified
-	if !current.Exists {
+	if !existed {
 		kind = ChangeAdded
 	}
 	return ResourceChange{

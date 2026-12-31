@@ -317,16 +317,12 @@ func (s *Service) persistBatchEntities(created []*domain.Entity, changes *storag
 			return err
 		}
 		changes.Entities = append(changes.Entities, entity.ID)
-		stored, err := storage.ReadEntityFile(storage.EntityPath(s.root, entity.ID))
+		stored, err := storage.ParseEntityWithCapabilities(resource.Content, s.capabilities)
 		if err != nil {
 			_ = s.reloadLocked()
 			return err
 		}
-		version, err := storage.FileVersion(storage.EntityPath(s.root, entity.ID))
-		if err != nil {
-			_ = s.reloadLocked()
-			return err
-		}
+		version := storage.VersionOfData(resource.Content)
 		s.project.Entities[entity.ID] = stored
 		s.project.Versions[entity.ID] = version
 		s.index.Apply(stored)

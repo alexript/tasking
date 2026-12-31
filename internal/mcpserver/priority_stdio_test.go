@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -15,16 +14,7 @@ import (
 
 func TestPriorityToolsStdioEndToEnd(t *testing.T) {
 	fixture := analysisToolProject(t)
-	moduleRoot, err := filepath.Abs(filepath.Join("..", ".."))
-	if err != nil {
-		t.Fatal(err)
-	}
-	binary := filepath.Join(t.TempDir(), testExecutableName("tasking"))
-	build := exec.Command("go", "build", "-o", binary, ".")
-	build.Dir = moduleRoot
-	if output, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("build: %v\n%s", err, output)
-	}
+	binary := buildTaskingBinary(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
 	client := mcp.NewClient(&mcp.Implementation{Name: "priority-stdio-test", Version: "1"}, nil)

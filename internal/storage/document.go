@@ -39,7 +39,7 @@ func (p *Project) loadDocuments() ([]Issue, error) {
 			continue
 		}
 		path := filepath.Join(directory, entry.Name())
-		document, err := ReadDocumentFile(path)
+		document, version, err := readDocumentFileVersion(path)
 		if err != nil {
 			issues = append(issues, Issue{Code: "parse", Path: path, Message: err.Error()})
 			continue
@@ -51,10 +51,6 @@ func (p *Project) loadDocuments() ([]Issue, error) {
 		if _, exists := p.Documents[document.ID]; exists {
 			issues = append(issues, Issue{Code: "duplicate_id", Path: path, EntityID: string(document.EntityID), Message: fmt.Sprintf("duplicate document ID %s", document.ID)})
 			continue
-		}
-		version, err := FileVersion(path)
-		if err != nil {
-			return nil, err
 		}
 		p.Documents[document.ID] = document
 		p.DocumentVersions[document.ID] = version
@@ -138,6 +134,21 @@ func ReadDocumentFile(path string) (*domain.Document, error) {
 		return nil, fmt.Errorf("read document %s: %w", path, err)
 	}
 	return ParseDocument(data)
+}
+
+func readDocumentFileVersion(path string) (*domain.Document, Version, error) {
+	version, data, err := ReadResourceFile(path)
+	if err != nil {
+		return nil, Version{}, fmt.Errorf("read document %s: %w", path, err)
+	}
+	if !version.Exists {
+		return nil, Version{}, fmt.Errorf("read document %s: %w", path, os.ErrNotExist)
+	}
+	document, err := ParseDocument(data)
+	if err != nil {
+		return nil, Version{}, err
+	}
+	return document, version, nil
 }
 
 func WriteDocumentAtomic(projectRoot string, document *domain.Document, expected *Version) (bool, error) {

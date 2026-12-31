@@ -8,6 +8,7 @@ import (
 func TestExpandHomeAndAbsPath(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
 	got, err := expandHome("~/notes/a.lisp")
 	if err != nil || got != filepath.Join(home, "notes/a.lisp") {
 		t.Fatalf("expandHome = %q, %v", got, err)

@@ -5,26 +5,26 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	termbox "github.com/alexript/tasking/internal/gomacs/term"
+	"github.com/alexript/tasking/internal/gomacs/term"
 	termutil "github.com/alexript/tasking/internal/gomacs/termutil"
 )
 
 func InitTerm() {
-	err := termbox.Init()
+	err := term.Init()
 	if err != nil {
 		panic(err)
 	}
-	termbox.SetInputMode(termbox.InputAlt | termbox.InputMouse)
+	term.SetInputMode(term.InputAlt | term.InputMouse)
 }
 
 func editorGetKey() string {
 	for {
-		ev := termbox.PollEvent()
-		if ev.Type == termbox.EventResize {
+		ev := term.PollEvent()
+		if ev.Type == term.EventResize {
 			editorRefreshScreen()
-		} else if ev.Type == termbox.EventKey {
+		} else if ev.Type == term.EventKey {
 			return ParseTermboxEvent(ev)
-		} else if ev.Type == termbox.EventMouse {
+		} else if ev.Type == term.EventMouse {
 			return ParseMouseEvent(ev)
 		}
 	}
@@ -32,8 +32,8 @@ func editorGetKey() string {
 
 func editorGetKeyNoRefresh() string {
 	for {
-		ev := termbox.PollEvent()
-		if ev.Type == termbox.EventKey {
+		ev := term.PollEvent()
+		if ev.Type == term.EventKey {
 			return ParseTermboxEvent(ev)
 		}
 	}
@@ -95,7 +95,7 @@ func EditDynamicWithCallback(defval, prompt string, refresh func(int, int), call
 		cursor = 0
 		offset = 0
 	} else {
-		x, _ := termbox.Size()
+		x, _ := CurrentScreen().Size()
 		buffer = defval
 		bufpos = len(buffer)
 		if termutil.RunewidthStr(buffer) > x {
@@ -109,7 +109,7 @@ func EditDynamicWithCallback(defval, prompt string, refresh func(int, int), call
 	iw := termutil.RunewidthStr(prompt + ": ")
 	for {
 		buflen := len(buffer)
-		x, y := termbox.Size()
+		x, y := CurrentScreen().Size()
 		if refresh != nil {
 			refresh(x, y)
 		}
@@ -124,10 +124,10 @@ func EditDynamicWithCallback(defval, prompt string, refresh func(int, int), call
 		}
 		t, _ := trimString(buffer, offset)
 		termutil.Printstring(prompt+": "+t, 0, y-1)
-		termbox.SetCursor(iw+cursor, y-1)
-		termbox.Flush()
-		ev := termbox.PollEvent()
-		if ev.Type != termbox.EventKey {
+		CurrentScreen().SetCursor(iw+cursor, y-1)
+		CurrentScreen().Flush()
+		ev := term.PollEvent()
+		if ev.Type != term.EventKey {
 			continue
 		}
 		key := ParseTermboxEvent(ev)
@@ -333,28 +333,28 @@ func editorChoiceIndex(title string, choices []string, def int) int {
 }
 
 func showMessages(mesgs ...string) {
-	termbox.HideCursor()
+	CurrentScreen().HideCursor()
 	termutil.DisplayScreenMessage(mesgs...)
 }
 
-func ParseTermboxEvent(ev termbox.Event) string {
+func ParseTermboxEvent(ev term.Event) string {
 	return termutil.ParseTermboxEvent(ev)
 }
 
-func ParseMouseEvent(ev termbox.Event) string {
+func ParseMouseEvent(ev term.Event) string {
 	var mousestr string
 	switch ev.Key {
-	case termbox.MouseLeft:
+	case term.MouseLeft:
 		mousestr = "mouse1"
-	case termbox.MouseMiddle:
+	case term.MouseMiddle:
 		mousestr = "mouse2"
-	case termbox.MouseRight:
+	case term.MouseRight:
 		mousestr = "mouse3"
-	case termbox.MouseRelease:
+	case term.MouseRelease:
 		mousestr = "up-mouse"
-	case termbox.MouseWheelUp:
+	case term.MouseWheelUp:
 		mousestr = "mouse4"
-	case termbox.MouseWheelDown:
+	case term.MouseWheelDown:
 		mousestr = "mouse5"
 	}
 	return fmt.Sprintf("<%s %d %d>", mousestr, ev.MouseX, ev.MouseY)

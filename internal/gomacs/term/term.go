@@ -1,5 +1,5 @@
-// Package term provides the local terminal types, constants, and buffered
-// cell/event state used by gomacs instead of the external termbox dependency.
+// Package term provides terminal event types and the Screen interface shared
+// by gomacs without importing an external termbox library.
 package term
 
 import "sync"
@@ -29,6 +29,17 @@ type Cell struct {
 	Ch rune
 	Fg Attribute
 	Bg Attribute
+}
+
+// Screen abstracts terminal output over a logical region (size in cells).
+// Implementations translate logical (0,0) coordinates to their own origin.
+type Screen interface {
+	Size() (int, int)
+	SetCell(x, y int, ch rune, fg, bg Attribute)
+	Clear(fg, bg Attribute)
+	Flush()
+	SetCursor(x, y int)
+	HideCursor()
 }
 
 const (
@@ -145,33 +156,94 @@ const (
 	EventNone
 )
 
-type state struct {
-	mu        sync.Mutex
-	width     int
-	height    int
-	inputMode InputMode
-	cx        int
-	cy        int
-	hidden    bool
-	cells     map[[2]int]Cell
-	events    chan Event
+// MemoryScreen is an in-memory Screen implementation used by default before a
+// tcell widget screen is attached and in tests.
+type MemoryScreen struct {
+	mu     sync.Mutex
+	width  int
+	height int
+	cx     int
+	cy     int
+	hidden bool
+	cells  map[[2]int]Cell
 }
 
-var terminal = state{
-	width:  80,
-	height: 24,
-	events: make(chan Event, 256),
-	cells:  make(map[[2]int]Cell),
+func NewMemoryScreen(width, height int) *MemoryScreen {
+	if width <= 0 {
+		width = 80
+	}
+	if height <= 0 {
+		height = 24
+	}
+	return &MemoryScreen{width: width, height: height, hidden: true, cells: make(map[[2]int]Cell)}
 }
+
+func (s *MemoryScreen) Size() (int, int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.width, s.height
+}
+
+func (s *MemoryScreen) SetSize(width, height int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if width > 0 && height > 0 {
+		s.width, s.height = width, height
+	}
+}
+
+func (s *MemoryScreen) SetCell(x, y int, ch rune, fg, bg Attribute) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if x < 0 || y < 0 || x >= s.width || y >= s.height {
+		return
+	}
+	s.cells[[2]int{x, y}] = Cell{Ch: ch, Fg: fg, Bg: bg}
+}
+
+func (s *MemoryScreen) CellAt(x, y int) Cell {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cells[[2]int{x, y}]
+}
+
+func (s *MemoryScreen) Clear(_, _ Attribute) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.cells = make(map[[2]int]Cell)
+}
+
+func (s *MemoryScreen) Flush() {}
+
+func (s *MemoryScreen) SetCursor(x, y int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.cx, s.cy, s.hidden = x, y, false
+}
+
+func (s *MemoryScreen) HideCursor() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.hidden = true
+}
+
+func (s *MemoryScreen) Cursor() (int, int, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cx, s.cy, s.hidden
+}
+
+var inputQueue = struct {
+	sync.Mutex
+	events    chan Event
+	inputMode InputMode
+}{events: make(chan Event, 256)}
 
 func Init() error {
-	terminal.mu.Lock()
-	defer terminal.mu.Unlock()
-	if terminal.events == nil {
-		terminal.events = make(chan Event, 256)
-	}
-	if terminal.cells == nil {
-		terminal.cells = make(map[[2]int]Cell)
+	inputQueue.Lock()
+	defer inputQueue.Unlock()
+	if inputQueue.events == nil {
+		inputQueue.events = make(chan Event, 256)
 	}
 	return nil
 }
@@ -179,52 +251,36 @@ func Init() error {
 func Close() {}
 
 func SetInputMode(mode InputMode) InputMode {
-	terminal.mu.Lock()
-	defer terminal.mu.Unlock()
-	terminal.inputMode = mode
+	inputQueue.Lock()
+	defer inputQueue.Unlock()
+	inputQueue.inputMode = mode
 	return mode
 }
 
 func InputModeValue() InputMode {
-	terminal.mu.Lock()
-	defer terminal.mu.Unlock()
-	return terminal.inputMode
-}
-
-func Size() (int, int) {
-	terminal.mu.Lock()
-	defer terminal.mu.Unlock()
-	return terminal.width, terminal.height
-}
-
-func SetSize(width, height int) {
-	terminal.mu.Lock()
-	defer terminal.mu.Unlock()
-	if width <= 0 || height <= 0 {
-		return
-	}
-	terminal.width, terminal.height = width, height
-	terminal.cells = make(map[[2]int]Cell)
+	inputQueue.Lock()
+	defer inputQueue.Unlock()
+	return inputQueue.inputMode
 }
 
 func PostEvent(ev Event) {
-	terminal.mu.Lock()
-	events := terminal.events
-	terminal.mu.Unlock()
+	inputQueue.Lock()
+	events := inputQueue.events
+	inputQueue.Unlock()
 	events <- ev
 }
 
 func PollEvent() Event {
-	terminal.mu.Lock()
-	events := terminal.events
-	terminal.mu.Unlock()
+	inputQueue.Lock()
+	events := inputQueue.events
+	inputQueue.Unlock()
 	return <-events
 }
 
 func TryPollEvent() (Event, bool) {
-	terminal.mu.Lock()
-	events := terminal.events
-	terminal.mu.Unlock()
+	inputQueue.Lock()
+	events := inputQueue.events
+	inputQueue.Unlock()
 	select {
 	case ev := <-events:
 		return ev, true
@@ -232,44 +288,3 @@ func TryPollEvent() (Event, bool) {
 		return Event{}, false
 	}
 }
-
-func SetCursor(x, y int) {
-	terminal.mu.Lock()
-	defer terminal.mu.Unlock()
-	terminal.cx, terminal.cy, terminal.hidden = x, y, false
-}
-
-func HideCursor() {
-	terminal.mu.Lock()
-	defer terminal.mu.Unlock()
-	terminal.hidden = true
-}
-
-func Cursor() (int, int, bool) {
-	terminal.mu.Lock()
-	defer terminal.mu.Unlock()
-	return terminal.cx, terminal.cy, terminal.hidden
-}
-
-func Clear(fg, bg Attribute) {
-	terminal.mu.Lock()
-	defer terminal.mu.Unlock()
-	terminal.cells = make(map[[2]int]Cell)
-}
-
-func SetCell(x, y int, ch rune, fg, bg Attribute) {
-	terminal.mu.Lock()
-	defer terminal.mu.Unlock()
-	if x < 0 || y < 0 || x >= terminal.width || y >= terminal.height {
-		return
-	}
-	terminal.cells[[2]int{x, y}] = Cell{Ch: ch, Fg: fg, Bg: bg}
-}
-
-func CellAt(x, y int) Cell {
-	terminal.mu.Lock()
-	defer terminal.mu.Unlock()
-	return terminal.cells[[2]int{x, y}]
-}
-
-func Flush() {}

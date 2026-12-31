@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"unicode"
 	"unicode/utf8"
 
@@ -15,13 +16,39 @@ import (
 	"github.com/alexript/tasking/internal/gomacs/term"
 )
 
+var outputScreen struct {
+	sync.RWMutex
+	s term.Screen
+}
+
+func init() {
+	outputScreen.s = term.NewMemoryScreen(80, 24)
+}
+
+// SetScreen sets the screen used by Printstring/PrintRune and prompt helpers.
+func SetScreen(s term.Screen) {
+	if s == nil {
+		return
+	}
+	outputScreen.Lock()
+	outputScreen.s = s
+	outputScreen.Unlock()
+}
+
+// Screen returns the screen currently used by termutil helpers.
+func Screen() term.Screen {
+	outputScreen.RLock()
+	defer outputScreen.RUnlock()
+	return outputScreen.s
+}
+
 func WordCharacter(c rune) bool {
 	return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c == '_') || c > 127
 }
 
 func ClearLine(sx, y int) {
 	for i := 0; i < sx; i++ {
-		term.SetCell(i, y, ' ', term.ColorDefault, term.ColorDefault)
+		Screen().SetCell(i, y, ' ', term.ColorDefault, term.ColorDefault)
 	}
 }
 
@@ -57,13 +84,13 @@ func PrintRune(x, y int, ru rune, col term.Attribute) {
 func PrintRuneBgFg(x, y int, ru rune, fg, bg term.Attribute) {
 	if IsControl(ru) {
 		if ru <= rune(26) {
-			term.SetCell(x, y, '^', fg|term.AttrReverse, bg)
-			term.SetCell(x+1, y, '@'+ru, fg|term.AttrReverse, bg)
+			Screen().SetCell(x, y, '^', fg|term.AttrReverse, bg)
+			Screen().SetCell(x+1, y, '@'+ru, fg|term.AttrReverse, bg)
 		} else {
-			term.SetCell(x, y, '�', fg, bg)
+			Screen().SetCell(x, y, '�', fg, bg)
 		}
 	} else {
-		term.SetCell(x, y, ru, fg, bg)
+		Screen().SetCell(x, y, ru, fg, bg)
 	}
 }
 
@@ -174,7 +201,7 @@ func GetRawChar(refresh func(int, int)) string {
 			return ParseTermboxEvent(ev)
 		case term.EventResize:
 			if refresh != nil {
-				refresh(term.Size())
+				refresh(Screen().Size())
 			}
 		}
 	}
@@ -189,9 +216,9 @@ func ChoiceIndex(title string, choices []string, def int) int {
 	offset := 0
 	cx := 0
 	for {
-		sx, sy := term.Size()
-		term.HideCursor()
-		term.Clear(term.ColorDefault, term.ColorDefault)
+		sx, sy := Screen().Size()
+		Screen().HideCursor()
+		Screen().Clear(term.ColorDefault, term.ColorDefault)
 		Printstring(title, 0, 0)
 		for selection < offset {
 			offset -= 5
@@ -214,7 +241,7 @@ func ChoiceIndex(title string, choices []string, def int) int {
 		}
 		Printstring(">", 1, (selection+1)-offset)
 		_ = sx
-		term.Flush()
+		Screen().Flush()
 		ev := term.PollEvent()
 		if ev.Type != term.EventKey {
 			continue
@@ -277,25 +304,25 @@ func PressKey(p string, refresh func(int, int), keys ...string) string {
 	}
 	pm += ")"
 	plen := utf8.RuneCountInString(pm) + 1
-	x, y := term.Size()
+	x, y := Screen().Size()
 	if refresh != nil {
 		refresh(x, y)
 	}
 	ClearLine(x, y-1)
 	Printstring(pm, 0, y-1)
-	term.SetCursor(plen, y-1)
-	term.Flush()
+	Screen().SetCursor(plen, y-1)
+	Screen().Flush()
 	for {
 		ev := term.PollEvent()
 		if ev.Type == term.EventResize {
-			x, y = term.Size()
+			x, y = Screen().Size()
 			if refresh != nil {
 				refresh(x, y)
 			}
 			ClearLine(x, y-1)
 			Printstring(pm, 0, y-1)
-			term.SetCursor(plen, y-1)
-			term.Flush()
+			Screen().SetCursor(plen, y-1)
+			Screen().Flush()
 		} else if ev.Type == term.EventKey {
 			pressedkey := ParseTermboxEvent(ev)
 			for _, key := range keys {
@@ -328,7 +355,7 @@ type lessRow struct {
 }
 
 func DisplayScreenMessage(messages ...string) {
-	term.HideCursor()
+	Screen().HideCursor()
 	rows := make([]lessRow, 0)
 	for _, msg := range messages {
 		for _, s := range strings.Split(msg, "\n") {
@@ -338,8 +365,8 @@ func DisplayScreenMessage(messages ...string) {
 	numrows := len(rows)
 	cy, cx := 0, 0
 	for {
-		term.Clear(term.ColorDefault, term.ColorDefault)
-		sx, sy := term.Size()
+		Screen().Clear(term.ColorDefault, term.ColorDefault)
+		sx, sy := Screen().Size()
 		if sy > numrows {
 			cy = 0
 		}
@@ -354,7 +381,7 @@ func DisplayScreenMessage(messages ...string) {
 			PrintRune(i, sy-1, ' ', term.AttrReverse)
 		}
 		PrintstringColored(term.AttrReverse, "^C, ^G, q to quit. Arrow keys/Vi keys/Emacs keys to move.", 0, sy-1)
-		term.Flush()
+		Screen().Flush()
 
 		ev := term.PollEvent()
 		if ev.Type != term.EventKey {

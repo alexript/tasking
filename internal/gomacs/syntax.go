@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	termbox "github.com/alexript/tasking/internal/gomacs/term"
+	"github.com/alexript/tasking/internal/gomacs/term"
 	termutil "github.com/alexript/tasking/internal/gomacs/termutil"
 
 	glisp "github.com/glycerine/zygomys/zygo"
@@ -59,36 +59,36 @@ func (buf *EditorBuffer) Highlight() {
 	buf.Highlighter.HighlightMatches(buf, 0, buf.NumRows)
 }
 
-func getColorForGroup(group int) termbox.Attribute {
+func getColorForGroup(group int) term.Attribute {
 	if group == 255 {
-		return termbox.AttrReverse
+		return term.AttrReverse
 	}
-	return termbox.ColorDefault
+	return term.ColorDefault
 }
 
 func (row *EditorRow) PrintWCursor(x, y, offset, runeoff, sx int, ts string, buf *EditorBuffer) {
 	if buf.regionActive && buf.region.startl <= row.idx && row.idx < buf.region.endl {
 		for i := x; i <= sx; i++ {
-			termbox.SetCell(i, y, ' ', termbox.AttrReverse, termbox.ColorDefault)
+			CurrentScreen().SetCell(i, y, ' ', term.AttrReverse, term.ColorDefault)
 		}
 		if buf.region.startl < row.idx {
-			termutil.PrintstringColored(termbox.AttrReverse, ts, x, y)
+			termutil.PrintstringColored(term.AttrReverse, ts, x, y)
 			return
 		}
 	}
-	color := termbox.ColorDefault
+	color := term.ColorDefault
 	os := 0
 	ri := 0
 	for in, ru := range ts {
 		if x+os >= sx {
-			termutil.PrintRune(x+os-1, y, '→', termbox.ColorDefault)
+			termutil.PrintRune(x+os-1, y, '→', term.ColorDefault)
 			return
 		}
 		if offset+os == buf.rx {
-			termbox.SetCursor(x+os, y)
+			CurrentScreen().SetCursor(x+os, y)
 		}
 		if Global.NoSyntax || buf.Highlighter == nil {
-			color = termbox.ColorDefault
+			color = term.ColorDefault
 		} else if group, ok := row.HlMatches[ri+offset]; ok {
 			color = getColorForGroup(group)
 		} else if in == 0 && runeoff != 0 {
@@ -101,7 +101,7 @@ func (row *EditorRow) PrintWCursor(x, y, offset, runeoff, sx int, ts string, buf
 		if buf.regionActive &&
 			((row.idx == buf.region.startl && buf.region.startl == buf.region.endl && offset+os < buf.region.endc && offset+os >= buf.region.startc) ||
 				(buf.region.startl != buf.region.endl && ((row.idx == buf.region.startl && offset+os >= buf.region.startc) || (row.idx == buf.region.endl && offset+os < buf.region.endc)))) {
-			termutil.PrintRune(x+os, y, ru, termbox.AttrReverse)
+			termutil.PrintRune(x+os, y, ru, term.AttrReverse)
 		} else {
 			termutil.PrintRune(x+os, y, ru, color)
 		}
@@ -109,30 +109,30 @@ func (row *EditorRow) PrintWCursor(x, y, offset, runeoff, sx int, ts string, buf
 		ri++
 	}
 	if buf.cx == row.Size {
-		termbox.SetCursor(x+os, y)
+		CurrentScreen().SetCursor(x+os, y)
 	}
 }
 
 func (row *EditorRow) Print(x, y, offset, runeoff, sx int, ts string, buf *EditorBuffer) {
 	if buf.regionActive && buf.region.startl <= row.idx && row.idx < buf.region.endl {
 		for i := x; i <= sx; i++ {
-			termbox.SetCell(i, y, ' ', termbox.AttrReverse, termbox.ColorDefault)
+			CurrentScreen().SetCell(i, y, ' ', term.AttrReverse, term.ColorDefault)
 		}
 		if buf.region.startl < row.idx {
-			termutil.PrintstringColored(termbox.AttrReverse, ts, x, y)
+			termutil.PrintstringColored(term.AttrReverse, ts, x, y)
 			return
 		}
 	}
-	color := termbox.ColorDefault
+	color := term.ColorDefault
 	os := 0
 	ri := 0
 	for in, ru := range ts {
 		if x+os >= sx {
-			termutil.PrintRune(x+os-1, y, '→', termbox.ColorDefault)
+			termutil.PrintRune(x+os-1, y, '→', term.ColorDefault)
 			return
 		}
 		if Global.NoSyntax || buf.Highlighter == nil {
-			color = termbox.ColorDefault
+			color = term.ColorDefault
 		} else if group, ok := row.HlMatches[ri+offset]; ok {
 			color = getColorForGroup(group)
 		} else if in == 0 && runeoff != 0 {
@@ -145,7 +145,7 @@ func (row *EditorRow) Print(x, y, offset, runeoff, sx int, ts string, buf *Edito
 		if buf.regionActive &&
 			((row.idx == buf.region.startl && buf.region.startl == buf.region.endl && offset+os < buf.region.endc && offset+os >= buf.region.startc) ||
 				(buf.region.startl != buf.region.endl && ((row.idx == buf.region.startl && offset+os >= buf.region.startc) || (row.idx == buf.region.endl && offset+os < buf.region.endc)))) {
-			termutil.PrintRune(x+os, y, ru, termbox.AttrReverse)
+			termutil.PrintRune(x+os, y, ru, term.AttrReverse)
 		} else {
 			termutil.PrintRune(x+os, y, ru, color)
 		}

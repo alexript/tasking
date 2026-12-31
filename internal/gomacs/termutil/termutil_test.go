@@ -51,26 +51,28 @@ func TestWidthAndWordCharacterHelpers(t *testing.T) {
 }
 
 func TestPrintHelpersOnLocalTermBuffer(t *testing.T) {
-	term.SetSize(30, 5)
-	term.Clear(term.ColorDefault, term.ColorDefault)
+	mem := term.NewMemoryScreen(30, 5)
+	SetScreen(mem)
+	t.Cleanup(func() { SetScreen(nil) })
+	mem.Clear(term.ColorDefault, term.ColorDefault)
 	Printstring("ab界", 0, 0)
-	if term.CellAt(0, 0).Ch != 'a' || term.CellAt(1, 0).Ch != 'b' || term.CellAt(2, 0).Ch != '界' {
-		t.Fatalf("Printstring cells = %+v %+v %+v", term.CellAt(0, 0), term.CellAt(1, 0), term.CellAt(2, 0))
+	if mem.CellAt(0, 0).Ch != 'a' || mem.CellAt(1, 0).Ch != 'b' || mem.CellAt(2, 0).Ch != '界' {
+		t.Fatalf("Printstring cells = %+v %+v %+v", mem.CellAt(0, 0), mem.CellAt(1, 0), mem.CellAt(2, 0))
 	}
 	PrintRune(5, 0, 1, term.ColorRed)
-	if term.CellAt(5, 0).Ch != '^' || term.CellAt(6, 0).Ch != 'A' {
-		t.Fatalf("control rune rendering = %+v %+v", term.CellAt(5, 0), term.CellAt(6, 0))
+	if mem.CellAt(5, 0).Ch != '^' || mem.CellAt(6, 0).Ch != 'A' {
+		t.Fatalf("control rune rendering = %+v %+v", mem.CellAt(5, 0), mem.CellAt(6, 0))
 	}
 	PrintRune(7, 0, 0x7F, term.ColorRed)
-	if term.CellAt(7, 0).Ch != '�' {
-		t.Fatalf("invalid control rune cell = %+v", term.CellAt(7, 0))
+	if mem.CellAt(7, 0).Ch != '�' {
+		t.Fatalf("invalid control rune cell = %+v", mem.CellAt(7, 0))
 	}
 	PrintstringColored(term.AttrReverse, "R", 9, 1)
-	if term.CellAt(9, 1).Fg != term.AttrReverse {
+	if mem.CellAt(9, 1).Fg != term.AttrReverse {
 		t.Fatal("PrintstringColored fg missing")
 	}
 	ClearLine(30, 0)
-	if term.CellAt(0, 0).Ch != ' ' || term.CellAt(1, 0).Ch != ' ' {
+	if mem.CellAt(0, 0).Ch != ' ' || mem.CellAt(1, 0).Ch != ' ' {
 		t.Fatal("ClearLine did not blank cells")
 	}
 	if s, off := trimString("abcd", 2); s != "cd" || off != 2 {
@@ -82,7 +84,9 @@ func TestPrintHelpersOnLocalTermBuffer(t *testing.T) {
 }
 
 func TestPromptsConsumeQueuedEvents(t *testing.T) {
-	term.SetSize(80, 24)
+	mem := term.NewMemoryScreen(80, 24)
+	SetScreen(mem)
+	t.Cleanup(func() { SetScreen(nil) })
 	term.PostEvent(term.Event{Type: term.EventKey, Ch: 'y'})
 	if !YesNo("Continue?", nil) {
 		t.Fatal("YesNo with y returned false")

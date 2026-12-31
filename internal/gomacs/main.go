@@ -14,7 +14,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	termbox "github.com/alexript/tasking/internal/gomacs/term"
+	"github.com/alexript/tasking/internal/gomacs/term"
 	termutil "github.com/alexript/tasking/internal/gomacs/termutil"
 	glisp "github.com/glycerine/zygomys/zygo"
 )
@@ -803,7 +803,7 @@ func runStandalone() {
 	}
 
 	InitTerm()
-	defer termbox.Close()
+	defer term.Close()
 
 	for {
 		editorRefreshScreen()

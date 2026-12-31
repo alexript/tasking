@@ -7,7 +7,7 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	termbox "github.com/alexript/tasking/internal/gomacs/term"
+	"github.com/alexript/tasking/internal/gomacs/term"
 	termutil "github.com/alexript/tasking/internal/gomacs/termutil"
 	"github.com/mattn/go-runewidth"
 )
@@ -61,11 +61,11 @@ func editorRowRxToCx(row *EditorRow, rx int) int {
 
 func editorRefreshScreen() {
 	redrawLock.Lock()
-	termbox.Clear(termbox.ColorDefault, termbox.ColorDefault)
-	sx, sy := termbox.Size()
+	CurrentScreen().Clear(term.ColorDefault, term.ColorDefault)
+	sx, sy := CurrentScreen().Size()
 	Global.WindowTree.draw(0, 0, sx, sy-2)
 	editorDrawPrompt(sy)
-	termbox.Flush()
+	CurrentScreen().Flush()
 	redrawLock.Unlock()
 }
 
@@ -90,15 +90,15 @@ func editorDrawRows(startx, starty, sx, sy int, buf *EditorBuffer, gutsize int) 
 		filerow := (y - starty) + buf.rowoff
 		if filerow >= buf.NumRows {
 			if buf.hasMode("tilde-mode") {
-				termbox.SetCell(startx+gutsize, y, '~', termbox.ColorBlue, termbox.ColorDefault)
+				CurrentScreen().SetCell(startx+gutsize, y, '~', term.ColorBlue, term.ColorDefault)
 			}
 		} else {
 			row := buf.Rows[filerow]
 			if gutsize > 0 {
 				termutil.Printstring(runewidth.FillLeft(LineNrToString(buf.Rows[filerow].idx+1), gutsize-2), startx, y)
-				termutil.PrintRune(startx+gutsize-2, y, '│', termbox.ColorDefault)
+				termutil.PrintRune(startx+gutsize-2, y, '│', term.ColorDefault)
 				if row.coloff > 0 {
-					termutil.PrintRune(startx+gutsize-1, y, '←', termbox.ColorDefault)
+					termutil.PrintRune(startx+gutsize-1, y, '←', term.ColorDefault)
 				}
 			}
 			if row.coloff < row.RenderSize {
@@ -106,31 +106,31 @@ func editorDrawRows(startx, starty, sx, sy int, buf *EditorBuffer, gutsize int) 
 				row.Print(startx+gutsize, y, row.coloff, off, sx-gutsize, ts, buf)
 			}
 			if row.coloff > 0 && gutsize == 0 {
-				termutil.PrintRune(startx, y, '←', termbox.ColorDefault)
+				termutil.PrintRune(startx, y, '←', term.ColorDefault)
 			}
 		}
 	}
 }
 
 func editorDrawRowsFocused(startx, starty, sx, sy int, buf *EditorBuffer, gutsize int) {
-	termbox.SetCursor(startx, starty)
+	CurrentScreen().SetCursor(startx, starty)
 	for y := starty; y < sy; y++ {
 		filerow := (y - starty) + buf.rowoff
 		if filerow >= buf.NumRows {
 			if buf.hasMode("tilde-mode") {
-				termbox.SetCell(startx+gutsize, y, '~', termbox.ColorBlue, termbox.ColorDefault)
+				CurrentScreen().SetCell(startx+gutsize, y, '~', term.ColorBlue, term.ColorDefault)
 			}
 		} else {
 			row := buf.Rows[filerow]
 			if gutsize > 0 {
 				termutil.Printstring(runewidth.FillLeft(LineNrToString(buf.Rows[filerow].idx+1), gutsize-2), startx, y)
-				termutil.PrintRune(startx+gutsize-2, y, '│', termbox.ColorDefault)
+				termutil.PrintRune(startx+gutsize-2, y, '│', term.ColorDefault)
 				if row.coloff > 0 {
-					termutil.PrintRune(startx+gutsize-1, y, '←', termbox.ColorDefault)
+					termutil.PrintRune(startx+gutsize-1, y, '←', term.ColorDefault)
 				}
 			}
 			if filerow == buf.cy {
-				termbox.SetCursor(startx+gutsize, y)
+				CurrentScreen().SetCursor(startx+gutsize, y)
 			}
 			if row.coloff < row.RenderSize {
 				ts, off := trimString(row.Render, row.coloff)
@@ -141,7 +141,7 @@ func editorDrawRowsFocused(startx, starty, sx, sy int, buf *EditorBuffer, gutsiz
 				}
 			}
 			if row.coloff > 0 && gutsize == 0 {
-				termutil.PrintRune(startx, y, '←', termbox.ColorDefault)
+				termutil.PrintRune(startx, y, '←', term.ColorDefault)
 			}
 		}
 	}
@@ -162,7 +162,7 @@ func editorUpdateStatus(buf *EditorBuffer) string {
 }
 
 func GetScreenSize() (int, int) {
-	x, _ := termbox.Size()
+	x, _ := CurrentScreen().Size()
 	return x, Global.CurrentBHeight
 }
 
@@ -173,41 +173,41 @@ func editorDrawStatusLine(x, y, wx int, t *winTree) {
 	rx := x
 	maxrx := x + wx
 	for _, ru := range line {
-		termbox.SetCell(rx, y, ru,
-			termbox.ColorDefault|termbox.AttrReverse,
-			termbox.ColorDefault)
+		CurrentScreen().SetCell(rx, y, ru,
+			term.ColorDefault|term.AttrReverse,
+			term.ColorDefault)
 		rx += termutil.Runewidth(ru)
 		if rx >= maxrx {
 			// Truncate if it's too long
-			termbox.SetCell(rx, y, ' ',
-				termbox.ColorDefault|termbox.AttrReverse,
-				termbox.ColorDefault)
+			CurrentScreen().SetCell(rx, y, ' ',
+				term.ColorDefault|term.AttrReverse,
+				term.ColorDefault)
 			return
 		}
 	}
-	termbox.SetCell(rx, y, ' ', termbox.ColorDefault|termbox.AttrReverse,
-		termbox.ColorDefault)
+	CurrentScreen().SetCell(rx, y, ' ', term.ColorDefault|term.AttrReverse,
+		term.ColorDefault)
 
 	// Draw some flexi space
 	var ix int
 	for ix = rx + 1; ix < maxrx-7; ix++ {
 		if t.focused {
-			termbox.SetCell(ix, y, '-',
-				termbox.ColorDefault|termbox.AttrReverse,
-				termbox.ColorDefault)
+			CurrentScreen().SetCell(ix, y, '-',
+				term.ColorDefault|term.AttrReverse,
+				term.ColorDefault)
 		} else {
-			termbox.SetCell(ix, y, ' ',
-				termbox.ColorDefault|termbox.AttrReverse,
-				termbox.ColorDefault)
+			CurrentScreen().SetCell(ix, y, ' ',
+				term.ColorDefault|term.AttrReverse,
+				term.ColorDefault)
 		}
 	}
 
 	// Draw the end label (%age through the buffer)
 	el := calcEndLabel(buf)
 	for _, ru := range el {
-		termbox.SetCell(ix, y, ru,
-			termbox.ColorDefault|termbox.AttrReverse,
-			termbox.ColorDefault)
+		CurrentScreen().SetCell(ix, y, ru,
+			term.ColorDefault|term.AttrReverse,
+			term.ColorDefault)
 		ix++
 		if ix >= maxrx {
 			// Truncate if it's too long
@@ -216,13 +216,13 @@ func editorDrawStatusLine(x, y, wx int, t *winTree) {
 	}
 	for ix < maxrx {
 		if t.focused {
-			termbox.SetCell(ix, y, '-',
-				termbox.ColorDefault|termbox.AttrReverse,
-				termbox.ColorDefault)
+			CurrentScreen().SetCell(ix, y, '-',
+				term.ColorDefault|term.AttrReverse,
+				term.ColorDefault)
 		} else {
-			termbox.SetCell(ix, y, ' ',
-				termbox.ColorDefault|termbox.AttrReverse,
-				termbox.ColorDefault)
+			CurrentScreen().SetCell(ix, y, ' ',
+				term.ColorDefault|term.AttrReverse,
+				term.ColorDefault)
 		}
 		ix++
 	}

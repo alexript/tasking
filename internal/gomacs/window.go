@@ -1,7 +1,7 @@
 package gomacs
 
 import (
-	termbox "github.com/alexript/tasking/internal/gomacs/term"
+	"github.com/alexript/tasking/internal/gomacs/term"
 	glisp "github.com/glycerine/zygomys/zygo"
 )
 
@@ -157,15 +157,15 @@ func (t *winTree) draw(x, y, wx, wy int) {
 			t.childLT.draw(x, y, wx/2, wy)
 
 			for i := 0; i < wy; i++ {
-				termbox.SetCell(
+				CurrentScreen().SetCell(
 					x+(wx/2), y+i, '│',
-					termbox.ColorDefault,
-					termbox.ColorDefault)
+					term.ColorDefault,
+					term.ColorDefault)
 			}
 
-			termbox.SetCell(x+wx/2, y+wy, ' ',
-				termbox.ColorDefault|termbox.AttrReverse,
-				termbox.ColorDefault)
+			CurrentScreen().SetCell(x+wx/2, y+wy, ' ',
+				term.ColorDefault|term.AttrReverse,
+				term.ColorDefault)
 
 			t.childRB.draw(x+(wx/2)+1, y, (wx / 2), wy)
 		} else {

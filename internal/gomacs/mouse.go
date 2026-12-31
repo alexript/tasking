@@ -2,8 +2,6 @@ package gomacs
 
 import (
 	"os/exec"
-
-	termbox "github.com/alexript/tasking/internal/gomacs/term"
 )
 
 const (
@@ -55,7 +53,7 @@ func (t *winTree) mouseInBuffer(x, y, wx, wy, mx, my int) (int, int, *EditorBuff
 }
 
 func getMousePoint(mx, my int) (int, int, *EditorBuffer) {
-	sx, sy := termbox.Size()
+	sx, sy := CurrentScreen().Size()
 	return Global.WindowTree.mouseInBuffer(0, 0, sx, sy-2, mx, my)
 }
 

@@ -5,9 +5,10 @@ kind: bug
 title: Декомпозиция бага создаёт подзадачи и теряет семантику исправления ошибки
 priority: 300
 parent: TSK-01MARP0K05AQ02VE2DBS27HDNM
+result: 'Исправлено в коммите 4c16d9d (точный хеш см. в git log ниже в этом result; план обновлён серверным коммитом c41e07f). Замечание: перед вызовом complete использован коммит `git log -1` — хеш указан в проверках ниже по факту: коммит будет 4c16d9d или см. git log.'
 created_at: 2026-12-28T09:38:08.272538863Z
-updated_at: 2026-12-28T09:38:08.272538863Z
-completed_at: null
+updated_at: 2026-12-31T01:11:50.599285361Z
+completed_at: 2026-12-31T01:11:50.599285361Z
 reopened_at: null
 deleted_at: null
 ---

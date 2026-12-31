@@ -19,7 +19,11 @@ func init() {
 }
 
 func nextTabStop(rx int) int {
-	return Global.Tabsize - rx%Global.Tabsize
+	tabsize := Global.Tabsize
+	if tabsize <= 0 {
+		tabsize = 4
+	}
+	return tabsize - rx%tabsize
 }
 
 func (row *EditorRow) cxToRx(cx int) int {

@@ -4,7 +4,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/alecthomas/chroma/v2"
 	"github.com/alexript/tasking/internal/gomacs"
+	"github.com/gdamore/tcell/v2"
 )
 
 // Adapter between LogicEditorScreen/logicBuffer and gomacs EditorBuffers.
@@ -69,7 +71,8 @@ func (s *LogicEditorScreen) reconcileGomacsTabs() {
 		b := item
 		key := logicGomacsBufferKey(b)
 		keys = append(keys, key)
-		mgr.OpenBuffer(key, s.gomacsHooksFor(b))
+		br := mgr.OpenBuffer(key, s.gomacsHooksFor(b))
+		s.configureGomacsLispHighlight(br)
 	}
 	mgr.ReconcileOrder(keys)
 	active := s.sources.active
@@ -237,4 +240,21 @@ func (s *LogicEditorScreen) cursorLineAndRuneColumn() (int, int) {
 		s.buffer.view.cursorColumn = col
 	}
 	return line, runeCol
+}
+
+func (s *LogicEditorScreen) configureGomacsLispHighlight(br *gomacs.BufferBridge) {
+	if s == nil || br == nil || br.Buffer() == nil {
+		return
+	}
+	buf := br.Buffer()
+	if s.gomacsColorized == nil {
+		s.gomacsColorized = map[*gomacs.EditorBuffer]bool{}
+	}
+	if s.gomacsColorized[buf] {
+		return
+	}
+	s.gomacsColorized[buf] = true
+	buf.SetSyntaxColorizer("lisp", tokeniseLisp, func(tokenType chroma.TokenType) tcell.Color {
+		return lispTokenColor(tokenType, s.app.ColorTheme)
+	})
 }

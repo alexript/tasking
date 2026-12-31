@@ -209,6 +209,9 @@ func tcellStyle(fg, bg term.Attribute) tcell.Style {
 }
 
 func tcellColor(attr term.Attribute) tcell.Color {
+	if r, g, b, ok := term.RGBFromAttribute(attr); ok {
+		return tcell.NewRGBColor(int32(r), int32(g), int32(b))
+	}
 	switch attr & 0xFF {
 	case term.ColorDefault:
 		return tcell.ColorDefault

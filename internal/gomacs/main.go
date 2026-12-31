@@ -20,14 +20,14 @@ import (
 )
 
 type EditorRow struct {
-	idx        int
-	Size       int
-	Data       string
-	RenderSize int
-	Render     string
-	HlState    hlState
-	HlMatches  lineMatch
-	coloff     int
+	idx          int
+	Size         int
+	Data         string
+	RenderSize   int
+	Render       string
+	HlState      hlState
+	SyntaxColors []term.Attribute
+	coloff       int
 }
 
 type EditorBuffer struct {

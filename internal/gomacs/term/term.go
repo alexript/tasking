@@ -25,6 +25,19 @@ type Event struct {
 	N      int
 }
 
+const AttrRGB Attribute = 1 << 24
+
+func RGBAttribute(r, g, b uint8) Attribute {
+	return AttrRGB | Attribute(r)<<16 | Attribute(g)<<8 | Attribute(b)
+}
+
+func RGBFromAttribute(attr Attribute) (r, g, b uint8, ok bool) {
+	if attr&AttrRGB == 0 {
+		return 0, 0, 0, false
+	}
+	return uint8((attr >> 16) & 0xff), uint8((attr >> 8) & 0xff), uint8(attr & 0xff), true
+}
+
 type Cell struct {
 	Ch rune
 	Fg Attribute

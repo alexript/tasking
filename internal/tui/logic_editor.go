@@ -16,14 +16,15 @@ import (
 // the buffer content into the same text area, keeping every buffer's
 // cursor position and dirty state.
 type LogicEditorScreen struct {
-	app       *App
-	sources   *LogicSourcesScreen
-	Area      *tview.TextArea
-	layout    *tview.Flex
-	row       *tview.Flex
-	tabs      *logicTabBar
-	outline   *logicOutline
-	gomacsMgr *gomacs.BufferManager
+	app             *App
+	sources         *LogicSourcesScreen
+	Area            *tview.TextArea
+	layout          *tview.Flex
+	row             *tview.Flex
+	tabs            *logicTabBar
+	outline         *logicOutline
+	gomacsMgr       *gomacs.BufferManager
+	gomacsColorized map[*gomacs.EditorBuffer]bool
 
 	outlineOpen   bool
 	loading       bool

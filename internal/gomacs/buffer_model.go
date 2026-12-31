@@ -3,8 +3,6 @@ package gomacs
 import (
 	"strings"
 	"unicode/utf8"
-
-	termutil "github.com/alexript/tasking/internal/gomacs/termutil"
 )
 
 // Buffer model helpers below are self-contained on *EditorBuffer and never
@@ -16,6 +14,8 @@ func NewTextBuffer(name, content string) *EditorBuffer {
 	buf.MajorMode = detectSyntaxFileType(name)
 	if buf.MajorMode == "" {
 		buf.MajorMode = "Unknown"
+	} else {
+		buf.Highlighter = &syntaxHighlighter{Def: &syntaxDef{FileType: buf.MajorMode}}
 	}
 	buf.SetTextContent(content)
 	buf.SetCursorPosition(0, 0)
@@ -32,14 +32,14 @@ func (buf *EditorBuffer) SetTextContent(content string) {
 	lines := strings.Split(content, "\n")
 	rows := make([]*EditorRow, len(lines))
 	for i, line := range lines {
-		rows[i] = &EditorRow{
-			idx: i, Size: len(line), Data: line,
-			Render: line, RenderSize: termutil.RunewidthStr(line),
-		}
+		row := &EditorRow{idx: i, Size: len(line), Data: line}
+		rowUpdateRender(row)
+		rows[i] = row
 	}
 	buf.Rows = rows
 	buf.NumRows = len(rows)
 	buf.SetCursorPosition(buf.cy, buf.cx)
+	buf.Highlight()
 }
 
 // TextContent joins row data back into text without adding or stripping a

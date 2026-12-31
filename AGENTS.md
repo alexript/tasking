@@ -103,7 +103,7 @@ When picking the next task to work on through `tasking_pick_work` (or any other 
 2. Assign each subtask a priority reflecting its importance and order of execution, and declare dependencies (`depends_on`) between subtasks where later ones require earlier ones.
 3. Save the subtasks to Tasking, then re-run the work-selection search so the next piece of work is chosen from the decomposed set.
 
-Only tasks that are genuinely small and atomic may be executed directly without decomposition.
+Only tasks that are genuinely small and atomic may be executed directly without decomposition. When `tasking_decompose_task` decomposes a bug, it creates sibling fix bugs (`kind: bug`) under the same parent task rather than subtasks and completes the source bug with a resolution listing the fix-bug IDs unless `source_result` overrides it.
 
 ## Documentation
 

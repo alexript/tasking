@@ -152,7 +152,7 @@ func TestPlanDecompositionAcceptsBug(t *testing.T) {
 		t.Fatalf("drafts = %#v", plan.Drafts)
 	}
 	warnings := strings.Join(plan.Warnings, "\n")
-	if !strings.Contains(warnings, "decomposing a bug creates sibling subtasks under the parent task "+string(task.ID)) {
+	if !strings.Contains(warnings, "decomposing a bug creates sibling fix bugs under the parent task "+string(task.ID)) {
 		t.Fatalf("sibling warning missing: %v", plan.Warnings)
 	}
 }

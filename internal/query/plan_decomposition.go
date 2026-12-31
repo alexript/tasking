@@ -79,7 +79,11 @@ func PlanDecomposition(index *Index, id domain.ID, options DecompositionOptions)
 		if children := domain.ActiveChildren(entities, entity.ID); len(children) > 0 {
 			return DecompositionPlan{}, fmt.Errorf("%s %s has active children; decomposition applies to childless subtasks and bugs", entity.Kind, entity.ID)
 		}
-		plan.Warnings = append(plan.Warnings, fmt.Sprintf("decomposing a %s creates sibling subtasks under the parent task %s and completes the source %s with a decomposition result", entity.Kind, entity.ParentID, entity.Kind))
+		if entity.Kind == domain.KindBug {
+			plan.Warnings = append(plan.Warnings, fmt.Sprintf("decomposing a bug creates sibling fix bugs under the parent task %s and completes the source bug with a decomposition result listing the fix bug IDs", entity.ParentID))
+		} else {
+			plan.Warnings = append(plan.Warnings, fmt.Sprintf("decomposing a subtask creates sibling subtasks under the parent task %s and completes the source subtask with a decomposition result", entity.ParentID))
+		}
 	}
 	assessment := assessTaskComplexity(entities, entity)
 	plan.Signals = append(plan.Signals, assessment.Signals...)

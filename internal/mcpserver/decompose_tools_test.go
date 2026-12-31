@@ -383,8 +383,11 @@ func TestDecomposeBugToolPlansSiblingsAndCompletesSource(t *testing.T) {
 		t.Fatalf("drafts = %#v", plan.Drafts)
 	}
 	warnings := strings.Join(plan.Warnings, "\n")
-	if !strings.Contains(warnings, "sibling subtasks under the parent task "+taskID) {
-		t.Fatalf("sibling warning missing: %v", plan.Warnings)
+	if !strings.Contains(warnings, "decomposing a bug creates sibling fix bugs under the parent task "+taskID) {
+		t.Fatalf("sibling fix bugs warning missing: %v", plan.Warnings)
+	}
+	if plan.DraftKind != domain.KindBug {
+		t.Fatalf("plan draft_kind = %q, want bug", plan.DraftKind)
 	}
 
 	var dry mcpserver.DecomposeTaskOutput
@@ -393,6 +396,11 @@ func TestDecomposeBugToolPlansSiblingsAndCompletesSource(t *testing.T) {
 	}, &dry)
 	if !dry.DryRun || len(dry.Planned) != 3 {
 		t.Fatalf("dry run = %#v", dry)
+	}
+	for _, item := range dry.Planned {
+		if item.Kind != domain.KindBug {
+			t.Fatalf("dry planned kind = %q, want bug", item.Kind)
+		}
 	}
 	if dry.Source.ID != domain.ID(bugID) || dry.Source.Kind != domain.KindBug || dry.Parent.ID != domain.ID(taskID) {
 		t.Fatalf("views = %#v %#v", dry.Source, dry.Parent)
@@ -406,12 +414,17 @@ func TestDecomposeBugToolPlansSiblingsAndCompletesSource(t *testing.T) {
 		t.Fatalf("apply output = %#v", output)
 	}
 	for _, created := range output.Created {
-		if created.ParentID != domain.ID(taskID) || created.Kind != domain.KindSubtask {
-			t.Fatalf("created = %#v", created)
+		if created.ParentID != domain.ID(taskID) || created.Kind != domain.KindBug {
+			t.Fatalf("created = %#v, want kind bug under parent %s", created, taskID)
 		}
 	}
-	if output.Source.State != domain.StateDone || output.Source.Result != "Decomposed" {
+	if output.Source.State != domain.StateDone || !strings.HasPrefix(output.Source.Result, "Decomposed into fix bugs:") {
 		t.Fatalf("source = %#v", output.Source)
+	}
+	for _, created := range output.Created {
+		if !strings.Contains(output.Source.Result, string(created.ID)) {
+			t.Fatalf("source result %q misses created bug ID %s", output.Source.Result, created.ID)
+		}
 	}
 	if output.Parent.State != domain.StateOpen {
 		t.Fatalf("parent = %#v", output.Parent)

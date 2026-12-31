@@ -14,8 +14,10 @@ import (
 const decomposedSourceResult = "Decomposed"
 
 type batchSourceCompletion struct {
-	id     domain.ID
-	result string
+	id             domain.ID
+	result         string
+	kind           domain.Kind
+	explicitResult bool
 }
 
 type SubtaskBatchDraft struct {
@@ -51,7 +53,7 @@ func (s *Service) CreateSubtaskBatch(ctx context.Context, parentID domain.ID, ex
 	if err := s.reloadForWrite(); err != nil {
 		return SubtaskBatchResult{}, err
 	}
-	result, changes, err := s.stageSubtaskBatch(parentID, nil, expected, drafts)
+	result, changes, err := s.stageSubtaskBatch(parentID, nil, expected, drafts, domain.KindSubtask)
 	if err != nil {
 		return SubtaskBatchResult{}, err
 	}
@@ -61,15 +63,17 @@ func (s *Service) CreateSubtaskBatch(ctx context.Context, parentID domain.ID, ex
 	return result, nil
 }
 
-// DecomposeSubtaskBatch splits an active childless subtask or bug into
-// sibling subtasks of its parent task and completes the source with a
-// decomposition result inside the same transaction. The source must be
-// active, childless, and free of unfinished dependencies, its version is
-// anchored by expected, and drafts are staged exactly like CreateSubtaskBatch
-// with dedup markers matched against the parent task's children. Completing
-// the source may automatically complete the parent task when every remaining
-// child is done. Any invalid draft or stale source version rejects the whole
-// operation before the first write.
+// DecomposeSubtaskBatch splits an active childless subtask into sibling
+// subtasks or an active childless bug into sibling fix bugs of its parent
+// task and completes the source with a decomposition result inside the same
+// transaction. For a bug without explicit result the default resolution lists
+// the resulting fix bug IDs; for a subtask it defaults to Decomposed. The
+// source must be active, childless, and free of unfinished dependencies, its
+// version is anchored by expected, and drafts carry fingerprint markers
+// matched against the parent task's children. Completing the source may
+// automatically complete the parent task when every remaining child is done.
+// Any invalid draft or stale source version rejects the whole operation
+// before the first write.
 func (s *Service) DecomposeSubtaskBatch(ctx context.Context, subtaskID domain.ID, expected *storage.Version, drafts []SubtaskBatchDraft, result *string) (SubtaskBatchResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -119,7 +123,13 @@ func (s *Service) DecomposeSubtaskBatch(ctx context.Context, subtaskID domain.ID
 	if len(drafts) == 0 {
 		return SubtaskBatchResult{}, domain.WithEntityID(subtaskID, fmt.Errorf("%w: decomposition plan produced no subtask drafts", domain.ErrInvalidDependency))
 	}
-	batchResult, changes, err := s.stageSubtaskBatch(source.ParentID, &batchSourceCompletion{id: subtaskID, result: resolution}, nil, drafts)
+	draftKind := domain.KindSubtask
+	if source.Kind == domain.KindBug {
+		draftKind = domain.KindBug
+	}
+	batchResult, changes, err := s.stageSubtaskBatch(source.ParentID, &batchSourceCompletion{
+		id: subtaskID, result: resolution, kind: source.Kind, explicitResult: result != nil,
+	}, nil, drafts, draftKind)
 	if err != nil {
 		return SubtaskBatchResult{}, err
 	}
@@ -129,7 +139,7 @@ func (s *Service) DecomposeSubtaskBatch(ctx context.Context, subtaskID domain.ID
 	return batchResult, nil
 }
 
-func (s *Service) stageSubtaskBatch(batchParentID domain.ID, source *batchSourceCompletion, expected *storage.Version, drafts []SubtaskBatchDraft) (SubtaskBatchResult, storage.ChangeSet, error) {
+func (s *Service) stageSubtaskBatch(batchParentID domain.ID, source *batchSourceCompletion, expected *storage.Version, drafts []SubtaskBatchDraft, draftKind domain.Kind) (SubtaskBatchResult, storage.ChangeSet, error) {
 	parent := s.project.Entities[batchParentID]
 	if parent == nil {
 		return SubtaskBatchResult{}, storage.ChangeSet{}, domain.WithEntityID(batchParentID, domain.ErrEntityNotFound)
@@ -153,7 +163,7 @@ func (s *Service) stageSubtaskBatch(batchParentID domain.ID, source *batchSource
 	if err := validateSubtaskBatch(drafts, skip); err != nil {
 		return SubtaskBatchResult{}, storage.ChangeSet{}, err
 	}
-	byIndex, created, err := s.buildBatchEntities(batchParentID, drafts, skip, s.now().UTC())
+	byIndex, created, err := s.buildBatchEntities(batchParentID, drafts, skip, s.now().UTC(), draftKind)
 	if err != nil {
 		return SubtaskBatchResult{}, storage.ChangeSet{}, err
 	}
@@ -174,7 +184,19 @@ func (s *Service) stageSubtaskBatch(batchParentID domain.ID, source *batchSource
 		if entity == nil {
 			return SubtaskBatchResult{}, storage.ChangeSet{}, domain.WithEntityID(source.id, domain.ErrEntityNotFound)
 		}
-		entity.Result = source.result
+		resolution := source.result
+		if source.kind == domain.KindBug && !source.explicitResult {
+			ids := make([]string, 0, len(out.Created)+len(out.NoOps))
+			for _, createdEntity := range out.Created {
+				ids = append(ids, string(createdEntity.ID))
+			}
+			for _, existingEntity := range out.NoOps {
+				ids = append(ids, string(existingEntity.ID))
+			}
+			sort.Strings(ids)
+			resolution = fmt.Sprintf("Decomposed into fix bugs: %s", strings.Join(ids, ", "))
+		}
+		entity.Result = resolution
 		if err := domain.Complete(entities, source.id, s.now()); err != nil {
 			_ = s.reloadLocked()
 			return SubtaskBatchResult{}, storage.ChangeSet{}, domain.WithEntityID(source.id, err)
@@ -223,14 +245,18 @@ func matchBatchDedupMarkers(batchParentID domain.ID, drafts []SubtaskBatchDraft,
 // buildBatchEntities materializes the new subtask entities for the drafts that
 // are not no-ops: normalized description with the appended marker, explicit or
 // configured default priority.
-func (s *Service) buildBatchEntities(batchParentID domain.ID, drafts []SubtaskBatchDraft, skip []bool, now time.Time) ([]*domain.Entity, []*domain.Entity, error) {
+func (s *Service) buildBatchEntities(batchParentID domain.ID, drafts []SubtaskBatchDraft, skip []bool, now time.Time, draftKind domain.Kind) ([]*domain.Entity, []*domain.Entity, error) {
+	if draftKind == "" {
+		draftKind = domain.KindSubtask
+	}
+	priorityKey := "default_priority." + string(draftKind)
 	byIndex := make([]*domain.Entity, len(drafts))
 	created := make([]*domain.Entity, 0, len(drafts))
 	for index, draft := range drafts {
 		if skip[index] {
 			continue
 		}
-		entity, err := domain.NewEntity(domain.KindSubtask, draft.Title, batchParentID, now)
+		entity, err := domain.NewEntity(draftKind, draft.Title, batchParentID, now)
 		if err != nil {
 			return nil, nil, domain.WithEntityID(batchParentID, err)
 		}
@@ -241,7 +267,7 @@ func (s *Service) buildBatchEntities(batchParentID domain.ID, drafts []SubtaskBa
 		if draft.Priority != nil {
 			entity.Priority = *draft.Priority
 		} else {
-			configured, err := s.config.Int("default_priority.subtask")
+			configured, err := s.config.Int(priorityKey)
 			if err != nil {
 				return nil, nil, err
 			}

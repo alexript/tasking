@@ -26,12 +26,13 @@ type DecomposeTaskInput struct {
 	Refinement      string                  `json:"refinement,omitempty" jsonschema:"the same refinement text used for tasking_plan_decomposition, so the plan fingerprint can be reproduced"`
 	Fingerprint     string                  `json:"fingerprint,omitempty" jsonschema:"plan fingerprint from tasking_plan_decomposition; an empty subtasks list applies the planned drafts"`
 	Subtasks        []DecomposeSubtaskInput `json:"subtasks,omitempty"`
-	SourceResult    *string                 `json:"source_result,omitempty" jsonschema:"result text recorded on the source subtask or bug when it is decomposed; defaults to Decomposed"`
+	SourceResult    *string                 `json:"source_result,omitempty" jsonschema:"result text recorded on the source subtask or bug when it is decomposed; defaults to Decomposed for a subtask and to a resolution listing the fix bug IDs for a bug"`
 	DryRun          *bool                   `json:"dry_run,omitempty" jsonschema:"defaults to true; false creates the whole batch atomically"`
 }
 
 type DecomposeSubtaskPreview struct {
 	Index         int          `json:"index"`
+	Kind          domain.Kind  `json:"kind"`
 	Title         string       `json:"title"`
 	Description   string       `json:"description"`
 	Priority      int64        `json:"priority"`
@@ -61,7 +62,7 @@ type DecomposeTaskOutput struct {
 func (s *Server) registerDecomposeTaskTool() {
 	addTool(s.MCP, s.version, &mcp.Tool{
 		Name:        "tasking_decompose_task",
-		Description: "Preview or atomically create subtasks from a decomposition plan; accepts an active task, a childless subtask, or a bug; decomposing a subtask or bug creates sibling subtasks under its parent task and completes the source with a decomposition result; subtask depends_on indexes are wired into real dependencies on creation, and an unknown index, self-dependency, or batch-internal cycle rejects the whole batch; dry_run defaults to true, a repeated apply of the same plan creates no duplicates, and dedup markers matching several existing subtasks are reported as conflicts",
+		Description: "Preview or atomically create decomposition items: child subtasks for an active task, sibling subtasks for a childless subtask, or sibling fix bugs for a childless bug under its parent task; decomposing a subtask or bug completes the source (with a Decomposed result or a bug result listing the fix bug IDs); depends_on indexes are wired into real dependencies on creation, and an unknown index, self-dependency, or batch-internal cycle rejects the whole batch; dry_run defaults to true, a repeated apply of the same plan creates no duplicates, and dedup markers matching several existing children are reported as conflicts",
 	}, s.decomposeTaskTool)
 }
 
@@ -101,7 +102,7 @@ func (s *Server) decomposeTaskTool(ctx context.Context, _ *mcp.CallToolRequest, 
 		Created:       []EntityView{},
 		ParentMetrics: metrics,
 	}
-	output.Planned, output.Impact = previewDecomposeDrafts(drafts, sources, children, entities, metrics, domain.EntityState(entities, parent.ID))
+	output.Planned, output.Impact = previewDecomposeDrafts(drafts, sources, children, entities, metrics, domain.EntityState(entities, parent.ID), batchItemKind(source.Kind))
 	if dryRun {
 		return nil, output, nil
 	}
@@ -210,12 +211,19 @@ func matchDecomposeMarker(children []*domain.Entity, marker string) []*domain.En
 // shared by the dry-run and applied outputs: drafts whose marker matches an
 // existing child become no_op, several matches become a conflict, and the
 // projected parent state stays open while any draft is pending.
-func previewDecomposeDrafts(drafts []service.SubtaskBatchDraft, sources []decomposeDraftSource, children []*domain.Entity, entities map[domain.ID]*domain.Entity, metrics query.PriorityMetrics, parentState domain.State) ([]DecomposeSubtaskPreview, DecomposeImpact) {
+func batchItemKind(sourceKind domain.Kind) domain.Kind {
+	if sourceKind == domain.KindBug {
+		return domain.KindBug
+	}
+	return domain.KindSubtask
+}
+
+func previewDecomposeDrafts(drafts []service.SubtaskBatchDraft, sources []decomposeDraftSource, children []*domain.Entity, entities map[domain.ID]*domain.Entity, metrics query.PriorityMetrics, parentState domain.State, itemKind domain.Kind) ([]DecomposeSubtaskPreview, DecomposeImpact) {
 	planned := make([]DecomposeSubtaskPreview, 0, len(drafts))
 	pending := 0
 	for index, draft := range drafts {
 		preview := DecomposeSubtaskPreview{
-			Index: index, Title: sources[index].title, Description: sources[index].description,
+			Index: index, Kind: itemKind, Title: sources[index].title, Description: sources[index].description,
 			Priority: sources[index].priority, DependsOn: append([]int(nil), sources[index].dependsOn...),
 			Action: "create",
 		}
@@ -261,9 +269,10 @@ func (s *Server) applyDecomposeBatch(ctx context.Context, input DecomposeTaskInp
 		output.Created = append(output.Created, s.entityView(entity, false))
 	}
 	output.Planned = make([]DecomposeSubtaskPreview, 0, len(drafts))
+	itemKind := batchItemKind(source.Kind)
 	for index := range drafts {
 		output.Planned = append(output.Planned, DecomposeSubtaskPreview{
-			Index: index, Title: sources[index].title, Description: sources[index].description,
+			Index: index, Kind: itemKind, Title: sources[index].title, Description: sources[index].description,
 			Priority: sources[index].priority, DependsOn: append([]int(nil), sources[index].dependsOn...),
 			Action: "create",
 		})

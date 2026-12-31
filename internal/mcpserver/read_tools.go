@@ -94,7 +94,7 @@ func (s *Server) registerReadTools() {
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_find_similar", Description: "Find entities similar to the given one"}, s.findSimilarTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_find_parent_candidates", Description: "Find existing entities suitable as a parent for a new task or bug draft"}, s.findParentCandidatesTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_find_complex_tasks", Description: "Find open tasks ranked by complexity for decomposition recommendations"}, s.findComplexTasksTool)
-	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_plan_decomposition", Description: "Plan ordered subtask drafts for an active task, childless subtask, or bug from its own description without writing; drafts for a subtask or bug become siblings under the parent task"}, s.planDecompositionTool)
+	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_plan_decomposition", Description: "Plan ordered drafts for an active task, childless subtask, or bug from its own description without writing; tasks get child subtasks, childless subtasks get sibling subtasks under the parent task, and bugs get sibling fix bugs under the parent task (see draft_kind)"}, s.planDecompositionTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_related", Description: "List entities related to the given one"}, s.relatedTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_analyze_priorities", Description: "Analyze entity priorities with observations and recommendations"}, s.analyzePrioritiesTool)
 	addTool(s.MCP, s.version, &mcp.Tool{Name: "tasking_validate", Description: "Validate project storage"}, s.validateTool)

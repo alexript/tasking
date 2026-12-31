@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -285,10 +286,26 @@ func TestDecomposeBugBatchCreatesSiblingsAndCompletesSource(t *testing.T) {
 	if len(result.Created) != 3 || len(result.NoOps) != 0 {
 		t.Fatalf("result = %#v", result)
 	}
+	createdByTitle := map[string]*domain.Entity{}
 	for _, entity := range result.Created {
-		if entity.Kind != domain.KindSubtask || entity.ParentID != taskID {
-			t.Fatalf("created entity = %#v", entity)
+		if entity.Kind != domain.KindBug || entity.ParentID != taskID {
+			t.Fatalf("created entity = %#v, want kind bug under parent %s", entity, taskID)
 		}
+		if !strings.Contains(entity.Description, "tasking-decompose:fingerprint=fp:index=") {
+			t.Fatalf("created bug misses fingerprint marker: %#v", entity)
+		}
+		createdByTitle[entity.Title] = entity
+	}
+	updated := createdByTitle["Update project storage"]
+	doc := createdByTitle["Update documentation"]
+	if updated.Priority != 20 || doc.Priority != 20 {
+		t.Fatalf("nil-priority bug drafts did not use default_priority.bug (20): %d, %d", updated.Priority, doc.Priority)
+	}
+	if explicit := createdByTitle["Add documents storage"]; explicit.Priority != 7 {
+		t.Fatalf("explicit priority lost: %d", explicit.Priority)
+	}
+	if len(doc.DependsOn) != 2 || !slices.Contains(doc.DependsOn, updated.ID) {
+		t.Fatalf("depends_on not wired between sibling bugs: %+v", doc.DependsOn)
 	}
 	loaded, err := Open(base.Root())
 	if err != nil {
@@ -298,8 +315,13 @@ func TestDecomposeBugBatchCreatesSiblingsAndCompletesSource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if source.CompletedAt == nil || source.Result != "Decomposed" {
+	if source.CompletedAt == nil || !strings.HasPrefix(source.Result, "Decomposed into fix bugs:") {
 		t.Fatalf("source bug = %#v", source)
+	}
+	for _, entity := range result.Created {
+		if !strings.Contains(source.Result, string(entity.ID)) {
+			t.Fatalf("source result %q misses fix bug ID %s", source.Result, entity.ID)
+		}
 	}
 	entities := loaded.Entities()
 	if state := domain.EntityState(entities, bugID); state != domain.StateDone {
@@ -311,6 +333,76 @@ func TestDecomposeBugBatchCreatesSiblingsAndCompletesSource(t *testing.T) {
 	issues, err := loaded.Validate()
 	if err != nil || len(issues) != 0 {
 		t.Fatalf("validation after decomposition: %#v, %v", issues, err)
+	}
+}
+
+func TestDecomposeBugBatchUsesBugDefaultPriorityAndCustomResult(t *testing.T) {
+	base, taskID, bugID := decomposeBugFixture(t)
+	cfg := config.Default()
+	cfg.Values["default_priority"] = map[string]any{"bug": 31, "subtask": 12}
+	custom, err := OpenWithCommitter(base.Root(), nil, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := custom.DecomposeSubtaskBatch(t.Context(), bugID, nil, decomposeDrafts(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entity := range result.Created {
+		if entity.Kind != domain.KindBug {
+			t.Fatalf("created kind = %s, want bug", entity.Kind)
+		}
+		if entity.Title != "Add documents storage" && entity.Priority != 31 {
+			t.Fatalf("draft %q priority = %d, want default_priority.bug 31 (not subtask 12)", entity.Title, entity.Priority)
+		}
+	}
+
+	second, err := custom.Create(t.Context(), CreateInput{
+		Kind: domain.KindBug, Title: "Second race on write", ParentID: taskID, Priority: priorityValue(9),
+		Description: "Split me",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	explicitResult := "Resolved by sibling fix bugs"
+	freshDrafts := decomposeDrafts()
+	for i := range freshDrafts {
+		freshDrafts[i].Marker = strings.ReplaceAll(freshDrafts[i].Marker, "fp:", "fp-custom:")
+	}
+	res, err := custom.DecomposeSubtaskBatch(t.Context(), second.ID, nil, freshDrafts, &explicitResult)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Created) != 3 {
+		t.Fatalf("second batch created = %d, want 3 (distinct markers must not dedup)", len(res.Created))
+	}
+	after, err := custom.Get(second.ID)
+	if err != nil || after.Result != explicitResult {
+		t.Fatalf("explicit source_result was not preserved: %+v err=%v", after, err)
+	}
+
+	third, err := custom.Create(t.Context(), CreateInput{
+		Kind: domain.KindBug, Title: "Third race on write", ParentID: taskID, Priority: priorityValue(9),
+		Description: "Split via no-op markers",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	noOpRes, err := custom.DecomposeSubtaskBatch(t.Context(), third.ID, nil, decomposeDrafts(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(noOpRes.Created) != 0 || len(noOpRes.NoOps) != 3 {
+		t.Fatalf("expected full dedup no-op batch: created=%d noops=%d", len(noOpRes.Created), len(noOpRes.NoOps))
+	}
+	afterThird, err := custom.Get(third.ID)
+	if err != nil || !strings.HasPrefix(afterThird.Result, "Decomposed into fix bugs:") {
+		t.Fatalf("third source bug result = %+v err=%v", afterThird, err)
+	}
+	for _, noop := range noOpRes.NoOps {
+		if !strings.Contains(afterThird.Result, string(noop.ID)) {
+			t.Fatalf("default no-op resolution %q misses fix bug ID %s", afterThird.Result, noop.ID)
+		}
 	}
 }
 

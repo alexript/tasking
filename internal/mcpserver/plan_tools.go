@@ -24,6 +24,7 @@ type SubtaskDraftView struct {
 type DecompositionPlanOutput struct {
 	AlgorithmVersion   string              `json:"algorithm_version"`
 	Source             EntityView          `json:"source"`
+	DraftKind          domain.Kind         `json:"draft_kind"`
 	Fingerprint        string              `json:"fingerprint"`
 	Drafts             []SubtaskDraftView  `json:"drafts"`
 	Signals            []ComplexSignalView `json:"signals"`
@@ -45,9 +46,14 @@ func (s *Server) planDecompositionTool(_ context.Context, _ *mcp.CallToolRequest
 	if err != nil {
 		return nil, DecompositionPlanOutput{}, err
 	}
+	draftKind := domain.KindSubtask
+	if source.Kind == domain.KindBug {
+		draftKind = domain.KindBug
+	}
 	output := DecompositionPlanOutput{
 		AlgorithmVersion:   plan.AlgorithmVersion,
 		Fingerprint:        plan.Fingerprint,
+		DraftKind:          draftKind,
 		Drafts:             []SubtaskDraftView{},
 		Signals:            []ComplexSignalView{},
 		ExistingChildren:   []ComplexChildView{},

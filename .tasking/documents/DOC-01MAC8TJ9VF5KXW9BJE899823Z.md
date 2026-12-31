@@ -4,7 +4,7 @@ id: DOC-01MAC8TJ9VF5KXW9BJE899823Z
 title: План продукта и реализации (PLAN)
 entity_id: EPI-01MAC8TJ3DM3SRTC08BMSQBVAG
 created_at: 2026-12-21T12:22:05.883519754Z
-updated_at: 2026-12-31T05:30:02.170363096Z
+updated_at: 2026-12-31T06:48:10.39818992Z
 deleted_at: null
 ---
 
@@ -897,6 +897,11 @@ go build .
 ### Синхронизация мостов при discard и тесты курсорной модели (TSK-01MAY4QP33WDTA25PTFN6EQZ01)
 
 - Simulation-тесты восьми сценариев `LogicEditorScreen` (открытие/закрытие, dirty-статус, Ctrl-S точного текста, конфликт внешних изменений с выбором reload/overwrite/cancel, outline-переходы, session restore, таб-переключение Tab/Shift-Tab, длинные имена вкладок и переполнение строки вкладок) проверяют одновременно состояние `Area`, `logicBuffer.view` и gomacs `EditorBuffer`/`BufferBridge` (`CursorPosition`, `TextContent`, `Dirty`, `ActiveKey`, ключи менеджера). В `confirmDiscard` после `buffers.drop` добавлен вызов `reconcileGomacsTabs`, чтобы закрываемый буфер удалялся и из `BufferManager` gomacs (`ReconcileOrder`), а не оставался в менеджере открытого редактора.
+
+### Мышь gomacs на первом этапе (TSK-01MAY4Q60K371EY825TVG9SWCR)
+
+- Принято решение вырезать legacy `mouse.go` на первый этап, а не переносить его на tcell. Причины: (1) обработчики `mouse.go` работали напрямую с глобальным `Global.WindowTree`/`Global.CurrentB` и сырыми полями `cx`/`cy` в обход модели `SetCursorPosition`, мостов `BufferBridge` и `BufferHooks` Tasking; (2) геометрия `winTree.mouseInBuffer` содержала ошибки (`my <= y+wx` вместо `y+wy`, `my%wy` вместо относительной строки); (3) `mouse-yank-primary` запускал внешние процессы `xsel`/`xclip` через `os/exec` — запрещённый для встроенного редактора паттерн, от которого уже ушли в задаче очистки внешних зависимостей. Видимым виджетом редактора логики остаётся `tview.TextArea`, который обрабатывает мышь через tview.
+- Удалены `mouse.go`, команды `mouse-set-point`/`mouse-drag-region`/`mwheel-scroll-up`/`mwheel-scroll-down`/`mouse-release`/`mouse-yank-primary`, их дефолтные биндинги `mouse1`/`mouse2`/`mouse4`/`mouse5`/`up-mouse` и режим `xsel-jump-to-cursor-mode`, `ParseMouseEvent` и `getMousek` (с полями `Global.MouseX`/`MouseY`). В `InputMachine.HandleEvent` события `term.EventMouse` в нормальном режиме возвращают `false` (оставляя мышь хост-виджету), в промпт-сессиях продолжают игнорироваться сессией без изменения текста промпта. Если позже потребуется мышь внутри рендера gomacs, она должна реализовываться отдельной адаптацией `tcell.EventMouse` к региону виджета и модели активного `BufferBridge` без `Global.WindowTree` и внешних clipboard-утилит.
 
 ### Подсветка Lisp в рендере gomacs (TSK-01MAY4QG9YG92YDN4Z591YYQH0)
 

@@ -6,8 +6,8 @@ title: Портирование терминального слоя на tcell v
 priority: 4000
 parent: EPI-01MAY4P9VQF78NPVF5JDMGP8RD
 created_at: 2026-12-28T10:56:21.249166614Z
-updated_at: 2026-12-28T10:56:21.249166614Z
-completed_at: null
+updated_at: 2026-12-31T07:08:01.510801421Z
+completed_at: 2026-12-31T07:08:01.510801421Z
 reopened_at: null
 deleted_at: null
 ---

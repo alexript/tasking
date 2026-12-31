@@ -1,12 +1,12 @@
-package main
+package gomacs
 
 import (
 	"fmt"
 	"strings"
 	"unicode/utf8"
 
-	termutil "github.com/japanoise/termbox-util"
-	"github.com/nsf/termbox-go"
+	termbox "github.com/alexript/tasking/internal/gomacs/term"
+	termutil "github.com/alexript/tasking/internal/gomacs/termutil"
 )
 
 func InitTerm() {

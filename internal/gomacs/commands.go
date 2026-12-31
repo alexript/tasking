@@ -1,4 +1,4 @@
-package main
+package gomacs
 
 import (
 	"bytes"
@@ -249,8 +249,6 @@ func LoadDefaultCommands() {
 		func(env *glisp.Zlisp) { DescribeKeyBriefly() }, false})
 	DefineCommand(&CommandFunc{"run-command", RunCommand, true})
 	DefineCommand(&CommandFunc{"redo", editorRedoAction, false})
-	DefineCommand(&CommandFunc{"suspend-emacs",
-		func(env *glisp.Zlisp) { suspend() }, false})
 	DefineCommand(&CommandFunc{"move-end-of-line",
 		func(env *glisp.Zlisp) { MoveCursorToEol() }, false})
 	DefineCommand(&CommandFunc{"move-beginning-of-line",
@@ -424,10 +422,6 @@ and press n.
 Current key bindings:
 `, WalkCommandTree(Emacs, ""))
 	}, false})
-	DefineCommand(&CommandFunc{"dired-mode",
-		func(env *glisp.Zlisp) {
-			DiredMode(env)
-		}, false})
 	DefineCommand(&CommandFunc{"goto-line",
 		func(*glisp.Zlisp) {
 			gotoLine()
@@ -499,12 +493,6 @@ Current key bindings:
 	DefineCommand(&CommandFunc{"zap-to-char",
 		func(*glisp.Zlisp) {
 			zapToChar()
-		}, false})
-	DefineCommand(&CommandFunc{"dired-other-window",
-		func(env *glisp.Zlisp) {
-			callFunOtherWindow(func() {
-				DiredMode(env)
-			})
 		}, false})
 	DefineCommand(&CommandFunc{"scroll-other-window",
 		func(env *glisp.Zlisp) {
@@ -604,14 +592,6 @@ Current key bindings:
 	DefineCommand(&CommandFunc{"replace-regexp",
 		func(env *glisp.Zlisp) {
 			doReplaceRegexp()
-		}, false})
-	DefineCommand(&CommandFunc{"shell-command",
-		func(env *glisp.Zlisp) {
-			doShellCmd()
-		}, false})
-	DefineCommand(&CommandFunc{"shell-command-on-region",
-		func(env *glisp.Zlisp) {
-			doShellCmdRegion()
 		}, false})
 	DefineCommand(&CommandFunc{"string-rectangle",
 		func(*glisp.Zlisp) {

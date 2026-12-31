@@ -1,4 +1,4 @@
-package main
+package gomacs
 
 import (
 	"bytes"
@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	termutil "github.com/japanoise/termbox-util"
+	termutil "github.com/alexript/tasking/internal/gomacs/termutil"
 )
 
 type Region struct {

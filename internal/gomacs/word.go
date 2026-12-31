@@ -1,12 +1,12 @@
-package main
+package gomacs
 
 import (
 	"regexp"
 	"strings"
 	"unicode/utf8"
 
+	termutil "github.com/alexript/tasking/internal/gomacs/termutil"
 	glisp "github.com/glycerine/zygomys/zygo"
-	termutil "github.com/japanoise/termbox-util"
 )
 
 func indexEndOfBackwardWord() (int, int) {

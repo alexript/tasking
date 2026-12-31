@@ -1,8 +1,8 @@
-package main
+package gomacs
 
 import (
+	termbox "github.com/alexript/tasking/internal/gomacs/term"
 	glisp "github.com/glycerine/zygomys/zygo"
-	termbox "github.com/nsf/termbox-go"
 )
 
 type winTree struct {

@@ -1,4 +1,4 @@
-package main
+package gomacs
 
 import (
 	"bufio"
@@ -14,11 +14,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	termbox "github.com/alexript/tasking/internal/gomacs/term"
+	termutil "github.com/alexript/tasking/internal/gomacs/termutil"
 	glisp "github.com/glycerine/zygomys/zygo"
-	termutil "github.com/japanoise/termbox-util"
-	"github.com/mitchellh/go-homedir"
-	"github.com/nsf/termbox-go"
-	"github.com/zyedidia/highlight"
 )
 
 type EditorRow struct {
@@ -27,8 +25,8 @@ type EditorRow struct {
 	Data       string
 	RenderSize int
 	Render     string
-	HlState    highlight.State
-	HlMatches  highlight.LineMatch
+	HlState    hlState
+	HlMatches  lineMatch
 	coloff     int
 }
 
@@ -48,7 +46,7 @@ type EditorBuffer struct {
 	MarkX        int
 	MarkY        int
 	Modes        ModeList
-	Highlighter  *highlight.Highlighter
+	Highlighter  *syntaxHighlighter
 	MajorMode    string
 	prefcx       int
 	regionActive bool
@@ -428,7 +426,7 @@ func editorInsertNewline(indent bool) {
 }
 
 func AbsPath(filename string) (string, error) {
-	hdpath, perr := homedir.Expand(filename)
+	hdpath, perr := expandHome(filename)
 	if perr != nil {
 		return filename, perr
 	}
@@ -439,7 +437,21 @@ func AbsPath(filename string) (string, error) {
 	if cerr != nil {
 		return filename, cerr
 	}
-	return path.Join(cwd, filename), nil
+	return path.Join(cwd, hdpath), nil
+}
+
+func expandHome(filename string) (string, error) {
+	if filename != "~" && !strings.HasPrefix(filename, "~/") {
+		return filename, nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return filename, err
+	}
+	if filename == "~" {
+		return home, nil
+	}
+	return filepath.Join(home, filename[2:]), nil
 }
 
 func EditorOpen(filename string, env *glisp.Zlisp) error {
@@ -697,7 +709,7 @@ func keyboardQuit() {
 	Global.CurrentB.regionActive = false
 }
 
-func main() {
+func runStandalone() {
 	var dumptreequit bool
 	cpuprofile := ""
 	InitEditor()

@@ -1,17 +1,36 @@
-package main
+package gomacs
 
 import (
+	"path/filepath"
 	"strings"
 
+	termbox "github.com/alexript/tasking/internal/gomacs/term"
+	termutil "github.com/alexript/tasking/internal/gomacs/termutil"
+
 	glisp "github.com/glycerine/zygomys/zygo"
-	termutil "github.com/japanoise/termbox-util"
-	"github.com/nsf/termbox-go"
-	"github.com/zyedidia/highlight"
 )
 
-var defs []*highlight.Def
+// hlState and lineMatch are local syntax highlight state types. lineMatch maps
+// byte offset to a local highlight group identifier.
+type hlState = *int
+type lineMatch map[int]int
 
-// These functions implement highlight's LineStates interface for EditorBuffer
+type syntaxDef struct {
+	FileType string
+}
+
+// syntaxHighlighter is a local bridge for buffer highlight state. Match
+// computation is a no-op until the chroma-based highlighting pass is wired in.
+type syntaxHighlighter struct {
+	Def *syntaxDef
+}
+
+func (h *syntaxHighlighter) HighlightStates(*EditorBuffer)            {}
+func (h *syntaxHighlighter) HighlightMatches(*EditorBuffer, int, int) {}
+func (h *syntaxHighlighter) ReHighlightStates(*EditorBuffer, int)     {}
+func (h *syntaxHighlighter) ReHighlightLine(*EditorBuffer, int)       {}
+
+// LineStates-style accessors retained on EditorBuffer for highlight state.
 func (buf *EditorBuffer) Line(n int) string {
 	return buf.Rows[n].Render
 }
@@ -20,19 +39,17 @@ func (buf *EditorBuffer) LinesNum() int {
 	return buf.NumRows
 }
 
-func (buf *EditorBuffer) State(n int) highlight.State {
+func (buf *EditorBuffer) State(n int) hlState {
 	return buf.Rows[n].HlState
 }
 
-func (buf *EditorBuffer) SetState(n int, s highlight.State) {
+func (buf *EditorBuffer) SetState(n int, s hlState) {
 	buf.Rows[n].HlState = s
 }
 
-func (buf *EditorBuffer) SetMatch(n int, m highlight.LineMatch) {
+func (buf *EditorBuffer) SetMatch(n int, m lineMatch) {
 	buf.Rows[n].HlMatches = m
 }
-
-// End interface functions
 
 func (buf *EditorBuffer) Highlight() {
 	if buf.Highlighter == nil {
@@ -42,32 +59,11 @@ func (buf *EditorBuffer) Highlight() {
 	buf.Highlighter.HighlightMatches(buf, 0, buf.NumRows)
 }
 
-func getColorForGroup(group highlight.Group) termbox.Attribute {
-	color := termbox.ColorDefault
-	switch group {
-	case 255:
-		// Special case here for search results
-		color = termbox.AttrReverse
-	case highlight.Groups["type.extended"]:
-		color = termbox.ColorDefault
-	case highlight.Groups["preproc"], highlight.Groups["special"], highlight.Groups["constant.specialChar"]:
-		color = termbox.ColorLightYellow
-	case highlight.Groups["comment"], highlight.Groups["preproc.shebang"]:
-		color = termbox.ColorLightBlue
-	case highlight.Groups["constant.string"], highlight.Groups["constant"], highlight.Groups["constant.number"], highlight.Groups["constant.specialChar"], highlight.Groups["constant.bool"]:
-		color = termbox.ColorLightRed
-	case highlight.Groups["type"]:
-		color = termbox.ColorLightGreen
-	case highlight.Groups["identifier"]:
-		color = termbox.ColorLightCyan
-	case highlight.Groups["statement"]:
-		color = termbox.ColorLightMagenta
-	case highlight.Groups["todo"]:
-		color = termbox.ColorLightRed | termbox.AttrReverse
-	default:
-		color = termbox.ColorDefault
+func getColorForGroup(group int) termbox.Attribute {
+	if group == 255 {
+		return termbox.AttrReverse
 	}
-	return color
+	return termbox.ColorDefault
 }
 
 func (row *EditorRow) PrintWCursor(x, y, offset, runeoff, sx int, ts string, buf *EditorBuffer) {
@@ -102,7 +98,6 @@ func (row *EditorRow) PrintWCursor(x, y, offset, runeoff, sx int, ts string, buf
 			}
 			color = getColorForGroup(groupi)
 		}
-		// See comment in original function
 		if buf.regionActive &&
 			((row.idx == buf.region.startl && buf.region.startl == buf.region.endl && offset+os < buf.region.endc && offset+os >= buf.region.startc) ||
 				(buf.region.startl != buf.region.endl && ((row.idx == buf.region.startl && offset+os >= buf.region.startc) || (row.idx == buf.region.endl && offset+os < buf.region.endc)))) {
@@ -147,11 +142,6 @@ func (row *EditorRow) Print(x, y, offset, runeoff, sx int, ts string, buf *Edito
 			}
 			color = getColorForGroup(groupi)
 		}
-		// Extremely insane boolean, but it basically is asking if we're in the region.
-		// Could kick this out to a function, but it would be just as unreadable.
-		// 1st line is "If the region is active"
-		// 2nd line is "If the start & end are the same, and we're in between the first and last character"
-		// 3rd line is "If the start & end are not the same and we're within the region"
 		if buf.regionActive &&
 			((row.idx == buf.region.startl && buf.region.startl == buf.region.endl && offset+os < buf.region.endc && offset+os >= buf.region.startc) ||
 				(buf.region.startl != buf.region.endl && ((row.idx == buf.region.startl && offset+os >= buf.region.startc) || (row.idx == buf.region.endl && offset+os < buf.region.endc)))) {
@@ -164,30 +154,29 @@ func (row *EditorRow) Print(x, y, offset, runeoff, sx int, ts string, buf *Edito
 	}
 }
 
-func LoadSyntaxDefs() {
-	for _, fname := range AssetNames() {
-		if strings.HasSuffix(fname, ".yaml") {
-			input := MustAsset(fname)
-			d, err := highlight.ParseDef(input)
-			if err != nil {
-				continue
-			}
-			defs = append(defs, d)
-		}
+// LoadSyntaxDefs is a no-op bridge: embedded YAML syntax files and the
+// third-party highlight parser are not part of the Tasking integration.
+func LoadSyntaxDefs() {}
+
+func detectSyntaxFileType(filename string) string {
+	switch strings.ToLower(filepath.Ext(filename)) {
+	case ".lisp", ".lsp", ".el", ".scm", ".ss":
+		return "lisp"
+	case ".zy":
+		return "zygomys"
+	default:
+		return ""
 	}
-	highlight.ResolveIncludes(defs)
 }
 
 func editorSelectSyntaxHighlight(buf *EditorBuffer, env *glisp.Zlisp) {
-	var first []byte
-	if buf.NumRows > 0 {
-		first = []byte(buf.Rows[0].Data)
-	}
-	buf.Highlighter = highlight.NewHighlighter(highlight.DetectFiletype(defs, buf.Filename, first))
-	if buf.Highlighter != nil {
-		buf.MajorMode = buf.Highlighter.Def.FileType
+	ft := detectSyntaxFileType(buf.Filename)
+	if ft != "" {
+		buf.Highlighter = &syntaxHighlighter{Def: &syntaxDef{FileType: ft}}
+		buf.MajorMode = ft
 		ExecHooksForMode(env, buf.MajorMode)
 	} else {
+		buf.Highlighter = nil
 		buf.MajorMode = "Unknown"
 	}
 	buf.Highlight()

@@ -1,4 +1,4 @@
-package main
+package gomacs
 
 import glisp "github.com/glycerine/zygomys/zygo"
 

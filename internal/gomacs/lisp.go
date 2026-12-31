@@ -1,11 +1,10 @@
-package main
+package gomacs
 
 import (
 	"errors"
 	"fmt"
 
 	glisp "github.com/glycerine/zygomys/zygo"
-	"github.com/uinta-labs/configdir"
 )
 
 func lispGetKey(env *glisp.Zlisp, name string, args []glisp.Sexp) (glisp.Sexp, error) {
@@ -511,84 +510,6 @@ func lispIsUniversalArgumentSet(env *glisp.Zlisp, name string, args []glisp.Sexp
 	return &glisp.SexpBool{Val: Global.SetUniversal}, nil
 }
 
-func lispRunExtCmd(env *glisp.Zlisp, name string, args []glisp.Sexp) (glisp.Sexp, error) {
-	if len(args) < 1 {
-		return glisp.SexpNull, glisp.WrongNargs
-	}
-	var com string
-	var cmdargs []string
-	switch t := args[0].(type) {
-	case *glisp.SexpStr:
-		com = string(t.S)
-	default:
-		return glisp.SexpNull, errors.New("Arg 1 needs to be a string")
-	}
-	if len(args) > 1 {
-		for _, arg := range args[1:] {
-			switch t := arg.(type) {
-			case *glisp.SexpStr:
-				cmdargs = append(cmdargs, string(t.S))
-			default:
-				return glisp.SexpNull, errors.New("All command args need to be strings")
-			}
-		}
-	}
-	shellCmdAction(com, cmdargs)
-	return glisp.SexpNull, nil
-}
-
-func lispFilterRegion(env *glisp.Zlisp, name string, args []glisp.Sexp) (glisp.Sexp, error) {
-	if len(args) < 1 {
-		return glisp.SexpNull, glisp.WrongNargs
-	}
-	var com string
-	var cmdargs []string
-	switch t := args[0].(type) {
-	case *glisp.SexpStr:
-		com = string(t.S)
-	default:
-		return glisp.SexpNull, errors.New("Arg 1 needs to be a string")
-	}
-	if len(args) > 1 {
-		for _, arg := range args[1:] {
-			switch t := arg.(type) {
-			case *glisp.SexpStr:
-				cmdargs = append(cmdargs, string(t.S))
-			default:
-				return glisp.SexpNull, errors.New("All command args need to be strings")
-			}
-		}
-	}
-	shellCmdRegion(com, cmdargs)
-	return glisp.SexpNull, nil
-}
-
-func lispFilterBuffer(env *glisp.Zlisp, name string, args []glisp.Sexp) (glisp.Sexp, error) {
-	if len(args) < 1 {
-		return glisp.SexpNull, glisp.WrongNargs
-	}
-	var com string
-	var cmdargs []string
-	switch t := args[0].(type) {
-	case *glisp.SexpStr:
-		com = string(t.S)
-	default:
-		return glisp.SexpNull, errors.New("Arg 1 needs to be a string")
-	}
-	if len(args) > 1 {
-		for _, arg := range args[1:] {
-			switch t := arg.(type) {
-			case *glisp.SexpStr:
-				cmdargs = append(cmdargs, string(t.S))
-			default:
-				return glisp.SexpNull, errors.New("All command args need to be strings")
-			}
-		}
-	}
-	replaceBufferWithShellCommand(Global.CurrentB, com, cmdargs, env)
-	return glisp.SexpNull, nil
-}
-
 func loadLispFunctions(env *glisp.Zlisp) {
 	env.AddFunction("emacsprint", lispPrint)
 	cmdAndLispFunc(env, "save-buffers-kill-emacs", "emacsquit", func() { saveBuffersKillEmacs(env) })
@@ -619,9 +540,6 @@ func loadLispFunctions(env *glisp.Zlisp) {
 	env.AddFunction("addhook", lispAddHook)
 	env.AddFunction("addsavehook", lispAddSaveHook)
 	env.AddFunction("bindkeymode", lispBindMajorModeKey)
-	env.AddFunction("filterbuffer", lispFilterBuffer)
-	env.AddFunction("filterregion", lispFilterRegion)
-	env.AddFunction("shellcmd", lispRunExtCmd)
 	LoadDefaultCommands()
 }
 
@@ -636,29 +554,7 @@ func NewLispInterp(loaduser bool) *glisp.Zlisp {
 }
 
 func LoadUserConfig(env *glisp.Zlisp) {
-	configDirs := configdir.New("japanoise", "gomacs")
-	folder := configDirs.QueryFolderContainsFile("rc.zy")
-	if folder == nil {
-		return
-	}
-
-	rc, err := folder.ReadFile("rc.zy")
-	if err != nil {
-		AddErrorMessage(err.Error())
-		return
-	}
-	err = env.LoadString(string(rc))
-	if err != nil {
-		Global.Input = "Error parsing rc file: " + err.Error()
-		AddErrorMessage(Global.Input)
-		return
-	}
-	_, err = env.Run()
-	if err != nil {
-		Global.Input = "Error executing rc file: " + err.Error()
-		AddErrorMessage(Global.Input)
-		return
-	}
+	// User rc.zy loading is disabled for the embedded editor integration.
 }
 
 func LoadDefaultConfig(env *glisp.Zlisp) {
@@ -666,7 +562,6 @@ func LoadDefaultConfig(env *glisp.Zlisp) {
 (defmode "aggressive-fill-mode")
 (defmode "auto-fill-mode")
 (defmode "column-bytes-mode")
-(defmode "dired-mode")
 (defmode "indent-mode")
 (defmode "line-number-mode")
 (defmode "no-self-insert-mode")
@@ -726,7 +621,6 @@ func LoadDefaultConfig(env *glisp.Zlisp) {
 (emacsbindkey "C-x k" "kill-buffer")
 (emacsbindkey "C-k" "kill-line")
 (emacsbindkey "C-x C-_" "redo")
-(emacsbindkey "C-z" "suspend-emacs")
 (emacsbindkey "C-h c" "describe-key-briefly")
 (emacsbindkey "M-x" "run-command")
 (emacsbindkey "C-x C-u" "upcase-region")
@@ -736,7 +630,6 @@ func LoadDefaultConfig(env *glisp.Zlisp) {
 (emacsbindkey "C-h m" "show-modes")
 (emacsbindkey "C-h b" "describe-bindings")
 (emacsbindkey "f1" "quick-help")
-(emacsbindkey "C-x d" "dired-mode")
 (emacsbindkey "M-g M-g" "goto-line")
 (emacsbindkey "M-g g" "goto-line")
 (emacsbindkey "M-g c" "goto-char")
@@ -755,7 +648,6 @@ func LoadDefaultConfig(env *glisp.Zlisp) {
 (emacsbindkey "M-}" "forward-paragraph")
 (emacsbindkey "M-c" "capitalize-word")
 (emacsbindkey "M-z" "zap-to-char")
-(emacsbindkey "C-x 4 d" "dired-other-window")
 (emacsbindkey "C-x C-w" "write-file")
 (emacsbindkey "C-x C-v" "visit-file")
 (emacsbindkey "C-M-v" "scroll-other-window")
@@ -770,8 +662,6 @@ func LoadDefaultConfig(env *glisp.Zlisp) {
 (emacsbindkey "M-q" "fill-paragraph-or-region")
 (emacsbindkey "C-x f" "set-fill-column")
 (emacsbindkey "M-~" "not-modified")
-(emacsbindkey "M-!" "shell-command")
-(emacsbindkey "M-|" "shell-command-on-region")
 (emacsbindkey "C-x r t" "string-rectangle")
 (emacsbindkey "C-x r M-w" "copy-rectangle-as-kill")
 (emacsbindkey "C-x r r" "copy-rectangle-to-register")

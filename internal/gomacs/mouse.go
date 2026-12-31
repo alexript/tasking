@@ -1,9 +1,9 @@
-package main
+package gomacs
 
 import (
 	"os/exec"
 
-	termbox "github.com/nsf/termbox-go"
+	termbox "github.com/alexript/tasking/internal/gomacs/term"
 )
 
 const (
@@ -131,8 +131,9 @@ func MouseYankXsel() {
 		AddErrorMessage(Global.Input)
 		return
 	}
-	var out string
-	out, err = shellCmd(prog, args)
+	outBytes, runErr := exec.Command(prog, args...).Output()
+	out := string(outBytes)
+	err = runErr
 	if err != nil {
 		Global.Input = err.Error()
 		AddErrorMessage(Global.Input)

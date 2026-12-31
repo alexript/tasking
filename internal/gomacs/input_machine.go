@@ -674,30 +674,59 @@ func (m *InputMachine) HandleKey(key string) bool {
 }
 
 func (m *InputMachine) handleSessionKey(sess *promptSession, key string) {
-	done := sess.handleKey(key)
-	if done {
-		res := sess.value()
-		sess.result = res
-		ch := sess.doneCh
-		onDone := sess.onDone
-		m.mu.Lock()
-		if m.session == sess {
-			m.session = nil
-			m.state = InputStateNormal
-		}
-		m.mu.Unlock()
-
-		clearIdlePromptLine(CurrentScreen())
-		if onDone != nil {
-			onDone(res)
-		}
-		if ch != nil {
-			// Last interaction with this session: wakes any sync worker.
-			ch <- struct{}{}
-		}
+	if sess.handleKey(key) {
+		m.finishSession(sess)
 		return
 	}
 	sess.render(CurrentScreen())
+}
+
+func (m *InputMachine) finishSession(sess *promptSession) {
+	res := sess.value()
+	sess.result = res
+	ch := sess.doneCh
+	onDone := sess.onDone
+	m.mu.Lock()
+	if m.session != sess {
+		m.mu.Unlock()
+		return
+	}
+	m.session = nil
+	m.state = InputStateNormal
+	m.mu.Unlock()
+
+	clearIdlePromptLine(CurrentScreen())
+	if onDone != nil {
+		onDone(res)
+	}
+	if ch != nil {
+		// Last interaction with this session: wakes any sync worker.
+		ch <- struct{}{}
+	}
+}
+
+// CancelPrompt cancels the active prompt (if any), restoring normal input
+// state and unblocking any worker goroutine waiting on the prompt bridge.
+func (m *InputMachine) CancelPrompt() {
+	m.mu.Lock()
+	sess := m.session
+	m.mu.Unlock()
+	if sess == nil {
+		return
+	}
+	switch sess.kind {
+	case InputStateMinibuffer:
+		sess.mini.Done, sess.mini.Cancelled, sess.mini.Result = true, true, sess.mini.DefVal
+	case InputStateYesNo:
+		sess.yesno.Done, sess.yesno.Value, sess.yesno.Err = true, false, errors.New("user cancelled")
+	case InputStateChoice:
+		sess.choice.Result, sess.choice.Done = sess.choice.Def, true
+	case InputStateKey:
+		sess.key.Result, sess.key.Done = "", true
+	case InputStateMessages:
+		sess.pager.Done = true
+	}
+	m.finishSession(sess)
 }
 
 // Render draws the currently active prompt into the widget screen.

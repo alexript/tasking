@@ -111,8 +111,11 @@ func PrintStringFgBg(x, y int, s string, fg, bg term.Attribute) {
 func ParseTermboxEvent(ev term.Event) string {
 	if ev.Ch == 0 {
 		prefix := ""
-		if ev.Mod == term.ModAlt {
+		if ev.Mod&term.ModAlt != 0 {
 			prefix = "M-"
+		}
+		if ev.Mod&term.ModCtrl != 0 {
+			prefix = "C-" + prefix
 		}
 		switch ev.Key {
 		case term.KeyBackspace2:
@@ -144,34 +147,43 @@ func ParseTermboxEvent(ev term.Event) string {
 		case term.KeyEsc:
 			return prefix + "ESC"
 		case term.KeyCtrlUnderscore:
-			if ev.Mod == term.ModAlt {
+			if ev.Mod&term.ModAlt != 0 {
 				return "C-M-_"
 			}
 			return "C-_"
 		case term.KeyCtrlSpace:
-			if ev.Mod == term.ModAlt {
+			if ev.Mod&term.ModAlt != 0 {
 				return "C-M-@"
 			}
 			return "C-@"
 		case term.KeySpace:
-			if ev.Mod == term.ModAlt {
+			if ev.Mod&term.ModAlt != 0 {
 				return "M-SPC"
 			}
 			return " "
 		}
 		if ev.Key <= 0x1A {
-			if ev.Mod == term.ModAlt {
+			if ev.Mod&term.ModAlt != 0 {
 				return fmt.Sprintf("C-M-%c", 96+ev.Key)
 			}
 			return fmt.Sprintf("C-%c", 96+ev.Key)
 		} else if ev.Key <= term.KeyF1 && ev.Key >= term.KeyF12 {
-			if ev.Mod == term.ModAlt {
-				return fmt.Sprintf("M-f%d", 1+(term.KeyF1-ev.Key))
+			if prefix != "" {
+				return prefix + fmt.Sprintf("f%d", 1+(term.KeyF1-ev.Key))
 			}
 			return fmt.Sprintf("f%d", 1+(term.KeyF1-ev.Key))
 		}
-	} else if ev.Mod == term.ModAlt {
-		return fmt.Sprintf("M-%c", ev.Ch)
+	} else {
+		prefix := ""
+		if ev.Mod&term.ModAlt != 0 {
+			prefix = "M-"
+		}
+		if ev.Mod&term.ModCtrl != 0 {
+			prefix = "C-" + prefix
+		}
+		if prefix != "" {
+			return prefix + string(ev.Ch)
+		}
 	}
 	return string(ev.Ch)
 }

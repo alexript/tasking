@@ -107,6 +107,8 @@ const (
 const (
 	ModAlt Modifier = 1 << iota
 	ModMotion
+	ModCtrl
+	ModShift
 )
 
 const (

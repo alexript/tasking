@@ -16,8 +16,8 @@ result: |-
 
     Проверки: go test ./... зелёный (все 10 TestDecompose* проходят), go vet, go build — ок.
 created_at: 2026-12-26T08:03:27.877637187Z
-updated_at: 2026-12-28T09:38:08.285572196Z
-completed_at: null
+updated_at: 2026-12-31T01:45:47.270825352Z
+completed_at: 2026-12-31T01:45:47.270825352Z
 reopened_at: 2026-12-28T09:38:08.285572196Z
 deleted_at: null
 ---
